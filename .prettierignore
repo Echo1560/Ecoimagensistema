@@ -2,3 +2,5 @@ dist
 coverage
 package-lock.json
 docs/PLAN.md
+# Generado por `npm run gen:types`; CI compara byte a byte con la salida del CLI.
+src/types/db.ts
