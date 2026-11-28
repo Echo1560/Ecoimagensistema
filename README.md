@@ -46,3 +46,7 @@ npx supabase test db    # pgTAP en supabase/tests
 - `src/lib`, `src/types`: utilidades y tipos
 - `supabase/migrations`, `supabase/tests`: esquema y pruebas pgTAP
 - `docs/`: plan y convenciones
+
+## CI
+
+`.github/workflows/ci.yml` corre en PR y en push a `main`: job `frontend` (lint, format, typecheck, Vitest, build) y job `db` (Supabase CLI fijado, `supabase db start`, `db reset`, `supabase test db`). Cache de npm por lockfile, filtros por ruta y cancelación de ejecuciones obsoletas. El check `ci-ok` es el requerido para proteger `main`.
