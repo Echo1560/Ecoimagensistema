@@ -50,3 +50,7 @@ npx supabase test db    # pgTAP en supabase/tests
 ## CI
 
 `.github/workflows/ci.yml` corre en PR y en push a `main`: job `frontend` (lint, format, typecheck, Vitest, build) y job `db` (Supabase CLI fijado, `supabase db start`, `db reset`, `supabase test db`). Cache de npm por lockfile, filtros por ruta y cancelación de ejecuciones obsoletas. El check `ci-ok` es el requerido para proteger `main`.
+
+## Despliegue
+
+`.github/workflows/deploy.yml` publica la demo en GitHub Pages y aplica las migraciones a Supabase Cloud en cada push a `main`. Secrets requeridos, pasos de preparación, cómo desplegar y cómo revertir: [`docs/despliegue.md`](docs/despliegue.md).
