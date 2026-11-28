@@ -8,13 +8,17 @@ Pasos: `check-secrets` → (`migrate` ‖ `build`) → `deploy`. Si falta algún
 
 1. **Supabase Cloud (plan gratis)**: crear un proyecto en https://supabase.com/dashboard. Anotar la _Project ref_ (Project Settings > General), la contraseña de la base de datos (la elegida al crear el proyecto), la URL y la `anon` key (Project Settings > API), y crear un _access token_ en https://supabase.com/dashboard/account/tokens.
 2. **Environment `supabase-demo` y secrets**: los secrets NO van a nivel repo, sino en un environment restringido a `main`.
+
+   > **Importante**: el environment debe crearse **antes del primer push a `main`**, con la política de despliegue limitada a la rama `main`. Si no existe cuando corre el workflow, GitHub lo crea automáticamente y **sin** restricción de rama.
+
    1. Repo > Settings > Environments > **New environment** > nombre exacto `supabase-demo`.
    2. En _Deployment branches and tags_ elegir **Selected branches and tags** > Add rule > `main`.
    3. En _Environment secrets_ > Add secret, crear los 3 (uno por uno):
       - `SUPABASE_ACCESS_TOKEN`
       - `SUPABASE_DB_PASSWORD`
       - `SUPABASE_PROJECT_REF`
-   4. Si ya se habían cargado a nivel repo (Settings > Secrets and variables > Actions), borrarlos de ahí.
+   4. **Comprobarlo**: Settings > Environments > `supabase-demo` > _Deployment branches and tags_ debe mostrar solo `main`. Si dice "All branches" o no aparece la regla `main`, el environment no está restringido.
+   5. Si ya se habían cargado a nivel repo (Settings > Secrets and variables > Actions), borrarlos de ahí.
 
    Los jobs `check-secrets` y `migrate` declaran `environment: supabase-demo`; además solo corren desde `main`, así que un `workflow_dispatch` lanzado desde otra rama no aplica migraciones.
 
