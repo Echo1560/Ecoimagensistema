@@ -30,6 +30,8 @@ Nunca se escriben valores en el repo, issues ni comentarios.
 
 > **Aviso de datos**: la `anon` key queda pública en la web publicada. No cargar datos reales en la demo hasta que RLS esté revisada en todas las tablas.
 
+> **Aviso de seed**: el deploy usa `supabase db push` sin seed. Nunca ejecutes `supabase db reset --linked` ni `supabase db push --include-seed` contra el proyecto de la nube: cualquiera de los dos carga `supabase/seed.sql` y publica un `admin` con la contraseña pública `Demo2026!` (ver README, _Usuarios demo_). Si ocurre por error, borra de inmediato los usuarios `@ejemplo.test` en Authentication > Users.
+
 ## Cómo desplegar
 
 Mergear a `main`. La URL queda en el job `deploy` (`https://<usuario>.github.io/<repo>/`). El `base` de Vite es `./` y el router es `HashRouter`, así que funciona bajo `/<repo>/` sin configuración extra.

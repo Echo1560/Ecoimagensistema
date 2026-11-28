@@ -51,9 +51,11 @@ select is(
 );
 
 select is(
-  (select count(*)::int from auth.users where email not like '%@ejemplo.test'),
+  (select count(*)::int from auth.users
+   where id::text like '00000000-0000-4000-8000-%'
+     and email not like '%@ejemplo.test'),
   0,
-  'no hay correos fuera del dominio ficticio @ejemplo.test'
+  'ningún usuario del seed tiene correo fuera del dominio ficticio @ejemplo.test'
 );
 
 -- Los helpers de rol funcionan con el JWT de un usuario demo.
