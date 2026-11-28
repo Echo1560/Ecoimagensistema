@@ -1,0 +1,20 @@
+node_modules
+dist
+dist-ssr
+coverage
+*.local
+*.log
+
+# Secretos: nunca versionar valores. Solo .env.example.
+.env
+.env.*
+!.env.example
+
+# Supabase local
+supabase/.branches
+supabase/.temp
+
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
