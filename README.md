@@ -52,6 +52,8 @@ npx supabase test db    # pgTAP en supabase/tests
 | `rx@ejemplo.test`          | `tecnico`   | Radiología Ósea   |
 | `dental@ejemplo.test`      | `tecnico`   | Radiología Dental |
 
+> **Aviso — nunca contra la nube**: no ejecutes `supabase db reset --linked` ni `supabase db push --include-seed` contra el proyecto de Supabase Cloud. Los dos cargan `supabase/seed.sql` y dejan publicado un `admin` con la contraseña pública `Demo2026!`. Si ocurre por error, borra los usuarios `@ejemplo.test` en Auth (Dashboard > Authentication > Users) de inmediato.
+
 Todos los datos del seed son ficticios. Los pacientes demo (10, con cédulas inventadas de dígito verificador válido) se cargan cuando exista la tabla `paciente` (M1-01).
 
 ## Estructura
