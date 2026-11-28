@@ -21,6 +21,7 @@ Pasos: `check-secrets` → (`migrate` ‖ `build`) → `deploy`. Si falta algún
    5. Si ya se habían cargado a nivel repo (Settings > Secrets and variables > Actions), borrarlos de ahí.
 
    Los jobs `check-secrets` y `migrate` declaran `environment: supabase-demo`; además solo corren desde `main`, así que un `workflow_dispatch` lanzado desde otra rama no aplica migraciones.
+
 3. **Variables** (a nivel repo: Settings > Secrets and variables > Actions > _Variables_; la anon key es pública por diseño, la protege RLS):
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`

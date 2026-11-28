@@ -62,6 +62,9 @@ describe('errores', () => {
     [{ code: 'PGRST303', message: 'JWT expired' }, 'SESION_EXPIRADA'],
     [{ code: '', message: 'TypeError: Failed to fetch' }, 'SIN_CONEXION'],
     [new TypeError('Failed to fetch'), 'SIN_CONEXION'],
+    [{ name: 'AuthRetryableFetchError', status: 0, message: 'Load failed' }, 'SIN_CONEXION'],
+    [{ name: 'AuthRetryableFetchError', status: 503, message: 'HTTP 503' }, 'SIN_CONEXION'],
+    [{ message: 'NetworkError when attempting to fetch resource.' }, 'SIN_CONEXION'],
     [
       { code: 'invalid_credentials', message: 'Invalid login credentials' },
       'CREDENCIALES_INVALIDAS',
