@@ -5,7 +5,21 @@ export type Database = {
   
   "public": {
           Tables: {
-            "area": {
+            "acceso_expediente": {
+                  Row: {
+                    "fecha": string,"id": number,"paciente_id": number,"recurso": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "fecha"?: string,"id"?: never,"paciente_id": number,"recurso": string,"usuario_id": string
+                  }
+                  Update: {
+                    "fecha"?: string,"id"?: never,"paciente_id"?: number,"recurso"?: string,"usuario_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"area": {
                   Row: {
                     "codigo": string,"nombre": string,"prefijo_turno": string
                   }
@@ -15,6 +29,20 @@ export type Database = {
                   }
                   Update: {
                     "codigo"?: string,"nombre"?: string,"prefijo_turno"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"audit_log": {
+                  Row: {
+                    "accion": string,"antes": Json | null,"despues": Json | null,"fecha": string,"id": number,"registro_id": string,"tabla": string,"usuario_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accion": string,"antes"?: Json | null,"despues"?: Json | null,"fecha"?: string,"id"?: never,"registro_id": string,"tabla": string,"usuario_id"?: string | null
+                  }
+                  Update: {
+                    "accion"?: string,"antes"?: Json | null,"despues"?: Json | null,"fecha"?: string,"id"?: never,"registro_id"?: string,"tabla"?: string,"usuario_id"?: string | null
                   }
                   Relationships: [
                     

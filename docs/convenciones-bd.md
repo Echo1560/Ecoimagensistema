@@ -91,9 +91,9 @@ Helpers (`SECURITY DEFINER`; un usuario inactivo o sin perfil obtiene `NULL`/`fa
 
 ## 6. Sin borrado: anulación
 
-- `DELETE` está revocado en todas las tablas de negocio (y bloqueado por trigger, M0-05).
-- Se anula con `anulado_at`, `anulado_por`, `motivo_anulacion` (motivo obligatorio). Los usuarios se desactivan con `activo = false`.
-- Toda tabla de negocio lleva el trigger de auditoría (`audit_log`, M0-05).
+- `DELETE` está revocado en todas las tablas de negocio **y** bloqueado por trigger (`<tabla>_sin_delete`, `<tabla>_sin_truncate`) para cualquier rol, incluidos `service_role` y `postgres`. Error `42501`, hint `BORRADO_NO_PERMITIDO`.
+- Se anula con `anulado_at`, `anulado_por`, `motivo_anulacion` (motivo obligatorio). Los usuarios se desactivan con `activo = false`; **nunca se borran de `auth.users`** (ni desde el dashboard de Supabase): las FK `on delete restrict` de `perfil_usuario`, `audit_log` y `acceso_expediente` lo impiden.
+- Toda tabla de negocio lleva el trigger de auditoría (`<tabla>_auditar` → `audit_log`). Ver §9.
 
 ## 7. Integridad e índices
 
@@ -108,6 +108,8 @@ Helpers (`SECURITY DEFINER`; un usuario inactivo o sin perfil obtiene `NULL`/`fa
 erDiagram
   auth_users ||--o| perfil_usuario : "id"
   area |o--o{ perfil_usuario : "area"
+  auth_users |o--o{ audit_log : "usuario_id"
+  auth_users ||--o{ acceso_expediente : "usuario_id"
   area {
     text codigo PK "LAB|ECO|RX|DEN"
     text nombre UK
@@ -123,9 +125,45 @@ erDiagram
     timestamptz created_at
     timestamptz updated_at
   }
+  audit_log {
+    bigint id PK
+    text tabla "public.<tabla>"
+    text registro_id
+    text accion "INSERT|UPDATE|DELETE"
+    jsonb antes
+    jsonb despues
+    uuid usuario_id FK "NULL = sistema"
+    timestamptz fecha
+  }
+  acceso_expediente {
+    bigint id PK
+    bigint paciente_id "FK a paciente en M1"
+    text recurso
+    uuid usuario_id FK
+    timestamptz fecha
+  }
 ```
 
-| Tabla            | Lectura                       | Escritura                                                                          |
-| ---------------- | ----------------------------- | ---------------------------------------------------------------------------------- |
-| `area`           | todos los autenticados        | admin (insert/update)                                                              |
-| `perfil_usuario` | el propio perfil; admin todos | admin (insert/update). Nadie puede cambiar su propio rol ni desactivarse (trigger) |
+| Tabla               | Lectura                       | Escritura                                                                          |
+| ------------------- | ----------------------------- | ---------------------------------------------------------------------------------- |
+| `area`              | todos los autenticados        | admin (insert/update)                                                              |
+| `perfil_usuario`    | el propio perfil; admin todos | admin (insert/update). Nadie puede cambiar su propio rol ni desactivarse (trigger) |
+| `audit_log`         | admin                         | nadie directo (trigger `app.tg_auditar`). Inmutable                                |
+| `acceso_expediente` | admin                         | nadie directo (`app.registrar_acceso`). Inmutable                                  |
+
+## 9. Auditoría y accesos (M0-05)
+
+**Toda tabla nueva de `public`**, en la misma migración que la crea, termina con una línea:
+
+```sql
+select app.habilitar_auditoria('public.mi_tabla');            -- clave = id
+select app.habilitar_auditoria('public.mi_catalogo', 'codigo'); -- otra columna clave
+```
+
+Esto crea el trigger de auditoría y el bloqueo de `DELETE`/`TRUNCATE`. Dos tests pgTAP (`01_auditoria_test.sql`) fallan si alguna tabla de `public` no los tiene. Las tablas de registro de solo-agregar usan solo `app.bloquear_borrado(tabla)` más un trigger `app.tg_bloquear_modificacion()` para `UPDATE`.
+
+- **Actor (`app.actor_actual()`)**: con el JWT del usuario es `auth.uid()`. Las Edge Functions que escriben con la **service role** deben enviar el id del usuario que las llamó en el header `x-actor-id` (cliente supabase-js con `global: { headers: { 'x-actor-id': idDelLlamante } }`). Ese header solo cuenta con la service role y debe ser un usuario activo; si falta o no es válido, la escritura en una tabla auditada se rechaza (`42501`, hint `ACTOR_REQUERIDO`). Sin JWT (migraciones, seeds, `psql`) el actor queda `NULL` = sistema.
+- `public.audit_log`: una fila por `INSERT`/`UPDATE` con `antes`/`despues` (`jsonb` de la fila completa, tras los triggers `BEFORE`), `usuario_id` (`auth.uid()`, `NULL` si lo hizo el sistema) y `fecha`. Un `UPDATE` que no cambia nada (ignorando `updated_at`) no se registra. Inmutable; solo el admin lo lee.
+- `public.acceso_expediente` + `app.registrar_acceso(paciente_id, recurso) returns bigint`: toda RPC o Edge Function que entregue información clínica (resultados, informes, URLs firmadas de imágenes) la llama antes de devolver los datos. Exige usuario activo (`42501`) y recurso no vacío (`22023`). Solo la ejecuta `authenticated` (con `service_role` no hay `auth.uid()`); si una Edge Function con `service_role` necesita registrar accesos, se agrega una variante con `p_usuario_id` (TITA-154). `recurso` sigue el formato `tipo:identificador` (`resultado:123`, `informe_pdf:45`, `imagen:<ruta>`). Inmutable; solo el admin lo lee.
+- `acceso_expediente.paciente_id` todavía no tiene FK: la migración que crea `public.paciente` (M1) debe agregar `foreign key (paciente_id) references public.paciente (id) on delete restrict`.
+- No guardar en tablas auditadas columnas con secretos (tokens, hashes): quedarían copiadas en `audit_log`.
