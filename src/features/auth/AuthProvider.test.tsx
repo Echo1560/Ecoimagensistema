@@ -81,4 +81,40 @@ describe('AuthProvider.iniciarSesion', () => {
       message: 'Correo o contraseña incorrectos.',
     })
   })
+
+  const SIN_CONEXION =
+    'No se pudo conectar con el servidor. Verifique la red del centro e intente de nuevo.'
+
+  it('un fallo de red al iniciar sesión muestra el mensaje de conexión', async () => {
+    // Así lo devuelve Supabase Auth cuando fetch falla (no lanza).
+    m.signInWithPassword.mockResolvedValue({
+      data: { user: null },
+      error: { name: 'AuthRetryableFetchError', status: 0, message: 'Failed to fetch' },
+    })
+    const auth = await montar()
+    await expect(auth.iniciarSesion('a@b.ec', 'clave-ficticia')).rejects.toMatchObject({
+      codigo: 'SIN_CONEXION',
+      message: SIN_CONEXION,
+    })
+  })
+
+  it('si fetch lanza, también muestra el mensaje de conexión', async () => {
+    m.signInWithPassword.mockRejectedValue(new TypeError('Failed to fetch'))
+    const auth = await montar()
+    await expect(auth.iniciarSesion('a@b.ec', 'clave-ficticia')).rejects.toMatchObject({
+      message: SIN_CONEXION,
+    })
+  })
+
+  it('un corte de red al cargar el perfil no se confunde con cuenta desactivada', async () => {
+    m.maybeSingle.mockResolvedValue({
+      data: null,
+      error: { code: '', message: 'TypeError: Failed to fetch' },
+    })
+    const auth = await montar()
+    await expect(auth.iniciarSesion('a@b.ec', 'clave-ficticia')).rejects.toMatchObject({
+      codigo: 'SIN_CONEXION',
+    })
+    expect(m.signOut).toHaveBeenCalledWith({ scope: 'local' })
+  })
 })

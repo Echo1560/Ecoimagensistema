@@ -74,7 +74,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw aErrorApp(e)
     }
     if (resultado.error) throw aErrorApp(resultado.error)
-    const p = await cargarPerfil(resultado.data.user.id).catch(() => null)
+    let p: Perfil | null
+    try {
+      p = await cargarPerfil(resultado.data.user.id)
+    } catch (e) {
+      // Sin perfil no hay sesión usable. Un corte de red aquí no es "cuenta desactivada".
+      await clienteSupabase()
+        .auth.signOut({ scope: 'local' })
+        .catch(() => {})
+      const error = aErrorApp(e)
+      if (error.codigo === 'SIN_CONEXION') throw error
+      p = null
+    }
     if (!p || !p.activo) {
       await clienteSupabase().auth.signOut()
       throw new ErrorApp('CUENTA_DESACTIVADA')
