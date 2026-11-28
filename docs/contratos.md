@@ -106,26 +106,26 @@ raise exception using
 
 1. Si `hint` tiene formato de código (`^[A-Z][A-Z0-9_]{2,}$`) y hay `message` → se muestra el `message` de SQL.
 2. Si no, se mapea el SQLSTATE / código PostgREST a un mensaje genérico (tabla abajo).
-3. Fallo de red → `SIN_CONEXION`. Cualquier otro → `DESCONOCIDO`.
+3. Fallo de red (incluye `AuthRetryableFetchError` de Supabase Auth: sin red o gateway 502/503/504) → `SIN_CONEXION`. Cualquier otro → `DESCONOCIDO`.
 
 El usuario **nunca** ve un mensaje técnico (en inglés, con nombres de restricciones, etc.). El error original queda en `ErrorApp.causa` para depuración.
 
 ### Catálogo de códigos
 
-| Código                   | Origen                                  | Mensaje por defecto                                                                 |
-| ------------------------ | --------------------------------------- | ----------------------------------------------------------------------------------- |
-| `PERMISO_DENEGADO`       | `42501`                                 | No tiene permisos para realizar esta operación.                                     |
-| `DATO_INVALIDO`          | `22023`, `22P02`, `23502`, `23514`, ... | Algún dato no es válido. Revise la información ingresada.                           |
-| `NO_ENCONTRADO`          | `PGRST116`, `P0002` con hint            | No se encontró el registro solicitado.                                              |
-| `DUPLICADO`              | `23505`                                 | Ya existe un registro con esos datos.                                               |
-| `EN_USO`                 | `23503`                                 | El registro está relacionado con otros datos y no se puede modificar de esa forma.  |
-| `ESTADO_INVALIDO`        | SQL (hint)                              | La operación no se puede realizar en el estado actual del registro.                 |
-| `CREDENCIALES_INVALIDAS` | Supabase Auth                           | Correo o contraseña incorrectos.                                                    |
-| `SESION_EXPIRADA`        | `PGRST301-303`, Auth 401                | Su sesión expiró. Vuelva a iniciar sesión.                                          |
-| `SIN_CONEXION`           | red                                     | No hay conexión con el servidor. Verifique la red del centro e intente de nuevo.    |
-| `TIEMPO_AGOTADO`         | `57014`                                 | La operación tardó demasiado. Intente de nuevo.                                     |
-| `CONFIGURACION`          | cliente                                 | El sistema no está configurado correctamente. Avise al administrador.               |
-| `DESCONOCIDO`            | cualquier otro                          | Ocurrió un error inesperado. Intente de nuevo; si persiste, avise al administrador. |
+| Código                   | Origen                                  | Mensaje por defecto                                                                  |
+| ------------------------ | --------------------------------------- | ------------------------------------------------------------------------------------ |
+| `PERMISO_DENEGADO`       | `42501`                                 | No tiene permisos para realizar esta operación.                                      |
+| `DATO_INVALIDO`          | `22023`, `22P02`, `23502`, `23514`, ... | Algún dato no es válido. Revise la información ingresada.                            |
+| `NO_ENCONTRADO`          | `PGRST116`, `P0002` con hint            | No se encontró el registro solicitado.                                               |
+| `DUPLICADO`              | `23505`                                 | Ya existe un registro con esos datos.                                                |
+| `EN_USO`                 | `23503`                                 | El registro está relacionado con otros datos y no se puede modificar de esa forma.   |
+| `ESTADO_INVALIDO`        | SQL (hint)                              | La operación no se puede realizar en el estado actual del registro.                  |
+| `CREDENCIALES_INVALIDAS` | Supabase Auth                           | Correo o contraseña incorrectos.                                                     |
+| `SESION_EXPIRADA`        | `PGRST301-303`, Auth 401                | Su sesión expiró. Vuelva a iniciar sesión.                                           |
+| `SIN_CONEXION`           | red, `AuthRetryableFetchError`          | No se pudo conectar con el servidor. Verifique la red del centro e intente de nuevo. |
+| `TIEMPO_AGOTADO`         | `57014`                                 | La operación tardó demasiado. Intente de nuevo.                                      |
+| `CONFIGURACION`          | cliente                                 | El sistema no está configurado correctamente. Avise al administrador.                |
+| `DESCONOCIDO`            | cualquier otro                          | Ocurrió un error inesperado. Intente de nuevo; si persiste, avise al administrador.  |
 
 Al crear un código de negocio nuevo (p. ej. `CAJA_CERRADA`), agréguelo a esta tabla y a `MENSAJES_POR_CODIGO` en `src/lib/errores.ts` con su mensaje por defecto.
 
@@ -168,3 +168,27 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 ### RPC
 
 Ninguna todavía. Cada RPC nueva se documenta aquí: nombre, parámetros, retorno, roles y códigos de error.
+
+### Edge Functions
+
+#### `admin-usuarios` (`POST`, JWT obligatorio, solo admin activo)
+
+Body JSON (un objeto). Respuesta OK: `{ "id": "<uuid>" }`. Error: `{ "message": "<español>", "hint": "<CODIGO>" }`.
+
+| `accion`                 | Campos                                                                   | Notas                                                             |
+| ------------------------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| `crear`                  | `correo`, `clave` (≥ 8), `nombre`, `rol`, `area`, `registro_profesional` | Si falla el perfil, se borra el usuario de Auth y queda en el log |
+| `editar`                 | `id`, `nombre`, `rol`, `area`, `registro_profesional`                    | Nadie cambia su propio rol                                        |
+| `activar` / `desactivar` | `id`                                                                     | También bloquea o libera el login en Auth; nadie se desactiva     |
+
+`area` y `registro_profesional` se guardan recortados; vacíos o solo espacios → `null`. `rol` ∈ `admin`, `recepcion`, `tecnico` (el técnico necesita `area`).
+
+| Estado | `hint`             | Cuándo                                                              |
+| ------ | ------------------ | ------------------------------------------------------------------- |
+| 400    | `DATO_INVALIDO`    | Body que no es un objeto JSON, campos inválidos, acción desconocida |
+| 401    | `SESION_EXPIRADA`  | JWT ausente o vencido                                               |
+| 403    | `PERMISO_DENEGADO` | El llamante no es admin activo, o intenta cambiarse a sí mismo      |
+| 404    | `NO_ENCONTRADO`    | El `id` no existe                                                   |
+| 405    | `DATO_INVALIDO`    | Método distinto de `POST`                                           |
+| 409    | `DUPLICADO`        | Ya existe un usuario con ese correo                                 |
+| 500    | `DESCONOCIDO`      | Error inesperado (queda en el log de la función)                    |
