@@ -41,6 +41,7 @@ jobs:
               - '.github/workflows/ci.yml'
             db:
               - 'supabase/**'
+              - 'src/types/db.ts'
               - '.github/workflows/ci.yml'
 
   frontend:
@@ -81,6 +82,13 @@ jobs:
         run: supabase db reset
       - name: Tests pgTAP
         run: supabase test db
+      - name: Tipos de TypeScript al día con el esquema
+        run: |
+          supabase gen types typescript --schema public > src/types/db.ts
+          git diff --exit-code -- src/types/db.ts || {
+            echo "::error file=src/types/db.ts::Los tipos no coinciden con las migraciones. Ejecute 'npm run gen:types' y haga commit."
+            exit 1
+          }
 
   # Check único y estable para branch protection (pasa si los jobs omitidos no aplican).
   ci-ok:
