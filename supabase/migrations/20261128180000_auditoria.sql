@@ -84,8 +84,9 @@ begin
     v_despues := to_jsonb(new);
   end if;
 
-  -- Un UPDATE que no cambia nada no deja rastro.
-  if tg_op = 'UPDATE' and v_antes = v_despues then
+  -- Un UPDATE que no cambia nada (salvo updated_at, que pone el trigger
+  -- BEFORE) no deja rastro.
+  if tg_op = 'UPDATE' and (v_antes - 'updated_at') = (v_despues - 'updated_at') then
     return null;
   end if;
 
@@ -239,7 +240,10 @@ revoke execute on function
   app.habilitar_auditoria(regclass, text),
   app.registrar_acceso(bigint, text)
 from public, anon, authenticated;
-grant execute on function app.registrar_acceso(bigint, text) to authenticated, service_role;
+-- Solo usuarios autenticados: con service_role auth.uid() es NULL. Las Edge
+-- Functions que usen service_role necesitarán una variante con p_usuario_id
+-- (TITA-154).
+grant execute on function app.registrar_acceso(bigint, text) to authenticated;
 
 revoke all on public.audit_log, public.acceso_expediente from anon, authenticated;
 grant select on public.audit_log, public.acceso_expediente to authenticated;

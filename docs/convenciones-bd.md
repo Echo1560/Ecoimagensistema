@@ -92,7 +92,7 @@ Helpers (`SECURITY DEFINER`; un usuario inactivo o sin perfil obtiene `NULL`/`fa
 ## 6. Sin borrado: anulación
 
 - `DELETE` está revocado en todas las tablas de negocio **y** bloqueado por trigger (`<tabla>_sin_delete`, `<tabla>_sin_truncate`) para cualquier rol, incluidos `service_role` y `postgres`. Error `42501`, hint `BORRADO_NO_PERMITIDO`.
-- Se anula con `anulado_at`, `anulado_por`, `motivo_anulacion` (motivo obligatorio). Los usuarios se desactivan con `activo = false`.
+- Se anula con `anulado_at`, `anulado_por`, `motivo_anulacion` (motivo obligatorio). Los usuarios se desactivan con `activo = false`; **nunca se borran de `auth.users`** (ni desde el dashboard de Supabase): las FK `on delete restrict` de `perfil_usuario`, `audit_log` y `acceso_expediente` lo impiden.
 - Toda tabla de negocio lleva el trigger de auditoría (`<tabla>_auditar` → `audit_log`). Ver §9.
 
 ## 7. Integridad e índices
@@ -162,7 +162,7 @@ select app.habilitar_auditoria('public.mi_catalogo', 'codigo'); -- otra columna 
 
 Esto crea el trigger de auditoría y el bloqueo de `DELETE`/`TRUNCATE`. Dos tests pgTAP (`01_auditoria_test.sql`) fallan si alguna tabla de `public` no los tiene. Las tablas de registro de solo-agregar usan solo `app.bloquear_borrado(tabla)` más un trigger `app.tg_bloquear_modificacion()` para `UPDATE`.
 
-- `public.audit_log`: una fila por `INSERT`/`UPDATE` con `antes`/`despues` (`jsonb` de la fila completa, tras los triggers `BEFORE`), `usuario_id` (`auth.uid()`, `NULL` si lo hizo el sistema) y `fecha`. Un `UPDATE` que no cambia nada no se registra. Inmutable; solo el admin lo lee.
-- `public.acceso_expediente` + `app.registrar_acceso(paciente_id, recurso) returns bigint`: toda RPC o Edge Function que entregue información clínica (resultados, informes, URLs firmadas de imágenes) la llama antes de devolver los datos. Exige usuario activo (`42501`) y recurso no vacío (`22023`). `recurso` sigue el formato `tipo:identificador` (`resultado:123`, `informe_pdf:45`, `imagen:<ruta>`). Inmutable; solo el admin lo lee.
+- `public.audit_log`: una fila por `INSERT`/`UPDATE` con `antes`/`despues` (`jsonb` de la fila completa, tras los triggers `BEFORE`), `usuario_id` (`auth.uid()`, `NULL` si lo hizo el sistema) y `fecha`. Un `UPDATE` que no cambia nada (ignorando `updated_at`) no se registra. Inmutable; solo el admin lo lee.
+- `public.acceso_expediente` + `app.registrar_acceso(paciente_id, recurso) returns bigint`: toda RPC o Edge Function que entregue información clínica (resultados, informes, URLs firmadas de imágenes) la llama antes de devolver los datos. Exige usuario activo (`42501`) y recurso no vacío (`22023`). Solo la ejecuta `authenticated` (con `service_role` no hay `auth.uid()`); si una Edge Function con `service_role` necesita registrar accesos, se agrega una variante con `p_usuario_id` (TITA-154). `recurso` sigue el formato `tipo:identificador` (`resultado:123`, `informe_pdf:45`, `imagen:<ruta>`). Inmutable; solo el admin lo lee.
 - `acceso_expediente.paciente_id` todavía no tiene FK: la migración que crea `public.paciente` (M1) debe agregar `foreign key (paciente_id) references public.paciente (id) on delete restrict`.
 - No guardar en tablas auditadas columnas con secretos (tokens, hashes): quedarían copiadas en `audit_log`.
