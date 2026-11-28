@@ -9,24 +9,31 @@ function clienteFalso(
     perfilLlamante?: Record<string, unknown> | null
     errorInsert?: Res['error']
     errorBorrar?: Res['error']
+    errorBan?: Res['error']
   } = {},
 ) {
   const inserts: Record<string, unknown>[] = []
   const updates: Record<string, unknown>[] = []
   const borrados: string[] = []
+  /** Cabeceras del cliente usado en cada escritura a una tabla. */
+  const escrituras: { tabla: string; cabeceras: Record<string, string> | undefined }[] = []
+  let cabecerasActuales: Record<string, string> | undefined
 
   function consulta(tabla: string) {
+    const cabeceras = cabecerasActuales
     let resultado: Res = { data: null, error: null }
     const q = {
       select: () => q,
       eq: () => q,
       insert: (fila: Record<string, unknown>) => {
         inserts.push(fila)
+        escrituras.push({ tabla, cabeceras })
         resultado = { data: null, error: opciones.errorInsert ?? null }
         return q
       },
       update: (cambios: Record<string, unknown>) => {
         updates.push(cambios)
+        escrituras.push({ tabla, cabeceras })
         resultado = { data: { id: 'u2' }, error: null }
         return q
       },
@@ -48,8 +55,7 @@ function clienteFalso(
     return q
   }
 
-  const cliente = {
-    from: consulta,
+  const base = {
     auth: {
       getUser: () => Promise.resolve({ data: { user: { id: 'admin1' } }, error: null }),
       admin: {
@@ -58,12 +64,21 @@ function clienteFalso(
           borrados.push(id)
           return Promise.resolve({ data: null, error: opciones.errorBorrar ?? null })
         },
-        updateUserById: () => Promise.resolve({ data: null, error: null }),
+        updateUserById: () => Promise.resolve({ data: null, error: opciones.errorBan ?? null }),
       },
     },
-  } as unknown as ClienteAdmin
+  }
+  /** Equivale a `Entorno.crearCliente`: cada cliente recuerda sus cabeceras. */
+  const crear = (cabeceras?: Record<string, string>) =>
+    ({
+      ...base,
+      from: (tabla: string) => {
+        cabecerasActuales = cabeceras
+        return consulta(tabla)
+      },
+    }) as unknown as ClienteAdmin
 
-  return { cliente, inserts, updates, borrados }
+  return { crear, inserts, updates, borrados, escrituras }
 }
 
 const VARIABLES: Record<string, string> = {
@@ -71,7 +86,7 @@ const VARIABLES: Record<string, string> = {
   SUPABASE_SERVICE_ROLE_KEY: 'clave-ficticia',
 }
 
-async function llamar(cliente: ClienteAdmin, body: BodyInit) {
+async function llamar(crear: (cabeceras?: Record<string, string>) => ClienteAdmin, body: BodyInit) {
   const req = new Request('http://localhost/functions/v1/admin-usuarios', {
     method: 'POST',
     headers: { Authorization: 'Bearer token-ficticio', 'Content-Type': 'application/json' },
@@ -79,7 +94,7 @@ async function llamar(cliente: ClienteAdmin, body: BodyInit) {
   })
   const res = await manejar(req, {
     variable: (n) => VARIABLES[n],
-    crearCliente: () => cliente,
+    crearCliente: (_url, _clave, cabeceras) => crear(cabeceras),
   })
   return { estado: res.status, cuerpo: (await res.json()) as { message?: string; hint?: string } }
 }
@@ -90,8 +105,8 @@ describe('admin-usuarios: body inválido', () => {
   it.each([['{no es json'], [''], ['null'], ['[1,2]'], ['"texto"']])(
     'responde 400 en español con el body %j',
     async (body) => {
-      const { cliente } = clienteFalso()
-      const { estado, cuerpo } = await llamar(cliente, body)
+      const { crear } = clienteFalso()
+      const { estado, cuerpo } = await llamar(crear, body)
       expect(estado).toBe(400)
       expect(cuerpo).toEqual({
         message: 'La solicitud no tiene un formato válido. Recargue la página e intente de nuevo.',
@@ -101,8 +116,8 @@ describe('admin-usuarios: body inválido', () => {
   )
 
   it('no revela nada a quien no es admin aunque el body sea inválido (403 primero)', async () => {
-    const { cliente } = clienteFalso({ perfilLlamante: { rol: 'recepcion', activo: true } })
-    const { estado, cuerpo } = await llamar(cliente, '{no es json')
+    const { crear } = clienteFalso({ perfilLlamante: { rol: 'recepcion', activo: true } })
+    const { estado, cuerpo } = await llamar(crear, '{no es json')
     expect(estado).toBe(403)
     expect(cuerpo.hint).toBe('PERMISO_DENEGADO')
   })
@@ -120,9 +135,9 @@ describe('admin-usuarios: normalización de area', () => {
   })
 
   it('al crear guarda el area recortada', async () => {
-    const { cliente, inserts } = clienteFalso()
+    const { crear, inserts } = clienteFalso()
     const { estado } = await llamar(
-      cliente,
+      crear,
       JSON.stringify({
         accion: 'crear',
         correo: 'ana@ejemplo.ec',
@@ -136,9 +151,9 @@ describe('admin-usuarios: normalización de area', () => {
   })
 
   it('al editar guarda un area vacía como null', async () => {
-    const { cliente, updates } = clienteFalso()
+    const { crear, updates } = clienteFalso()
     const { estado } = await llamar(
-      cliente,
+      crear,
       JSON.stringify({ accion: 'editar', id: 'u2', nombre: 'Luis', rol: 'recepcion', area: '   ' }),
     )
     expect(estado).toBe(200)
@@ -157,11 +172,11 @@ describe('admin-usuarios: compensación al fallar el perfil', () => {
 
   it('borra el usuario de Auth, lo registra con console.error y responde 400', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { cliente, borrados } = clienteFalso({
+    const { crear, borrados } = clienteFalso({
       errorInsert: { code: '23503', message: 'violates foreign key constraint' },
     })
     const { estado, cuerpo } = await llamar(
-      cliente,
+      crear,
       JSON.stringify({
         accion: 'crear',
         correo: 'ana@ejemplo.ec',
@@ -185,12 +200,12 @@ describe('admin-usuarios: compensación al fallar el perfil', () => {
 
   it('registra también si el borrado de Auth falla', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { cliente } = clienteFalso({
+    const { crear } = clienteFalso({
       errorInsert: { code: '23503', message: 'fk' },
       errorBorrar: { message: 'boom' },
     })
     await llamar(
-      cliente,
+      crear,
       JSON.stringify({
         accion: 'crear',
         correo: 'ana@ejemplo.ec',
@@ -200,5 +215,45 @@ describe('admin-usuarios: compensación al fallar el perfil', () => {
       }),
     )
     expect(log.mock.calls[0]?.[1]).toMatchObject({ borrado: false, errorBorrado: 'boom' })
+  })
+})
+
+describe('admin-usuarios: actor de auditoría (x-actor-id)', () => {
+  afterEach(() => vi.restoreAllMocks())
+  const ACTOR = { 'x-actor-id': 'admin1' }
+
+  it('crear escribe el perfil con el cliente que envía x-actor-id del llamante', async () => {
+    const { crear, escrituras } = clienteFalso()
+    await llamar(
+      crear,
+      JSON.stringify({
+        accion: 'crear',
+        correo: 'ana@ejemplo.ec',
+        clave: 'clave-ficticia',
+        ...TECNICO,
+        area: 'eco',
+      }),
+    )
+    expect(escrituras).toEqual([{ tabla: 'perfil_usuario', cabeceras: ACTOR }])
+  })
+
+  it.each([
+    [{ accion: 'editar', id: 'u2', nombre: 'Luis', rol: 'recepcion' }],
+    [{ accion: 'desactivar', id: 'u2' }],
+  ])('%j actualiza con x-actor-id', async (body) => {
+    const { crear, escrituras } = clienteFalso()
+    const { estado } = await llamar(crear, JSON.stringify(body))
+    expect(estado).toBe(200)
+    expect(escrituras).toEqual([{ tabla: 'perfil_usuario', cabeceras: ACTOR }])
+  })
+
+  it('la reversión de activo (falla el ban en Auth) también envía x-actor-id', async () => {
+    const { crear, escrituras } = clienteFalso({ errorBan: { message: 'boom' } })
+    const { estado } = await llamar(crear, JSON.stringify({ accion: 'desactivar', id: 'u2' }))
+    expect(estado).toBe(500)
+    expect(escrituras).toEqual([
+      { tabla: 'perfil_usuario', cabeceras: ACTOR },
+      { tabla: 'perfil_usuario', cabeceras: ACTOR },
+    ])
   })
 })

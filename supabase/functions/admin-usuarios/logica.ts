@@ -39,7 +39,8 @@ export interface ClienteAdmin {
 
 export interface Entorno {
   variable(nombre: string): string | undefined
-  crearCliente(url: string, clave: string): ClienteAdmin
+  /** `cabeceras` se envían en cada request del cliente (p. ej. `x-actor-id`). */
+  crearCliente(url: string, clave: string, cabeceras?: Record<string, string>): ClienteAdmin
 }
 
 const CORS = {
@@ -138,6 +139,10 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
       throw new ErrorNegocio('Su sesión expiró. Vuelva a iniciar sesión.', 'SESION_EXPIRADA', 401)
     }
     const yo = sesion.user.id
+    // Escrituras en tablas auditadas: con la service role, la BD toma el actor de
+    // `x-actor-id` y rechaza la escritura sin él (ACTOR_REQUERIDO, ver
+    // docs/convenciones-bd.md §9). Lecturas y `auth.admin.*` usan `admin`.
+    const escritor = entorno.crearCliente(url, service, { 'x-actor-id': yo })
     const { data: perfilYo } = await admin
       .from('perfil_usuario')
       .select('rol, activo')
@@ -183,7 +188,7 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
           400,
         )
       }
-      const { error: errorPerfil } = await admin
+      const { error: errorPerfil } = await escritor
         .from('perfil_usuario')
         .insert({ id: creado.user.id, ...datos })
       if (errorPerfil) {
@@ -214,7 +219,7 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
       if (id === yo && datos.rol !== 'admin') {
         throw new ErrorNegocio('No puede cambiar su propio rol.', 'PERMISO_DENEGADO', 403)
       }
-      const { data, error } = await admin
+      const { data, error } = await escritor
         .from('perfil_usuario')
         .update(datos)
         .eq('id', id)
@@ -235,7 +240,7 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
       if (id === yo && !activo) {
         throw new ErrorNegocio('No puede desactivar su propia cuenta.', 'PERMISO_DENEGADO', 403)
       }
-      const { data, error } = await admin
+      const { data, error } = await escritor
         .from('perfil_usuario')
         .update({ activo })
         .eq('id', id)
@@ -248,7 +253,7 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
         ban_duration: activo ? 'none' : BLOQUEO_INDEFINIDO,
       })
       if (errorAuth) {
-        await admin.from('perfil_usuario').update({ activo: !activo }).eq('id', id)
+        await escritor.from('perfil_usuario').update({ activo: !activo }).eq('id', id)
         throw new ErrorNegocio('No se pudo actualizar el acceso del usuario.', 'DATO_INVALIDO', 500)
       }
       return responder({ id })

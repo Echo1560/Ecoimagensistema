@@ -7,9 +7,10 @@ import { manejar, type ClienteAdmin } from './logica.ts'
 Deno.serve((req) =>
   manejar(req, {
     variable: (nombre) => Deno.env.get(nombre),
-    crearCliente: (url, clave) =>
+    crearCliente: (url, clave, cabeceras) =>
       createClient(url, clave, {
         auth: { persistSession: false, autoRefreshToken: false },
+        global: { headers: cabeceras ?? {} },
       }) as unknown as ClienteAdmin,
   }),
 )

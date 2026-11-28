@@ -181,7 +181,7 @@ Body JSON (un objeto). Respuesta OK: `{ "id": "<uuid>" }`. Error: `{ "message": 
 | `editar`                 | `id`, `nombre`, `rol`, `area`, `registro_profesional`                    | Nadie cambia su propio rol                                        |
 | `activar` / `desactivar` | `id`                                                                     | También bloquea o libera el login en Auth; nadie se desactiva     |
 
-`area` y `registro_profesional` se guardan recortados; vacíos o solo espacios → `null`. `rol` ∈ `admin`, `recepcion`, `tecnico` (el técnico necesita `area`).
+Las escrituras en `perfil_usuario` (incluidas las compensaciones) usan un cliente service role con el header `x-actor-id` = id del admin que llama, para que la auditoría registre al actor (ver `docs/convenciones-bd.md` §9). `area` y `registro_profesional` se guardan recortados; vacíos o solo espacios → `null`. `rol` ∈ `admin`, `recepcion`, `tecnico` (el técnico necesita `area`).
 
 | Estado | `hint`             | Cuándo                                                              |
 | ------ | ------------------ | ------------------------------------------------------------------- |
