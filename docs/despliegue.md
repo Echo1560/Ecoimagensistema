@@ -10,7 +10,6 @@ Pasos: `check-secrets` → (`migrate` ‖ `build`) → `deploy`. Si falta algún
 2. **Environment `supabase-demo` y secrets**: los secrets NO van a nivel repo, sino en un environment restringido a `main`.
 
    > **Importante**: el environment debe crearse **antes del primer push a `main`**, con la política de despliegue limitada a la rama `main`. Si no existe cuando corre el workflow, GitHub lo crea automáticamente y **sin** restricción de rama.
-
    1. Repo > Settings > Environments > **New environment** > nombre exacto `supabase-demo`.
    2. En _Deployment branches and tags_ elegir **Selected branches and tags** > Add rule > `main`.
    3. En _Environment secrets_ > Add secret, crear los 3 (uno por uno):
