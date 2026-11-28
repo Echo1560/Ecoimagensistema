@@ -1,0 +1,136 @@
+/**
+ * Convención de errores (ver docs/contratos.md).
+ *
+ * En SQL, todo error de negocio se lanza así:
+ *
+ *   raise exception using errcode = 'P0001',
+ *     message = '<texto en español para el usuario>',
+ *     hint = '<CODIGO_EN_MAYUSCULAS>';
+ *
+ * PostgREST lo devuelve como `{ code, message, details, hint }`. Si `hint` es un
+ * código con formato `CODIGO_ERROR`, el `message` se considera redactado para el
+ * usuario y se muestra tal cual. Cualquier otro error se traduce a un mensaje
+ * genérico en español: el usuario nunca ve un error técnico.
+ */
+
+/** Códigos conocidos. Los de negocio de cada módulo se agregan aquí y en docs/contratos.md. */
+export const MENSAJES_POR_CODIGO = {
+  // Comunes (SQL)
+  PERMISO_DENEGADO: 'No tiene permisos para realizar esta operación.',
+  DATO_INVALIDO: 'Algún dato no es válido. Revise la información ingresada.',
+  NO_ENCONTRADO: 'No se encontró el registro solicitado.',
+  DUPLICADO: 'Ya existe un registro con esos datos.',
+  EN_USO: 'El registro está relacionado con otros datos y no se puede modificar de esa forma.',
+  ESTADO_INVALIDO: 'La operación no se puede realizar en el estado actual del registro.',
+  // Del cliente
+  CREDENCIALES_INVALIDAS: 'Correo o contraseña incorrectos.',
+  SIN_CONEXION: 'No hay conexión con el servidor. Verifique la red del centro e intente de nuevo.',
+  SESION_EXPIRADA: 'Su sesión expiró. Vuelva a iniciar sesión.',
+  TIEMPO_AGOTADO: 'La operación tardó demasiado. Intente de nuevo.',
+  CONFIGURACION: 'El sistema no está configurado correctamente. Avise al administrador.',
+  DESCONOCIDO:
+    'Ocurrió un error inesperado. Intente de nuevo; si persiste, avise al administrador.',
+} as const
+
+export type CodigoConocido = keyof typeof MENSAJES_POR_CODIGO
+/** Un código conocido o uno de negocio nuevo lanzado desde SQL. */
+export type CodigoError = CodigoConocido | (string & {})
+
+/** SQLSTATE de Postgres y códigos de PostgREST que no traen un mensaje para el usuario. */
+const CODIGO_POR_SQLSTATE: Record<string, CodigoConocido> = {
+  '42501': 'PERMISO_DENEGADO',
+  '23505': 'DUPLICADO',
+  '23503': 'EN_USO',
+  '23502': 'DATO_INVALIDO',
+  '23514': 'DATO_INVALIDO',
+  '22001': 'DATO_INVALIDO',
+  '22003': 'DATO_INVALIDO',
+  '22007': 'DATO_INVALIDO',
+  '22008': 'DATO_INVALIDO',
+  '22023': 'DATO_INVALIDO',
+  '22P02': 'DATO_INVALIDO',
+  '57014': 'TIEMPO_AGOTADO',
+  PGRST116: 'NO_ENCONTRADO',
+  PGRST301: 'SESION_EXPIRADA',
+  PGRST302: 'SESION_EXPIRADA',
+  PGRST303: 'SESION_EXPIRADA',
+}
+
+const FORMATO_CODIGO = /^[A-Z][A-Z0-9_]{2,}$/
+
+/** Error de la aplicación con un mensaje apto para mostrar al usuario. */
+export class ErrorApp extends Error {
+  readonly codigo: CodigoError
+  /** Error original (técnico). Solo para registro o depuración; nunca se muestra. */
+  readonly causa: unknown
+
+  constructor(codigo: CodigoError, mensaje?: string, causa?: unknown) {
+    super(mensaje ?? mensajePorCodigo(codigo))
+    this.name = 'ErrorApp'
+    this.codigo = codigo
+    this.causa = causa
+  }
+}
+
+function mensajePorCodigo(codigo: CodigoError): string {
+  return (MENSAJES_POR_CODIGO as Record<string, string>)[codigo] ?? MENSAJES_POR_CODIGO.DESCONOCIDO
+}
+
+interface ErrorConCodigo {
+  code?: unknown
+  message?: unknown
+  hint?: unknown
+  status?: unknown
+}
+
+function esObjeto(valor: unknown): valor is ErrorConCodigo {
+  return typeof valor === 'object' && valor !== null
+}
+
+function texto(valor: unknown): string {
+  return typeof valor === 'string' ? valor : ''
+}
+
+function esFalloDeRed(mensaje: string): boolean {
+  return /failed to fetch|networkerror|network request failed|load failed|fetch failed/i.test(
+    mensaje,
+  )
+}
+
+/**
+ * Convierte cualquier error (PostgREST, Auth, red, excepción JS) en un `ErrorApp`
+ * con un mensaje en español.
+ */
+export function aErrorApp(error: unknown): ErrorApp {
+  if (error instanceof ErrorApp) return error
+  if (!esObjeto(error)) return new ErrorApp('DESCONOCIDO', undefined, error)
+
+  const hint = texto(error.hint).trim()
+  const mensaje = texto(error.message).trim()
+  const code = texto(error.code)
+
+  // Error de negocio redactado en SQL: se respeta su mensaje.
+  if (FORMATO_CODIGO.test(hint) && mensaje !== '') {
+    return new ErrorApp(hint, mensaje, error)
+  }
+
+  const conocido = CODIGO_POR_SQLSTATE[code]
+  if (conocido) return new ErrorApp(conocido, undefined, error)
+
+  if (esFalloDeRed(mensaje)) return new ErrorApp('SIN_CONEXION', undefined, error)
+
+  // Supabase Auth: credenciales inválidas o sesión vencida.
+  if (code === 'invalid_credentials') {
+    return new ErrorApp('CREDENCIALES_INVALIDAS', undefined, error)
+  }
+  if (code === 'session_expired' || code === 'refresh_token_not_found' || error.status === 401) {
+    return new ErrorApp('SESION_EXPIRADA', undefined, error)
+  }
+
+  return new ErrorApp('DESCONOCIDO', undefined, error)
+}
+
+/** Mensaje en español listo para mostrar en la UI (toasts, formularios, alertas). */
+export function mensajeDeError(error: unknown): string {
+  return aErrorApp(error).message
+}
