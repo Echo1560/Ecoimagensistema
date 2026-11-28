@@ -1,0 +1,271 @@
+// Lógica de la Edge Function `admin-usuarios` (M0-07): crear, editar y (des)activar
+// usuarios. Usa la service role, que solo existe en la función (nunca en el
+// frontend). Solo un admin activo puede invocarla. Los errores siguen la
+// convención de docs/contratos.md: { message: <español>, hint: <CODIGO> }.
+//
+// Sin imports de Deno ni npm: `index.ts` inyecta el cliente y las variables de
+// entorno, y los tests (Vitest) inyectan dobles.
+
+/** Resultado de Supabase: solo lo que esta función usa. */
+interface Resultado<T = unknown> {
+  data: T
+  error: { code?: string; message?: string } | null
+}
+
+interface Consulta extends PromiseLike<Resultado> {
+  select(columnas: string): Consulta
+  insert(fila: Record<string, unknown>): Consulta
+  update(cambios: Record<string, unknown>): Consulta
+  eq(columna: string, valor: unknown): Consulta
+  maybeSingle(): PromiseLike<Resultado<Record<string, unknown> | null>>
+}
+
+/** Subconjunto del cliente de supabase-js (service role) que usa la función. */
+export interface ClienteAdmin {
+  from(tabla: string): Consulta
+  auth: {
+    getUser(token: string): PromiseLike<Resultado<{ user: { id: string } | null }>>
+    admin: {
+      createUser(datos: {
+        email: string
+        password: string
+        email_confirm: boolean
+      }): PromiseLike<Resultado<{ user: { id: string } | null }>>
+      deleteUser(id: string): PromiseLike<Resultado>
+      updateUserById(id: string, datos: { ban_duration: string }): PromiseLike<Resultado>
+    }
+  }
+}
+
+export interface Entorno {
+  variable(nombre: string): string | undefined
+  /** `cabeceras` se envían en cada request del cliente (p. ej. `x-actor-id`). */
+  crearCliente(url: string, clave: string, cabeceras?: Record<string, string>): ClienteAdmin
+}
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+const ROLES = ['admin', 'recepcion', 'tecnico']
+// ~100 años: Auth no tiene "ban permanente".
+const BLOQUEO_INDEFINIDO = '876000h'
+
+export class ErrorNegocio extends Error {
+  constructor(
+    mensaje: string,
+    readonly hint: string,
+    readonly estado: number,
+  ) {
+    super(mensaje)
+  }
+}
+
+function responder(cuerpo: unknown, estado = 200): Response {
+  return new Response(JSON.stringify(cuerpo), {
+    status: estado,
+    headers: { ...CORS, 'Content-Type': 'application/json' },
+  })
+}
+
+function texto(valor: unknown): string {
+  return typeof valor === 'string' ? valor.trim() : ''
+}
+
+/** Texto recortado, o `null` si viene vacío, solo con espacios o no es texto. */
+export function textoOpcional(valor: unknown): string | null {
+  return texto(valor) || null
+}
+
+/** Lee el body como objeto JSON. Un body inválido es un error del cliente (400), no un 500. */
+export async function leerCuerpo(req: Request): Promise<Record<string, unknown>> {
+  const cuerpo: unknown = await req.json().catch(() => undefined)
+  if (typeof cuerpo !== 'object' || cuerpo === null || Array.isArray(cuerpo)) {
+    throw new ErrorNegocio(
+      'La solicitud no tiene un formato válido. Recargue la página e intente de nuevo.',
+      'DATO_INVALIDO',
+      400,
+    )
+  }
+  return cuerpo as Record<string, unknown>
+}
+
+type DatosPerfil = {
+  nombre: string
+  rol: string
+  area: string | null
+  registro_profesional: string | null
+}
+
+export function validarPerfil(c: Record<string, unknown>): DatosPerfil {
+  const nombre = texto(c.nombre)
+  const rol = texto(c.rol)
+  const area = textoOpcional(c.area)
+  const registro = textoOpcional(c.registro_profesional)
+  if (!nombre || nombre.length > 120) {
+    throw new ErrorNegocio(
+      'Ingrese el nombre del usuario (máximo 120 caracteres).',
+      'DATO_INVALIDO',
+      400,
+    )
+  }
+  if (!ROLES.includes(rol)) {
+    throw new ErrorNegocio('Seleccione un rol válido.', 'DATO_INVALIDO', 400)
+  }
+  if (rol === 'tecnico' && !area) {
+    throw new ErrorNegocio('El técnico debe tener un área asignada.', 'DATO_INVALIDO', 400)
+  }
+  return { nombre, rol, area, registro_profesional: registro }
+}
+
+export async function manejar(req: Request, entorno: Entorno): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+  if (req.method !== 'POST')
+    return responder({ message: 'Método no permitido.', hint: 'DATO_INVALIDO' }, 405)
+
+  try {
+    const url = entorno.variable('SUPABASE_URL')
+    const service = entorno.variable('SUPABASE_SERVICE_ROLE_KEY')
+    if (!url || !service) throw new Error('Faltan variables de entorno.')
+
+    const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
+    const admin = entorno.crearCliente(url, service)
+
+    // 1) Identificar al llamante con su JWT y exigir admin activo.
+    const { data: sesion, error: errorSesion } = await admin.auth.getUser(token)
+    if (errorSesion || !sesion.user) {
+      throw new ErrorNegocio('Su sesión expiró. Vuelva a iniciar sesión.', 'SESION_EXPIRADA', 401)
+    }
+    const yo = sesion.user.id
+    // Escrituras en tablas auditadas: con la service role, la BD toma el actor de
+    // `x-actor-id` y rechaza la escritura sin él (ACTOR_REQUERIDO, ver
+    // docs/convenciones-bd.md §9). Lecturas y `auth.admin.*` usan `admin`.
+    const escritor = entorno.crearCliente(url, service, { 'x-actor-id': yo })
+    const { data: perfilYo } = await admin
+      .from('perfil_usuario')
+      .select('rol, activo')
+      .eq('id', yo)
+      .maybeSingle()
+    if (!perfilYo || !perfilYo.activo || perfilYo.rol !== 'admin') {
+      throw new ErrorNegocio(
+        'No tiene permisos para realizar esta operación.',
+        'PERMISO_DENEGADO',
+        403,
+      )
+    }
+
+    const cuerpo = await leerCuerpo(req)
+    const accion = texto(cuerpo.accion)
+
+    if (accion === 'crear') {
+      const correo = texto(cuerpo.correo).toLowerCase()
+      const clave = typeof cuerpo.clave === 'string' ? cuerpo.clave : ''
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) {
+        throw new ErrorNegocio('Ingrese un correo válido.', 'DATO_INVALIDO', 400)
+      }
+      if (clave.length < 8) {
+        throw new ErrorNegocio(
+          'La contraseña debe tener al menos 8 caracteres.',
+          'DATO_INVALIDO',
+          400,
+        )
+      }
+      const datos = validarPerfil(cuerpo)
+      const { data: creado, error: errorCrear } = await admin.auth.admin.createUser({
+        email: correo,
+        password: clave,
+        email_confirm: true,
+      })
+      if (errorCrear || !creado.user) {
+        if (errorCrear?.code === 'email_exists') {
+          throw new ErrorNegocio('Ya existe un usuario con ese correo.', 'DUPLICADO', 409)
+        }
+        throw new ErrorNegocio(
+          'No se pudo crear el usuario. Verifique los datos.',
+          'DATO_INVALIDO',
+          400,
+        )
+      }
+      const { error: errorPerfil } = await escritor
+        .from('perfil_usuario')
+        .insert({ id: creado.user.id, ...datos })
+      if (errorPerfil) {
+        // Compensación: evita dejar un usuario de Auth sin perfil. Se registra en
+        // los logs de la función (sin correo ni datos personales, solo ids y códigos).
+        const { error: errorBorrar } = await admin.auth.admin.deleteUser(creado.user.id)
+        console.error('admin-usuarios: falló el perfil; se borra el usuario de Auth', {
+          usuario: creado.user.id,
+          codigo: errorPerfil.code ?? null,
+          detalle: errorPerfil.message ?? null,
+          borrado: !errorBorrar,
+          errorBorrado: errorBorrar?.message ?? null,
+        })
+        throw new ErrorNegocio(
+          'No se pudo crear el perfil. Verifique el área y el rol.',
+          'DATO_INVALIDO',
+          400,
+        )
+      }
+      return responder({ id: creado.user.id })
+    }
+
+    const id = texto(cuerpo.id)
+    if (!id) throw new ErrorNegocio('Seleccione un usuario.', 'DATO_INVALIDO', 400)
+
+    if (accion === 'editar') {
+      const datos = validarPerfil(cuerpo)
+      if (id === yo && datos.rol !== 'admin') {
+        throw new ErrorNegocio('No puede cambiar su propio rol.', 'PERMISO_DENEGADO', 403)
+      }
+      const { data, error } = await escritor
+        .from('perfil_usuario')
+        .update(datos)
+        .eq('id', id)
+        .select('id')
+        .maybeSingle()
+      if (error)
+        throw new ErrorNegocio(
+          'No se pudo guardar. Verifique el área y el rol.',
+          'DATO_INVALIDO',
+          400,
+        )
+      if (!data) throw new ErrorNegocio('No se encontró el usuario.', 'NO_ENCONTRADO', 404)
+      return responder({ id })
+    }
+
+    if (accion === 'desactivar' || accion === 'activar') {
+      const activo = accion === 'activar'
+      if (id === yo && !activo) {
+        throw new ErrorNegocio('No puede desactivar su propia cuenta.', 'PERMISO_DENEGADO', 403)
+      }
+      const { data, error } = await escritor
+        .from('perfil_usuario')
+        .update({ activo })
+        .eq('id', id)
+        .select('id')
+        .maybeSingle()
+      if (error) throw new ErrorNegocio('No se pudo actualizar el usuario.', 'DATO_INVALIDO', 400)
+      if (!data) throw new ErrorNegocio('No se encontró el usuario.', 'NO_ENCONTRADO', 404)
+      // Bloquea (o libera) el inicio de sesión en Auth además del perfil.
+      const { error: errorAuth } = await admin.auth.admin.updateUserById(id, {
+        ban_duration: activo ? 'none' : BLOQUEO_INDEFINIDO,
+      })
+      if (errorAuth) {
+        await escritor.from('perfil_usuario').update({ activo: !activo }).eq('id', id)
+        throw new ErrorNegocio('No se pudo actualizar el acceso del usuario.', 'DATO_INVALIDO', 500)
+      }
+      return responder({ id })
+    }
+
+    throw new ErrorNegocio('Acción no válida.', 'DATO_INVALIDO', 400)
+  } catch (e) {
+    if (e instanceof ErrorNegocio) return responder({ message: e.message, hint: e.hint }, e.estado)
+    console.error(e)
+    return responder(
+      { message: 'Ocurrió un error inesperado. Intente de nuevo.', hint: 'DESCONOCIDO' },
+      500,
+    )
+  }
+}

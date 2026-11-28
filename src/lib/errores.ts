@@ -25,7 +25,8 @@ export const MENSAJES_POR_CODIGO = {
   // Del cliente
   CREDENCIALES_INVALIDAS: 'Correo o contraseña incorrectos.',
   CUENTA_DESACTIVADA: 'Su cuenta está desactivada. Comuníquese con el administrador.',
-  SIN_CONEXION: 'No hay conexión con el servidor. Verifique la red del centro e intente de nuevo.',
+  SIN_CONEXION:
+    'No se pudo conectar con el servidor. Verifique la red del centro e intente de nuevo.',
   SESION_EXPIRADA: 'Su sesión expiró. Vuelva a iniciar sesión.',
   TIEMPO_AGOTADO: 'La operación tardó demasiado. Intente de nuevo.',
   CONFIGURACION: 'El sistema no está configurado correctamente. Avise al administrador.',
@@ -78,6 +79,7 @@ function mensajePorCodigo(codigo: CodigoError): string {
 }
 
 interface ErrorConCodigo {
+  name?: unknown
   code?: unknown
   message?: unknown
   hint?: unknown
@@ -92,7 +94,10 @@ function texto(valor: unknown): string {
   return typeof valor === 'string' ? valor : ''
 }
 
-function esFalloDeRed(mensaje: string): boolean {
+function esFalloDeRed(error: ErrorConCodigo, mensaje: string): boolean {
+  // Supabase Auth envuelve los fallos de red (fetch rechazado, status 0) y los
+  // 502/503/504 del gateway en `AuthRetryableFetchError`.
+  if (error.name === 'AuthRetryableFetchError') return true
   return /failed to fetch|networkerror|network request failed|load failed|fetch failed/i.test(
     mensaje,
   )
@@ -118,7 +123,7 @@ export function aErrorApp(error: unknown): ErrorApp {
   const conocido = CODIGO_POR_SQLSTATE[code]
   if (conocido) return new ErrorApp(conocido, undefined, error)
 
-  if (esFalloDeRed(mensaje)) return new ErrorApp('SIN_CONEXION', undefined, error)
+  if (esFalloDeRed(error, mensaje)) return new ErrorApp('SIN_CONEXION', undefined, error)
 
   // Supabase Auth: credenciales inválidas o sesión vencida.
   if (code === 'invalid_credentials') {

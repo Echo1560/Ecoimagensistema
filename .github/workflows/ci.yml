@@ -38,6 +38,7 @@ jobs:
               - '.prettierrc.json'
               - '.prettierignore'
               - 'components.json'
+              - 'supabase/functions/**'
               - '.github/workflows/ci.yml'
             db:
               - 'supabase/**'

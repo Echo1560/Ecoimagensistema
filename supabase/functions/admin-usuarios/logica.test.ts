@@ -1,0 +1,259 @@
+// Tests de la lógica de `admin-usuarios` con un cliente de Supabase simulado.
+import { manejar, textoOpcional, validarPerfil, type ClienteAdmin } from './logica.ts'
+
+type Res = { data: unknown; error: { code?: string; message?: string } | null }
+
+/** Cliente falso: registra las escrituras y responde lo configurado. */
+function clienteFalso(
+  opciones: {
+    perfilLlamante?: Record<string, unknown> | null
+    errorInsert?: Res['error']
+    errorBorrar?: Res['error']
+    errorBan?: Res['error']
+  } = {},
+) {
+  const inserts: Record<string, unknown>[] = []
+  const updates: Record<string, unknown>[] = []
+  const borrados: string[] = []
+  /** Cabeceras del cliente usado en cada escritura a una tabla. */
+  const escrituras: { tabla: string; cabeceras: Record<string, string> | undefined }[] = []
+  let cabecerasActuales: Record<string, string> | undefined
+
+  function consulta(tabla: string) {
+    const cabeceras = cabecerasActuales
+    let resultado: Res = { data: null, error: null }
+    const q = {
+      select: () => q,
+      eq: () => q,
+      insert: (fila: Record<string, unknown>) => {
+        inserts.push(fila)
+        escrituras.push({ tabla, cabeceras })
+        resultado = { data: null, error: opciones.errorInsert ?? null }
+        return q
+      },
+      update: (cambios: Record<string, unknown>) => {
+        updates.push(cambios)
+        escrituras.push({ tabla, cabeceras })
+        resultado = { data: { id: 'u2' }, error: null }
+        return q
+      },
+      maybeSingle: () =>
+        Promise.resolve(
+          resultado.data || tabla !== 'perfil_usuario'
+            ? resultado
+            : {
+                data:
+                  opciones.perfilLlamante === undefined
+                    ? { rol: 'admin', activo: true }
+                    : opciones.perfilLlamante,
+                error: null,
+              },
+        ),
+      then: (ok: (r: Res) => unknown, mal?: (e: unknown) => unknown) =>
+        Promise.resolve(resultado).then(ok, mal),
+    }
+    return q
+  }
+
+  const base = {
+    auth: {
+      getUser: () => Promise.resolve({ data: { user: { id: 'admin1' } }, error: null }),
+      admin: {
+        createUser: () => Promise.resolve({ data: { user: { id: 'nuevo1' } }, error: null }),
+        deleteUser: (id: string) => {
+          borrados.push(id)
+          return Promise.resolve({ data: null, error: opciones.errorBorrar ?? null })
+        },
+        updateUserById: () => Promise.resolve({ data: null, error: opciones.errorBan ?? null }),
+      },
+    },
+  }
+  /** Equivale a `Entorno.crearCliente`: cada cliente recuerda sus cabeceras. */
+  const crear = (cabeceras?: Record<string, string>) =>
+    ({
+      ...base,
+      from: (tabla: string) => {
+        cabecerasActuales = cabeceras
+        return consulta(tabla)
+      },
+    }) as unknown as ClienteAdmin
+
+  return { crear, inserts, updates, borrados, escrituras }
+}
+
+const VARIABLES: Record<string, string> = {
+  SUPABASE_URL: 'http://localhost:54321',
+  SUPABASE_SERVICE_ROLE_KEY: 'clave-ficticia',
+}
+
+async function llamar(crear: (cabeceras?: Record<string, string>) => ClienteAdmin, body: BodyInit) {
+  const req = new Request('http://localhost/functions/v1/admin-usuarios', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer token-ficticio', 'Content-Type': 'application/json' },
+    body,
+  })
+  const res = await manejar(req, {
+    variable: (n) => VARIABLES[n],
+    crearCliente: (_url, _clave, cabeceras) => crear(cabeceras),
+  })
+  return { estado: res.status, cuerpo: (await res.json()) as { message?: string; hint?: string } }
+}
+
+const TECNICO = { nombre: 'Ana Pérez', rol: 'tecnico', registro_profesional: '' }
+
+describe('admin-usuarios: body inválido', () => {
+  it.each([['{no es json'], [''], ['null'], ['[1,2]'], ['"texto"']])(
+    'responde 400 en español con el body %j',
+    async (body) => {
+      const { crear } = clienteFalso()
+      const { estado, cuerpo } = await llamar(crear, body)
+      expect(estado).toBe(400)
+      expect(cuerpo).toEqual({
+        message: 'La solicitud no tiene un formato válido. Recargue la página e intente de nuevo.',
+        hint: 'DATO_INVALIDO',
+      })
+    },
+  )
+
+  it('no revela nada a quien no es admin aunque el body sea inválido (403 primero)', async () => {
+    const { crear } = clienteFalso({ perfilLlamante: { rol: 'recepcion', activo: true } })
+    const { estado, cuerpo } = await llamar(crear, '{no es json')
+    expect(estado).toBe(403)
+    expect(cuerpo.hint).toBe('PERMISO_DENEGADO')
+  })
+})
+
+describe('admin-usuarios: normalización de area', () => {
+  it.each([
+    ['  lab  ', 'lab'],
+    ['', null],
+    ['   ', null],
+    [undefined, null],
+    [42, null],
+  ])('textoOpcional(%j) → %j', (entrada, esperado) => {
+    expect(textoOpcional(entrada)).toBe(esperado)
+  })
+
+  it('al crear guarda el area recortada', async () => {
+    const { crear, inserts } = clienteFalso()
+    const { estado } = await llamar(
+      crear,
+      JSON.stringify({
+        accion: 'crear',
+        correo: 'ana@ejemplo.ec',
+        clave: 'clave-ficticia',
+        ...TECNICO,
+        area: '  eco ',
+      }),
+    )
+    expect(estado).toBe(200)
+    expect(inserts[0]).toMatchObject({ area: 'eco', registro_profesional: null })
+  })
+
+  it('al editar guarda un area vacía como null', async () => {
+    const { crear, updates } = clienteFalso()
+    const { estado } = await llamar(
+      crear,
+      JSON.stringify({ accion: 'editar', id: 'u2', nombre: 'Luis', rol: 'recepcion', area: '   ' }),
+    )
+    expect(estado).toBe(200)
+    expect(updates[0]).toMatchObject({ area: null })
+  })
+
+  it('un técnico con area solo de espacios es rechazado', () => {
+    expect(() => validarPerfil({ ...TECNICO, area: '   ' })).toThrow(
+      'El técnico debe tener un área asignada.',
+    )
+  })
+})
+
+describe('admin-usuarios: compensación al fallar el perfil', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('borra el usuario de Auth, lo registra con console.error y responde 400', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { crear, borrados } = clienteFalso({
+      errorInsert: { code: '23503', message: 'violates foreign key constraint' },
+    })
+    const { estado, cuerpo } = await llamar(
+      crear,
+      JSON.stringify({
+        accion: 'crear',
+        correo: 'ana@ejemplo.ec',
+        clave: 'clave-ficticia',
+        ...TECNICO,
+        area: 'inexistente',
+      }),
+    )
+    expect(estado).toBe(400)
+    expect(cuerpo.message).toBe('No se pudo crear el perfil. Verifique el área y el rol.')
+    expect(borrados).toEqual(['nuevo1'])
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(log.mock.calls[0]?.[1]).toMatchObject({
+      usuario: 'nuevo1',
+      codigo: '23503',
+      borrado: true,
+    })
+    // El log no incluye el correo del usuario.
+    expect(JSON.stringify(log.mock.calls)).not.toContain('ana@ejemplo.ec')
+  })
+
+  it('registra también si el borrado de Auth falla', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { crear } = clienteFalso({
+      errorInsert: { code: '23503', message: 'fk' },
+      errorBorrar: { message: 'boom' },
+    })
+    await llamar(
+      crear,
+      JSON.stringify({
+        accion: 'crear',
+        correo: 'ana@ejemplo.ec',
+        clave: 'clave-ficticia',
+        ...TECNICO,
+        area: 'x',
+      }),
+    )
+    expect(log.mock.calls[0]?.[1]).toMatchObject({ borrado: false, errorBorrado: 'boom' })
+  })
+})
+
+describe('admin-usuarios: actor de auditoría (x-actor-id)', () => {
+  afterEach(() => vi.restoreAllMocks())
+  const ACTOR = { 'x-actor-id': 'admin1' }
+
+  it('crear escribe el perfil con el cliente que envía x-actor-id del llamante', async () => {
+    const { crear, escrituras } = clienteFalso()
+    await llamar(
+      crear,
+      JSON.stringify({
+        accion: 'crear',
+        correo: 'ana@ejemplo.ec',
+        clave: 'clave-ficticia',
+        ...TECNICO,
+        area: 'eco',
+      }),
+    )
+    expect(escrituras).toEqual([{ tabla: 'perfil_usuario', cabeceras: ACTOR }])
+  })
+
+  it.each([
+    [{ accion: 'editar', id: 'u2', nombre: 'Luis', rol: 'recepcion' }],
+    [{ accion: 'desactivar', id: 'u2' }],
+  ])('%j actualiza con x-actor-id', async (body) => {
+    const { crear, escrituras } = clienteFalso()
+    const { estado } = await llamar(crear, JSON.stringify(body))
+    expect(estado).toBe(200)
+    expect(escrituras).toEqual([{ tabla: 'perfil_usuario', cabeceras: ACTOR }])
+  })
+
+  it('la reversión de activo (falla el ban en Auth) también envía x-actor-id', async () => {
+    const { crear, escrituras } = clienteFalso({ errorBan: { message: 'boom' } })
+    const { estado } = await llamar(crear, JSON.stringify({ accion: 'desactivar', id: 'u2' }))
+    expect(estado).toBe(500)
+    expect(escrituras).toEqual([
+      { tabla: 'perfil_usuario', cabeceras: ACTOR },
+      { tabla: 'perfil_usuario', cabeceras: ACTOR },
+    ])
+  })
+})
