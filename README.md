@@ -65,7 +65,7 @@ Todos los datos del seed son ficticios. Los pacientes demo (10, con cédulas inv
 
 ## CI
 
-`.github/workflows/ci.yml` corre en PR y en push a `main`: job `frontend` (lint, format, typecheck, Vitest, build) job `functions` (`deno check` de `supabase/functions/*/index.ts`) y job `db` (Supabase CLI fijado, `supabase db start`, `db reset`, `supabase test db`). Cache de npm por lockfile, filtros por ruta y cancelación de ejecuciones obsoletas. El check `ci-ok` es el requerido para proteger `main`.
+`.github/workflows/ci.yml` corre en PR y en push a `main`: job `frontend` (lint, format, typecheck, Vitest, build), job `functions` (`deno check` de `supabase/functions/*/index.ts`) y job `db` (Supabase CLI fijado, `supabase db start`, `db reset`, `supabase test db`). Cache de npm por lockfile, filtros por ruta y cancelación de ejecuciones obsoletas. El check `ci-ok` es el requerido para proteger `main`.
 
 ## Despliegue
 
