@@ -1,0 +1,30 @@
+import type { Tables } from '@/types/db'
+
+export type Rol = 'admin' | 'recepcion' | 'tecnico'
+export type Perfil = Tables<'perfil_usuario'>
+
+export const ETIQUETA_ROL: Record<Rol, string> = {
+  admin: 'Administrador',
+  recepcion: 'Recepción',
+  tecnico: 'Técnico',
+}
+
+export function esRol(valor: string): valor is Rol {
+  return valor === 'admin' || valor === 'recepcion' || valor === 'tecnico'
+}
+
+export interface ItemMenu {
+  ruta: string
+  etiqueta: string
+  roles: readonly Rol[]
+}
+
+/** Menú de la aplicación. Cada módulo nuevo agrega aquí su entrada con los roles que la ven. */
+export const MENU: readonly ItemMenu[] = [
+  { ruta: '/', etiqueta: 'Inicio', roles: ['admin', 'recepcion', 'tecnico'] },
+  { ruta: '/usuarios', etiqueta: 'Usuarios', roles: ['admin'] },
+]
+
+export function menuParaRol(rol: Rol): ItemMenu[] {
+  return MENU.filter((item) => item.roles.includes(rol))
+}

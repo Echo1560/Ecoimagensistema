@@ -72,6 +72,34 @@ Reglas:
 - **Todo error que deba ver el usuario lleva `hint` con un código.** Un error sin código se muestra como genérico.
 - Los detalles técnicos van en `detail` (no se muestran).
 
+#### Qué no puede llevar el `message`
+
+El `message` de una RPC que lanza con `hint = CODIGO` llega tal cual a la pantalla, así que solo puede contener un texto en español apto para el usuario final. **Nunca** debe incluir:
+
+- Datos de otros pacientes: nombres, cédulas, teléfonos, resultados, número de orden u otro dato de un expediente que el usuario no esté viendo.
+- Identificadores ajenos: UUIDs, IDs de otros registros o de otros usuarios.
+- Detalles internos: nombres de tablas, columnas, restricciones o funciones, fragmentos de SQL, stack traces, SQLSTATE o IDs técnicos.
+
+Si hace falta ese contexto para depurar, va en el log del servidor, no en el error. Ojo: `detail` tampoco se muestra, pero PostgREST lo devuelve al cliente, así que en `detail` también están prohibidos los datos de otros pacientes y los identificadores ajenos.
+
+✅ Correcto:
+
+```sql
+raise exception using
+  errcode = 'P0001',
+  message = 'Ya existe un paciente registrado con esa cédula.',
+  hint    = 'PACIENTE_DUPLICADO';
+```
+
+❌ Incorrecto (expone el nombre y el ID de otro paciente y el nombre de la tabla):
+
+```sql
+raise exception using
+  errcode = 'P0001',
+  message = format('La cédula ya pertenece a %s (id %s) en public.pacientes.', v_nombre, v_id),
+  hint    = 'PACIENTE_DUPLICADO';
+```
+
 ### Cómo se muestran (frontend)
 
 `src/lib/errores.ts` → `aErrorApp(error)` convierte cualquier error en `ErrorApp { codigo, message, causa }`, y `mensajeDeError(error)` devuelve solo el texto:

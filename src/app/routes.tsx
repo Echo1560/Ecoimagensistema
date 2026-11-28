@@ -1,17 +1,26 @@
 import { Route, Routes } from 'react-router-dom'
+import { AppLayout } from '@/app/AppLayout'
+import { LoginPage } from '@/features/auth/LoginPage'
+import { RutaProtegida } from '@/features/auth/RutaProtegida'
+import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 
 function Inicio() {
-  return (
-    <main className="flex min-h-screen items-center justify-center">
-      <h1 className="text-2xl font-semibold">Ecoimagen Rocafuerte</h1>
-    </main>
-  )
+  return <h1 className="text-2xl font-semibold">Inicio</h1>
 }
 
 export function AppRoutes() {
   return (
     <Routes>
-      <Route path="*" element={<Inicio />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<RutaProtegida />}>
+        <Route element={<AppLayout />}>
+          <Route index element={<Inicio />} />
+          <Route element={<RutaProtegida roles={['admin']} />}>
+            <Route path="usuarios" element={<UsuariosPage />} />
+          </Route>
+          <Route path="*" element={<Inicio />} />
+        </Route>
+      </Route>
     </Routes>
   )
 }

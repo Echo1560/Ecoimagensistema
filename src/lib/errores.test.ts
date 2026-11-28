@@ -66,6 +66,7 @@ describe('errores', () => {
       { code: 'invalid_credentials', message: 'Invalid login credentials' },
       'CREDENCIALES_INVALIDAS',
     ],
+    [{ code: 'user_banned', message: 'User is banned' }, 'CUENTA_DESACTIVADA'],
     [{ status: 401, message: 'Unauthorized' }, 'SESION_EXPIRADA'],
     ['texto suelto', 'DESCONOCIDO'],
     [null, 'DESCONOCIDO'],
