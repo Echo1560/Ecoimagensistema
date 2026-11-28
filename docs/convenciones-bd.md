@@ -73,7 +73,7 @@ Helpers (`SECURITY DEFINER`; un usuario inactivo o sin perfil obtiene `NULL`/`fa
 
 ### Cuentas de usuario y primer admin
 
-- **El registro público está desactivado**: `enable_signup = false` en `[auth]` y `[auth.email]` de `supabase/config.toml`. Las cuentas las crea el admin.
+- **El registro público está desactivado**: `enable_signup = false` en `[auth]` de `supabase/config.toml`. Las cuentas las crea el admin. Ojo: en `[auth.email]` el mismo nombre (`enable_signup`) enciende el proveedor de correo y debe quedar en `true`; con `false` nadie puede iniciar sesión.
 - `config.toml` solo aplica al Supabase local. **En el proyecto de Supabase en la nube hay que desactivarlo a mano**: Dashboard → Authentication → Sign In / Providers → desactivar _Allow new users to sign up_ (y dejar desactivados los inicios anónimos).
 - El **primer admin** se crea fuera del frontend, con privilegios de servidor. Nunca desde la app ni abriendo políticas RLS para ello:
   1. Crear el usuario en Auth: Dashboard → Authentication → Users → _Add user_ (con _Auto Confirm User_), o con la Admin API usando la `service_role` key desde una terminal de confianza (nunca en el navegador ni en el repo):
