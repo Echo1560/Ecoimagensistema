@@ -19,6 +19,7 @@ jobs:
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
       db: ${{ steps.filter.outputs.db }}
+      functions: ${{ steps.filter.outputs.functions }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,6 +45,9 @@ jobs:
             db:
               - 'supabase/**'
               - 'src/types/db.ts'
+              - '.github/workflows/ci.yml'
+            functions:
+              - 'supabase/functions/**'
               - '.github/workflows/ci.yml'
 
   frontend:
@@ -92,10 +96,32 @@ jobs:
             exit 1
           }
 
+  # Typecheck de las Edge Functions con Deno (su runtime real): el `tsc` del frontend no las cubre.
+  functions:
+    needs: changes
+    if: needs.changes.outputs.functions == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Hay package.json en la raíz: Deno resuelve `npm:` desde node_modules (lockfile).
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.x
+      - name: deno check de cada función
+        run: deno check 'supabase/functions/*/index.ts'
+
   # Check único y estable para branch protection (pasa si los jobs omitidos no aplican).
   ci-ok:
     if: always()
-    needs: [changes, frontend, db]
+    needs: [changes, frontend, db, functions]
     runs-on: ubuntu-latest
     steps:
       - name: Fallar si algo no terminó en success o skipped

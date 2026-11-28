@@ -183,12 +183,13 @@ Body JSON (un objeto). Respuesta OK: `{ "id": "<uuid>" }`. Error: `{ "message": 
 
 Las escrituras en `perfil_usuario` (incluidas las compensaciones) usan un cliente service role con el header `x-actor-id` = id del admin que llama, para que la auditoría registre al actor (ver `docs/convenciones-bd.md` §9). `area` y `registro_profesional` se guardan recortados; vacíos o solo espacios → `null`. `rol` ∈ `admin`, `recepcion`, `tecnico` (el técnico necesita `area`).
 
-| Estado | `hint`             | Cuándo                                                              |
-| ------ | ------------------ | ------------------------------------------------------------------- |
-| 400    | `DATO_INVALIDO`    | Body que no es un objeto JSON, campos inválidos, acción desconocida |
-| 401    | `SESION_EXPIRADA`  | JWT ausente o vencido                                               |
-| 403    | `PERMISO_DENEGADO` | El llamante no es admin activo, o intenta cambiarse a sí mismo      |
-| 404    | `NO_ENCONTRADO`    | El `id` no existe                                                   |
-| 405    | `DATO_INVALIDO`    | Método distinto de `POST`                                           |
-| 409    | `DUPLICADO`        | Ya existe un usuario con ese correo                                 |
-| 500    | `DESCONOCIDO`      | Error inesperado (queda en el log de la función)                    |
+| Estado | `hint`             | Cuándo                                                                                                                                                                                                |
+| ------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `DATO_INVALIDO`    | Body que no es un objeto JSON, campos inválidos, acción desconocida                                                                                                                                   |
+| 401    | `SESION_EXPIRADA`  | JWT ausente o vencido                                                                                                                                                                                 |
+| 403    | `PERMISO_DENEGADO` | El llamante no es admin activo, o intenta cambiarse a sí mismo                                                                                                                                        |
+| 404    | `NO_ENCONTRADO`    | El `id` no existe                                                                                                                                                                                     |
+| 405    | `DATO_INVALIDO`    | Método distinto de `POST`                                                                                                                                                                             |
+| 409    | `DUPLICADO`        | Ya existe un usuario con ese correo                                                                                                                                                                   |
+| 500    | `DESCONOCIDO`      | Error inesperado (queda en el log de la función)                                                                                                                                                      |
+| 500    | `DESCONOCIDO`      | Falló el bloqueo/desbloqueo en Auth; se revierte `activo` y queda en el log. Si la reversión también falla, el mensaje indica que el perfil y el login quedaron desalineados y pide repetir la acción |

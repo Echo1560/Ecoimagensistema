@@ -10,6 +10,8 @@ function clienteFalso(
     errorInsert?: Res['error']
     errorBorrar?: Res['error']
     errorBan?: Res['error']
+    /** Segundo `update` (la reversión de `activo`): error, sin fila o excepción. */
+    reversion?: { error: Res['error'] } | 'sin-fila' | 'lanza'
   } = {},
 ) {
   const inserts: Record<string, unknown>[] = []
@@ -22,24 +24,34 @@ function clienteFalso(
   function consulta(tabla: string) {
     const cabeceras = cabecerasActuales
     let resultado: Res = { data: null, error: null }
+    // Tras insert/update, maybeSingle devuelve lo escrito (no el perfil del llamante).
+    let escribio = false
     const q = {
       select: () => q,
       eq: () => q,
       insert: (fila: Record<string, unknown>) => {
         inserts.push(fila)
         escrituras.push({ tabla, cabeceras })
+        escribio = true
         resultado = { data: null, error: opciones.errorInsert ?? null }
         return q
       },
       update: (cambios: Record<string, unknown>) => {
         updates.push(cambios)
         escrituras.push({ tabla, cabeceras })
+        escribio = true
         resultado = { data: { id: 'u2' }, error: null }
+        const r = opciones.reversion
+        if (updates.length > 1 && r) {
+          if (r === 'lanza') throw new Error('red caída')
+          resultado =
+            r === 'sin-fila' ? { data: null, error: null } : { data: null, error: r.error }
+        }
         return q
       },
       maybeSingle: () =>
         Promise.resolve(
-          resultado.data || tabla !== 'perfil_usuario'
+          escribio || resultado.data || tabla !== 'perfil_usuario'
             ? resultado
             : {
                 data:
@@ -248,6 +260,7 @@ describe('admin-usuarios: actor de auditoría (x-actor-id)', () => {
   })
 
   it('la reversión de activo (falla el ban en Auth) también envía x-actor-id', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
     const { crear, escrituras } = clienteFalso({ errorBan: { message: 'boom' } })
     const { estado } = await llamar(crear, JSON.stringify({ accion: 'desactivar', id: 'u2' }))
     expect(estado).toBe(500)
@@ -255,5 +268,78 @@ describe('admin-usuarios: actor de auditoría (x-actor-id)', () => {
       { tabla: 'perfil_usuario', cabeceras: ACTOR },
       { tabla: 'perfil_usuario', cabeceras: ACTOR },
     ])
+  })
+})
+
+describe('admin-usuarios: reversión de activo al fallar el ban en Auth', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('revierte activo, lo registra sin datos sensibles y responde 500', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { crear, updates } = clienteFalso({
+      errorBan: { code: 'unexpected_failure', message: 'detalle interno ana@ejemplo.ec' },
+    })
+    const { estado, cuerpo } = await llamar(
+      crear,
+      JSON.stringify({ accion: 'desactivar', id: 'u2' }),
+    )
+    expect(estado).toBe(500)
+    expect(cuerpo).toEqual({
+      message: 'No se pudo actualizar el acceso del usuario. Intente de nuevo.',
+      hint: 'DESCONOCIDO',
+    })
+    expect(updates).toEqual([{ activo: false }, { activo: true }])
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(log.mock.calls[0]?.[1]).toEqual({
+      usuario: 'u2',
+      activo: false,
+      codigoAuth: 'unexpected_failure',
+      revertido: true,
+      codigoReversion: null,
+    })
+    expect(JSON.stringify(log.mock.calls)).not.toContain('ana@ejemplo.ec')
+  })
+
+  it.each([
+    [
+      'devuelve error',
+      { error: { code: '42501', message: 'Failing row contains (Ana Pérez)' } },
+      '42501',
+    ],
+    ['no encuentra la fila', 'sin-fila' as const, 'SIN_FILA'],
+    ['lanza una excepción', 'lanza' as const, 'EXCEPCION'],
+  ])(
+    'si la reversión %s: lo registra sin datos y responde un error claro en español',
+    async (_caso, reversion, codigo) => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { crear } = clienteFalso({ errorBan: { message: 'boom' }, reversion })
+      const { estado, cuerpo } = await llamar(
+        crear,
+        JSON.stringify({ accion: 'desactivar', id: 'u2' }),
+      )
+      expect(estado).toBe(500)
+      expect(cuerpo.hint).toBe('DESCONOCIDO')
+      expect(cuerpo.message).toBe(
+        'El usuario quedó marcado como inactivo, pero no se pudo bloquear su inicio de sesión. Vuelva a desactivarlo; si persiste, avise al administrador.',
+      )
+      expect(log).toHaveBeenCalledTimes(1)
+      expect(log.mock.calls[0]?.[1]).toMatchObject({
+        usuario: 'u2',
+        revertido: false,
+        codigoReversion: codigo,
+      })
+      const registrado = JSON.stringify(log.mock.calls)
+      expect(registrado).not.toContain('Ana Pérez')
+      expect(registrado).not.toContain('boom')
+    },
+  )
+
+  it('al activar, el mensaje de inconsistencia habla de habilitar el inicio de sesión', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { crear } = clienteFalso({ errorBan: { message: 'boom' }, reversion: 'sin-fila' })
+    const { cuerpo } = await llamar(crear, JSON.stringify({ accion: 'activar', id: 'u2' }))
+    expect(cuerpo.message).toMatch(
+      /^El usuario quedó marcado como activo, pero no se pudo habilitar/,
+    )
   })
 })

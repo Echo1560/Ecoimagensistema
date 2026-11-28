@@ -120,6 +120,30 @@ export function validarPerfil(c: Record<string, unknown>): DatosPerfil {
   return { nombre, rol, area, registro_profesional: registro }
 }
 
+/**
+ * Devuelve `perfil_usuario.activo` a `valor`. Nunca lanza: informa si la fila se
+ * actualizó y, si no, solo el código del error (sin mensaje, que puede traer datos).
+ */
+async function revertirActivo(
+  escritor: ClienteAdmin,
+  id: string,
+  valor: boolean,
+): Promise<{ ok: boolean; codigo: string | null }> {
+  try {
+    const { data, error } = await escritor
+      .from('perfil_usuario')
+      .update({ activo: valor })
+      .eq('id', id)
+      .select('id')
+      .maybeSingle()
+    if (error) return { ok: false, codigo: error.code ?? 'SIN_CODIGO' }
+    if (!data) return { ok: false, codigo: 'SIN_FILA' }
+    return { ok: true, codigo: null }
+  } catch {
+    return { ok: false, codigo: 'EXCEPCION' }
+  }
+}
+
 export async function manejar(req: Request, entorno: Entorno): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (req.method !== 'POST')
@@ -194,6 +218,9 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
       if (errorPerfil) {
         // Compensación: evita dejar un usuario de Auth sin perfil. Se registra en
         // los logs de la función (sin correo ni datos personales, solo ids y códigos).
+        // NO loguear `errorPerfil.details` (ni el objeto completo): PostgREST pone ahí
+        // la fila rechazada ("Failing row contains ..."), con nombre, registro
+        // profesional y otros datos personales, además de detalles internos del esquema.
         const { error: errorBorrar } = await admin.auth.admin.deleteUser(creado.user.id)
         console.error('admin-usuarios: falló el perfil; se borra el usuario de Auth', {
           usuario: creado.user.id,
@@ -253,8 +280,30 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
         ban_duration: activo ? 'none' : BLOQUEO_INDEFINIDO,
       })
       if (errorAuth) {
-        await escritor.from('perfil_usuario').update({ activo: !activo }).eq('id', id)
-        throw new ErrorNegocio('No se pudo actualizar el acceso del usuario.', 'DATO_INVALIDO', 500)
+        // Compensación: devuelve `activo` a su valor anterior para que el perfil no
+        // contradiga a Auth. Se loguean solo ids y códigos (nunca `message`/`details`).
+        const revertido = await revertirActivo(escritor, id, !activo)
+        console.error('admin-usuarios: falló el bloqueo en Auth; se revierte activo', {
+          usuario: id,
+          activo,
+          codigoAuth: errorAuth.code ?? null,
+          revertido: revertido.ok,
+          codigoReversion: revertido.codigo,
+        })
+        if (!revertido.ok) {
+          throw new ErrorNegocio(
+            activo
+              ? 'El usuario quedó marcado como activo, pero no se pudo habilitar su inicio de sesión. Vuelva a activarlo; si persiste, avise al administrador.'
+              : 'El usuario quedó marcado como inactivo, pero no se pudo bloquear su inicio de sesión. Vuelva a desactivarlo; si persiste, avise al administrador.',
+            'DESCONOCIDO',
+            500,
+          )
+        }
+        throw new ErrorNegocio(
+          'No se pudo actualizar el acceso del usuario. Intente de nuevo.',
+          'DESCONOCIDO',
+          500,
+        )
       }
       return responder({ id })
     }

@@ -11,6 +11,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc -b --noEmit",
+    "typecheck:functions": "npx --yes deno@2 check supabase/functions/*/index.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "gen:types": "npx --yes supabase@3.4.0 gen types typescript --schema public > src/types/db.ts"
