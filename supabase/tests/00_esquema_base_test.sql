@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(33);
+select plan(35);
 
 -- ---------------------------------------------------------------------------
 -- Estructura
@@ -25,6 +25,15 @@ select is_empty(
   $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
      where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relrowsecurity $$,
   'todas las tablas de public tienen RLS activado'
+);
+
+-- exigir_rol tiene efectos (lanza 42501): debe ser VOLATILE para que el
+-- planificador no la omita dentro de un WHERE o un CASE (TITA-183).
+select is(
+  (select p.provolatile::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'app' and p.proname = 'exigir_rol'),
+  'v',
+  'app.exigir_rol es VOLATILE'
 );
 
 -- ---------------------------------------------------------------------------
@@ -154,6 +163,10 @@ select results_eq(
 select throws_ok(
   $$ update public.perfil_usuario set rol = 'recepcion' where id = '00000000-0000-4000-a000-000000000001' $$,
   '42501', 'No puede cambiar su propio rol ni desactivar su propia cuenta.', 'admin no puede quitarse su propio rol'
+);
+select throws_ok(
+  $$ update public.perfil_usuario set activo = false where id = '00000000-0000-4000-a000-000000000001' $$,
+  '42501', 'No puede cambiar su propio rol ni desactivar su propia cuenta.', 'admin no puede desactivarse a sí mismo'
 );
 
 -- ---------------------------------------------------------------------------

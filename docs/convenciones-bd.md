@@ -47,7 +47,7 @@ Valores enumerados como `text` + `CHECK` (más fácil de migrar que `enum`). Có
 
 Roles de aplicación (columna `perfil_usuario.rol`): `admin`, `recepcion`, `tecnico` (con `area` obligatoria: `LAB`, `ECO`, `RX`, `DEN`).
 
-Helpers (`SECURITY DEFINER`, `STABLE`; un usuario inactivo o sin perfil obtiene `NULL`/`false`):
+Helpers (`SECURITY DEFINER`; un usuario inactivo o sin perfil obtiene `NULL`/`false`). Los que solo consultan son `STABLE`; `app.exigir_rol` es `VOLATILE` porque su efecto es lanzar una excepción y el planificador podría omitir una función `STABLE` dentro de un `WHERE` o un `CASE`. **Toda función que valida y lanza errores debe ser `VOLATILE`.**
 
 | Función                           | Devuelve                                                                   |
 | --------------------------------- | -------------------------------------------------------------------------- |
@@ -70,6 +70,24 @@ Helpers (`SECURITY DEFINER`, `STABLE`; un usuario inactivo o sin perfil obtiene 
 - Su primera línea valida el rol: `perform app.exigir_rol('admin', 'recepcion');` y, si aplica, el área (`app.area_actual()`).
 - `revoke execute ... from public, anon; grant execute ... to authenticated;`
 - Errores de negocio con `raise exception using errcode = ..., message = '<texto en español para el usuario>', hint = '<CODIGO>'`. El catálogo de códigos y su mapeo en el frontend se define en `docs/contratos.md` (M0-06).
+
+### Cuentas de usuario y primer admin
+
+- **El registro público está desactivado**: `enable_signup = false` en `[auth]` y `[auth.email]` de `supabase/config.toml`. Las cuentas las crea el admin.
+- `config.toml` solo aplica al Supabase local. **En el proyecto de Supabase en la nube hay que desactivarlo a mano**: Dashboard → Authentication → Sign In / Providers → desactivar _Allow new users to sign up_ (y dejar desactivados los inicios anónimos).
+- El **primer admin** se crea fuera del frontend, con privilegios de servidor. Nunca desde la app ni abriendo políticas RLS para ello:
+  1. Crear el usuario en Auth: Dashboard → Authentication → Users → _Add user_ (con _Auto Confirm User_), o con la Admin API usando la `service_role` key desde una terminal de confianza (nunca en el navegador ni en el repo):
+     ```bash
+     curl -X POST "$SUPABASE_URL/auth/v1/admin/users"        -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY"        -H "Content-Type: application/json"        -d '{"email":"admin@ejemplo.test","password":"<contraseña segura>","email_confirm":true}'
+     ```
+  2. Crear su perfil con SQL directo (SQL Editor del Dashboard o `psql` como `postgres`; no pasa por RLS):
+     ```sql
+     insert into public.perfil_usuario (id, nombre, rol)
+     select id, 'Nombre del administrador', 'admin'
+     from auth.users where email = 'admin@ejemplo.test';
+     ```
+- A partir de ahí, el admin da de alta al resto de usuarios desde la gestión de usuarios (M0-07); la creación de cuentas corre en el servidor con `service_role`, nunca en el navegador.
+- En desarrollo local, `supabase db reset` carga `supabase/seed.sql` con usuarios demo por rol (M0-08), **siempre ficticios** (`@ejemplo.test`).
 
 ## 6. Sin borrado: anulación
 
