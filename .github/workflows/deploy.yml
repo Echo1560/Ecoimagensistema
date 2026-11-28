@@ -20,8 +20,12 @@ permissions:
 
 jobs:
   check-secrets:
+    # Solo desde main: un workflow_dispatch desde otra rama no debe migrar la BD.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Los secrets viven en el environment, así que este job también debe declararlo para verlos.
+    environment: supabase-demo
     steps:
       - name: Verificar secrets y variables requeridos
         env:
@@ -34,7 +38,7 @@ jobs:
           missing=0
           for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF; do
             if [ -z "${!name}" ]; then
-              echo "::error title=Falta el secret $name::Cargar $name en Settings > Secrets and variables > Actions > Secrets (ver docs/despliegue.md)."
+              echo "::error title=Falta el secret $name::Cargar $name en Settings > Environments > supabase-demo > Environment secrets (ver docs/despliegue.md)."
               missing=1
             fi
           done
@@ -50,10 +54,7 @@ jobs:
     needs: check-secrets
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    environment: supabase-demo
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,7 +63,14 @@ jobs:
         with:
           version: 3.4.0
       - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
       - run: supabase db push
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
 
   build:
     needs: check-secrets

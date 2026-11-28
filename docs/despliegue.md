@@ -7,16 +7,24 @@ Pasos: `check-secrets` → (`migrate` ‖ `build`) → `deploy`. Si falta algún
 ## Preparación única (la hace el dueño del repo)
 
 1. **Supabase Cloud (plan gratis)**: crear un proyecto en https://supabase.com/dashboard. Anotar la _Project ref_ (Project Settings > General), la contraseña de la base de datos (la elegida al crear el proyecto), la URL y la `anon` key (Project Settings > API), y crear un _access token_ en https://supabase.com/dashboard/account/tokens.
-2. **Secrets** (repo > Settings > Secrets and variables > Actions > _Secrets_):
-   - `SUPABASE_ACCESS_TOKEN`
-   - `SUPABASE_DB_PASSWORD`
-   - `SUPABASE_PROJECT_REF`
-3. **Variables** (misma pantalla > _Variables_; la anon key es pública por diseño, la protege RLS):
+2. **Environment `supabase-demo` y secrets**: los secrets NO van a nivel repo, sino en un environment restringido a `main`.
+   1. Repo > Settings > Environments > **New environment** > nombre exacto `supabase-demo`.
+   2. En _Deployment branches and tags_ elegir **Selected branches and tags** > Add rule > `main`.
+   3. En _Environment secrets_ > Add secret, crear los 3 (uno por uno):
+      - `SUPABASE_ACCESS_TOKEN`
+      - `SUPABASE_DB_PASSWORD`
+      - `SUPABASE_PROJECT_REF`
+   4. Si ya se habían cargado a nivel repo (Settings > Secrets and variables > Actions), borrarlos de ahí.
+
+   Los jobs `check-secrets` y `migrate` declaran `environment: supabase-demo`; además solo corren desde `main`, así que un `workflow_dispatch` lanzado desde otra rama no aplica migraciones.
+3. **Variables** (a nivel repo: Settings > Secrets and variables > Actions > _Variables_; la anon key es pública por diseño, la protege RLS):
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
 4. **GitHub Pages**: Settings > Pages > Source: **GitHub Actions**. En repos privados Pages exige un plan de GitHub de pago; con plan gratis el repo debe ser público (decisión del dueño).
 
 Nunca se escriben valores en el repo, issues ni comentarios.
+
+> **Aviso de datos**: la `anon` key queda pública en la web publicada. No cargar datos reales en la demo hasta que RLS esté revisada en todas las tablas.
 
 ## Cómo desplegar
 
@@ -24,8 +32,8 @@ Mergear a `main`. La URL queda en el job `deploy` (`https://<usuario>.github.io/
 
 ## Cómo revertir
 
-- **Frontend**: `git revert <commit>` en `main` y push; el deploy publica la versión anterior. También se puede re-ejecutar el workflow Deploy de un commit anterior (Actions > run anterior > Re-run).
-- **Base de datos**: las migraciones no se deshacen solas. Crear una migración nueva que revierta el cambio (`supabase migration new revertir_xxx`) y mergearla; el deploy la aplica. Para datos, restaurar desde backup de Supabase (no disponible en plan gratis: exportar con `supabase db dump` antes de migraciones riesgosas).
+- **Frontend**: `git revert <commit>` en `main` y push; el deploy publica la versión anterior. También se puede re-ejecutar el workflow Deploy de un commit anterior (Actions > run anterior > Re-run). Ojo: re-ejecutar un run anterior también re-ejecuta `migrate`; aplica las migraciones pendientes pero **no revierte la BD**.
+- **Base de datos**: las migraciones no se deshacen solas; para revertir un cambio de esquema hace falta una migración nueva. Crear una migración nueva que revierta el cambio (`supabase migration new revertir_xxx`) y mergearla; el deploy la aplica. Para datos, restaurar desde backup de Supabase (no disponible en plan gratis: exportar con `supabase db dump` antes de migraciones riesgosas).
 
 ## Aviso del plan gratis
 
