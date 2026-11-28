@@ -24,6 +24,7 @@ export const MENSAJES_POR_CODIGO = {
   ESTADO_INVALIDO: 'La operación no se puede realizar en el estado actual del registro.',
   // Del cliente
   CREDENCIALES_INVALIDAS: 'Correo o contraseña incorrectos.',
+  CUENTA_DESACTIVADA: 'Su cuenta está desactivada. Comuníquese con el administrador.',
   SIN_CONEXION: 'No hay conexión con el servidor. Verifique la red del centro e intente de nuevo.',
   SESION_EXPIRADA: 'Su sesión expiró. Vuelva a iniciar sesión.',
   TIEMPO_AGOTADO: 'La operación tardó demasiado. Intente de nuevo.',
@@ -123,6 +124,7 @@ export function aErrorApp(error: unknown): ErrorApp {
   if (code === 'invalid_credentials') {
     return new ErrorApp('CREDENCIALES_INVALIDAS', undefined, error)
   }
+  if (code === 'user_banned') return new ErrorApp('CUENTA_DESACTIVADA', undefined, error)
   if (code === 'session_expired' || code === 'refresh_token_not_found' || error.status === 401) {
     return new ErrorApp('SESION_EXPIRADA', undefined, error)
   }
