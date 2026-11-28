@@ -39,6 +39,21 @@ npx supabase db reset   # aplica supabase/migrations
 npx supabase test db    # pgTAP en supabase/tests
 ```
 
+### Usuarios demo (solo local)
+
+`supabase db reset` carga `supabase/seed.sql` con un usuario por rol. **Contraseña de todos: `Demo2026!`** (pública, solo para la demo local; `supabase db push` no aplica el seed, así que en la nube no existen).
+
+| Correo                     | Rol         | Área              |
+| -------------------------- | ----------- | ----------------- |
+| `admin@ejemplo.test`       | `admin`     | —                 |
+| `recepcion@ejemplo.test`   | `recepcion` | —                 |
+| `laboratorio@ejemplo.test` | `tecnico`   | Laboratorio       |
+| `ecografia@ejemplo.test`   | `tecnico`   | Ecografía         |
+| `rx@ejemplo.test`          | `tecnico`   | Radiología Ósea   |
+| `dental@ejemplo.test`      | `tecnico`   | Radiología Dental |
+
+Todos los datos del seed son ficticios. Los pacientes demo (10, con cédulas inventadas de dígito verificador válido) se cargan cuando exista la tabla `paciente` (M1-01).
+
 ## Estructura
 
 - `src/app`: shell, rutas

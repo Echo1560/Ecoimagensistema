@@ -21,7 +21,8 @@ insert into public.perfil_usuario (id, nombre, rol, area, activo) values
   ('00000000-0000-4000-a000-000000000006', 'Olga Admin Inactiva Prueba', 'admin', null, false);
 
 select is(
-  (select count(*)::int from public.audit_log where usuario_id is null and tabla = 'public.perfil_usuario'),
+  (select count(*)::int from public.audit_log where usuario_id is null and tabla = 'public.perfil_usuario'
+     and registro_id like '00000000-0000-4000-a000-%'),
   5,
   'sin JWT (migraciones, seeds) el actor es NULL = sistema'
 );
