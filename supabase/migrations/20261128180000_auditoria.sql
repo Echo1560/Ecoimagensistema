@@ -62,6 +62,62 @@ create index acceso_expediente_usuario_id_idx on public.acceso_expediente (usuar
 create index acceso_expediente_fecha_idx on public.acceso_expediente (fecha desc);
 
 -- -----------------------------------------------------------------------------
+-- Actor de la auditoría. Con el JWT del usuario es auth.uid(). Las Edge
+-- Functions que escriben con la service role (p. ej. admin-usuarios) no tienen
+-- auth.uid(): deben enviar el id del usuario que las llamó en el header
+-- `x-actor-id` (PostgREST lo expone en request.headers, dentro de la misma
+-- transacción). El header solo se toma en cuenta con la service role (su clave
+-- nunca sale del servidor) y debe ser un usuario activo; si falta o no es
+-- válido, la escritura se rechaza: el actor nunca queda vacío en una escritura
+-- hecha por la API. Sin JWT (migraciones, seeds, psql) el actor es NULL = sistema.
+-- -----------------------------------------------------------------------------
+create function app.actor_actual()
+returns uuid
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid    uuid := auth.uid();
+  v_rol    text;
+  v_header text;
+  v_actor  uuid;
+begin
+  if v_uid is not null then
+    return v_uid;
+  end if;
+
+  v_rol := coalesce(
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'
+  );
+  if v_rol is distinct from 'service_role' then
+    return null;
+  end if;
+
+  v_header := nullif(current_setting('request.headers', true), '')::jsonb ->> 'x-actor-id';
+  if v_header is null or v_header !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    raise exception using
+      errcode = '42501',
+      message = 'No se pudo identificar al usuario que realiza la operación.',
+      hint = 'ACTOR_REQUERIDO';
+  end if;
+  v_actor := v_header::uuid;
+
+  if not exists (select 1 from public.perfil_usuario p where p.id = v_actor and p.activo) then
+    raise exception using
+      errcode = '42501',
+      message = 'No se pudo identificar al usuario que realiza la operación.',
+      hint = 'ACTOR_REQUERIDO';
+  end if;
+
+  return v_actor;
+end;
+$$;
+comment on function app.actor_actual() is 'Usuario responsable de la operación: auth.uid(); con service role, el header x-actor-id (obligatorio, usuario activo); NULL si es el sistema (sin JWT).';
+
+-- -----------------------------------------------------------------------------
 -- Trigger genérico de auditoría. AFTER ... FOR EACH ROW, para registrar los
 -- valores finales (después de los BEFORE como updated_at).
 -- TG_ARGV[0] = columna clave (por defecto 'id').
@@ -97,7 +153,7 @@ begin
     tg_op,
     v_antes,
     v_despues,
-    auth.uid()
+    app.actor_actual()
   );
 
   return null;
@@ -233,6 +289,7 @@ comment on function app.registrar_acceso(bigint, text) is 'Registra que el usuar
 -- no se ejecutan desde la API.
 -- -----------------------------------------------------------------------------
 revoke execute on function
+  app.actor_actual(),
   app.tg_auditar(),
   app.tg_bloquear_borrado(),
   app.tg_bloquear_modificacion(),

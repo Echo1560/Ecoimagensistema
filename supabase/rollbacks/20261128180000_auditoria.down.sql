@@ -20,5 +20,6 @@ drop function if exists app.bloquear_borrado(regclass);
 drop function if exists app.tg_bloquear_modificacion();
 drop function if exists app.tg_bloquear_borrado();
 drop function if exists app.tg_auditar();
+drop function if exists app.actor_actual();
 
 commit;
