@@ -1,0 +1,142 @@
+# Contratos entre la base de datos y el frontend
+
+Reglas obligatorias para todo código que llama a Supabase. Complementan [`convenciones-bd.md`](convenciones-bd.md) (SQL) y la sección 2.3 de [`PLAN.md`](PLAN.md). Cubre RNF-01 (español) y RNF-03 (decimal exacto).
+
+## 1. Tipos generados
+
+- `src/types/db.ts` se **genera** desde el esquema `public`; nunca se edita a mano.
+- Tras **cada migración**, con la base local levantada (`supabase db start` + `supabase db reset`):
+
+  ```bash
+  npm run gen:types
+  ```
+
+  y se hace commit de `src/types/db.ts` en el mismo PR que la migración.
+
+- CI (job `db`) regenera los tipos después de `supabase db reset` y **falla si difieren** del archivo versionado.
+- El archivo está en `.prettierignore`: se versiona tal cual lo produce el CLI (`supabase@3.4.0`, la misma versión que CI) para que la comparación sea exacta.
+- Uso: `Tables<'perfil_usuario'>`, `TablesInsert<'area'>`, `Database['public']['Functions']['<rpc>']`.
+
+## 2. Cliente Supabase
+
+`src/lib/supabase.ts`:
+
+| Export                    | Uso                                                                                                                                             |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clienteSupabase()`       | Cliente único tipado con `Database`. Se crea al primer uso; sin `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` lanza `ErrorApp('CONFIGURACION')`. |
+| `resolver(consulta)`      | Espera cualquier consulta de supabase-js y devuelve `data`, o lanza `ErrorApp` en español (también ante fallos de red).                         |
+| `llamarRpc(nombre, args)` | Llama a una RPC de `public` con nombre, argumentos y retorno tipados; errores como `resolver`.                                                  |
+
+```ts
+import { clienteSupabase, llamarRpc, resolver } from '@/lib/supabase'
+import { mensajeDeError } from '@/lib/errores'
+
+try {
+  const areas = await resolver(clienteSupabase().from('area').select('codigo, nombre'))
+  await llamarRpc('cobrar_orden', { p_orden_id: 1 }) // ejemplo futuro
+} catch (e) {
+  toast.error(mensajeDeError(e)) // siempre en español
+}
+```
+
+Variables de entorno (ver `.env.example`): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. La anon key es pública por diseño; la seguridad está en RLS. **Nunca** se usa la `service_role` en el frontend.
+
+## 3. RPC
+
+- Esquema `public`, verbo en infinitivo, `SECURITY DEFINER`, `set search_path = ''`, primera línea `perform app.exigir_rol(...)` (ver `convenciones-bd.md` §5).
+- Parámetros con prefijo `p_` (`p_orden_id`). Se llaman por nombre (PostgREST envía un objeto JSON).
+- Devuelven un tipo concreto (`bigint`, `jsonb`, `setof <tabla>`), nunca `void` si el frontend necesita el resultado.
+- Una operación que mueve caja o inventario = una sola RPC transaccional.
+
+## 4. Errores
+
+### Cómo se lanzan (SQL)
+
+```sql
+raise exception using
+  errcode = 'P0001',                         -- error de negocio
+  message = 'La caja ya está cerrada.',      -- texto final para el usuario, en español
+  hint    = 'CAJA_CERRADA';                  -- código estable, MAYÚSCULAS_CON_GUION_BAJO
+```
+
+| `errcode` | Cuándo                                  | `hint`             |
+| --------- | --------------------------------------- | ------------------ |
+| `P0001`   | Regla de negocio violada                | código del módulo  |
+| `42501`   | Sin permiso (lo lanza `app.exigir_rol`) | `PERMISO_DENEGADO` |
+| `22023`   | Parámetro inválido                      | `DATO_INVALIDO`    |
+| `P0002`   | Registro no encontrado                  | `NO_ENCONTRADO`    |
+
+Reglas:
+
+- `message` es lo que verá el usuario: español, claro, sin nombres de tablas ni columnas, terminado en punto.
+- **Todo error que deba ver el usuario lleva `hint` con un código.** Un error sin código se muestra como genérico.
+- Los detalles técnicos van en `detail` (no se muestran).
+
+### Cómo se muestran (frontend)
+
+`src/lib/errores.ts` → `aErrorApp(error)` convierte cualquier error en `ErrorApp { codigo, message, causa }`, y `mensajeDeError(error)` devuelve solo el texto:
+
+1. Si `hint` tiene formato de código (`^[A-Z][A-Z0-9_]{2,}$`) y hay `message` → se muestra el `message` de SQL.
+2. Si no, se mapea el SQLSTATE / código PostgREST a un mensaje genérico (tabla abajo).
+3. Fallo de red → `SIN_CONEXION`. Cualquier otro → `DESCONOCIDO`.
+
+El usuario **nunca** ve un mensaje técnico (en inglés, con nombres de restricciones, etc.). El error original queda en `ErrorApp.causa` para depuración.
+
+### Catálogo de códigos
+
+| Código                   | Origen                                  | Mensaje por defecto                                                                 |
+| ------------------------ | --------------------------------------- | ----------------------------------------------------------------------------------- |
+| `PERMISO_DENEGADO`       | `42501`                                 | No tiene permisos para realizar esta operación.                                     |
+| `DATO_INVALIDO`          | `22023`, `22P02`, `23502`, `23514`, ... | Algún dato no es válido. Revise la información ingresada.                           |
+| `NO_ENCONTRADO`          | `PGRST116`, `P0002` con hint            | No se encontró el registro solicitado.                                              |
+| `DUPLICADO`              | `23505`                                 | Ya existe un registro con esos datos.                                               |
+| `EN_USO`                 | `23503`                                 | El registro está relacionado con otros datos y no se puede modificar de esa forma.  |
+| `ESTADO_INVALIDO`        | SQL (hint)                              | La operación no se puede realizar en el estado actual del registro.                 |
+| `CREDENCIALES_INVALIDAS` | Supabase Auth                           | Correo o contraseña incorrectos.                                                    |
+| `SESION_EXPIRADA`        | `PGRST301-303`, Auth 401                | Su sesión expiró. Vuelva a iniciar sesión.                                          |
+| `SIN_CONEXION`           | red                                     | No hay conexión con el servidor. Verifique la red del centro e intente de nuevo.    |
+| `TIEMPO_AGOTADO`         | `57014`                                 | La operación tardó demasiado. Intente de nuevo.                                     |
+| `CONFIGURACION`          | cliente                                 | El sistema no está configurado correctamente. Avise al administrador.               |
+| `DESCONOCIDO`            | cualquier otro                          | Ocurrió un error inesperado. Intente de nuevo; si persiste, avise al administrador. |
+
+Al crear un código de negocio nuevo (p. ej. `CAJA_CERRADA`), agréguelo a esta tabla y a `MENSAJES_POR_CODIGO` en `src/lib/errores.ts` con su mensaje por defecto.
+
+## 5. Dinero
+
+- BD: `NUMERIC(12,2)` (cantidades `NUMERIC(12,3)`). Los cálculos oficiales se hacen en SQL.
+- TS: un monto es `string` decimal con punto (`"12.50"`). **Prohibido operar con `number`.**
+- PostgREST devuelve `numeric` como número JSON (los tipos generados dicen `number`). Al recibirlo, conviértalo con `aMonto(valor)`; para `NUMERIC(12,2)` la conversión es exacta. Al enviarlo a una RPC, mande el `string`.
+- `src/lib/dinero.ts` (internamente `bigint` en centavos):
+
+| Función                       | Ejemplo                                                          |
+| ----------------------------- | ---------------------------------------------------------------- |
+| `aMonto(v)`                   | `aMonto(0.1)` → `"0.10"`                                         |
+| `sumar(...m)`                 | `sumar('0.1', '0.2')` → `"0.30"`                                 |
+| `restar(a, b)`                | `restar('10', '10.01')` → `"-0.01"`                              |
+| `multiplicar(m, cantidad)`    | `multiplicar('1.99', '0.333')` → `"0.66"` (redondeo de Postgres) |
+| `comparar(a, b)`              | `-1 \| 0 \| 1`                                                   |
+| `esCero(m)`                   | `true` / `false`                                                 |
+| `esMontoValido(txt)`          | validar inputs de formularios                                    |
+| `formatearUSD(m)`             | `"1234.5"` → `"$1.234,50"`; `"-0.3"` → `"-$0,30"`                |
+| `aCentavos` / `desdeCentavos` | conversión a/desde `bigint`                                      |
+
+Un monto inválido lanza `ErrorApp('DATO_INVALIDO')` con mensaje en español.
+
+## 6. Referencia de la API
+
+Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no tiene acceso a nada.
+
+### Tablas
+
+| Recurso          | Operaciones        | Quién                                              | Errores típicos                                  |
+| ---------------- | ------------------ | -------------------------------------------------- | ------------------------------------------------ |
+| `area`           | `select`           | todos los autenticados                             | —                                                |
+| `area`           | `insert`, `update` | admin                                              | `PERMISO_DENEGADO`, `DUPLICADO`, `DATO_INVALIDO` |
+| `perfil_usuario` | `select`           | el propio perfil; admin todos                      | —                                                |
+| `perfil_usuario` | `insert`, `update` | admin (nadie cambia su propio rol ni se desactiva) | `PERMISO_DENEGADO`, `DATO_INVALIDO`, `EN_USO`    |
+
+`DELETE` no existe en ninguna tabla.
+
+### RPC
+
+Ninguna todavía. Cada RPC nueva se documenta aquí: nombre, parámetros, retorno, roles y códigos de error.
