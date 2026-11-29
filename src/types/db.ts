@@ -110,7 +110,14 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "paciente_basico": {
+                  Row: {
+                    "apellidos": string | null,"edad": string | null,"fecha_nacimiento": string | null,"id": number | null,"identificacion": string | null,"nombres": string | null,"sexo": string | null,"tipo_identificacion": string | null
+                  }
+                  Relationships: [
+
+                  ]
+                }
           }
           Functions: {
             "buscar_pacientes":

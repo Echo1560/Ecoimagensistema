@@ -221,8 +221,8 @@ select is(
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-b000-000000000003","role":"authenticated"}';
 select ok(
-  (select count(*) > 0 from public.paciente),
-  'el técnico ve a los pacientes'
+  (select count(*) > 0 from public.paciente_basico),
+  'el técnico ve a los pacientes (vista paciente_basico, TITA-191)'
 );
 select throws_ok(
   $$ insert into public.paciente (tipo_identificacion, identificacion, nombres, apellidos, sexo, fecha_nacimiento, telefono)
