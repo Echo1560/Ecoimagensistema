@@ -115,7 +115,8 @@ jobs:
       - run: npm ci
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
-          deno-version-file: .dvmrc  # fuente única de la versión; mantener igual en package.json
+          # Fuente única de la versión; mantener igual en package.json
+          deno-version-file: .dvmrc
       - name: deno check de cada función
         run: deno check 'supabase/functions/*/index.ts'
 
