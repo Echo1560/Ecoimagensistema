@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom'
 import { AppLayout } from '@/app/AppLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RutaProtegida } from '@/features/auth/RutaProtegida'
+import { CatalogoPage } from '@/features/catalogo/CatalogoPage'
 import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 
 function Inicio() {
@@ -15,6 +16,7 @@ export function AppRoutes() {
       <Route element={<RutaProtegida />}>
         <Route element={<AppLayout />}>
           <Route index element={<Inicio />} />
+          <Route path="catalogo" element={<CatalogoPage />} />
           <Route element={<RutaProtegida roles={['admin']} />}>
             <Route path="usuarios" element={<UsuariosPage />} />
           </Route>
