@@ -156,12 +156,14 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 
 ### Tablas
 
-| Recurso          | Operaciones        | Quién                                              | Errores típicos                                  |
-| ---------------- | ------------------ | -------------------------------------------------- | ------------------------------------------------ |
-| `area`           | `select`           | todos los autenticados                             | —                                                |
-| `area`           | `insert`, `update` | admin                                              | `PERMISO_DENEGADO`, `DUPLICADO`, `DATO_INVALIDO` |
-| `perfil_usuario` | `select`           | el propio perfil; admin todos                      | —                                                |
-| `perfil_usuario` | `insert`, `update` | admin (nadie cambia su propio rol ni se desactiva) | `PERMISO_DENEGADO`, `DATO_INVALIDO`, `EN_USO`    |
+| Recurso          | Operaciones        | Quién                                                        | Errores típicos                                  |
+| ---------------- | ------------------ | ------------------------------------------------------------ | ------------------------------------------------ |
+| `area`           | `select`           | todos los autenticados                                       | —                                                |
+| `area`           | `insert`, `update` | admin                                                        | `PERMISO_DENEGADO`, `DUPLICADO`, `DATO_INVALIDO` |
+| `servicio`       | `select`           | todos los autenticados (incluye inactivos; filtrar `activo`) | —                                                |
+| `servicio`       | `insert`, `update` | admin                                                        | `PERMISO_DENEGADO`, `DUPLICADO`, `DATO_INVALIDO` |
+| `perfil_usuario` | `select`           | el propio perfil; admin todos                                | —                                                |
+| `perfil_usuario` | `insert`, `update` | admin (nadie cambia su propio rol ni se desactiva)           | `PERMISO_DENEGADO`, `DATO_INVALIDO`, `EN_USO`    |
 
 `DELETE` no existe en ninguna tabla.
 
