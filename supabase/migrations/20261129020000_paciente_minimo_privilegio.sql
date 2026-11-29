@@ -61,7 +61,7 @@ select
   public.edad(p) as edad
 from public.paciente p
 where (select app.rol_actual()) is not null;
-comment on view public.paciente_basico is 'Datos para identificar al paciente y hacer el estudio (sin contacto ni dirección). La leen todos los usuarios activos; los técnicos solo tienen esta vía. Sin escritura.';
+comment on view public.paciente_basico is 'Datos para identificar al paciente y hacer el estudio (sin contacto ni dirección). La leen todos los usuarios activos; los técnicos solo tienen esta vía. Sin escritura. Vista con permisos del dueño (lint 0010_security_definer_view) intencional: filtra por usuario activo; no cambiar a security_invoker, ver docs/convenciones-bd.md §10.';
 comment on column public.paciente_basico.edad is 'Edad en texto ("35 años 2 meses"), calculada con public.edad(paciente).';
 
 revoke all on public.paciente_basico from public, anon, authenticated;

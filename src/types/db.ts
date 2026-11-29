@@ -23,6 +23,12 @@ export type Database = {
 isOneToOne: false
       referencedRelation: "paciente"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "acceso_expediente_paciente_id_fkey"
+      columns: ["paciente_id"]
+isOneToOne: false
+      referencedRelation: "paciente_basico"
+      referencedColumns: ["id"]
     }
                   ]
                 },"area": {
@@ -112,10 +118,17 @@ isOneToOne: false
           Views: {
             "paciente_basico": {
                   Row: {
-                    "apellidos": string | null,"edad": string | null,"fecha_nacimiento": string | null,"id": number | null,"identificacion": string | null,"nombres": string | null,"sexo": string | null,"tipo_identificacion": string | null
+                    "apellidos": string,"edad": string | null,"fecha_nacimiento": string,"id": number,"identificacion": string,"nombres": string,"sexo": string,"tipo_identificacion": string
                   }
-                  Relationships: [
-
+                  ComputedFields: never
+                  Insert: {
+                           "apellidos"?: string | null,"edad"?: never,"fecha_nacimiento"?: string | null,"id"?: number | null,"identificacion"?: string | null,"nombres"?: string | null,"sexo"?: string | null,"tipo_identificacion"?: string | null
+                         }
+                        Update: {
+                           "apellidos"?: string | null,"edad"?: never,"fecha_nacimiento"?: string | null,"id"?: number | null,"identificacion"?: string | null,"nombres"?: string | null,"sexo"?: string | null,"tipo_identificacion"?: string | null
+                         }
+                        Relationships: [
+                    
                   ]
                 }
           }
