@@ -17,7 +17,13 @@ export type Database = {
                     "fecha"?: string,"id"?: never,"paciente_id"?: number,"recurso"?: string,"usuario_id"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "acceso_expediente_paciente_id_fkey"
+      columns: ["paciente_id"]
+isOneToOne: false
+      referencedRelation: "paciente"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"area": {
                   Row: {
@@ -43,6 +49,20 @@ export type Database = {
                   }
                   Update: {
                     "accion"?: string,"antes"?: Json | null,"despues"?: Json | null,"fecha"?: string,"id"?: never,"registro_id"?: string,"tabla"?: string,"usuario_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"paciente": {
+                  Row: {
+                    "apellidos": string,"busqueda": string | null,"correo": string | null,"created_at": string,"created_by": string | null,"direccion": string | null,"fecha_nacimiento": string,"id": number,"identificacion": string,"nombres": string,"representante": string | null,"sexo": string,"telefono": string,"tipo_identificacion": string,"updated_at": string,"edad": string | null
+                  }
+                  ComputedFields: "edad"
+                  Insert: {
+                    "apellidos": string,"busqueda"?: never,"correo"?: string | null,"created_at"?: string,"created_by"?: string | null,"direccion"?: string | null,"fecha_nacimiento": string,"id"?: never,"identificacion": string,"nombres": string,"representante"?: string | null,"sexo": string,"telefono": string,"tipo_identificacion": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "apellidos"?: string,"busqueda"?: never,"correo"?: string | null,"created_at"?: string,"created_by"?: string | null,"direccion"?: string | null,"fecha_nacimiento"?: string,"id"?: never,"identificacion"?: string,"nombres"?: string,"representante"?: string | null,"sexo"?: string,"telefono"?: string,"tipo_identificacion"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -93,7 +113,33 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "buscar_pacientes":
+{ Args: { "p_limite"?: number,"p_texto": string }; Returns: {
+              "apellidos": string,
+"busqueda": string | null,
+"correo": string | null,
+"created_at": string,
+"created_by": string | null,
+"direccion": string | null,
+"fecha_nacimiento": string,
+"id": number,
+"identificacion": string,
+"nombres": string,
+"representante": string | null,
+"sexo": string,
+"telefono": string,
+"tipo_identificacion": string,
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "paciente"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"edad":
+{ Args: { "p": Omit<Database["public"]['Tables']["paciente"]['Row'], Database["public"]['Tables']["paciente"]['ComputedFields']> }; Returns: string
+                           }
           }
           Enums: {
             [_ in never]: never

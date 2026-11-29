@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(8);
+select plan(9);
 
 select results_eq(
   $$ select rol, coalesce(area, '-') from public.perfil_usuario
@@ -56,6 +56,13 @@ select is(
      and email not like '%@ejemplo.test'),
   0,
   'ningún usuario del seed tiene correo fuera del dominio ficticio @ejemplo.test'
+);
+
+select is(
+  (select count(*)::int from public.paciente
+   where created_by is null and (correo is null or correo like '%@ejemplo.test')),
+  10,
+  'el seed carga 10 pacientes ficticios (M1-01) con correo @ejemplo.test o sin correo'
 );
 
 -- Los helpers de rol funcionan con el JWT de un usuario demo.
