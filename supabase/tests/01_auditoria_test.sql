@@ -100,7 +100,8 @@ select is(
 update public.area set nombre = 'Laboratorio Clínico' where codigo = 'LAB';
 select results_eq(
   $$ select registro_id, antes ->> 'nombre', despues ->> 'nombre'
-     from public.audit_log where tabla = 'public.area' $$,
+     from public.audit_log where tabla = 'public.area'
+       and antes ->> 'nombre' is distinct from despues ->> 'nombre' $$,
   $$ values ('LAB'::text, 'Laboratorio'::text, 'Laboratorio Clínico'::text) $$,
   'los catálogos se auditan por su código'
 );

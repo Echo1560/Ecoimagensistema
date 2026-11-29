@@ -29,6 +29,9 @@ export const MENSAJES_POR_CODIGO = {
   TELEFONO_INVALIDO:
     'El teléfono debe ser un celular de 10 dígitos que empiece con 09, o un número internacional que empiece con +.',
   PACIENTE_DUPLICADO: 'Ya existe un paciente registrado con esa identificación.',
+  // Órdenes (M1-03)
+  SERVICIO_NO_DISPONIBLE:
+    'Uno o más servicios ya no están disponibles. Actualice la lista de servicios e intente de nuevo.',
   // Del cliente
   CREDENCIALES_INVALIDAS: 'Correo o contraseña incorrectos.',
   CUENTA_DESACTIVADA: 'Su cuenta está desactivada. Comuníquese con el administrador.',
