@@ -3,6 +3,7 @@ import { AppLayout } from '@/app/AppLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RutaProtegida } from '@/features/auth/RutaProtegida'
 import { CatalogoPage } from '@/features/catalogo/CatalogoPage'
+import { RecepcionPage } from '@/features/pacientes/RecepcionPage'
 import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 
 function Inicio() {
@@ -17,6 +18,7 @@ export function AppRoutes() {
         <Route element={<AppLayout />}>
           <Route index element={<Inicio />} />
           <Route element={<RutaProtegida roles={['admin', 'recepcion']} />}>
+            <Route path="recepcion" element={<RecepcionPage />} />
             <Route path="catalogo" element={<CatalogoPage />} />
           </Route>
           <Route element={<RutaProtegida roles={['admin']} />}>

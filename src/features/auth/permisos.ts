@@ -22,6 +22,7 @@ export interface ItemMenu {
 /** Menú de la aplicación. Cada módulo nuevo agrega aquí su entrada con los roles que la ven. */
 export const MENU: readonly ItemMenu[] = [
   { ruta: '/', etiqueta: 'Inicio', roles: ['admin', 'recepcion', 'tecnico'] },
+  { ruta: '/recepcion', etiqueta: 'Recepción', roles: ['admin', 'recepcion'] },
   { ruta: '/catalogo', etiqueta: 'Catálogo', roles: ['admin', 'recepcion'] },
   { ruta: '/usuarios', etiqueta: 'Usuarios', roles: ['admin'] },
 ]

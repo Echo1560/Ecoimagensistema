@@ -1,0 +1,289 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { mensajeDeError } from '@/lib/errores'
+import { buscarPacientes, type Paciente } from './api'
+import { PacienteForm } from './PacienteForm'
+import { valoresDe, valoresVacios, type ValoresPaciente } from './valores'
+import {
+  ETIQUETA_TIPO,
+  normalizarIdentificacion,
+  pareceIdentificacion,
+  tipoSugerido,
+  type TipoIdentificacion,
+} from './validaciones'
+
+type Vista =
+  | { tipo: 'buscar' }
+  | { tipo: 'ficha'; paciente: Paciente }
+  | { tipo: 'nuevo'; inicial: ValoresPaciente }
+  | { tipo: 'editar'; paciente: Paciente }
+
+interface Resultado {
+  texto: string
+  pacientes: Paciente[]
+  ms: number
+}
+
+const ATAJOS = 'Atajos: F2 buscar · F3 nuevo paciente · F4 editar ficha · Esc volver'
+
+export function RecepcionPage() {
+  const [vista, setVista] = useState<Vista>({ tipo: 'buscar' })
+  const [texto, setTexto] = useState('')
+  const [resultado, setResultado] = useState<Resultado | null>(null)
+  const [buscando, setBuscando] = useState(false)
+  const [error, setError] = useState('')
+  const entrada = useRef<HTMLInputElement>(null)
+
+  const volverABuscar = useCallback(() => {
+    setVista({ tipo: 'buscar' })
+    setTexto('')
+    setResultado(null)
+    setError('')
+  }, [])
+
+  // Foco al abrir la pantalla y cada vez que se vuelve a la búsqueda.
+  useEffect(() => {
+    if (vista.tipo === 'buscar') entrada.current?.focus()
+  }, [vista.tipo])
+
+  const abrirAlta = useCallback((identificacion = '') => {
+    const id = normalizarIdentificacion(identificacion)
+    const tipo: TipoIdentificacion = id ? tipoSugerido(id) : 'CEDULA'
+    setError('')
+    setVista({ tipo: 'nuevo', inicial: valoresVacios(tipo, id) })
+  }, [])
+
+  // Atajos de teclado de ventanilla.
+  useEffect(() => {
+    function alTeclear(e: KeyboardEvent) {
+      if (e.key === 'F2') {
+        e.preventDefault()
+        volverABuscar()
+        entrada.current?.focus()
+      } else if (e.key === 'F3') {
+        e.preventDefault()
+        abrirAlta()
+      } else if (e.key === 'F4' && vista.tipo === 'ficha') {
+        e.preventDefault()
+        setVista({ tipo: 'editar', paciente: vista.paciente })
+      } else if (e.key === 'Escape' && (vista.tipo === 'ficha' || vista.tipo === 'buscar')) {
+        // En los formularios, Esc lo maneja el propio formulario.
+        if (vista.tipo === 'ficha' || texto !== '' || resultado) volverABuscar()
+      }
+    }
+    window.addEventListener('keydown', alTeclear)
+    return () => window.removeEventListener('keydown', alTeclear)
+  }, [vista, texto, resultado, volverABuscar, abrirAlta])
+
+  async function buscar(e: FormEvent) {
+    e.preventDefault()
+    const q = texto.trim()
+    if (q.length < 2) {
+      setError('Escriba al menos 2 caracteres: la identificación o los apellidos del paciente.')
+      return
+    }
+    setError('')
+    setBuscando(true)
+    const inicio = performance.now()
+    try {
+      const pacientes = await buscarPacientes(q)
+      const ms = Math.round(performance.now() - inicio)
+      const exacto = pacientes.find((p) => p.identificacion === normalizarIdentificacion(q))
+      const unico = pacientes.length === 1 ? pacientes[0] : undefined
+      const abrir = exacto ?? unico
+      if (abrir && pareceIdentificacion(q)) {
+        setVista({ tipo: 'ficha', paciente: abrir })
+        setResultado(null)
+        return
+      }
+      setResultado({ texto: q, pacientes, ms })
+    } catch (err) {
+      setResultado(null)
+      setError(mensajeDeError(err))
+    } finally {
+      setBuscando(false)
+    }
+  }
+
+  function guardado(p: Paciente) {
+    setTexto('')
+    setResultado(null)
+    setVista({ tipo: 'ficha', paciente: p })
+  }
+
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-2xl font-semibold">Recepción</h1>
+        <p className="text-sm text-slate-600">{ATAJOS}</p>
+      </div>
+
+      {vista.tipo === 'buscar' && (
+        <>
+          <form onSubmit={(e) => void buscar(e)} role="search" className="max-w-xl space-y-2">
+            <label htmlFor="busqueda-paciente" className="block text-sm font-medium">
+              Identificación o apellidos del paciente
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="busqueda-paciente"
+                ref={entrada}
+                autoFocus
+                autoComplete="off"
+                value={texto}
+                onChange={(e) => {
+                  setTexto(e.target.value)
+                  setResultado(null)
+                  setError('')
+                }}
+                placeholder="Cédula o apellidos y presione Enter"
+                className="w-full rounded border px-3 py-2 text-lg"
+              />
+              <button
+                type="submit"
+                disabled={buscando}
+                className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+              >
+                {buscando ? 'Buscando…' : 'Buscar'}
+              </button>
+            </div>
+          </form>
+
+          {error && (
+            <p
+              role="alert"
+              className="max-w-xl rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+            >
+              {error}
+            </p>
+          )}
+
+          {resultado && (
+            <div aria-live="polite" className="max-w-3xl space-y-3">
+              {resultado.pacientes.length === 0 ? (
+                <div className="space-y-2 rounded-lg border bg-white p-4">
+                  <p>No se encontró ningún paciente con «{resultado.texto}».</p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      abrirAlta(pareceIdentificacion(resultado.texto) ? resultado.texto : '')
+                    }
+                    className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white"
+                  >
+                    Crear paciente
+                    {pareceIdentificacion(resultado.texto)
+                      ? ` con ${normalizarIdentificacion(resultado.texto)}`
+                      : ''}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <p className="text-sm text-slate-600">
+                    {resultado.pacientes.length === 1
+                      ? '1 paciente encontrado'
+                      : `${resultado.pacientes.length} pacientes encontrados`}{' '}
+                    ({resultado.ms} ms)
+                  </p>
+                  <ul className="divide-y rounded-lg border bg-white">
+                    {resultado.pacientes.map((p) => (
+                      <li key={p.id}>
+                        <button
+                          type="button"
+                          onClick={() => setVista({ tipo: 'ficha', paciente: p })}
+                          className="flex w-full flex-wrap items-baseline gap-x-4 px-4 py-2 text-left hover:bg-slate-50"
+                        >
+                          <span className="font-medium">
+                            {p.apellidos} {p.nombres}
+                          </span>
+                          <span className="text-sm text-slate-600">{p.identificacion}</span>
+                          <span className="text-sm text-slate-600">{p.edad}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {vista.tipo === 'ficha' && (
+        <FichaPaciente
+          paciente={vista.paciente}
+          onEditar={() => setVista({ tipo: 'editar', paciente: vista.paciente })}
+          onVolver={volverABuscar}
+        />
+      )}
+
+      {vista.tipo === 'nuevo' && (
+        <PacienteForm inicial={vista.inicial} onGuardado={guardado} onCancelar={volverABuscar} />
+      )}
+
+      {vista.tipo === 'editar' && (
+        <PacienteForm
+          paciente={vista.paciente}
+          inicial={valoresDe(vista.paciente)}
+          onGuardado={guardado}
+          onCancelar={() => setVista({ tipo: 'ficha', paciente: vista.paciente })}
+        />
+      )}
+    </section>
+  )
+}
+
+function Dato({ etiqueta, valor }: { etiqueta: string; valor: string | null }) {
+  return (
+    <div>
+      <dt className="text-sm text-slate-600">{etiqueta}</dt>
+      <dd className="font-medium">{valor || '—'}</dd>
+    </div>
+  )
+}
+
+function FichaPaciente({
+  paciente: p,
+  onEditar,
+  onVolver,
+}: {
+  paciente: Paciente
+  onEditar: () => void
+  onVolver: () => void
+}) {
+  const tipo = ETIQUETA_TIPO[p.tipo_identificacion as TipoIdentificacion] ?? p.tipo_identificacion
+  return (
+    <article
+      aria-label="Ficha del paciente"
+      className="max-w-2xl space-y-4 rounded-lg border bg-white p-4"
+    >
+      <h2 className="text-xl font-semibold">
+        {p.apellidos} {p.nombres}
+      </h2>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <Dato etiqueta={tipo} valor={p.identificacion} />
+        <Dato etiqueta="Edad" valor={p.edad} />
+        <Dato etiqueta="Sexo" valor={p.sexo === 'F' ? 'Femenino' : 'Masculino'} />
+        <Dato etiqueta="Fecha de nacimiento" valor={p.fecha_nacimiento} />
+        <Dato etiqueta="Celular" valor={p.telefono} />
+        <Dato etiqueta="Correo electrónico" valor={p.correo} />
+        <Dato etiqueta="Dirección" valor={p.direccion} />
+        <Dato etiqueta="Representante" valor={p.representante} />
+      </dl>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={onEditar}
+          className="rounded border px-3 py-2 text-sm font-medium hover:bg-slate-100"
+        >
+          Editar (F4)
+        </button>
+        <button
+          type="button"
+          onClick={onVolver}
+          className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white"
+        >
+          Nueva búsqueda (F2)
+        </button>
+      </div>
+    </article>
+  )
+}
