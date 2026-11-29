@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { mensajeDeError } from '@/lib/errores'
-import { esMontoValido, formatearUSD } from '@/lib/dinero'
+import { aMonto, esMontoValido, formatearUSD } from '@/lib/dinero'
 import { useAuth } from '@/features/auth/auth-context'
 import { listarAreas, type Area } from '@/features/usuarios/api'
 import {
@@ -89,12 +89,13 @@ export function CatalogoPage() {
   }
 
   function editar(s: Servicio) {
+    setError('')
     setForm({
       id: s.id,
       codigo: s.codigo,
       nombre: s.nombre,
       area: s.area,
-      precio: s.precio.toFixed(2),
+      precio: aMonto(s.precio),
       tiempo_entrega: s.tiempo_entrega,
       horas: String(s.horas_estimadas),
       activo: s.activo,
