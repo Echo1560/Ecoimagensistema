@@ -16,7 +16,9 @@ export function AppRoutes() {
       <Route element={<RutaProtegida />}>
         <Route element={<AppLayout />}>
           <Route index element={<Inicio />} />
-          <Route path="catalogo" element={<CatalogoPage />} />
+          <Route element={<RutaProtegida roles={['admin', 'recepcion']} />}>
+            <Route path="catalogo" element={<CatalogoPage />} />
+          </Route>
           <Route element={<RutaProtegida roles={['admin']} />}>
             <Route path="usuarios" element={<UsuariosPage />} />
           </Route>
