@@ -46,6 +46,12 @@ insert into public.perfil_usuario (id, nombre, rol, area) values
   ('00000000-0000-4000-a000-000000000002', 'Rita Recepción Prueba', 'recepcion', null),
   ('00000000-0000-4000-a000-000000000003', 'Tomás Técnico Prueba', 'tecnico', 'LAB');
 
+-- Pacientes 101 y 102: acceso_expediente.paciente_id tiene FK a paciente (M1-01).
+insert into public.paciente (id, tipo_identificacion, identificacion, nombres, apellidos, sexo, fecha_nacimiento, telefono)
+overriding system value values
+  (101, 'PASAPORTE', 'AUDIT101', 'Paciente', 'Auditoría Prueba', 'F', date '1990-01-01', '0990000101'),
+  (102, 'PASAPORTE', 'AUDIT102', 'Paciente', 'Accesos Prueba',   'M', date '1990-01-01', '0990000102');
+
 select results_eq(
   $$ select accion, usuario_id, antes is null, despues ->> 'nombre'
      from public.audit_log
