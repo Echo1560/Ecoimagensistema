@@ -55,6 +55,8 @@ export function RecepcionPage() {
   // Atajos de teclado de ventanilla.
   useEffect(() => {
     function alTeclear(e: KeyboardEvent) {
+      // En los formularios F2/F3 se ignoran para no descartar lo escrito.
+      if (vista.tipo === 'nuevo' || vista.tipo === 'editar') return
       if (e.key === 'F2') {
         e.preventDefault()
         volverABuscar()
@@ -88,10 +90,10 @@ export function RecepcionPage() {
       const pacientes = await buscarPacientes(q)
       const ms = Math.round(performance.now() - inicio)
       const exacto = pacientes.find((p) => p.identificacion === normalizarIdentificacion(q))
-      const unico = pacientes.length === 1 ? pacientes[0] : undefined
-      const abrir = exacto ?? unico
-      if (abrir && pareceIdentificacion(q)) {
-        setVista({ tipo: 'ficha', paciente: abrir })
+      // Solo coincidencia exacta: la búsqueda es por prefijo y puede traer, p. ej.,
+      // al menor «1710034065-1» al buscar la cédula «1710034065».
+      if (exacto && pareceIdentificacion(q)) {
+        setVista({ tipo: 'ficha', paciente: exacto })
         setResultado(null)
         return
       }
@@ -159,23 +161,7 @@ export function RecepcionPage() {
 
           {resultado && (
             <div aria-live="polite" className="max-w-3xl space-y-3">
-              {resultado.pacientes.length === 0 ? (
-                <div className="space-y-2 rounded-lg border bg-white p-4">
-                  <p>No se encontró ningún paciente con «{resultado.texto}».</p>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      abrirAlta(pareceIdentificacion(resultado.texto) ? resultado.texto : '')
-                    }
-                    className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white"
-                  >
-                    Crear paciente
-                    {pareceIdentificacion(resultado.texto)
-                      ? ` con ${normalizarIdentificacion(resultado.texto)}`
-                      : ''}
-                  </button>
-                </div>
-              ) : (
+              {resultado.pacientes.length > 0 && (
                 <>
                   <p className="text-sm text-slate-600">
                     {resultado.pacientes.length === 1
@@ -201,6 +187,27 @@ export function RecepcionPage() {
                     ))}
                   </ul>
                 </>
+              )}
+              {(resultado.pacientes.length === 0 || pareceIdentificacion(resultado.texto)) && (
+                <div className="space-y-2 rounded-lg border bg-white p-4">
+                  <p>
+                    {resultado.pacientes.length === 0
+                      ? `No se encontró ningún paciente con «${resultado.texto}».`
+                      : `¿No es ninguno de ellos? No hay un paciente con la identificación «${normalizarIdentificacion(resultado.texto)}».`}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      abrirAlta(pareceIdentificacion(resultado.texto) ? resultado.texto : '')
+                    }
+                    className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white"
+                  >
+                    Crear paciente
+                    {pareceIdentificacion(resultado.texto)
+                      ? ` con ${normalizarIdentificacion(resultado.texto)}`
+                      : ''}
+                  </button>
+                </div>
               )}
             </div>
           )}
