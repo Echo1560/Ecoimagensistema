@@ -110,6 +110,7 @@ erDiagram
   area |o--o{ perfil_usuario : "area"
   auth_users |o--o{ audit_log : "usuario_id"
   auth_users ||--o{ acceso_expediente : "usuario_id"
+  area ||--o{ servicio : "area"
   area {
     text codigo PK "LAB|ECO|RX|DEN"
     text nombre UK
@@ -135,6 +136,18 @@ erDiagram
     uuid usuario_id FK "NULL = sistema"
     timestamptz fecha
   }
+  servicio {
+    bigint id PK
+    text codigo UK "ECO-ABD, LAB-BH..."
+    text nombre "UK con area"
+    text area FK
+    numeric precio "NUMERIC(12,2) >= 0"
+    text tiempo_entrega "RUTINA|ESPECIAL"
+    int horas_estimadas "1..720"
+    bool activo
+    timestamptz created_at
+    timestamptz updated_at
+  }
   acceso_expediente {
     bigint id PK
     bigint paciente_id "FK a paciente en M1"
@@ -144,12 +157,20 @@ erDiagram
   }
 ```
 
-| Tabla               | Lectura                       | Escritura                                                                          |
-| ------------------- | ----------------------------- | ---------------------------------------------------------------------------------- |
-| `area`              | todos los autenticados        | admin (insert/update)                                                              |
-| `perfil_usuario`    | el propio perfil; admin todos | admin (insert/update). Nadie puede cambiar su propio rol ni desactivarse (trigger) |
-| `audit_log`         | admin                         | nadie directo (trigger `app.tg_auditar`). Inmutable                                |
-| `acceso_expediente` | admin                         | nadie directo (`app.registrar_acceso`). Inmutable                                  |
+| Tabla               | Lectura                       | Escritura                                                                                  |
+| ------------------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
+| `area`              | todos los autenticados        | admin (insert/update)                                                                      |
+| `perfil_usuario`    | el propio perfil; admin todos | admin (insert/update). Nadie puede cambiar su propio rol ni desactivarse (trigger)         |
+| `servicio`          | todos los autenticados        | admin (insert/update). Otro rol se **rechaza** con `42501` (trigger `servicio_solo_admin`) |
+| `audit_log`         | admin                         | nadie directo (trigger `app.tg_auditar`). Inmutable                                        |
+| `acceso_expediente` | admin                         | nadie directo (`app.registrar_acceso`). Inmutable                                          |
+
+### Catálogo de servicios (M1-02)
+
+- `public.servicio` trae el catálogo inicial en su migración (datos de referencia), así la demo en la nube también lo tiene. **Los precios iniciales son de ejemplo (ficticios)**: el admin pone los reales desde la pantalla de catálogo (M1-06).
+- Un servicio no se borra: se desactiva (`activo = false`). La orden copia el precio vigente en `estudio.precio_unitario` (M1-03), así un cambio de precio no altera órdenes antiguas.
+- Cada cambio de precio queda en `audit_log` (`antes ->> 'precio'`, `despues ->> 'precio'`, usuario y fecha).
+- `app.tg_exigir_admin()` es un trigger reutilizable `BEFORE INSERT OR UPDATE FOR EACH STATEMENT` para catálogos que solo edita el admin: por ser de sentencia se dispara aunque la RLS filtre todas las filas, así el `UPDATE` de otro rol falla con `PERMISO_DENEGADO` en lugar de afectar 0 filas en silencio. Sin JWT de usuario (migraciones, seeds, `service_role`) no aplica.
 
 ## 9. Auditoría y accesos (M0-05)
 

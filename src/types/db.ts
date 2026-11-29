@@ -67,6 +67,26 @@ isOneToOne: false
       referencedColumns: ["codigo"]
     }
                   ]
+                },"servicio": {
+                  Row: {
+                    "activo": boolean,"area": string,"codigo": string,"created_at": string,"horas_estimadas": number,"id": number,"nombre": string,"precio": number,"tiempo_entrega": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"area": string,"codigo": string,"created_at"?: string,"horas_estimadas": number,"id"?: never,"nombre": string,"precio": number,"tiempo_entrega"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "activo"?: boolean,"area"?: string,"codigo"?: string,"created_at"?: string,"horas_estimadas"?: number,"id"?: never,"nombre"?: string,"precio"?: number,"tiempo_entrega"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "servicio_area_fkey"
+      columns: ["area"]
+isOneToOne: false
+      referencedRelation: "area"
+      referencedColumns: ["codigo"]
+    }
+                  ]
                 }
           }
           Views: {
