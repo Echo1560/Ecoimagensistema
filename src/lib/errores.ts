@@ -22,6 +22,13 @@ export const MENSAJES_POR_CODIGO = {
   DUPLICADO: 'Ya existe un registro con esos datos.',
   EN_USO: 'El registro está relacionado con otros datos y no se puede modificar de esa forma.',
   ESTADO_INVALIDO: 'La operación no se puede realizar en el estado actual del registro.',
+  // Pacientes (M1-01)
+  CEDULA_INVALIDA:
+    'La cédula no es válida. Revise que tenga 10 dígitos y que el último (verificador) sea correcto.',
+  IDENTIFICACION_INVALIDA: 'La identificación no es válida.',
+  TELEFONO_INVALIDO:
+    'El teléfono debe ser un celular de 10 dígitos que empiece con 09, o un número internacional que empiece con +.',
+  PACIENTE_DUPLICADO: 'Ya existe un paciente registrado con esa identificación.',
   // Del cliente
   CREDENCIALES_INVALIDAS: 'Correo o contraseña incorrectos.',
   CUENTA_DESACTIVADA: 'Su cuenta está desactivada. Comuníquese con el administrador.',

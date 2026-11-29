@@ -111,6 +111,8 @@ erDiagram
   auth_users |o--o{ audit_log : "usuario_id"
   auth_users ||--o{ acceso_expediente : "usuario_id"
   area ||--o{ servicio : "area"
+  paciente ||--o{ acceso_expediente : "paciente_id"
+  auth_users |o--o{ paciente : "created_by"
   area {
     text codigo PK "LAB|ECO|RX|DEN"
     text nombre UK
@@ -150,10 +152,27 @@ erDiagram
   }
   acceso_expediente {
     bigint id PK
-    bigint paciente_id "FK a paciente en M1"
+    bigint paciente_id FK
     text recurso
     uuid usuario_id FK
     timestamptz fecha
+  }
+  paciente {
+    bigint id PK
+    text tipo_identificacion "CEDULA|PASAPORTE|OTRO"
+    text identificacion "UK(tipo, identificacion)"
+    text nombres
+    text apellidos
+    text sexo "F|M"
+    date fecha_nacimiento "edad = app.edad()"
+    text telefono "obligatorio"
+    text correo "opcional"
+    text direccion
+    text representante
+    text busqueda "generada, índice trigramas"
+    timestamptz created_at
+    uuid created_by FK
+    timestamptz updated_at
   }
 ```
 
@@ -164,6 +183,7 @@ erDiagram
 | `servicio`          | todos los autenticados        | admin (insert/update). Otro rol se **rechaza** con `42501` (trigger `servicio_solo_admin`) |
 | `audit_log`         | admin                         | nadie directo (trigger `app.tg_auditar`). Inmutable                                        |
 | `acceso_expediente` | admin                         | nadie directo (`app.registrar_acceso`). Inmutable                                          |
+| `paciente`          | todos los usuarios activos    | admin, recepción (insert/update; trigger `app.tg_exigir_rol`). Sin DELETE                  |
 
 ### Catálogo de servicios (M1-02)
 
@@ -186,5 +206,14 @@ Esto crea el trigger de auditoría y el bloqueo de `DELETE`/`TRUNCATE`. Dos test
 - **Actor (`app.actor_actual()`)**: con el JWT del usuario es `auth.uid()`. Las Edge Functions que escriben con la **service role** deben enviar el id del usuario que las llamó en el header `x-actor-id` (cliente supabase-js con `global: { headers: { 'x-actor-id': idDelLlamante } }`). Ese header solo cuenta con la service role y debe ser un usuario activo; si falta o no es válido, la escritura en una tabla auditada se rechaza (`42501`, hint `ACTOR_REQUERIDO`). Sin JWT (migraciones, seeds, `psql`) el actor queda `NULL` = sistema.
 - `public.audit_log`: una fila por `INSERT`/`UPDATE` con `antes`/`despues` (`jsonb` de la fila completa, tras los triggers `BEFORE`), `usuario_id` (`auth.uid()`, `NULL` si lo hizo el sistema) y `fecha`. Un `UPDATE` que no cambia nada (ignorando `updated_at`) no se registra. Inmutable; solo el admin lo lee.
 - `public.acceso_expediente` + `app.registrar_acceso(paciente_id, recurso) returns bigint`: toda RPC o Edge Function que entregue información clínica (resultados, informes, URLs firmadas de imágenes) la llama antes de devolver los datos. Exige usuario activo (`42501`) y recurso no vacío (`22023`). Solo la ejecuta `authenticated` (con `service_role` no hay `auth.uid()`); si una Edge Function con `service_role` necesita registrar accesos, se agrega una variante con `p_usuario_id` (TITA-154). `recurso` sigue el formato `tipo:identificador` (`resultado:123`, `informe_pdf:45`, `imagen:<ruta>`). Inmutable; solo el admin lo lee.
-- `acceso_expediente.paciente_id` todavía no tiene FK: la migración que crea `public.paciente` (M1) debe agregar `foreign key (paciente_id) references public.paciente (id) on delete restrict`.
+- `acceso_expediente.paciente_id` tiene FK a `public.paciente` (agregada en M1-01).
+
+## 10. Pacientes (M1-01)
+
+- **Validación en dos capas**: un trigger `BEFORE` (`app.tg_paciente_validar`) normaliza y lanza el error en español con su código (`CEDULA_INVALIDA`, `IDENTIFICACION_INVALIDA`, `TELEFONO_INVALIDO`, `PACIENTE_DUPLICADO`, `DATO_INVALIDO`); los `CHECK` (p. ej. `paciente_identificacion_valida` con `app.cedula_valida`) son la red de seguridad.
+- `app.cedula_valida(text)`: 10 dígitos, provincia 01–24 o 30, tercer dígito 0–5 (persona natural), dígito verificador módulo 10. `IMMUTABLE`.
+- **Edad**: nunca se guarda. `app.edad(fecha_nacimiento, al default app.hoy())` → `(anios, meses)`; para la API, el campo calculado `public.edad(paciente)` en texto.
+- **Búsqueda**: columna generada `busqueda` = `app.normalizar_busqueda(apellidos || ' ' || nombres)` (minúsculas, sin tildes, ñ→n) con índice de trigramas (`pg_trgm`) y btree de prefijo; `identificacion` con índice de prefijo. RPC `public.buscar_pacientes(texto, limite)`. Medido: ~1 ms por cédula y ~11 ms por nombre con 30 000 pacientes.
+- `created_at`/`created_by` los fija el trigger (`app.actor_actual()`) y no se pueden cambiar; los permisos de columna solo dejan escribir los datos del paciente.
+- `app.tg_exigir_rol()` es reutilizable: `create trigger <tabla>_exigir_rol before insert or update on <tabla> for each statement execute function app.tg_exigir_rol('admin', 'recepcion');` rechaza con `42501 PERMISO_DENEGADO` en lugar de "0 filas".
 - No guardar en tablas auditadas columnas con secretos (tokens, hashes): quedarían copiadas en `audit_log`.

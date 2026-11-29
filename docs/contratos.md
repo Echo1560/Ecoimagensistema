@@ -112,20 +112,24 @@ El usuario **nunca** ve un mensaje técnico (en inglés, con nombres de restricc
 
 ### Catálogo de códigos
 
-| Código                   | Origen                                  | Mensaje por defecto                                                                  |
-| ------------------------ | --------------------------------------- | ------------------------------------------------------------------------------------ |
-| `PERMISO_DENEGADO`       | `42501`                                 | No tiene permisos para realizar esta operación.                                      |
-| `DATO_INVALIDO`          | `22023`, `22P02`, `23502`, `23514`, ... | Algún dato no es válido. Revise la información ingresada.                            |
-| `NO_ENCONTRADO`          | `PGRST116`, `P0002` con hint            | No se encontró el registro solicitado.                                               |
-| `DUPLICADO`              | `23505`                                 | Ya existe un registro con esos datos.                                                |
-| `EN_USO`                 | `23503`                                 | El registro está relacionado con otros datos y no se puede modificar de esa forma.   |
-| `ESTADO_INVALIDO`        | SQL (hint)                              | La operación no se puede realizar en el estado actual del registro.                  |
-| `CREDENCIALES_INVALIDAS` | Supabase Auth                           | Correo o contraseña incorrectos.                                                     |
-| `SESION_EXPIRADA`        | `PGRST301-303`, Auth 401                | Su sesión expiró. Vuelva a iniciar sesión.                                           |
-| `SIN_CONEXION`           | red, `AuthRetryableFetchError`          | No se pudo conectar con el servidor. Verifique la red del centro e intente de nuevo. |
-| `TIEMPO_AGOTADO`         | `57014`                                 | La operación tardó demasiado. Intente de nuevo.                                      |
-| `CONFIGURACION`          | cliente                                 | El sistema no está configurado correctamente. Avise al administrador.                |
-| `DESCONOCIDO`            | cualquier otro                          | Ocurrió un error inesperado. Intente de nuevo; si persiste, avise al administrador.  |
+| Código                    | Origen                                  | Mensaje por defecto                                                                                            |
+| ------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `PERMISO_DENEGADO`        | `42501`                                 | No tiene permisos para realizar esta operación.                                                                |
+| `DATO_INVALIDO`           | `22023`, `22P02`, `23502`, `23514`, ... | Algún dato no es válido. Revise la información ingresada.                                                      |
+| `NO_ENCONTRADO`           | `PGRST116`, `P0002` con hint            | No se encontró el registro solicitado.                                                                         |
+| `DUPLICADO`               | `23505`                                 | Ya existe un registro con esos datos.                                                                          |
+| `EN_USO`                  | `23503`                                 | El registro está relacionado con otros datos y no se puede modificar de esa forma.                             |
+| `ESTADO_INVALIDO`         | SQL (hint)                              | La operación no se puede realizar en el estado actual del registro.                                            |
+| `CEDULA_INVALIDA`         | SQL `22023` (paciente)                  | La cédula no es válida. Revise que tenga 10 dígitos y que el último (verificador) sea correcto.                |
+| `IDENTIFICACION_INVALIDA` | SQL `22023` (paciente)                  | La identificación no es válida.                                                                                |
+| `TELEFONO_INVALIDO`       | SQL `22023` (paciente)                  | El teléfono debe ser un celular de 10 dígitos que empiece con 09, o un número internacional que empiece con +. |
+| `PACIENTE_DUPLICADO`      | SQL `P0001` (paciente)                  | Ya existe un paciente registrado con esa identificación.                                                       |
+| `CREDENCIALES_INVALIDAS`  | Supabase Auth                           | Correo o contraseña incorrectos.                                                                               |
+| `SESION_EXPIRADA`         | `PGRST301-303`, Auth 401                | Su sesión expiró. Vuelva a iniciar sesión.                                                                     |
+| `SIN_CONEXION`            | red, `AuthRetryableFetchError`          | No se pudo conectar con el servidor. Verifique la red del centro e intente de nuevo.                           |
+| `TIEMPO_AGOTADO`          | `57014`                                 | La operación tardó demasiado. Intente de nuevo.                                                                |
+| `CONFIGURACION`           | cliente                                 | El sistema no está configurado correctamente. Avise al administrador.                                          |
+| `DESCONOCIDO`             | cualquier otro                          | Ocurrió un error inesperado. Intente de nuevo; si persiste, avise al administrador.                            |
 
 Al crear un código de negocio nuevo (p. ej. `CAJA_CERRADA`), agréguelo a esta tabla y a `MENSAJES_POR_CODIGO` en `src/lib/errores.ts` con su mensaje por defecto.
 
@@ -156,20 +160,43 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 
 ### Tablas
 
-| Recurso          | Operaciones        | Quién                                                        | Errores típicos                                  |
-| ---------------- | ------------------ | ------------------------------------------------------------ | ------------------------------------------------ |
-| `area`           | `select`           | todos los autenticados                                       | —                                                |
-| `area`           | `insert`, `update` | admin                                                        | `PERMISO_DENEGADO`, `DUPLICADO`, `DATO_INVALIDO` |
-| `servicio`       | `select`           | todos los autenticados (incluye inactivos; filtrar `activo`) | —                                                |
-| `servicio`       | `insert`, `update` | admin                                                        | `PERMISO_DENEGADO`, `DUPLICADO`, `DATO_INVALIDO` |
-| `perfil_usuario` | `select`           | el propio perfil; admin todos                                | —                                                |
-| `perfil_usuario` | `insert`, `update` | admin (nadie cambia su propio rol ni se desactiva)           | `PERMISO_DENEGADO`, `DATO_INVALIDO`, `EN_USO`    |
+| Recurso          | Operaciones        | Quién                                                                                                                                                                       | Errores típicos                                                                                                              |
+| ---------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `area`           | `select`           | todos los autenticados                                                                                                                                                      | —                                                                                                                            |
+| `area`           | `insert`, `update` | admin                                                                                                                                                                       | `PERMISO_DENEGADO`, `DUPLICADO`, `DATO_INVALIDO`                                                                             |
+| `servicio`       | `select`           | todos los autenticados (incluye inactivos; filtrar `activo`)                                                                                                                | —                                                                                                                            |
+| `servicio`       | `insert`, `update` | admin                                                                                                                                                                       | `PERMISO_DENEGADO`, `DUPLICADO`, `DATO_INVALIDO`                                                                             |
+| `perfil_usuario` | `select`           | el propio perfil; admin todos                                                                                                                                               | —                                                                                                                            |
+| `perfil_usuario` | `insert`, `update` | admin (nadie cambia su propio rol ni se desactiva)                                                                                                                          | `PERMISO_DENEGADO`, `DATO_INVALIDO`, `EN_USO`                                                                                |
+| `paciente`       | `select`           | todos los usuarios activos (admin, recepción, técnicos); campo calculado `edad` (`select=*,edad`)                                                                           | —                                                                                                                            |
+| `paciente`       | `insert`, `update` | admin, recepción. Columnas: `tipo_identificacion`, `identificacion`, `nombres`, `apellidos`, `sexo`, `fecha_nacimiento`, `telefono`, `correo`, `direccion`, `representante` | `PERMISO_DENEGADO`, `CEDULA_INVALIDA`, `IDENTIFICACION_INVALIDA`, `TELEFONO_INVALIDO`, `PACIENTE_DUPLICADO`, `DATO_INVALIDO` |
 
 `DELETE` no existe en ninguna tabla.
 
 ### RPC
 
-Ninguna todavía. Cada RPC nueva se documenta aquí: nombre, parámetros, retorno, roles y códigos de error.
+Cada RPC nueva se documenta aquí: nombre, parámetros, retorno, roles y códigos de error.
+
+#### `buscar_pacientes(p_texto text, p_limite int = 20) → paciente[]`
+
+Búsqueda de ventanilla (RF-02, RNF-02) con un solo campo. Lectura; respeta la RLS (todos los usuarios activos).
+
+- Si `p_texto` es **una sola palabra con algún dígito** se busca por identificación: coincidencia exacta primero y luego por prefijo (así aparece también el menor `1710034065-1`). Si no hay coincidencias, se busca por nombre.
+- Si no, por **apellidos y nombres**: sin distinguir mayúsculas, tildes ni ñ; todas las palabras deben aparecer, en cualquier orden.
+- Menos de 2 caracteres → lista vacía. `p_limite` entre 1 y 100.
+- Ejemplo: `supabase.rpc('buscar_pacientes', { p_texto: 'zambrano maría' }).select('*, edad')`.
+
+Datos del paciente (validados en SQL, con el mensaje en español del código correspondiente):
+
+| Campo                 | Regla                                                                                                                                                                                                                                                     |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tipo_identificacion` | `CEDULA` \| `PASAPORTE` \| `OTRO`                                                                                                                                                                                                                         |
+| `identificacion`      | Se guarda sin espacios y en mayúsculas. CEDULA: 10 dígitos, provincia 01–24 o 30, tercer dígito 0–5, módulo 10. PASAPORTE: 5–20 letras/números. OTRO: letras, números y guiones (menor sin cédula: cédula del representante + `-1`, `-2`). Única por tipo |
+| `telefono`            | **Obligatorio**. Celular `09XXXXXXXX` o internacional `+<código><número>`. Espacios, guiones y paréntesis se quitan                                                                                                                                       |
+| `correo`              | Opcional; se guarda en minúsculas                                                                                                                                                                                                                         |
+| `sexo`                | `F` \| `M`                                                                                                                                                                                                                                                |
+| `fecha_nacimiento`    | Entre 1900-01-01 y hoy (Ecuador)                                                                                                                                                                                                                          |
+| `edad`                | No se guarda. Campo calculado `edad` → `"35 años 2 meses"`, `"8 meses"`, `"12 días"`. En SQL: `app.edad(fecha_nacimiento)` → `(anios, meses)`                                                                                                             |
 
 ### Edge Functions
 
