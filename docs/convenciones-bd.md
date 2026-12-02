@@ -113,10 +113,16 @@ erDiagram
   area ||--o{ servicio : "area"
   paciente ||--o{ acceso_expediente : "paciente_id"
   auth_users |o--o{ paciente : "created_by"
+  paciente ||--o{ orden : "paciente_id"
+  orden ||--|{ estudio : "orden_id"
+  servicio ||--o{ estudio : "servicio_id"
+  area ||--o{ estudio : "area"
+  orden ||--|{ turno : "orden_id"
+  area ||--o{ turno : "area"
   area {
     text codigo PK "LAB|ECO|RX|DEN"
     text nombre UK
-    text prefijo_turno UK
+    text prefijo_turno UK "= codigo (LAB-001)"
   }
   perfil_usuario {
     uuid id PK "FK auth.users"
@@ -174,16 +180,63 @@ erDiagram
     uuid created_by FK
     timestamptz updated_at
   }
+  orden {
+    bigint id PK
+    text codigo UK "ORD-000001"
+    bigint paciente_id FK
+    date fecha "jornada app.hoy()"
+    text origen "VENTANILLA|EXTERNA"
+    text medico_solicitante "opcional"
+    text adjunto_orden "ruta en Storage, opcional"
+    numeric subtotal "NUMERIC(12,2)"
+    numeric descuento "0; si > 0 exige motivo y autorizador"
+    text descuento_motivo
+    uuid descuento_autorizado_por FK
+    numeric total "generada: subtotal - descuento"
+    text estado_pago "PENDIENTE|PAGADO|ANULADO"
+    timestamptz anulado_at
+    uuid anulado_por FK
+    text motivo_anulacion
+    timestamptz created_at
+    uuid created_by FK
+    timestamptz updated_at
+  }
+  estudio {
+    bigint id PK
+    bigint orden_id FK "UK con servicio_id"
+    bigint servicio_id FK
+    text area FK "copia de servicio.area"
+    numeric precio_unitario "congelado"
+    text estado "PENDIENTE|EN_PROCESO|POR_VALIDAR|COMPLETADO|ENTREGADO|ANULADO"
+    text tiempo_entrega "RUTINA|ESPECIAL"
+    timestamptz fecha_compromiso
+    text observaciones
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  turno {
+    bigint id PK
+    bigint orden_id FK "UK con area"
+    text area FK
+    date fecha
+    int numero "UK(area, fecha, numero)"
+    text codigo "LAB-012"
+    timestamptz created_at
+  }
 ```
 
-| Tabla               | Lectura                       | Escritura                                                                                  |
-| ------------------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
-| `area`              | todos los autenticados        | admin (insert/update)                                                                      |
-| `perfil_usuario`    | el propio perfil; admin todos | admin (insert/update). Nadie puede cambiar su propio rol ni desactivarse (trigger)         |
-| `servicio`          | todos los autenticados        | admin (insert/update). Otro rol se **rechaza** con `42501` (trigger `servicio_solo_admin`) |
-| `audit_log`         | admin                         | nadie directo (trigger `app.tg_auditar`). Inmutable                                        |
-| `acceso_expediente` | admin                         | nadie directo (`app.registrar_acceso`). Inmutable                                          |
-| `paciente`          | todos los usuarios activos    | admin, recepción (insert/update; trigger `app.tg_exigir_rol`). Sin DELETE                  |
+| Tabla               | Lectura                                                             | Escritura                                                                                  |
+| ------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `area`              | todos los autenticados                                              | admin (insert/update)                                                                      |
+| `perfil_usuario`    | el propio perfil; admin todos                                       | admin (insert/update). Nadie puede cambiar su propio rol ni desactivarse (trigger)         |
+| `servicio`          | todos los autenticados                                              | admin (insert/update). Otro rol se **rechaza** con `42501` (trigger `servicio_solo_admin`) |
+| `audit_log`         | admin                                                               | nadie directo (trigger `app.tg_auditar`). Inmutable                                        |
+| `acceso_expediente` | admin                                                               | nadie directo (`app.registrar_acceso`). Inmutable                                          |
+| `paciente`          | admin, recepción (técnicos: vista `paciente_basico`, §10)           | admin, recepción (insert/update; trigger `app.tg_exigir_rol`). Sin DELETE                  |
+| `orden`             | admin, recepción; técnico: las órdenes con algún estudio de su área | nadie directo: `public.crear_orden` (y las RPC de M1-04, M1-09)                            |
+| `estudio`           | admin, recepción; técnico: los de su área                           | nadie directo: RPC                                                                         |
+| `turno`             | admin, recepción; técnico: los de su área                           | nadie directo: RPC                                                                         |
+| `app.contador`      | nadie (fuera de la API)                                             | solo `app.siguiente_contador()`, dentro de las RPC                                         |
 
 ### Catálogo de servicios (M1-02)
 
@@ -234,3 +287,14 @@ Todos los roles de aplicación comparten el rol de PostgreSQL `authenticated`, a
 - `paciente_basico` es una vista con los permisos de su dueño (no `security_invoker`) y `security_barrier`: lee la tabla sin su RLS y filtra ella misma con `app.rol_actual() is not null`. Es de solo lectura (solo hay `grant select`).
 - `public.buscar_pacientes` devuelve la tabla completa, así que para un técnico devuelve vacío. Las pantallas de técnicos buscan en `paciente_basico` con filtros de PostgREST (p. ej. `identificacion=like.1710034065*`) o llegan al paciente desde sus órdenes/estudios.
 - Una tabla nueva con datos del paciente que lean los técnicos (órdenes, estudios) debe embeber `paciente_basico`, no `paciente`.
+
+## 11. Órdenes, estudios, turnos y contadores (M1-03)
+
+- **Contadores** (`app.contador`, fuera de la API): `app.siguiente_contador(clave)` hace `INSERT ... ON CONFLICT (clave) DO UPDATE SET ultimo = ultimo + 1 RETURNING ultimo`. Toma el mismo bloqueo de fila que `SELECT ... FOR UPDATE` y además crea sin carrera la clave del primer turno del día. El bloqueo dura hasta el fin de la transacción: con llamadas concurrentes no hay duplicados, y si la transacción se revierte el número no se consume (sin huecos). Claves: `orden`, `turno:<AREA>:<AAAA-MM-DD>` y, en M1-04, `recibo`.
+- **Orden de bloqueo**: una RPC que usa varios contadores los toma siempre en el mismo orden (`orden` y luego las áreas por código), así dos transacciones no se bloquean mutuamente (deadlock).
+- **Turno**: uno por área y orden, `area.prefijo_turno || '-' || número con 3 dígitos` (`LAB-012`; desde 1000 no se recorta). Se reinicia cada jornada (`app.hoy()`, Ecuador) y por área. El prefijo de turno es el código del área (`LAB`, `ECO`, `RX`, `DEN`).
+- **Precio congelado**: `estudio.precio_unitario` copia `servicio.precio` al crear la orden y `orden.subtotal` es su suma. Un cambio en el catálogo no altera órdenes antiguas. `crear_orden` toma un bloqueo compartido sobre los servicios de la orden: el admin no puede desactivarlos ni cambiarles el precio a mitad de la transacción.
+- **Fecha compromiso**: creación + `servicio.horas_estimadas` (sin horario laboral; M3-01 puede refinarla).
+- `estado_pago` nace `PENDIENTE` (P-10); `total` es una columna generada (`subtotal - descuento`). El descuento (M1-04/M1-07) exige motivo y autorizador; la anulación (M1-09) exige `anulado_at` y motivo junto con `estado_pago = 'ANULADO'`.
+- Un servicio no se repite en una orden (`estudio_orden_servicio_unico`): un estudio bilateral es otro servicio del catálogo.
+- **Concurrencia probada**: 3 rondas de 10 sesiones simultáneas llamando a `crear_orden` (LAB+ECO en distinto orden de entrada) → turnos 1–30 en cada área, sin duplicados, sin huecos y sin deadlocks. pgTAP corre en una sola transacción, así que `07_ordenes_turnos_test.sql` cubre la secuencia; el test concurrente automatizado es de M1-10.

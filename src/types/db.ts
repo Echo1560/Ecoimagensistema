@@ -59,6 +59,64 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"estudio": {
+                  Row: {
+                    "area": string,"created_at": string,"estado": string,"fecha_compromiso": string,"id": number,"observaciones": string | null,"orden_id": number,"precio_unitario": number,"servicio_id": number,"tiempo_entrega": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area": string,"created_at"?: string,"estado"?: string,"fecha_compromiso": string,"id"?: never,"observaciones"?: string | null,"orden_id": number,"precio_unitario": number,"servicio_id": number,"tiempo_entrega": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "area"?: string,"created_at"?: string,"estado"?: string,"fecha_compromiso"?: string,"id"?: never,"observaciones"?: string | null,"orden_id"?: number,"precio_unitario"?: number,"servicio_id"?: number,"tiempo_entrega"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "estudio_area_fkey"
+      columns: ["area"]
+isOneToOne: false
+      referencedRelation: "area"
+      referencedColumns: ["codigo"]
+    },{
+      foreignKeyName: "estudio_orden_id_fkey"
+      columns: ["orden_id"]
+isOneToOne: false
+      referencedRelation: "orden"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "estudio_servicio_id_fkey"
+      columns: ["servicio_id"]
+isOneToOne: false
+      referencedRelation: "servicio"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"orden": {
+                  Row: {
+                    "adjunto_orden": string | null,"anulado_at": string | null,"anulado_por": string | null,"codigo": string,"created_at": string,"created_by": string | null,"descuento": number,"descuento_autorizado_por": string | null,"descuento_motivo": string | null,"estado_pago": string,"fecha": string,"id": number,"medico_solicitante": string | null,"motivo_anulacion": string | null,"origen": string,"paciente_id": number,"subtotal": number,"total": number | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "adjunto_orden"?: string | null,"anulado_at"?: string | null,"anulado_por"?: string | null,"codigo": string,"created_at"?: string,"created_by"?: string | null,"descuento"?: number,"descuento_autorizado_por"?: string | null,"descuento_motivo"?: string | null,"estado_pago"?: string,"fecha": string,"id"?: never,"medico_solicitante"?: string | null,"motivo_anulacion"?: string | null,"origen": string,"paciente_id": number,"subtotal": number,"total"?: never,"updated_at"?: string
+                  }
+                  Update: {
+                    "adjunto_orden"?: string | null,"anulado_at"?: string | null,"anulado_por"?: string | null,"codigo"?: string,"created_at"?: string,"created_by"?: string | null,"descuento"?: number,"descuento_autorizado_por"?: string | null,"descuento_motivo"?: string | null,"estado_pago"?: string,"fecha"?: string,"id"?: never,"medico_solicitante"?: string | null,"motivo_anulacion"?: string | null,"origen"?: string,"paciente_id"?: number,"subtotal"?: number,"total"?: never,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "orden_paciente_id_fkey"
+      columns: ["paciente_id"]
+isOneToOne: false
+      referencedRelation: "paciente"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orden_paciente_id_fkey"
+      columns: ["paciente_id"]
+isOneToOne: false
+      referencedRelation: "paciente_basico"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"paciente": {
                   Row: {
                     "apellidos": string,"busqueda": string | null,"correo": string | null,"created_at": string,"created_by": string | null,"direccion": string | null,"fecha_nacimiento": string,"id": number,"identificacion": string,"nombres": string,"representante": string | null,"sexo": string,"telefono": string,"tipo_identificacion": string,"updated_at": string,"edad": string | null
@@ -113,6 +171,32 @@ isOneToOne: false
       referencedColumns: ["codigo"]
     }
                   ]
+                },"turno": {
+                  Row: {
+                    "area": string,"codigo": string,"created_at": string,"fecha": string,"id": number,"numero": number,"orden_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area": string,"codigo": string,"created_at"?: string,"fecha": string,"id"?: never,"numero": number,"orden_id": number
+                  }
+                  Update: {
+                    "area"?: string,"codigo"?: string,"created_at"?: string,"fecha"?: string,"id"?: never,"numero"?: number,"orden_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "turno_area_fkey"
+      columns: ["area"]
+isOneToOne: false
+      referencedRelation: "area"
+      referencedColumns: ["codigo"]
+    },{
+      foreignKeyName: "turno_orden_id_fkey"
+      columns: ["orden_id"]
+isOneToOne: false
+      referencedRelation: "orden"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -157,6 +241,9 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"crear_orden":
+{ Args: { "p_adjunto_orden"?: string,"p_medico_solicitante"?: string,"p_origen"?: string,"p_paciente_id": number,"p_servicios": (number)[] }; Returns: Json
+                           },
 "edad":
 { Args: { "p": Omit<Database["public"]['Tables']["paciente"]['Row'], Database["public"]['Tables']["paciente"]['ComputedFields']> }; Returns: string
                            }

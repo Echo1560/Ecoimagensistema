@@ -124,6 +124,7 @@ El usuario **nunca** ve un mensaje técnico (en inglés, con nombres de restricc
 | `IDENTIFICACION_INVALIDA` | SQL `22023` (paciente)                  | La identificación no es válida.                                                                                |
 | `TELEFONO_INVALIDO`       | SQL `22023` (paciente)                  | El teléfono debe ser un celular de 10 dígitos que empiece con 09, o un número internacional que empiece con +. |
 | `PACIENTE_DUPLICADO`      | SQL `P0001` (paciente)                  | Ya existe un paciente registrado con esa identificación.                                                       |
+| `SERVICIO_NO_DISPONIBLE`  | SQL `P0001` (crear_orden)               | Uno o más servicios ya no están disponibles. Actualice la lista de servicios e intente de nuevo.               |
 | `CREDENCIALES_INVALIDAS`  | Supabase Auth                           | Correo o contraseña incorrectos.                                                                               |
 | `SESION_EXPIRADA`         | `PGRST301-303`, Auth 401                | Su sesión expiró. Vuelva a iniciar sesión.                                                                     |
 | `SIN_CONEXION`            | red, `AuthRetryableFetchError`          | No se pudo conectar con el servidor. Verifique la red del centro e intente de nuevo.                           |
@@ -172,6 +173,9 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 | `paciente_basico` (vista) | `select`           | todos los usuarios activos. Columnas: `id`, `tipo_identificacion`, `identificacion`, `nombres`, `apellidos`, `sexo`, `fecha_nacimiento`, `edad` (sin contacto ni dirección) | —                                                                                                                            |
 | `paciente`                | `insert`, `update` | admin, recepción. Columnas: `tipo_identificacion`, `identificacion`, `nombres`, `apellidos`, `sexo`, `fecha_nacimiento`, `telefono`, `correo`, `direccion`, `representante` | `PERMISO_DENEGADO`, `CEDULA_INVALIDA`, `IDENTIFICACION_INVALIDA`, `TELEFONO_INVALIDO`, `PACIENTE_DUPLICADO`, `DATO_INVALIDO` |
 
+| `orden`, `estudio`, `turno` | `select` | admin y recepción, todo; técnico, solo lo de su área (órdenes con algún estudio de su área). Datos del paciente: embeber `paciente_basico` (`select=*,paciente_basico(*)`); `paciente(*)` sale `null` para técnicos | — |
+| `orden`, `estudio`, `turno` | escritura | nadie directo: `crear_orden` y las RPC de cobro/anulación | `PERMISO_DENEGADO` |
+
 `DELETE` no existe en ninguna tabla.
 
 ### RPC
@@ -198,6 +202,38 @@ Datos del paciente (validados en SQL, con el mensaje en español del código cor
 | `sexo`                | `F` \| `M`                                                                                                                                                                                                                                                |
 | `fecha_nacimiento`    | Entre 1900-01-01 y hoy (Ecuador)                                                                                                                                                                                                                          |
 | `edad`                | No se guarda. Campo calculado `edad` → `"35 años 2 meses"`, `"8 meses"`, `"12 días"`. En SQL: `app.edad(fecha_nacimiento)` → `(anios, meses)`                                                                                                             |
+
+#### `crear_orden(p_paciente_id bigint, p_servicios bigint[], p_origen text = 'VENTANILLA', p_medico_solicitante text = null, p_adjunto_orden text = null) → jsonb`
+
+Crea en **una transacción** la orden, sus estudios (precio vigente congelado) y un turno por área del día (RF-06, RF-07, RF-08, RNF-04). Roles: admin, recepción. La orden nace con `estado_pago = 'PENDIENTE'`; el cobro es de M1-04.
+
+- `p_servicios`: ids de `servicio` activos, de 1 a 50, sin repetir. El orden de la lista es el orden de los estudios.
+- `p_origen`: `VENTANILLA` | `EXTERNA` (sin distinguir mayúsculas). `p_medico_solicitante` y `p_adjunto_orden` (ruta en Storage) son opcionales.
+- Devuelve:
+
+```json
+{
+  "orden_id": 45,
+  "codigo": "ORD-000031",
+  "fecha": "2026-11-28",
+  "subtotal": 28.0,
+  "total": 28.0,
+  "estado_pago": "PENDIENTE",
+  "turnos": [
+    { "area": "ECO", "numero": 31, "codigo": "ECO-031" },
+    { "area": "LAB", "numero": 31, "codigo": "LAB-031" }
+  ]
+}
+```
+
+Los montos llegan como número JSON: conviértalos con `aMonto()`. Ejemplo: `supabase.rpc('crear_orden', { p_paciente_id: 12, p_servicios: [3, 18] })`.
+
+| Error                    | Cuándo                                                            |
+| ------------------------ | ----------------------------------------------------------------- |
+| `PERMISO_DENEGADO`       | el usuario no es admin ni recepción                               |
+| `NO_ENCONTRADO`          | el paciente no existe                                             |
+| `DATO_INVALIDO`          | sin servicios, más de 50, repetidos, o un origen o texto inválido |
+| `SERVICIO_NO_DISPONIBLE` | algún servicio no existe o está inactivo                          |
 
 ### Edge Functions
 
