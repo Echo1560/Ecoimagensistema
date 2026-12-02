@@ -232,7 +232,7 @@ erDiagram
 | `servicio`          | todos los autenticados                                              | admin (insert/update). Otro rol se **rechaza** con `42501` (trigger `servicio_solo_admin`) |
 | `audit_log`         | admin                                                               | nadie directo (trigger `app.tg_auditar`). Inmutable                                        |
 | `acceso_expediente` | admin                                                               | nadie directo (`app.registrar_acceso`). Inmutable                                          |
-| `paciente`          | todos los usuarios activos                                          | admin, recepción (insert/update; trigger `app.tg_exigir_rol`). Sin DELETE                  |
+| `paciente`          | admin, recepción (técnicos: vista `paciente_basico`, §10)           | admin, recepción (insert/update; trigger `app.tg_exigir_rol`). Sin DELETE                  |
 | `orden`             | admin, recepción; técnico: las órdenes con algún estudio de su área | nadie directo: `public.crear_orden` (y las RPC de M1-04, M1-09)                            |
 | `estudio`           | admin, recepción; técnico: los de su área                           | nadie directo: RPC                                                                         |
 | `turno`             | admin, recepción; técnico: los de su área                           | nadie directo: RPC                                                                         |
@@ -270,6 +270,23 @@ Esto crea el trigger de auditoría y el bloqueo de `DELETE`/`TRUNCATE`. Dos test
 - `created_at`/`created_by` los fija el trigger (`app.actor_actual()`) y no se pueden cambiar; los permisos de columna solo dejan escribir los datos del paciente.
 - `app.tg_exigir_rol()` es reutilizable: `create trigger <tabla>_exigir_rol before insert or update on <tabla> for each statement execute function app.tg_exigir_rol('admin', 'recepcion');` rechaza con `42501 PERMISO_DENEGADO` en lugar de "0 filas".
 - No guardar en tablas auditadas columnas con secretos (tokens, hashes): quedarían copiadas en `audit_log`.
+- **Triggers de rol**: hay uno solo, `app.tg_exigir_rol(<roles>)` (p. ej. `servicio` usa `app.tg_exigir_rol('admin')`). `app.tg_exigir_admin()` se eliminó en TITA-191.
+- **`app.tg_paciente_validar` no es `SECURITY DEFINER`** (TITA-191): solo escriben admin y recepción, que ya ven todas las filas, así que la comprobación de duplicados funciona con sus permisos. Para fijar `created_by` usa `app.actor_actual()`, que `authenticated` y `service_role` pueden ejecutar (con un JWT de usuario solo devuelve su propio `auth.uid()`). Regla general: un trigger de validación es `SECURITY INVOKER` salvo que necesite leer algo que el usuario no ve; si es así, se justifica en un comentario SQL y con un test.
+
+### Columnas visibles por rol (TITA-191, mínimo privilegio)
+
+Todos los roles de aplicación comparten el rol de PostgreSQL `authenticated`, así que los permisos por columna no distinguen a un técnico de Recepción. Por eso la separación va por **tabla y vista**:
+
+| Rol                                          | `public.paciente` (ficha completa)    | `public.paciente_basico` (vista)                                                                              |
+| -------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| admin, recepción                             | lee y escribe todas las columnas      | lee                                                                                                           |
+| técnico (Laboratorio, Ecografía, RX, Dental) | no ve filas (`select` devuelve vacío) | lee `id`, `tipo_identificacion`, `identificacion`, `nombres`, `apellidos`, `sexo`, `fecha_nacimiento`, `edad` |
+| usuario inactivo, `anon`                     | nada                                  | nada                                                                                                          |
+
+- Los técnicos solo necesitan identificar al paciente y hacer el estudio (la edad y el sexo cuentan para los valores de referencia y la técnica). **No ven** `telefono`, `correo`, `direccion` ni `representante`: el contacto lo maneja Recepción. Tampoco `busqueda`, `created_by` ni fechas de registro.
+- `paciente_basico` es una vista con los permisos de su dueño (no `security_invoker`) y `security_barrier`: lee la tabla sin su RLS y filtra ella misma con `app.rol_actual() is not null`. Es de solo lectura (solo hay `grant select`).
+- `public.buscar_pacientes` devuelve la tabla completa, así que para un técnico devuelve vacío. Las pantallas de técnicos buscan en `paciente_basico` con filtros de PostgREST (p. ej. `identificacion=like.1710034065*`) o llegan al paciente desde sus órdenes/estudios.
+- Una tabla nueva con datos del paciente que lean los técnicos (órdenes, estudios) debe embeber `paciente_basico`, no `paciente`.
 
 ## 11. Órdenes, estudios, turnos y contadores (M1-03)
 

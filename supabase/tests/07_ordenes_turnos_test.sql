@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(53);
+select plan(57);
 
 -- ---------------------------------------------------------------------------
 -- Estructura
@@ -42,9 +42,9 @@ insert into public.perfil_usuario (id, nombre, rol, area) values
   ('00000000-0000-4000-c000-000000000002', 'Recepción Órdenes Prueba', 'recepcion', null),
   ('00000000-0000-4000-c000-000000000003', 'Técnico LAB Órdenes Prueba', 'tecnico', 'LAB'),
   ('00000000-0000-4000-c000-000000000004', 'Técnico RX Órdenes Prueba', 'tecnico', 'RX');
-insert into public.paciente (tipo_identificacion, identificacion, nombres, apellidos, sexo, fecha_nacimiento, telefono) values
-  ('PASAPORTE', 'ORDTEST01', 'Ana', 'Orden Ficticia', 'F', date '1990-01-01', '0990000001'),
-  ('PASAPORTE', 'ORDTEST02', 'Luis', 'Orden Ficticio', 'M', date '1985-05-05', '0990000002');
+insert into public.paciente (tipo_identificacion, identificacion, nombres, apellidos, sexo, fecha_nacimiento, telefono, direccion) values
+  ('PASAPORTE', 'ORDTEST01', 'Ana', 'Orden Ficticia', 'F', date '1990-01-01', '0990000001', 'Calle Ficticia 1'),
+  ('PASAPORTE', 'ORDTEST02', 'Luis', 'Orden Ficticio', 'M', date '1985-05-05', '0990000002', 'Calle Ficticia 2');
 
 create temp table t_ord (n int primary key, r jsonb) on commit drop;
 grant select, insert on t_ord to authenticated;
@@ -263,6 +263,29 @@ select is(
   'el técnico de LAB ve solo las órdenes con estudios de LAB (no la de RX)'
 );
 
+-- Los técnicos identifican al paciente por paciente_basico (TITA-191), sin contacto.
+select results_eq(
+  $$ select e.area, pb.identificacion, pb.nombres, pb.apellidos, pb.sexo, pb.edad is not null
+     from public.estudio e
+     join public.orden o on o.id = e.orden_id
+     join public.paciente_basico pb on pb.id = o.paciente_id
+     where o.id = (select (r ->> 'orden_id')::bigint from t_ord where n = 1)
+     order by e.id $$,
+  $$ values ('LAB'::text, 'ORDTEST01'::text, 'Ana'::text, 'Orden Ficticia'::text, 'F'::text, true),
+            ('LAB', 'ORDTEST01', 'Ana', 'Orden Ficticia', 'F', true) $$,
+  'el técnico de LAB ve sus estudios con los datos básicos del paciente (paciente_basico)'
+);
+select is(
+  (select count(*)::int from public.orden o join public.paciente p on p.id = o.paciente_id), 0,
+  'desde sus órdenes, el técnico no llega a la ficha completa (teléfono, dirección)'
+);
+select is(
+  (select count(*)::int from information_schema.columns
+   where table_schema = 'public' and table_name = 'paciente_basico'
+     and column_name in ('telefono', 'direccion', 'correo', 'representante')), 0,
+  'paciente_basico no expone teléfono, dirección, correo ni representante'
+);
+
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-c000-000000000004","role":"authenticated"}';
 select results_eq(
   $$ select count(*)::int from public.orden $$, $$ values (1) $$,
@@ -271,6 +294,12 @@ select results_eq(
 
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-c000-000000000002","role":"authenticated"}';
 select is((select count(*)::int from public.orden), 13, 'recepción ve todas las órdenes');
+select results_eq(
+  $$ select p.telefono, p.direccion from public.orden o join public.paciente p on p.id = o.paciente_id
+     where o.id = (select (r ->> 'orden_id')::bigint from t_ord where n = 1) $$,
+  $$ values ('0990000001'::text, 'Calle Ficticia 1'::text) $$,
+  'recepción sí ve el contacto del paciente de la orden'
+);
 
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-c000-000000000001","role":"authenticated"}';
 select throws_ok(
