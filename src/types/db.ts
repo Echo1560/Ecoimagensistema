@@ -59,6 +59,46 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"cierre_caja": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"devoluciones_efectivo": number,"devoluciones_transferencia": number,"diferencia": number,"efectivo_contado": number,"efectivo_esperado": number,"egresos_efectivo": number,"fondo_inicial": number,"id": number,"ingresos_efectivo": number,"numero": number,"observacion": string | null,"pagos_efectivo": number,"pagos_transferencia": number,"sesion_id": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"devoluciones_efectivo": number,"devoluciones_transferencia": number,"diferencia": number,"efectivo_contado": number,"efectivo_esperado": number,"egresos_efectivo": number,"fondo_inicial": number,"id"?: never,"ingresos_efectivo": number,"numero": number,"observacion"?: string | null,"pagos_efectivo": number,"pagos_transferencia": number,"sesion_id": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"devoluciones_efectivo"?: number,"devoluciones_transferencia"?: number,"diferencia"?: number,"efectivo_contado"?: number,"efectivo_esperado"?: number,"egresos_efectivo"?: number,"fondo_inicial"?: number,"id"?: never,"ingresos_efectivo"?: number,"numero"?: number,"observacion"?: string | null,"pagos_efectivo"?: number,"pagos_transferencia"?: number,"sesion_id"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cierre_caja_sesion_id_fkey"
+      columns: ["sesion_id"]
+isOneToOne: false
+      referencedRelation: "sesion_caja"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"conteo_denominacion": {
+                  Row: {
+                    "cantidad": number,"cierre_id": number,"created_at": string,"created_by": string | null,"denominacion": number,"id": number,"subtotal": number | null,"tipo": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cantidad": number,"cierre_id": number,"created_at"?: string,"created_by"?: string | null,"denominacion": number,"id"?: never,"subtotal"?: never,"tipo": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "cantidad"?: number,"cierre_id"?: number,"created_at"?: string,"created_by"?: string | null,"denominacion"?: number,"id"?: never,"subtotal"?: never,"tipo"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conteo_denominacion_cierre_id_fkey"
+      columns: ["cierre_id"]
+isOneToOne: false
+      referencedRelation: "cierre_caja"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"devolucion": {
                   Row: {
                     "created_at": string,"created_by": string | null,"id": number,"metodo": string,"monto": number,"motivo": string,"orden_id": number,"pago_id": number,"sesion_id": number,"updated_at": string
@@ -209,6 +249,32 @@ isOneToOne: false
       referencedColumns: ["codigo"]
     }
                   ]
+                },"reapertura_caja": {
+                  Row: {
+                    "cierre_id": number,"created_at": string,"created_by": string | null,"id": number,"motivo": string,"sesion_id": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cierre_id": number,"created_at"?: string,"created_by"?: string | null,"id"?: never,"motivo": string,"sesion_id": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "cierre_id"?: number,"created_at"?: string,"created_by"?: string | null,"id"?: never,"motivo"?: string,"sesion_id"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reapertura_caja_cierre_id_fkey"
+      columns: ["cierre_id"]
+isOneToOne: true
+      referencedRelation: "cierre_caja"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reapertura_caja_sesion_id_fkey"
+      columns: ["sesion_id"]
+isOneToOne: false
+      referencedRelation: "sesion_caja"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"recibo": {
                   Row: {
                     "anulado_at": string | null,"anulado_por": string | null,"created_at": string,"emitido_at": string,"emitido_por": string | null,"id": number,"motivo_anulacion": string | null,"numero": string,"orden_id": number,"proveedor_fiscal": string,"ref_fiscal": string | null,"sesion_id": number,"total": number,"updated_at": string
@@ -257,14 +323,14 @@ isOneToOne: false
                   ]
                 },"sesion_caja": {
                   Row: {
-                    "abierta_at": string,"cajero_id": string,"cerrada_at": string | null,"created_at": string,"estado": string,"fondo_inicial": number,"id": number,"jornada": string,"updated_at": string
+                    "abierta_at": string,"cajero_id": string,"cerrada_at": string | null,"cerrada_por": string | null,"created_at": string,"estado": string,"fondo_inicial": number,"id": number,"jornada": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "abierta_at"?: string,"cajero_id": string,"cerrada_at"?: string | null,"created_at"?: string,"estado"?: string,"fondo_inicial": number,"id"?: never,"jornada": string,"updated_at"?: string
+                    "abierta_at"?: string,"cajero_id": string,"cerrada_at"?: string | null,"cerrada_por"?: string | null,"created_at"?: string,"estado"?: string,"fondo_inicial": number,"id"?: never,"jornada": string,"updated_at"?: string
                   }
                   Update: {
-                    "abierta_at"?: string,"cajero_id"?: string,"cerrada_at"?: string | null,"created_at"?: string,"estado"?: string,"fondo_inicial"?: number,"id"?: never,"jornada"?: string,"updated_at"?: string
+                    "abierta_at"?: string,"cajero_id"?: string,"cerrada_at"?: string | null,"cerrada_por"?: string | null,"created_at"?: string,"estado"?: string,"fondo_inicial"?: number,"id"?: never,"jornada"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -357,14 +423,23 @@ isOneToOne: false
 "caja_actual":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"cerrar_caja":
+{ Args: { "p_conteo": Json,"p_observacion"?: string,"p_sesion_id": number }; Returns: Json
+                           },
 "crear_orden":
 { Args: { "p_adjunto_orden"?: string,"p_medico_solicitante"?: string,"p_origen"?: string,"p_paciente_id": number,"p_servicios": (number)[] }; Returns: Json
+                           },
+"cuadre_caja":
+{ Args: { "p_sesion_id": number }; Returns: Json
                            },
 "edad":
 { Args: { "p": Omit<Database["public"]['Tables']["paciente"]['Row'], Database["public"]['Tables']["paciente"]['ComputedFields']> }; Returns: string
                            },
 "ordenes_paciente":
 { Args: { "p_limite"?: number,"p_paciente_id": number }; Returns: Json
+                           },
+"reabrir_caja":
+{ Args: { "p_motivo": string,"p_sesion_id": number }; Returns: Json
                            },
 "registrar_pagos":
 { Args: { "p_orden_id": number,"p_pagos": Json }; Returns: Json

@@ -127,7 +127,8 @@ El usuario **nunca** ve un mensaje técnico (en inglés, con nombres de restricc
 | `SERVICIO_NO_DISPONIBLE`        | SQL `P0001` (crear_orden)               | Uno o más servicios ya no están disponibles. Actualice la lista de servicios e intente de nuevo.               |
 | `CAJA_NO_ABIERTA`               | SQL `P0001` (cobro)                     | Abra la caja primero.                                                                                          |
 | `CAJA_YA_ABIERTA`               | SQL `P0001` (abrir_caja)                | Ya tiene la caja abierta hoy.                                                                                  |
-| `CAJA_CERRADA`                  | SQL `P0001` (caja)                      | Su caja de hoy ya se cerró. Pida al administrador que la reabra.                                               |
+| `CAJA_CERRADA`                  | SQL `P0001` (caja, cierre, anulación)   | Su caja de hoy ya se cerró. Pida al administrador que la reabra.                                               |
+| `ANULACION_SOLO_ADMIN`          | SQL `P0001` (anular_orden)              | Solo el administrador puede anular órdenes de días anteriores.                                                 |
 | `ORDEN_PAGADA`                  | SQL `P0001` (cobro, descuento)          | La orden ya está pagada.                                                                                       |
 | `ORDEN_ANULADA`                 | SQL `P0001` (cobro, descuento)          | La orden está anulada.                                                                                         |
 | `ORDEN_CON_PAGOS`               | SQL `P0001` (aplicar_descuento)         | No se puede cambiar el descuento de una orden que ya tiene pagos registrados.                                  |
@@ -187,7 +188,8 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 | `sesion_caja` | `select` | admin todas; recepción solo las suyas. Para la sesión de hoy use `caja_actual()` | — |
 | `pago`, `recibo` | `select` | admin y recepción (técnicos: nada). Saldo de una orden = total − suma de `pago.monto` sin `anulado_at` | — |
 | `devolucion` | `select` | admin y recepción (técnicos: nada). Una por pago de una orden anulada, con su método y monto, en la sesión de caja de quien anuló | — |
-| `sesion_caja`, `pago`, `recibo`, `devolucion` | escritura | nadie directo: `abrir_caja`, `registrar_pagos`, `anular_orden` | `PERMISO_DENEGADO` |
+| `cierre_caja`, `conteo_denominacion`, `reapertura_caja` | `select` | admin todos; recepción, los de sus sesiones (técnicos: nada). El cierre vigente de una sesión es el de mayor `numero`; el arqueo de un cierre son sus 13 filas de `conteo_denominacion` (ordenar por `id`) | — |
+| `sesion_caja`, `pago`, `recibo`, `devolucion`, `cierre_caja`, `conteo_denominacion`, `reapertura_caja` | escritura | nadie directo: `abrir_caja`, `registrar_pagos`, `anular_orden`, `cerrar_caja`, `reabrir_caja` | `PERMISO_DENEGADO` |
 
 `DELETE` no existe en ninguna tabla.
 
@@ -330,6 +332,79 @@ Aplica (o quita, con `0`) el descuento de una orden (P-12). **Solo admin**, que 
 | `ORDEN_CON_PAGOS`  | la orden ya tiene pagos sin anular                                             |
 | `DATO_INVALIDO`    | descuento negativo, mayor que el subtotal o con más de 2 decimales; sin motivo |
 
+#### `cuadre_caja(p_sesion_id bigint) → jsonb`
+
+Cuadre en vivo de una sesión, para la pantalla de arqueo (RF-20). Roles: admin (cualquier sesión), recepción (solo las suyas; otra → `NO_ENCONTRADO`). Devuelve:
+
+```json
+{
+  "sesion_id": 12,
+  "cajero_id": "…",
+  "cajero": "Nombre",
+  "jornada": "2026-12-03",
+  "estado": "ABIERTA",
+  "abierta_at": "…",
+  "cerrada_at": null,
+  "fondo_inicial": 50.0,
+  "pagos_efectivo": 120.0,
+  "pagos_transferencia": 30.0,
+  "devoluciones_efectivo": 20.0,
+  "devoluciones_transferencia": 0.0,
+  "egresos_efectivo": 0.0,
+  "ingresos_efectivo": 0.0,
+  "efectivo_esperado": 150.0,
+  "cantidad_pagos": 3,
+  "cantidad_devoluciones": 1
+}
+```
+
+`efectivo_esperado = fondo_inicial + pagos_efectivo − devoluciones_efectivo − egresos_efectivo + ingresos_efectivo`. Egresos e ingresos son 0 hasta M5-01. La diferencia en vivo se calcula en el frontend con `restar(contado, efectivo_esperado)`; la oficial la guarda `cerrar_caja`.
+
+#### `cerrar_caja(p_sesion_id bigint, p_conteo jsonb, p_observacion text = null) → jsonb`
+
+Cierra una sesión `ABIERTA` o `REABIERTA` con el arqueo por denominación (RF-19, RF-20). Roles: recepción (la suya), admin (cualquiera). Espera a que termine cualquier cobro en curso; después nadie más registra movimientos en la sesión.
+
+- `p_conteo`: `[{ "tipo": "BILLETE" | "MONEDA", "denominacion": "20", "cantidad": 3 }]`. Billetes 100, 50, 20, 10, 5, 2, 1; monedas 1, 0.50, 0.25, 0.10, 0.05, 0.01. Las denominaciones no enviadas cuentan 0; cada una una sola vez; `cantidad` entera de 0 a 100000.
+- `p_observacion`: opcional, hasta 300 caracteres (p. ej. explicación del faltante).
+- Devuelve el mismo objeto que `cuadre_caja` (con `estado: "CERRADA"`) más:
+
+```json
+{
+  "cierre_id": 7,
+  "numero": 1,
+  "efectivo_contado": 148.0,
+  "diferencia": -2.0,
+  "resultado": "FALTANTE",
+  "observacion": "Faltan dos dólares",
+  "conteo": [
+    { "tipo": "BILLETE", "denominacion": 100.0, "cantidad": 1, "subtotal": 100.0 },
+    "… 13 filas"
+  ]
+}
+```
+
+`resultado`: `FALTANTE` (diferencia < 0), `SOBRANTE` (> 0) o `CUADRA`. Para reimprimir el reporte de un cierre: leer `cierre_caja` y su `conteo_denominacion`.
+
+| Error              | Cuándo                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `PERMISO_DENEGADO` | el usuario no es admin ni recepción                                                                                 |
+| `NO_ENCONTRADO`    | la sesión no existe o es de otro cajero (recepción)                                                                 |
+| `CAJA_CERRADA`     | la sesión ya está cerrada                                                                                           |
+| `DATO_INVALIDO`    | conteo no es una lista, denominación inexistente o repetida, cantidad no entera o fuera de rango, observación > 300 |
+
+Después del cierre, `registrar_pagos` responde `CAJA_NO_ABIERTA`, `abrir_caja` responde `CAJA_CERRADA` y cualquier escritura de pagos o devoluciones de esa sesión se rechaza con `CAJA_CERRADA` (trigger).
+
+#### `reabrir_caja(p_sesion_id bigint, p_motivo text) → jsonb`
+
+Reabre una sesión `CERRADA` (RF-21). **Solo admin**, motivo obligatorio (hasta 300 caracteres). Queda en `reapertura_caja` y en `audit_log`. La sesión pasa a `REABIERTA`: si es de hoy, su cajero puede volver a cobrar y cerrarla otra vez (nuevo cierre con `numero` + 1; el anterior se conserva). Devuelve `{ sesion_id, jornada, estado, reapertura_id, cierre_id, motivo, reabierta_at }`.
+
+| Error              | Cuándo                       |
+| ------------------ | ---------------------------- |
+| `PERMISO_DENEGADO` | el usuario no es admin       |
+| `DATO_INVALIDO`    | motivo vacío o de más de 300 |
+| `NO_ENCONTRADO`    | la sesión no existe          |
+| `ESTADO_INVALIDO`  | la sesión no está cerrada    |
+
 ### Edge Functions
 
 #### `admin-usuarios` (`POST`, JWT obligatorio, solo admin activo)
@@ -359,7 +434,7 @@ Las escrituras en `perfil_usuario` (incluidas las compensaciones) usan un client
 
 Anula una orden con motivo en **una transacción** (RF-17, P-11, RNF-07). Nada se borra.
 
-- **Recepción**: solo con **su caja abierta hoy** y con todos los estudios sin iniciar (`PENDIENTE`).
+- **Recepción**: solo con **su caja abierta hoy**, solo órdenes **del día** (`orden.fecha` = hoy en Ecuador), sin pagos en una caja ya cerrada o de otro día, y con todos los estudios sin iniciar (`PENDIENTE`).
 - **Admin**: siempre, aunque haya estudios iniciados. Solo necesita su caja abierta si la orden tiene pagos que devolver (el dinero sale de una caja).
 - Técnicos: nunca (`PERMISO_DENEGADO`).
 - Efectos: la orden pasa a `ANULADO` con `motivo_anulacion`, `anulado_por` y `anulado_at`; sus estudios pasan a `ANULADO`; el recibo vigente se anula **conservando su número** (P-15); por cada pago vigente se crea una `devolucion` (mismo método y monto) en la sesión de caja de quien anula. Los pagos **no** se anulan: la devolución es el movimiento que los compensa (arqueo de M2-01: efectivo esperado = … − devoluciones en efectivo).
@@ -384,14 +459,16 @@ Anula una orden con motivo en **una transacción** (RF-17, P-11, RNF-07). Nada s
 
 `recibo_anulado` es `null` si la orden no tenía recibo (sin pagar o con abono parcial). En el frontend: `anularOrden()` de `src/features/ordenes/api.ts`.
 
-| Error              | Cuándo                                                                                              |
-| ------------------ | --------------------------------------------------------------------------------------------------- |
-| `PERMISO_DENEGADO` | el usuario no es admin ni recepción                                                                 |
-| `DATO_INVALIDO`    | motivo vacío o de más de 300 caracteres                                                             |
-| `CAJA_NO_ABIERTA`  | recepción sin su caja abierta hoy; admin sin caja abierta y con pagos que devolver                  |
-| `NO_ENCONTRADO`    | la orden no existe                                                                                  |
-| `ORDEN_ANULADA`    | la orden ya estaba anulada                                                                          |
-| `ESTUDIO_INICIADO` | recepción intenta anular una orden con algún estudio iniciado (en proceso o más): la anula el admin |
+| Error                  | Cuándo                                                                                               |
+| ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| `PERMISO_DENEGADO`     | el usuario no es admin ni recepción                                                                  |
+| `DATO_INVALIDO`        | motivo vacío o de más de 300 caracteres                                                              |
+| `CAJA_NO_ABIERTA`      | recepción sin su caja abierta hoy; admin sin caja abierta y con pagos que devolver                   |
+| `NO_ENCONTRADO`        | la orden no existe                                                                                   |
+| `ORDEN_ANULADA`        | la orden ya estaba anulada                                                                           |
+| `ESTUDIO_INICIADO`     | recepción intenta anular una orden con algún estudio iniciado (en proceso o más): la anula el admin  |
+| `ANULACION_SOLO_ADMIN` | recepción intenta anular una orden de un día anterior: la anula el admin                             |
+| `CAJA_CERRADA`         | recepción intenta anular una orden cobrada en una caja ya cerrada (o de otro día): la anula el admin |
 
 #### `ordenes_paciente(p_paciente_id bigint, p_limite int = 20) → jsonb`
 
