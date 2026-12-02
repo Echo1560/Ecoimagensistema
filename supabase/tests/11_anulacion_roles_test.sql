@@ -58,10 +58,12 @@ select throws_ok(
   format($$ select public.anular_orden(%s, null) $$, pg_temp.orden('R3')),
   '42501', 'No tiene permisos para realizar esta operación.', 'el rol se valida antes que el motivo'
 );
+reset role;
 select is(
   (select estado_pago from public.orden where id = pg_temp.orden('R3')), 'PENDIENTE',
   'los rechazos por rol no cambian la orden'
 );
+set local role authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Admin: motivo obligatorio
