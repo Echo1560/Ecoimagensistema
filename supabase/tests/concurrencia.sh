@@ -6,13 +6,28 @@
 #
 # Uso:  supabase/tests/concurrencia.sh        (tras `supabase db reset`)
 # Variables: DB_URL (por defecto el Postgres local de `supabase start`),
-#            SESIONES (por defecto 20).
+#            SESIONES (por defecto 20),
+#            PERMITIR_REMOTO=1 (necesario si DB_URL no apunta a 127.0.0.1 ni localhost).
 # Deja datos de prueba ficticios en la base: ejecutar solo en una base
 # desechable (local o CI), nunca en la nube.
 set -euo pipefail
 
 DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
 N="${SESIONES:-20}"
+
+# Protección: este script deja datos de prueba; no correrlo contra una base remota
+# salvo que se pida de forma explícita.
+host="${DB_URL#*://}"; host="${host##*@}"; host="${host%%[/?]*}"
+if [[ "$host" == \[* ]]; then host="${host%%]*}]"; else host="${host%%:*}"; fi
+case "$host" in
+  127.0.0.1|localhost) ;;
+  *)
+    if [ "${PERMITIR_REMOTO:-}" != "1" ]; then
+      echo "ABORTADO: DB_URL apunta a '$host', que no es 127.0.0.1 ni localhost. Defina PERMITIR_REMOTO=1 solo si es una base desechable." >&2
+      exit 1
+    fi
+    ;;
+esac
 RECEPCION='00000000-0000-4000-f000-000000000002'
 psql_() { psql "$DB_URL" -v ON_ERROR_STOP=1 -q -t -A "$@"; }
 
@@ -39,6 +54,7 @@ psql_ -c "$prologo select case when public.caja_actual() is null then public.abr
 salida="$(mktemp -d)"
 trap 'rm -rf "$salida"' EXIT
 
+pids=()
 for i in $(seq 1 "$N"); do
   (
     psql_ >"$salida/$i.out" 2>"$salida/$i.err" <<SQL
@@ -53,10 +69,14 @@ select substr(:'r'::jsonb ->> 'codigo', 5) || '|' || substr(:'c'::jsonb -> 'reci
 commit;
 SQL
   ) &
+  pids+=("$!")
 done
-wait
 
+# Espera a cada sesión por su PID: un código de salida distinto de 0 cuenta como falla.
 fallos=0
+for pid in "${pids[@]}"; do
+  wait "$pid" || fallos=$((fallos + 1))
+done
 for i in $(seq 1 "$N"); do
   if [ ! -s "$salida/$i.out" ]; then
     echo "FALLA: la sesión $i no devolvió resultado: $(cat "$salida/$i.err")" >&2
