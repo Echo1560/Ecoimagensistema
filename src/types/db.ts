@@ -59,6 +59,38 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"devolucion": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": number,"metodo": string,"monto": number,"motivo": string,"orden_id": number,"pago_id": number,"sesion_id": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: never,"metodo": string,"monto": number,"motivo": string,"orden_id": number,"pago_id": number,"sesion_id": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: never,"metodo"?: string,"monto"?: number,"motivo"?: string,"orden_id"?: number,"pago_id"?: number,"sesion_id"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "devolucion_orden_id_fkey"
+      columns: ["orden_id"]
+isOneToOne: false
+      referencedRelation: "orden"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "devolucion_pago_id_fkey"
+      columns: ["pago_id"]
+isOneToOne: true
+      referencedRelation: "pago"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "devolucion_sesion_id_fkey"
+      columns: ["sesion_id"]
+isOneToOne: false
+      referencedRelation: "sesion_caja"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"estudio": {
                   Row: {
                     "area": string,"created_at": string,"estado": string,"fecha_compromiso": string,"id": number,"observaciones": string | null,"orden_id": number,"precio_unitario": number,"servicio_id": number,"tiempo_entrega": string,"updated_at": string
@@ -292,6 +324,9 @@ isOneToOne: false
             "abrir_caja":
 { Args: { "p_fondo_inicial": number }; Returns: Json
                            },
+"anular_orden":
+{ Args: { "p_motivo": string,"p_orden_id": number }; Returns: Json
+                           },
 "aplicar_descuento":
 { Args: { "p_descuento": number,"p_motivo"?: string,"p_orden_id": number }; Returns: Json
                            },
@@ -327,6 +362,9 @@ isOneToOne: false
                            },
 "edad":
 { Args: { "p": Omit<Database["public"]['Tables']["paciente"]['Row'], Database["public"]['Tables']["paciente"]['ComputedFields']> }; Returns: string
+                           },
+"ordenes_paciente":
+{ Args: { "p_limite"?: number,"p_paciente_id": number }; Returns: Json
                            },
 "registrar_pagos":
 { Args: { "p_orden_id": number,"p_pagos": Json }; Returns: Json

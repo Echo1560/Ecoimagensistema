@@ -1,0 +1,238 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { esCero, formatearUSD, sumar } from '@/lib/dinero'
+import { mensajeDeError } from '@/lib/errores'
+import { anularOrden, ordenesPaciente, type OrdenResumen, type ResultadoAnulacion } from './api'
+
+const MAX_MOTIVO = 300
+
+const ETIQUETA_ESTADO: Record<string, string> = {
+  PENDIENTE: 'Pendiente de pago',
+  PAGADO: 'Pagada',
+  ANULADO: 'Anulada',
+}
+
+const ETIQUETA_ESTUDIO: Record<string, string> = {
+  PENDIENTE: 'Pendiente',
+  EN_PROCESO: 'En proceso',
+  POR_VALIDAR: 'Por validar',
+  COMPLETADO: 'Completado',
+  ENTREGADO: 'Entregado',
+  ANULADO: 'Anulado',
+}
+
+function fechaHora(iso: string): string {
+  return new Date(iso).toLocaleString('es-EC', {
+    timeZone: 'America/Guayaquil',
+    dateStyle: 'short',
+    timeStyle: 'short',
+  })
+}
+
+function resumenDevolucion(r: ResultadoAnulacion): string {
+  if (r.devoluciones.length === 0) return `Orden ${r.codigo} anulada. No había pagos que devolver.`
+  const efectivo = sumar(
+    '0',
+    ...r.devoluciones.filter((d) => d.metodo === 'EFECTIVO').map((d) => d.monto),
+  )
+  const transferencia = sumar(
+    '0',
+    ...r.devoluciones.filter((d) => d.metodo === 'TRANSFERENCIA').map((d) => d.monto),
+  )
+  const partes = [
+    esCero(efectivo) ? null : `${formatearUSD(efectivo)} en efectivo`,
+    esCero(transferencia) ? null : `${formatearUSD(transferencia)} por transferencia`,
+  ].filter(Boolean)
+  const recibo = r.recibo_anulado ? ` Recibo ${r.recibo_anulado} anulado.` : ''
+  return `Orden ${r.codigo} anulada.${recibo} Devuelva ${partes.join(' y ')} al paciente.`
+}
+
+/** Órdenes del paciente en su ficha, con la anulación (M1-09). */
+export function OrdenesPaciente({ pacienteId }: { pacienteId: number }) {
+  const [ordenes, setOrdenes] = useState<OrdenResumen[] | null>(null)
+  const [error, setError] = useState('')
+  const [aviso, setAviso] = useState('')
+  const [anulando, setAnulando] = useState<OrdenResumen | null>(null)
+
+  // Sube con cada anulación para volver a pedir la lista.
+  const [version, setVersion] = useState(0)
+
+  useEffect(() => {
+    let vigente = true
+    ordenesPaciente(pacienteId)
+      .then((lista) => {
+        if (!vigente) return
+        setOrdenes(lista)
+        setError('')
+      })
+      .catch((e: unknown) => {
+        if (vigente) setError(mensajeDeError(e))
+      })
+    return () => {
+      vigente = false
+    }
+  }, [pacienteId, version])
+
+  function anulada(r: ResultadoAnulacion) {
+    setAnulando(null)
+    setAviso(resumenDevolucion(r))
+    setVersion((v) => v + 1)
+  }
+
+  return (
+    <section aria-label="Órdenes del paciente" className="space-y-3">
+      <h3 className="text-lg font-semibold">Órdenes</h3>
+      {aviso && (
+        <p role="status" className="rounded border border-emerald-300 bg-emerald-50 p-2 text-sm">
+          {aviso}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      )}
+      {ordenes === null && !error && <p className="text-sm text-slate-600">Cargando órdenes…</p>}
+      {ordenes?.length === 0 && (
+        <p className="text-sm text-slate-600">El paciente no tiene órdenes.</p>
+      )}
+      <ul className="space-y-2">
+        {ordenes?.map((o) => (
+          <li
+            key={o.orden_id}
+            aria-label={`Orden ${o.codigo}`}
+            className={`rounded border p-3 text-sm ${o.estado_pago === 'ANULADO' ? 'bg-slate-50 text-slate-600' : ''}`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-medium">
+                {o.codigo} · {o.fecha} · {formatearUSD(o.total)}
+              </span>
+              <span
+                className={`rounded px-2 py-0.5 text-xs font-medium ${
+                  o.estado_pago === 'ANULADO'
+                    ? 'bg-red-100 text-red-800'
+                    : o.estado_pago === 'PAGADO'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-amber-100 text-amber-800'
+                }`}
+              >
+                {ETIQUETA_ESTADO[o.estado_pago] ?? o.estado_pago}
+              </span>
+            </div>
+            <p>
+              {o.estudios
+                .map((e) => `${e.servicio} (${ETIQUETA_ESTUDIO[e.estado] ?? e.estado})`)
+                .join(', ')}
+            </p>
+            {o.recibo && (
+              <p>
+                Recibo {o.recibo}
+                {o.estado_pago === 'ANULADO' ? ' (anulado)' : ''}
+              </p>
+            )}
+            {o.anulacion && (
+              <p className="mt-1">
+                Anulada el {fechaHora(o.anulacion.anulado_at)} por{' '}
+                {o.anulacion.anulado_por ?? 'el sistema'}. Motivo: {o.anulacion.motivo}
+                {!esCero(o.devuelto) && ` · Devuelto: ${formatearUSD(o.devuelto)}`}
+              </p>
+            )}
+            {o.estado_pago !== 'ANULADO' && anulando?.orden_id !== o.orden_id && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAviso('')
+                  setAnulando(o)
+                }}
+                className="mt-2 rounded border border-red-300 px-3 py-1 text-sm font-medium text-red-700 hover:bg-red-50"
+              >
+                Anular
+              </button>
+            )}
+            {anulando?.orden_id === o.orden_id && (
+              <FormAnular orden={o} onAnulada={anulada} onCancelar={() => setAnulando(null)} />
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function FormAnular({
+  orden,
+  onAnulada,
+  onCancelar,
+}: {
+  orden: OrdenResumen
+  onAnulada: (r: ResultadoAnulacion) => void
+  onCancelar: () => void
+}) {
+  const [motivo, setMotivo] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState('')
+  const motivoLimpio = motivo.trim()
+
+  async function confirmar(e: FormEvent) {
+    e.preventDefault()
+    if (!motivoLimpio) {
+      setError('Indique el motivo de la anulación.')
+      return
+    }
+    setEnviando(true)
+    setError('')
+    try {
+      onAnulada(await anularOrden(orden.orden_id, motivoLimpio))
+    } catch (err) {
+      setError(mensajeDeError(err))
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <form
+      onSubmit={confirmar}
+      aria-label={`Anular orden ${orden.codigo}`}
+      className="mt-2 space-y-2 rounded border border-red-300 bg-red-50 p-3"
+    >
+      <p className="font-medium text-red-800">
+        ¿Anular la orden {orden.codigo}? Esta acción no se puede deshacer.
+        {!esCero(orden.pagado) &&
+          ` Se registrará la devolución de ${formatearUSD(orden.pagado)} en su caja.`}
+      </p>
+      <label className="block">
+        <span className="text-sm">Motivo de la anulación (obligatorio)</span>
+        <textarea
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+          maxLength={MAX_MOTIVO}
+          rows={2}
+          required
+          autoFocus
+          className="mt-1 block w-full rounded border bg-white p-2"
+        />
+      </label>
+      {error && (
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={enviando || !motivoLimpio}
+          className="rounded bg-red-700 px-3 py-1 text-sm font-medium text-white disabled:opacity-50"
+        >
+          {enviando ? 'Anulando…' : 'Confirmar anulación'}
+        </button>
+        <button
+          type="button"
+          onClick={onCancelar}
+          disabled={enviando}
+          className="rounded border px-3 py-1 text-sm font-medium hover:bg-slate-100"
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
+  )
+}
