@@ -35,6 +35,20 @@ export function clienteSupabase(): ClienteSupabase {
   return cliente
 }
 
+/**
+ * Cliente aparte, sin sesión persistente, para una autorización puntual con las
+ * credenciales de otra persona (p. ej. el Admin autoriza un descuento). No toca
+ * la sesión de quien está en la ventanilla.
+ */
+export function clienteTemporal(): ClienteSupabase {
+  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
+  const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+  if (!url || !anonKey) throw new ErrorApp('CONFIGURACION')
+  return createClient<Database>(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  })
+}
+
 /** Solo para tests: descarta el cliente creado. */
 export function reiniciarClienteSupabase(): void {
   cliente = undefined
