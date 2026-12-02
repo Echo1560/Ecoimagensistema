@@ -119,6 +119,11 @@ erDiagram
   area ||--o{ estudio : "area"
   orden ||--|{ turno : "orden_id"
   area ||--o{ turno : "area"
+  perfil_usuario ||--o{ sesion_caja : "cajero_id"
+  sesion_caja ||--o{ pago : "sesion_id"
+  orden ||--o{ pago : "orden_id"
+  orden ||--o{ recibo : "orden_id (uno vigente)"
+  sesion_caja ||--o{ recibo : "sesion_id"
   area {
     text codigo PK "LAB|ECO|RX|DEN"
     text nombre UK
@@ -223,6 +228,37 @@ erDiagram
     text codigo "LAB-012"
     timestamptz created_at
   }
+  sesion_caja {
+    bigint id PK
+    uuid cajero_id FK "UK(cajero_id, jornada)"
+    date jornada "app.hoy()"
+    numeric fondo_inicial "NUMERIC(12,2) >= 0"
+    text estado "ABIERTA|CERRADA|REABIERTA"
+    timestamptz abierta_at
+    timestamptz cerrada_at
+  }
+  pago {
+    bigint id PK
+    bigint orden_id FK
+    bigint sesion_id FK
+    text metodo "EFECTIVO|TRANSFERENCIA"
+    numeric monto "NUMERIC(12,2) > 0"
+    text referencia "obligatoria si TRANSFERENCIA"
+    timestamptz anulado_at
+    uuid created_by FK
+  }
+  recibo {
+    bigint id PK
+    text numero UK "REC-000001"
+    bigint orden_id FK
+    bigint sesion_id FK
+    numeric total
+    text proveedor_fiscal "INTERNO|SRI_*"
+    text ref_fiscal
+    timestamptz emitido_at
+    uuid emitido_por FK
+    timestamptz anulado_at
+  }
 ```
 
 | Tabla               | Lectura                                                             | Escritura                                                                                  |
@@ -237,6 +273,9 @@ erDiagram
 | `estudio`           | admin, recepción; técnico: los de su área                           | nadie directo: RPC                                                                         |
 | `turno`             | admin, recepción; técnico: los de su área                           | nadie directo: RPC                                                                         |
 | `app.contador`      | nadie (fuera de la API)                                             | solo `app.siguiente_contador()`, dentro de las RPC                                         |
+| `sesion_caja`       | admin todas; recepción, solo las suyas                              | nadie directo: `public.abrir_caja` (cierre y reapertura en M2-01)                          |
+| `pago`              | admin, recepción                                                    | nadie directo: `public.registrar_pagos` (anulación en M1-09)                               |
+| `recibo`            | admin, recepción                                                    | nadie directo: `app.emitir_comprobante`, llamada por `registrar_pagos`                     |
 
 ### Catálogo de servicios (M1-02)
 
@@ -298,3 +337,13 @@ Todos los roles de aplicación comparten el rol de PostgreSQL `authenticated`, a
 - `estado_pago` nace `PENDIENTE` (P-10); `total` es una columna generada (`subtotal - descuento`). El descuento (M1-04/M1-07) exige motivo y autorizador; la anulación (M1-09) exige `anulado_at` y motivo junto con `estado_pago = 'ANULADO'`.
 - Un servicio no se repite en una orden (`estudio_orden_servicio_unico`): un estudio bilateral es otro servicio del catálogo.
 - **Concurrencia probada**: 3 rondas de 10 sesiones simultáneas llamando a `crear_orden` (LAB+ECO en distinto orden de entrada) → turnos 1–30 en cada área, sin duplicados, sin huecos y sin deadlocks. pgTAP corre en una sola transacción, así que `07_ordenes_turnos_test.sql` cubre la secuencia; el test concurrente automatizado es de M1-10.
+
+## 12. Caja, pagos, descuento y recibo (M1-04)
+
+- **Sesión de caja** (`sesion_caja`): una por cajero y jornada (`UNIQUE (cajero_id, jornada)`, P-14). `public.abrir_caja(fondo_inicial)` la crea `ABIERTA` con `app.hoy()`. Si ya la abrió → `CAJA_YA_ABIERTA`; si ya la cerró → `CAJA_CERRADA` (la reabre el admin, M2-01). El admin también necesita su propia caja para cobrar.
+- **Cobro** (`public.registrar_pagos(orden, pagos jsonb)`): todo en una transacción. Exige la sesión `ABIERTA`/`REABIERTA` del usuario **en la jornada de hoy** (`app.sesion_caja_abierta()`; si no, `CAJA_NO_ABIERTA` _"Abra la caja primero."_). Valida todos los pagos antes de escribir; la suma (con lo ya pagado) no puede superar el total (`PAGO_EXCEDE_SALDO`; el vuelto no se registra). Si cubre el total, la orden pasa a `PAGADO` y se emite el recibo; si no, sigue `PENDIENTE` (P-10). Una orden con total 0 (descuento del 100 %) se cierra con lista vacía.
+- **Orden de bloqueo**: sesión de caja (`FOR SHARE`: el cierre de M2-01 espera al cobro en curso) → orden (`FOR UPDATE`: dos cajeros no cobran la misma orden a la vez) → contador `recibo`.
+- **Transferencia**: `referencia` obligatoria (`REFERENCIA_REQUERIDA`); en efectivo es `NULL`. También lo garantiza el `CHECK pago_referencia_segun_metodo`.
+- **Descuento** (`public.aplicar_descuento(orden, descuento, motivo)`): solo **admin** (P-12; recepción lo solicita y el admin lo aplica desde su sesión). Queda como `descuento_autorizado_por`. Motivo obligatorio si es mayor que 0; entre 0 y el subtotal; solo en una orden `PENDIENTE` **sin pagos** (`ORDEN_CON_PAGOS`). Con 0 se quita el descuento.
+- **Recibo** (`recibo`): `REC-000001` con `app.siguiente_contador('recibo')`, sin saltos (si la transacción falla, el número no se consume). Un recibo vigente por orden (índice único parcial `recibo_orden_vigente_idx`); uno anulado conserva su número (P-15) y no impide emitir otro (M1-09). Sin IVA (P-13): `total` = total de la orden.
+- **Adaptador fiscal** (RF-40, punto de extensión de M7-01): `app.emitir_comprobante(orden, sesion)` toma el proveedor de `app.proveedor_fiscal()` (hoy `'INTERNO'`), numera e inserta el recibo y despacha al adaptador (`app.comprobante_interno(recibo)` → `ref_fiscal` NULL). Para el SRI: `CREATE OR REPLACE` de `app.proveedor_fiscal()`, un adaptador `app.comprobante_sri_*` y su rama en el `CASE`. El número `REC-` sigue siendo el interno; la referencia del SRI va en `ref_fiscal`. El frontend no puede ejecutar `emitir_comprobante`.
