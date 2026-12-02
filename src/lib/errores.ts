@@ -43,6 +43,9 @@ export const MENSAJES_POR_CODIGO = {
   REFERENCIA_REQUERIDA: 'Ingrese el número de referencia de la transferencia.',
   PROVEEDOR_FISCAL_NO_SOPORTADO:
     'El proveedor de facturación configurado no está disponible. Avise al administrador.',
+  // Anulación (M1-09)
+  ESTUDIO_INICIADO:
+    'No se puede anular: la orden tiene estudios en proceso o terminados. Pida al administrador que la anule.',
   // Del cliente
   CREDENCIALES_INVALIDAS: 'Correo o contraseña incorrectos.',
   CUENTA_DESACTIVADA: 'Su cuenta está desactivada. Comuníquese con el administrador.',

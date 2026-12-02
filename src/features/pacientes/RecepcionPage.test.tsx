@@ -8,6 +8,11 @@ const api = vi.hoisted(() => ({
   actualizarPaciente: vi.fn(),
 }))
 
+vi.mock('@/features/ordenes/api', () => ({
+  ordenesPaciente: vi.fn().mockResolvedValue([]),
+  anularOrden: vi.fn(),
+}))
+
 vi.mock('./api', () => ({
   buscarPacientes: api.buscarPacientes,
   crearPaciente: api.crearPaciente,
