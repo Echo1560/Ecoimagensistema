@@ -32,6 +32,17 @@ export const MENSAJES_POR_CODIGO = {
   // Órdenes (M1-03)
   SERVICIO_NO_DISPONIBLE:
     'Uno o más servicios ya no están disponibles. Actualice la lista de servicios e intente de nuevo.',
+  // Caja y cobro (M1-04)
+  CAJA_NO_ABIERTA: 'Abra la caja primero.',
+  CAJA_YA_ABIERTA: 'Ya tiene la caja abierta hoy.',
+  CAJA_CERRADA: 'Su caja de hoy ya se cerró. Pida al administrador que la reabra.',
+  ORDEN_PAGADA: 'La orden ya está pagada.',
+  ORDEN_ANULADA: 'La orden está anulada.',
+  ORDEN_CON_PAGOS: 'No se puede cambiar el descuento de una orden que ya tiene pagos registrados.',
+  PAGO_EXCEDE_SALDO: 'Los pagos superan el saldo pendiente de la orden.',
+  REFERENCIA_REQUERIDA: 'Ingrese el número de referencia de la transferencia.',
+  PROVEEDOR_FISCAL_NO_SOPORTADO:
+    'El proveedor de facturación configurado no está disponible. Avise al administrador.',
   // Del cliente
   CREDENCIALES_INVALIDAS: 'Correo o contraseña incorrectos.',
   CUENTA_DESACTIVADA: 'Su cuenta está desactivada. Comuníquese con el administrador.',

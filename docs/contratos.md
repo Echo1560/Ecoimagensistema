@@ -112,25 +112,34 @@ El usuario **nunca** ve un mensaje técnico (en inglés, con nombres de restricc
 
 ### Catálogo de códigos
 
-| Código                    | Origen                                  | Mensaje por defecto                                                                                            |
-| ------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `PERMISO_DENEGADO`        | `42501`                                 | No tiene permisos para realizar esta operación.                                                                |
-| `DATO_INVALIDO`           | `22023`, `22P02`, `23502`, `23514`, ... | Algún dato no es válido. Revise la información ingresada.                                                      |
-| `NO_ENCONTRADO`           | `PGRST116`, `P0002` con hint            | No se encontró el registro solicitado.                                                                         |
-| `DUPLICADO`               | `23505`                                 | Ya existe un registro con esos datos.                                                                          |
-| `EN_USO`                  | `23503`                                 | El registro está relacionado con otros datos y no se puede modificar de esa forma.                             |
-| `ESTADO_INVALIDO`         | SQL (hint)                              | La operación no se puede realizar en el estado actual del registro.                                            |
-| `CEDULA_INVALIDA`         | SQL `22023` (paciente)                  | La cédula no es válida. Revise que tenga 10 dígitos y que el último (verificador) sea correcto.                |
-| `IDENTIFICACION_INVALIDA` | SQL `22023` (paciente)                  | La identificación no es válida.                                                                                |
-| `TELEFONO_INVALIDO`       | SQL `22023` (paciente)                  | El teléfono debe ser un celular de 10 dígitos que empiece con 09, o un número internacional que empiece con +. |
-| `PACIENTE_DUPLICADO`      | SQL `P0001` (paciente)                  | Ya existe un paciente registrado con esa identificación.                                                       |
-| `SERVICIO_NO_DISPONIBLE`  | SQL `P0001` (crear_orden)               | Uno o más servicios ya no están disponibles. Actualice la lista de servicios e intente de nuevo.               |
-| `CREDENCIALES_INVALIDAS`  | Supabase Auth                           | Correo o contraseña incorrectos.                                                                               |
-| `SESION_EXPIRADA`         | `PGRST301-303`, Auth 401                | Su sesión expiró. Vuelva a iniciar sesión.                                                                     |
-| `SIN_CONEXION`            | red, `AuthRetryableFetchError`          | No se pudo conectar con el servidor. Verifique la red del centro e intente de nuevo.                           |
-| `TIEMPO_AGOTADO`          | `57014`                                 | La operación tardó demasiado. Intente de nuevo.                                                                |
-| `CONFIGURACION`           | cliente                                 | El sistema no está configurado correctamente. Avise al administrador.                                          |
-| `DESCONOCIDO`             | cualquier otro                          | Ocurrió un error inesperado. Intente de nuevo; si persiste, avise al administrador.                            |
+| Código                          | Origen                                  | Mensaje por defecto                                                                                            |
+| ------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `PERMISO_DENEGADO`              | `42501`                                 | No tiene permisos para realizar esta operación.                                                                |
+| `DATO_INVALIDO`                 | `22023`, `22P02`, `23502`, `23514`, ... | Algún dato no es válido. Revise la información ingresada.                                                      |
+| `NO_ENCONTRADO`                 | `PGRST116`, `P0002` con hint            | No se encontró el registro solicitado.                                                                         |
+| `DUPLICADO`                     | `23505`                                 | Ya existe un registro con esos datos.                                                                          |
+| `EN_USO`                        | `23503`                                 | El registro está relacionado con otros datos y no se puede modificar de esa forma.                             |
+| `ESTADO_INVALIDO`               | SQL (hint)                              | La operación no se puede realizar en el estado actual del registro.                                            |
+| `CEDULA_INVALIDA`               | SQL `22023` (paciente)                  | La cédula no es válida. Revise que tenga 10 dígitos y que el último (verificador) sea correcto.                |
+| `IDENTIFICACION_INVALIDA`       | SQL `22023` (paciente)                  | La identificación no es válida.                                                                                |
+| `TELEFONO_INVALIDO`             | SQL `22023` (paciente)                  | El teléfono debe ser un celular de 10 dígitos que empiece con 09, o un número internacional que empiece con +. |
+| `PACIENTE_DUPLICADO`            | SQL `P0001` (paciente)                  | Ya existe un paciente registrado con esa identificación.                                                       |
+| `SERVICIO_NO_DISPONIBLE`        | SQL `P0001` (crear_orden)               | Uno o más servicios ya no están disponibles. Actualice la lista de servicios e intente de nuevo.               |
+| `CAJA_NO_ABIERTA`               | SQL `P0001` (cobro)                     | Abra la caja primero.                                                                                          |
+| `CAJA_YA_ABIERTA`               | SQL `P0001` (abrir_caja)                | Ya tiene la caja abierta hoy.                                                                                  |
+| `CAJA_CERRADA`                  | SQL `P0001` (caja)                      | Su caja de hoy ya se cerró. Pida al administrador que la reabra.                                               |
+| `ORDEN_PAGADA`                  | SQL `P0001` (cobro, descuento)          | La orden ya está pagada.                                                                                       |
+| `ORDEN_ANULADA`                 | SQL `P0001` (cobro, descuento)          | La orden está anulada.                                                                                         |
+| `ORDEN_CON_PAGOS`               | SQL `P0001` (aplicar_descuento)         | No se puede cambiar el descuento de una orden que ya tiene pagos registrados.                                  |
+| `PAGO_EXCEDE_SALDO`             | SQL `P0001` (registrar_pagos)           | Los pagos superan el saldo pendiente de la orden.                                                              |
+| `REFERENCIA_REQUERIDA`          | SQL `22023` (registrar_pagos)           | Ingrese el número de referencia de la transferencia.                                                           |
+| `PROVEEDOR_FISCAL_NO_SOPORTADO` | SQL `P0001` (recibo)                    | El proveedor de facturación configurado no está disponible. Avise al administrador.                            |
+| `CREDENCIALES_INVALIDAS`        | Supabase Auth                           | Correo o contraseña incorrectos.                                                                               |
+| `SESION_EXPIRADA`               | `PGRST301-303`, Auth 401                | Su sesión expiró. Vuelva a iniciar sesión.                                                                     |
+| `SIN_CONEXION`                  | red, `AuthRetryableFetchError`          | No se pudo conectar con el servidor. Verifique la red del centro e intente de nuevo.                           |
+| `TIEMPO_AGOTADO`                | `57014`                                 | La operación tardó demasiado. Intente de nuevo.                                                                |
+| `CONFIGURACION`                 | cliente                                 | El sistema no está configurado correctamente. Avise al administrador.                                          |
+| `DESCONOCIDO`                   | cualquier otro                          | Ocurrió un error inesperado. Intente de nuevo; si persiste, avise al administrador.                            |
 
 Al crear un código de negocio nuevo (p. ej. `CAJA_CERRADA`), agréguelo a esta tabla y a `MENSAJES_POR_CODIGO` en `src/lib/errores.ts` con su mensaje por defecto.
 
@@ -175,6 +184,9 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 
 | `orden`, `estudio`, `turno` | `select` | admin y recepción, todo; técnico, solo lo de su área (órdenes con algún estudio de su área). Datos del paciente: embeber `paciente_basico` (`select=*,paciente_basico(*)`); `paciente(*)` sale `null` para técnicos | — |
 | `orden`, `estudio`, `turno` | escritura | nadie directo: `crear_orden` y las RPC de cobro/anulación | `PERMISO_DENEGADO` |
+| `sesion_caja` | `select` | admin todas; recepción solo las suyas. Para la sesión de hoy use `caja_actual()` | — |
+| `pago`, `recibo` | `select` | admin y recepción (técnicos: nada). Saldo de una orden = total − suma de `pago.monto` sin `anulado_at` | — |
+| `sesion_caja`, `pago`, `recibo` | escritura | nadie directo: `abrir_caja`, `registrar_pagos` | `PERMISO_DENEGADO` |
 
 `DELETE` no existe en ninguna tabla.
 
@@ -234,6 +246,88 @@ Los montos llegan como número JSON: conviértalos con `aMonto()`. Ejemplo: `sup
 | `NO_ENCONTRADO`          | el paciente no existe                                             |
 | `DATO_INVALIDO`          | sin servicios, más de 50, repetidos, o un origen o texto inválido |
 | `SERVICIO_NO_DISPONIBLE` | algún servicio no existe o está inactivo                          |
+
+#### `abrir_caja(p_fondo_inicial numeric) → jsonb`
+
+Abre la sesión de caja del usuario en la jornada de hoy (RF-18, P-14). Roles: admin, recepción. Una por cajero y día. Envíe el monto como `string` (`"50.00"`).
+
+Devuelve `{ "sesion_id": 3, "jornada": "2026-12-02", "fondo_inicial": 50.0, "estado": "ABIERTA", "abierta_at": "..." }`.
+
+| Error              | Cuándo                                           |
+| ------------------ | ------------------------------------------------ |
+| `PERMISO_DENEGADO` | el usuario no es admin ni recepción              |
+| `DATO_INVALIDO`    | fondo nulo, negativo o con más de 2 decimales    |
+| `CAJA_YA_ABIERTA`  | ya abrió su caja hoy (incluye doble clic)        |
+| `CAJA_CERRADA`     | ya cerró su caja hoy (la reabre el admin, M2-01) |
+
+#### `caja_actual() → jsonb | null`
+
+Sesión de caja del usuario hoy, o `null` si no la abrió: `{ sesion_id, jornada, fondo_inicial, estado, abierta_at, puede_cobrar }`. Sirve para decidir si mostrar "Abrir caja" o el cobro. Roles: admin, recepción.
+
+#### `registrar_pagos(p_orden_id bigint, p_pagos jsonb) → jsonb`
+
+Cobra una orden en **una transacción** con uno o varios pagos (RF-14, RF-15, RF-16, P-09). Roles: admin, recepción, **con su caja abierta hoy**. Se puede cobrar en varias llamadas (abonos); la orden sigue `PENDIENTE` hasta cubrir el total y entonces pasa a `PAGADO` y se emite el recibo.
+
+```ts
+await llamarRpc('registrar_pagos', {
+  p_orden_id: 45,
+  p_pagos: [
+    { metodo: 'EFECTIVO', monto: '10.00' },
+    { metodo: 'TRANSFERENCIA', monto: '20.00', referencia: 'BCO-123456' },
+  ],
+})
+```
+
+- `metodo`: `EFECTIVO` | `TRANSFERENCIA` (sin distinguir mayúsculas). `monto` > 0 con hasta 2 decimales (mejor como `string`). `referencia` obligatoria en transferencias, hasta 100 caracteres.
+- Máximo 10 pagos por llamada. Lista vacía solo si el saldo ya es 0 (orden con descuento del 100 %).
+- Devuelve (`recibo` es `null` mientras la orden siga `PENDIENTE`; `pagos` trae solo los de esta llamada):
+
+```json
+{
+  "orden_id": 45,
+  "codigo": "ORD-000031",
+  "estado_pago": "PAGADO",
+  "total": 30.0,
+  "pagado": 30.0,
+  "saldo": 0.0,
+  "pagos": [
+    { "id": 7, "metodo": "EFECTIVO", "monto": 10.0, "referencia": null },
+    { "id": 8, "metodo": "TRANSFERENCIA", "monto": 20.0, "referencia": "BCO-123456" }
+  ],
+  "recibo": {
+    "recibo_id": 5,
+    "numero": "REC-000005",
+    "total": 30.0,
+    "proveedor_fiscal": "INTERNO",
+    "ref_fiscal": null,
+    "emitido_at": "..."
+  }
+}
+```
+
+| Error                  | Cuándo                                                      |
+| ---------------------- | ----------------------------------------------------------- |
+| `PERMISO_DENEGADO`     | el usuario no es admin ni recepción                         |
+| `CAJA_NO_ABIERTA`      | no tiene su caja abierta hoy: _"Abra la caja primero."_     |
+| `NO_ENCONTRADO`        | la orden no existe                                          |
+| `ORDEN_PAGADA`         | la orden ya está pagada                                     |
+| `ORDEN_ANULADA`        | la orden está anulada                                       |
+| `REFERENCIA_REQUERIDA` | una transferencia sin referencia                            |
+| `PAGO_EXCEDE_SALDO`    | los pagos superan el saldo (el mensaje incluye el saldo)    |
+| `DATO_INVALIDO`        | lista vacía o no válida, método o monto inválido, más de 10 |
+
+#### `aplicar_descuento(p_orden_id bigint, p_descuento numeric, p_motivo text = null) → jsonb`
+
+Aplica (o quita, con `0`) el descuento de una orden (P-12). **Solo admin**, que queda como autorizador; recepción no puede (el admin lo aplica desde su sesión antes del cobro). Devuelve `{ orden_id, codigo, subtotal, descuento, descuento_motivo, total, estado_pago }`.
+
+| Error              | Cuándo                                                                         |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `PERMISO_DENEGADO` | el usuario no es admin                                                         |
+| `NO_ENCONTRADO`    | la orden no existe                                                             |
+| `ORDEN_PAGADA`     | la orden ya está pagada                                                        |
+| `ORDEN_ANULADA`    | la orden está anulada                                                          |
+| `ORDEN_CON_PAGOS`  | la orden ya tiene pagos sin anular                                             |
+| `DATO_INVALIDO`    | descuento negativo, mayor que el subtotal o con más de 2 decimales; sin motivo |
 
 ### Edge Functions
 

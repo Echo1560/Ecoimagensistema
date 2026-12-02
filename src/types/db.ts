@@ -131,6 +131,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"pago": {
+                  Row: {
+                    "anulado_at": string | null,"anulado_por": string | null,"created_at": string,"created_by": string | null,"id": number,"metodo": string,"monto": number,"motivo_anulacion": string | null,"orden_id": number,"referencia": string | null,"sesion_id": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "anulado_at"?: string | null,"anulado_por"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: never,"metodo": string,"monto": number,"motivo_anulacion"?: string | null,"orden_id": number,"referencia"?: string | null,"sesion_id": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "anulado_at"?: string | null,"anulado_por"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: never,"metodo"?: string,"monto"?: number,"motivo_anulacion"?: string | null,"orden_id"?: number,"referencia"?: string | null,"sesion_id"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pago_orden_id_fkey"
+      columns: ["orden_id"]
+isOneToOne: false
+      referencedRelation: "orden"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pago_sesion_id_fkey"
+      columns: ["sesion_id"]
+isOneToOne: false
+      referencedRelation: "sesion_caja"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"perfil_usuario": {
                   Row: {
                     "activo": boolean,"area": string | null,"created_at": string,"id": string,"nombre": string,"registro_profesional": string | null,"rol": string,"updated_at": string
@@ -151,6 +177,32 @@ isOneToOne: false
       referencedColumns: ["codigo"]
     }
                   ]
+                },"recibo": {
+                  Row: {
+                    "anulado_at": string | null,"anulado_por": string | null,"created_at": string,"emitido_at": string,"emitido_por": string | null,"id": number,"motivo_anulacion": string | null,"numero": string,"orden_id": number,"proveedor_fiscal": string,"ref_fiscal": string | null,"sesion_id": number,"total": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "anulado_at"?: string | null,"anulado_por"?: string | null,"created_at"?: string,"emitido_at"?: string,"emitido_por"?: string | null,"id"?: never,"motivo_anulacion"?: string | null,"numero": string,"orden_id": number,"proveedor_fiscal": string,"ref_fiscal"?: string | null,"sesion_id": number,"total": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "anulado_at"?: string | null,"anulado_por"?: string | null,"created_at"?: string,"emitido_at"?: string,"emitido_por"?: string | null,"id"?: never,"motivo_anulacion"?: string | null,"numero"?: string,"orden_id"?: number,"proveedor_fiscal"?: string,"ref_fiscal"?: string | null,"sesion_id"?: number,"total"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recibo_orden_id_fkey"
+      columns: ["orden_id"]
+isOneToOne: false
+      referencedRelation: "orden"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recibo_sesion_id_fkey"
+      columns: ["sesion_id"]
+isOneToOne: false
+      referencedRelation: "sesion_caja"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"servicio": {
                   Row: {
                     "activo": boolean,"area": string,"codigo": string,"created_at": string,"horas_estimadas": number,"id": number,"nombre": string,"precio": number,"tiempo_entrega": string,"updated_at": string
@@ -169,6 +221,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "area"
       referencedColumns: ["codigo"]
+    }
+                  ]
+                },"sesion_caja": {
+                  Row: {
+                    "abierta_at": string,"cajero_id": string,"cerrada_at": string | null,"created_at": string,"estado": string,"fondo_inicial": number,"id": number,"jornada": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "abierta_at"?: string,"cajero_id": string,"cerrada_at"?: string | null,"created_at"?: string,"estado"?: string,"fondo_inicial": number,"id"?: never,"jornada": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "abierta_at"?: string,"cajero_id"?: string,"cerrada_at"?: string | null,"created_at"?: string,"estado"?: string,"fondo_inicial"?: number,"id"?: never,"jornada"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sesion_caja_cajero_id_fkey"
+      columns: ["cajero_id"]
+isOneToOne: false
+      referencedRelation: "perfil_usuario"
+      referencedColumns: ["id"]
     }
                   ]
                 },"turno": {
@@ -217,7 +289,13 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "buscar_pacientes":
+            "abrir_caja":
+{ Args: { "p_fondo_inicial": number }; Returns: Json
+                           },
+"aplicar_descuento":
+{ Args: { "p_descuento": number,"p_motivo"?: string,"p_orden_id": number }; Returns: Json
+                           },
+"buscar_pacientes":
 { Args: { "p_limite"?: number,"p_texto": string }; Returns: {
               "apellidos": string,
 "busqueda": string | null,
@@ -241,11 +319,17 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"caja_actual":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "crear_orden":
 { Args: { "p_adjunto_orden"?: string,"p_medico_solicitante"?: string,"p_origen"?: string,"p_paciente_id": number,"p_servicios": (number)[] }; Returns: Json
                            },
 "edad":
 { Args: { "p": Omit<Database["public"]['Tables']["paciente"]['Row'], Database["public"]['Tables']["paciente"]['ComputedFields']> }; Returns: string
+                           },
+"registrar_pagos":
+{ Args: { "p_orden_id": number,"p_pagos": Json }; Returns: Json
                            }
           }
           Enums: {
