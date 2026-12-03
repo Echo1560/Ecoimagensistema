@@ -369,6 +369,8 @@ declare
   v_clave    text;
   v_numero   smallint;
   v_cierre   public.cierre_caja;
+  v_filas    jsonb;
+  v_contado  numeric(12,2);
   v_actor    uuid := app.actor_actual();
   v_ahora    timestamptz := now();
 begin
@@ -404,6 +406,11 @@ begin
     end if;
 
     v_tipo    := upper(btrim(v_item ->> 'tipo'));
+    -- Explícito: con tipo NULL la comprobación de denominación daría NULL y no lanzaría.
+    if v_tipo is null or v_tipo not in ('BILLETE', 'MONEDA') then
+      raise exception using errcode = '22023', hint = 'DATO_INVALIDO',
+        message = 'Tipo no válido en el conteo (BILLETE o MONEDA).';
+    end if;
     v_den_txt := btrim(v_item ->> 'denominacion');
     if v_den_txt is null or v_den_txt !~ '^[0-9]{1,3}(\.[0-9]{1,2})?$' then
       raise exception using errcode = '22023', hint = 'DATO_INVALIDO',
@@ -435,37 +442,48 @@ begin
   select coalesce(max(c.numero), 0) + 1 into v_numero
   from public.cierre_caja c where c.sesion_id = p_sesion_id;
 
-  -- Cuadre con el contado en 0; el contado se completa tras el conteo.
+  -- Conteo normalizado: las 13 denominaciones (las no informadas con 0). El
+  -- contado sale de estas mismas filas, así el total del cierre y su arqueo
+  -- no pueden divergir.
+  select jsonb_agg(jsonb_build_object('tipo', d.tipo, 'denominacion', d.denominacion, 'cantidad',
+           coalesce((
+             select btrim(e ->> 'cantidad')::int
+             from jsonb_array_elements(p_conteo) e
+             where upper(btrim(e ->> 'tipo')) = d.tipo
+               and btrim(e ->> 'denominacion')::numeric = d.denominacion
+           ), 0)) order by d.orden)
+  into v_filas
+  from (values ('BILLETE', 100::numeric, 1), ('BILLETE', 50, 2), ('BILLETE', 20, 3), ('BILLETE', 10, 4),
+               ('BILLETE', 5, 5), ('BILLETE', 2, 6), ('BILLETE', 1, 7),
+               ('MONEDA', 1, 8), ('MONEDA', 0.50, 9), ('MONEDA', 0.25, 10), ('MONEDA', 0.10, 11),
+               ('MONEDA', 0.05, 12), ('MONEDA', 0.01, 13)) d (tipo, denominacion, orden);
+
+  select coalesce(sum((f ->> 'denominacion')::numeric * (f ->> 'cantidad')::int), 0)
+  into v_contado
+  from jsonb_array_elements(v_filas) f;
+
   insert into public.cierre_caja (
     sesion_id, numero, fondo_inicial, pagos_efectivo, pagos_transferencia,
     devoluciones_efectivo, devoluciones_transferencia, egresos_efectivo, ingresos_efectivo,
     efectivo_esperado, efectivo_contado, diferencia, observacion, created_at, created_by)
   select p_sesion_id, v_numero, c.fondo_inicial, c.pagos_efectivo, c.pagos_transferencia,
          c.devoluciones_efectivo, c.devoluciones_transferencia, c.egresos_efectivo, c.ingresos_efectivo,
-         c.efectivo_esperado,
-         t.contado, t.contado - c.efectivo_esperado, v_obs, v_ahora, v_actor
+         c.efectivo_esperado, v_contado, v_contado - c.efectivo_esperado, v_obs, v_ahora, v_actor
   from app.cuadre_caja(p_sesion_id) c
-  cross join (
-    select coalesce(sum(btrim(e ->> 'denominacion')::numeric * btrim(e ->> 'cantidad')::int), 0)::numeric(12,2) as contado
-    from jsonb_array_elements(p_conteo) e
-  ) t
   returning * into v_cierre;
 
-  -- Las 13 denominaciones, las no informadas con cantidad 0.
   insert into public.conteo_denominacion (cierre_id, tipo, denominacion, cantidad, created_at, created_by)
-  select v_cierre.id, d.tipo, d.denominacion,
-         coalesce((
-           select btrim(e ->> 'cantidad')::int
-           from jsonb_array_elements(p_conteo) e
-           where upper(btrim(e ->> 'tipo')) = d.tipo
-             and btrim(e ->> 'denominacion')::numeric = d.denominacion
-         ), 0),
-         v_ahora, v_actor
-  from (values ('BILLETE', 100::numeric, 1), ('BILLETE', 50, 2), ('BILLETE', 20, 3), ('BILLETE', 10, 4),
-               ('BILLETE', 5, 5), ('BILLETE', 2, 6), ('BILLETE', 1, 7),
-               ('MONEDA', 1, 8), ('MONEDA', 0.50, 9), ('MONEDA', 0.25, 10), ('MONEDA', 0.10, 11),
-               ('MONEDA', 0.05, 12), ('MONEDA', 0.01, 13)) d (tipo, denominacion, orden)
-  order by d.orden;
+  select v_cierre.id, f ->> 'tipo', (f ->> 'denominacion')::numeric, (f ->> 'cantidad')::int, v_ahora, v_actor
+  from jsonb_array_elements(v_filas) with ordinality as x (f, n)
+  order by x.n;
+
+  -- Garantía final: el contado del cierre es la suma de su arqueo guardado.
+  if v_cierre.efectivo_contado is distinct from (
+    select sum(c.subtotal) from public.conteo_denominacion c where c.cierre_id = v_cierre.id
+  ) then
+    raise exception using errcode = 'P0001', hint = 'ESTADO_INVALIDO',
+      message = 'El total contado no coincide con el detalle del arqueo. Intente de nuevo.';
+  end if;
 
   update public.sesion_caja s
   set estado = 'CERRADA', cerrada_at = v_ahora, cerrada_por = v_actor

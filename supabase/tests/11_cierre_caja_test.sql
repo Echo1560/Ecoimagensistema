@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(70);
+select plan(75);
 
 -- ---------------------------------------------------------------------------
 -- Estructura
@@ -172,6 +172,18 @@ select throws_ok(
   format($$ select public.cerrar_caja(%s, '[{"tipo":"MONEDA","denominacion":"0.25","cantidad":"1.5"}]') $$, pg_temp.v('caja1', 'sesion_id')),
   '22023', 'La cantidad de cada billete o moneda debe ser un número entero entre 0 y 100000.', 'la cantidad es entera'
 );
+select throws_ok(
+  format($$ select public.cerrar_caja(%s, '[{"denominacion":"20","cantidad":5}]') $$, pg_temp.v('caja1', 'sesion_id')),
+  '22023', 'Tipo no válido en el conteo (BILLETE o MONEDA).', 'un ítem sin tipo se rechaza (no se suma al contado)'
+);
+select throws_ok(
+  format($$ select public.cerrar_caja(%s, '[{"tipo":null,"denominacion":"20","cantidad":5}]') $$, pg_temp.v('caja1', 'sesion_id')),
+  '22023', 'Tipo no válido en el conteo (BILLETE o MONEDA).', 'un ítem con tipo null se rechaza'
+);
+select throws_ok(
+  format($$ select public.cerrar_caja(%s, '[{"tipo":"CHEQUE","denominacion":"20","cantidad":5}]') $$, pg_temp.v('caja1', 'sesion_id')),
+  '22023', 'Tipo no válido en el conteo (BILLETE o MONEDA).', 'un tipo desconocido se rechaza'
+);
 select is(
   (select estado from public.sesion_caja where id = pg_temp.v('caja1', 'sesion_id')::bigint),
   'ABIERTA', 'un conteo inválido no cierra la caja'
@@ -282,6 +294,14 @@ select throws_ok(
   format($$ update public.devolucion set monto = 1.00 where sesion_id = %s $$, pg_temp.v('caja1', 'sesion_id')),
   'P0001', 'La caja de esta sesión ya se cerró. Pida al administrador que la reabra.',
   'CA2: el trigger rechaza modificar una devolución de una sesión cerrada'
+);
+select throws_ok(
+  format($$ delete from public.pago where sesion_id = %s $$, pg_temp.v('caja1', 'sesion_id')),
+  '42501', null, 'un pago de una sesión cerrada tampoco se borra'
+);
+select throws_ok(
+  format($$ delete from public.devolucion where sesion_id = %s $$, pg_temp.v('caja1', 'sesion_id')),
+  '42501', null, 'una devolución de una sesión cerrada tampoco se borra'
 );
 select throws_ok(
   format($$ update public.conteo_denominacion set cantidad = 5 where cierre_id = %s $$, pg_temp.v('cierre1', 'cierre_id')),
