@@ -136,7 +136,7 @@ export async function aplicarDescuentoAutorizado(d: {
       }),
     )
   } finally {
-    await admin.auth.signOut().catch(() => undefined)
+    await admin.auth.signOut({ scope: 'local' }).catch(() => undefined)
   }
 }
 

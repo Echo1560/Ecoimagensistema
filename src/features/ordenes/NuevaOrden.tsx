@@ -51,6 +51,8 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
   const [origen, setOrigen] = useState<'VENTANILLA' | 'EXTERNA'>('VENTANILLA')
   const [medico, setMedico] = useState('')
   const [archivo, setArchivo] = useState<File | null>(null)
+  // Ruta del adjunto ya subido (archivo + ruta), para no volver a subirlo en un reintento.
+  const subido = useRef<{ archivo: File; ruta: string } | null>(null)
 
   const [descuento, setDescuento] = useState('')
   const [motivo, setMotivo] = useState('')
@@ -163,7 +165,13 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
           setCaja(c)
           return
         }
-        const adjunto = archivo && origen === 'EXTERNA' ? await subirAdjunto(archivo) : null
+        let adjunto: string | null = null
+        if (archivo && origen === 'EXTERNA') {
+          if (subido.current?.archivo !== archivo) {
+            subido.current = { archivo, ruta: await subirAdjunto(archivo) }
+          }
+          adjunto = subido.current.ruta
+        }
         actual = await crearOrden({
           pacienteId: paciente.id,
           servicios: elegidos.map((s) => s.id),
