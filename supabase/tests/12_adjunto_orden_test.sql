@@ -37,7 +37,6 @@ exception when insufficient_privilege then
   return 0;
 end $$;
 grant execute on function pg_temp.visibles() to anon, authenticated;
-grant usage on schema pg_temp to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Bucket: privado, 5 MB, solo PDF/JPG/PNG/WEBP (lo aplica Storage)
