@@ -95,23 +95,20 @@ select throws_ok(
 );
 
 select is(pg_temp.visibles(), 3, 'recepción ve los adjuntos (para URL firmada)');
-select is(
-  (with u as (update storage.objects set name = name || 'x' where bucket_id = 'adjuntos-orden' returning 1)
-   select count(*)::int from u),
-  0, 'recepción no puede modificar adjuntos (sin política de UPDATE)'
+select is_empty(
+  $$ update storage.objects set name = name || 'x' where bucket_id = 'adjuntos-orden' returning 1 $$,
+  'recepción no puede modificar adjuntos (sin política de UPDATE)'
 );
-select is(
-  (with d as (delete from storage.objects where bucket_id = 'adjuntos-orden' returning 1)
-   select count(*)::int from d),
-  0, 'recepción no puede borrar adjuntos (sin política de DELETE)'
+select is_empty(
+  $$ delete from storage.objects where bucket_id = 'adjuntos-orden' returning 1 $$,
+  'recepción no puede borrar adjuntos (sin política de DELETE)'
 );
 
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-c000-0000000000a1","role":"authenticated"}';
 select is(pg_temp.visibles(), 3, 'admin ve los adjuntos');
-select is(
-  (with d as (delete from storage.objects where bucket_id = 'adjuntos-orden' returning 1)
-   select count(*)::int from d),
-  0, 'ni el admin puede borrar adjuntos'
+select is_empty(
+  $$ delete from storage.objects where bucket_id = 'adjuntos-orden' returning 1 $$,
+  'ni el admin puede borrar adjuntos'
 );
 
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-c000-0000000000a3","role":"authenticated"}';
