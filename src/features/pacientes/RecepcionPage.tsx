@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { OrdenesPaciente } from '@/features/ordenes/OrdenesPaciente'
 import { mensajeDeError } from '@/lib/errores'
 import { NuevaOrden } from '@/features/ordenes/NuevaOrden'
 import { buscarPacientes, type Paciente } from './api'
@@ -314,6 +315,7 @@ function FichaPaciente({
           Nueva búsqueda (F2)
         </button>
       </div>
+      <OrdenesPaciente pacienteId={p.id} />
     </article>
   )
 }

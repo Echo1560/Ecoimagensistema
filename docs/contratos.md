@@ -186,7 +186,8 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 | `orden`, `estudio`, `turno` | escritura | nadie directo: `crear_orden` y las RPC de cobro/anulación | `PERMISO_DENEGADO` |
 | `sesion_caja` | `select` | admin todas; recepción solo las suyas. Para la sesión de hoy use `caja_actual()` | — |
 | `pago`, `recibo` | `select` | admin y recepción (técnicos: nada). Saldo de una orden = total − suma de `pago.monto` sin `anulado_at` | — |
-| `sesion_caja`, `pago`, `recibo` | escritura | nadie directo: `abrir_caja`, `registrar_pagos` | `PERMISO_DENEGADO` |
+| `devolucion` | `select` | admin y recepción (técnicos: nada). Una por pago de una orden anulada, con su método y monto, en la sesión de caja de quien anuló | — |
+| `sesion_caja`, `pago`, `recibo`, `devolucion` | escritura | nadie directo: `abrir_caja`, `registrar_pagos`, `anular_orden` | `PERMISO_DENEGADO` |
 
 `DELETE` no existe en ninguna tabla.
 
@@ -355,3 +356,67 @@ Las escrituras en `perfil_usuario` (incluidas las compensaciones) usan un client
 | 409    | `DUPLICADO`        | Ya existe un usuario con ese correo                                                                                                                                                                   |
 | 500    | `DESCONOCIDO`      | Error inesperado (queda en el log de la función)                                                                                                                                                      |
 | 500    | `DESCONOCIDO`      | Falló el bloqueo/desbloqueo en Auth; se revierte `activo` y queda en el log. Si la reversión también falla, el mensaje indica que el perfil y el login quedaron desalineados y pide repetir la acción |
+
+#### `anular_orden(p_orden_id bigint, p_motivo text) → jsonb`
+
+Anula una orden con motivo en **una transacción** (RF-17, P-11, RNF-07). Nada se borra.
+
+- **Recepción**: solo con **su caja abierta hoy** y con todos los estudios sin iniciar (`PENDIENTE`).
+- **Admin**: siempre, aunque haya estudios iniciados. Solo necesita su caja abierta si la orden tiene pagos que devolver (el dinero sale de una caja).
+- Técnicos: nunca (`PERMISO_DENEGADO`).
+- Efectos: la orden pasa a `ANULADO` con `motivo_anulacion`, `anulado_por` y `anulado_at`; sus estudios pasan a `ANULADO`; el recibo vigente se anula **conservando su número** (P-15); por cada pago vigente se crea una `devolucion` (mismo método y monto) en la sesión de caja de quien anula. Los pagos **no** se anulan: la devolución es el movimiento que los compensa (arqueo de M2-01: efectivo esperado = … − devoluciones en efectivo).
+- `p_motivo`: obligatorio, hasta 300 caracteres; se recortan y se unifican los espacios.
+- Devuelve:
+
+```json
+{
+  "orden_id": 45,
+  "codigo": "ORD-000031",
+  "estado_pago": "ANULADO",
+  "anulado_at": "...",
+  "motivo_anulacion": "Paciente desistió",
+  "recibo_anulado": "REC-000005",
+  "devoluciones": [
+    { "id": 1, "pago_id": 7, "metodo": "EFECTIVO", "monto": 10.0 },
+    { "id": 2, "pago_id": 8, "metodo": "TRANSFERENCIA", "monto": 20.0 }
+  ],
+  "total_devuelto": 30.0
+}
+```
+
+`recibo_anulado` es `null` si la orden no tenía recibo (sin pagar o con abono parcial). En el frontend: `anularOrden()` de `src/features/ordenes/api.ts`.
+
+| Error              | Cuándo                                                                                              |
+| ------------------ | --------------------------------------------------------------------------------------------------- |
+| `PERMISO_DENEGADO` | el usuario no es admin ni recepción                                                                 |
+| `DATO_INVALIDO`    | motivo vacío o de más de 300 caracteres                                                             |
+| `CAJA_NO_ABIERTA`  | recepción sin su caja abierta hoy; admin sin caja abierta y con pagos que devolver                  |
+| `NO_ENCONTRADO`    | la orden no existe                                                                                  |
+| `ORDEN_ANULADA`    | la orden ya estaba anulada                                                                          |
+| `ESTUDIO_INICIADO` | recepción intenta anular una orden con algún estudio iniciado (en proceso o más): la anula el admin |
+
+#### `ordenes_paciente(p_paciente_id bigint, p_limite int = 20) → jsonb`
+
+Órdenes más recientes de un paciente, **incluidas las anuladas**, para su ficha. Roles: admin, recepción. `p_limite` entre 1 y 100. Cada elemento:
+
+```json
+{
+  "orden_id": 45,
+  "codigo": "ORD-000031",
+  "fecha": "2026-12-02",
+  "created_at": "...",
+  "total": 30.0,
+  "estado_pago": "ANULADO",
+  "pagado": 30.0,
+  "devuelto": 30.0,
+  "recibo": "REC-000005",
+  "estudios": [{ "id": 3, "servicio": "Hematología", "area": "LAB", "estado": "ANULADO" }],
+  "anulacion": {
+    "anulado_at": "...",
+    "motivo": "Paciente desistió",
+    "anulado_por": "Nombre del usuario"
+  }
+}
+```
+
+`recibo` es el vigente o, si se anuló, el último anulado. `anulacion` es `null` en las órdenes vigentes. `anulado_por` es el nombre (recepción no puede leer perfiles ajenos). Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO`.

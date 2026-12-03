@@ -124,6 +124,9 @@ erDiagram
   orden ||--o{ pago : "orden_id"
   orden ||--o{ recibo : "orden_id (uno vigente)"
   sesion_caja ||--o{ recibo : "sesion_id"
+  orden ||--o{ devolucion : "orden_id"
+  pago ||--o| devolucion : "pago_id"
+  sesion_caja ||--o{ devolucion : "sesion_id"
   area {
     text codigo PK "LAB|ECO|RX|DEN"
     text nombre UK
@@ -259,23 +262,34 @@ erDiagram
     uuid emitido_por FK
     timestamptz anulado_at
   }
+  devolucion {
+    bigint id PK
+    bigint orden_id FK
+    bigint pago_id FK,UK
+    bigint sesion_id FK
+    text metodo "EFECTIVO|TRANSFERENCIA"
+    numeric monto "NUMERIC(12,2) > 0"
+    text motivo
+    uuid created_by FK
+  }
 ```
 
-| Tabla               | Lectura                                                             | Escritura                                                                                  |
-| ------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `area`              | todos los autenticados                                              | admin (insert/update)                                                                      |
-| `perfil_usuario`    | el propio perfil; admin todos                                       | admin (insert/update). Nadie puede cambiar su propio rol ni desactivarse (trigger)         |
-| `servicio`          | todos los autenticados                                              | admin (insert/update). Otro rol se **rechaza** con `42501` (trigger `servicio_solo_admin`) |
-| `audit_log`         | admin                                                               | nadie directo (trigger `app.tg_auditar`). Inmutable                                        |
-| `acceso_expediente` | admin                                                               | nadie directo (`app.registrar_acceso`). Inmutable                                          |
-| `paciente`          | admin, recepción (técnicos: vista `paciente_basico`, §10)           | admin, recepción (insert/update; trigger `app.tg_exigir_rol`). Sin DELETE                  |
-| `orden`             | admin, recepción; técnico: las órdenes con algún estudio de su área | nadie directo: `public.crear_orden` (y las RPC de M1-04, M1-09)                            |
-| `estudio`           | admin, recepción; técnico: los de su área                           | nadie directo: RPC                                                                         |
-| `turno`             | admin, recepción; técnico: los de su área                           | nadie directo: RPC                                                                         |
-| `app.contador`      | nadie (fuera de la API)                                             | solo `app.siguiente_contador()`, dentro de las RPC                                         |
-| `sesion_caja`       | admin todas; recepción, solo las suyas                              | nadie directo: `public.abrir_caja` (cierre y reapertura en M2-01)                          |
-| `pago`              | admin, recepción                                                    | nadie directo: `public.registrar_pagos` (anulación en M1-09)                               |
-| `recibo`            | admin, recepción                                                    | nadie directo: `app.emitir_comprobante`, llamada por `registrar_pagos`                     |
+| Tabla               | Lectura                                                             | Escritura                                                                                    |
+| ------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `area`              | todos los autenticados                                              | admin (insert/update)                                                                        |
+| `perfil_usuario`    | el propio perfil; admin todos                                       | admin (insert/update). Nadie puede cambiar su propio rol ni desactivarse (trigger)           |
+| `servicio`          | todos los autenticados                                              | admin (insert/update). Otro rol se **rechaza** con `42501` (trigger `servicio_solo_admin`)   |
+| `audit_log`         | admin                                                               | nadie directo (trigger `app.tg_auditar`). Inmutable                                          |
+| `acceso_expediente` | admin                                                               | nadie directo (`app.registrar_acceso`). Inmutable                                            |
+| `paciente`          | admin, recepción (técnicos: vista `paciente_basico`, §10)           | admin, recepción (insert/update; trigger `app.tg_exigir_rol`). Sin DELETE                    |
+| `orden`             | admin, recepción; técnico: las órdenes con algún estudio de su área | nadie directo: `public.crear_orden` (y las RPC de M1-04, M1-09)                              |
+| `estudio`           | admin, recepción; técnico: los de su área                           | nadie directo: RPC                                                                           |
+| `turno`             | admin, recepción; técnico: los de su área                           | nadie directo: RPC                                                                           |
+| `app.contador`      | nadie (fuera de la API)                                             | solo `app.siguiente_contador()`, dentro de las RPC                                           |
+| `sesion_caja`       | admin todas; recepción, solo las suyas                              | nadie directo: `public.abrir_caja` (cierre y reapertura en M2-01)                            |
+| `pago`              | admin, recepción                                                    | nadie directo: `public.registrar_pagos`                                                      |
+| `recibo`            | admin, recepción                                                    | nadie directo: `app.emitir_comprobante`, llamada por `registrar_pagos`; anula `anular_orden` |
+| `devolucion`        | admin, recepción                                                    | nadie directo: `public.anular_orden` (§13)                                                   |
 
 ### Catálogo de servicios (M1-02)
 
@@ -347,3 +361,11 @@ Todos los roles de aplicación comparten el rol de PostgreSQL `authenticated`, a
 - **Descuento** (`public.aplicar_descuento(orden, descuento, motivo)`): solo **admin** (P-12; recepción lo solicita y el admin lo aplica desde su sesión). Queda como `descuento_autorizado_por`. Motivo obligatorio si es mayor que 0; entre 0 y el subtotal; solo en una orden `PENDIENTE` **sin pagos** (`ORDEN_CON_PAGOS`). Con 0 se quita el descuento.
 - **Recibo** (`recibo`): `REC-000001` con `app.siguiente_contador('recibo')`, sin saltos (si la transacción falla, el número no se consume). Un recibo vigente por orden (índice único parcial `recibo_orden_vigente_idx`); uno anulado conserva su número (P-15) y no impide emitir otro (M1-09). Sin IVA (P-13): `total` = total de la orden.
 - **Adaptador fiscal** (RF-40, punto de extensión de M7-01): `app.emitir_comprobante(orden, sesion)` toma el proveedor de `app.proveedor_fiscal()` (hoy `'INTERNO'`), numera e inserta el recibo y despacha al adaptador (`app.comprobante_interno(recibo)` → `ref_fiscal` NULL). Para el SRI: `CREATE OR REPLACE` de `app.proveedor_fiscal()`, un adaptador `app.comprobante_sri_*` y su rama en el `CASE`. El número `REC-` sigue siendo el interno; la referencia del SRI va en `ref_fiscal`. El frontend no puede ejecutar `emitir_comprobante`.
+
+## 13. Anulación de orden y devolución (M1-09)
+
+- **`public.anular_orden(orden, motivo)`** es la única vía para anular una orden: orden y estudios a `ANULADO`, recibo vigente anulado (conserva su número, P-15) y una `devolucion` por cada pago vigente. Todo en una transacción y auditado (triggers de `audit_log` en `orden`, `estudio`, `recibo` y `devolucion`).
+- **Permisos (P-11)**: `exigir_rol('admin', 'recepcion')`. Recepción necesita su caja abierta (`app.sesion_caja_abierta()`) y todos los estudios en `PENDIENTE` (si no, `ESTUDIO_INICIADO`). El admin anula siempre; solo necesita su caja abierta si hay pagos que devolver (`CAJA_NO_ABIERTA`).
+- **Orden de bloqueo**: el mismo que el cobro: sesión de caja (`FOR SHARE`) → orden (`FOR UPDATE`) → estudios (`FOR UPDATE`, para que un técnico no inicie uno a mitad de la anulación). Dos anulaciones simultáneas se serializan en la orden; la segunda recibe `ORDEN_ANULADA`.
+- **Devolución** (`devolucion`): uno a uno con el pago (`UNIQUE (pago_id)`), mismo método y monto, en la sesión de quien anula. **Los pagos no se anulan** al anular la orden: siguen siendo lo cobrado y la devolución los compensa. Así el arqueo (M2-01) calcula `fondo + pagos en efectivo − devoluciones en efectivo` sin restar dos veces. `pago.anulado_at` queda para corregir un pago mal registrado (no es una devolución).
+- Fuera de alcance: reversión de insumos (M4-02) y bloqueo post-cierre (M2-01).
