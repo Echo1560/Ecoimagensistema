@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(26);
+select plan(27);
 
 -- ---------------------------------------------------------------------------
 -- Datos de prueba (ficticios)
@@ -70,6 +70,14 @@ select ok(not app.adjunto_orden_ruta_valida(null), 'ruta NULL inválida');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-c000-0000000000a2","role":"authenticated"}';
 
+-- El bloqueo de DELETE por SQL es de la plataforma; por la API de Storage lo que
+-- impide borrar o reemplazar es que no exista política para ello.
+select is_empty(
+  $$ select 1 from pg_policies
+     where schemaname = 'storage' and tablename = 'objects' and cmd in ('UPDATE', 'DELETE', 'ALL') $$,
+  'no hay políticas de UPDATE/DELETE sobre storage.objects'
+);
+
 select lives_ok(
   $$ insert into storage.objects (bucket_id, name, owner_id)
      values ('adjuntos-orden', '00000000-0000-4000-c000-0000000000a2/33333333-3333-4333-8333-333333333333.png',
@@ -99,16 +107,18 @@ select is_empty(
   $$ update storage.objects set name = name || 'x' where bucket_id = 'adjuntos-orden' returning 1 $$,
   'recepción no puede modificar adjuntos (sin política de UPDATE)'
 );
-select is_empty(
-  $$ delete from storage.objects where bucket_id = 'adjuntos-orden' returning 1 $$,
-  'recepción no puede borrar adjuntos (sin política de DELETE)'
+select throws_ok(
+  $$ delete from storage.objects where bucket_id = 'adjuntos-orden' $$,
+  null::char(5), 'Direct deletion from storage tables is not allowed. Use the Storage API instead.',
+  'recepción no puede borrar adjuntos por SQL'
 );
 
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-c000-0000000000a1","role":"authenticated"}';
 select is(pg_temp.visibles(), 3, 'admin ve los adjuntos');
-select is_empty(
-  $$ delete from storage.objects where bucket_id = 'adjuntos-orden' returning 1 $$,
-  'ni el admin puede borrar adjuntos'
+select throws_ok(
+  $$ delete from storage.objects where bucket_id = 'adjuntos-orden' $$,
+  null::char(5), 'Direct deletion from storage tables is not allowed. Use the Storage API instead.',
+  'ni el admin puede borrar adjuntos por SQL'
 );
 
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-c000-0000000000a3","role":"authenticated"}';
