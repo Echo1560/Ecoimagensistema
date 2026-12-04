@@ -46,6 +46,9 @@ insert into public.paciente (tipo_identificacion, identificacion, nombres, apell
   ('PASAPORTE', 'ORDTEST01', 'Ana', 'Orden Ficticia', 'F', date '1990-01-01', '0990000001', 'Calle Ficticia 1'),
   ('PASAPORTE', 'ORDTEST02', 'Luis', 'Orden Ficticio', 'M', date '1985-05-05', '0990000002', 'Calle Ficticia 2');
 
+insert into storage.objects (bucket_id, name, owner_id)
+values ('adjuntos-orden', '00000000-0000-4000-c000-000000000002/6f1d2c3a-4b5e-4f60-8a7b-9c0d1e2f3a4b.pdf', '00000000-0000-4000-c000-000000000002');
+
 create temp table t_ord (n int primary key, r jsonb) on commit drop;
 grant select, insert on t_ord to authenticated;
 
@@ -65,7 +68,7 @@ insert into t_ord values (2, public.crear_orden(
   (select id from public.paciente where identificacion = 'ORDTEST02'),
   array[(select id from public.servicio where codigo = 'ECO-REN'),
         (select id from public.servicio where codigo = 'LAB-CRE')],
-  'externa', '  Dr.   Médico   Ficticio ', 'ordenes/externa-demo.pdf'
+  'externa', '  Dr.   Médico   Ficticio ', '00000000-0000-4000-c000-000000000002/6f1d2c3a-4b5e-4f60-8a7b-9c0d1e2f3a4b.pdf'
 ));
 
 select results_eq(
@@ -109,7 +112,7 @@ select is(
 select results_eq(
   $$ select o.origen, o.medico_solicitante, o.adjunto_orden from public.orden o
      where o.id = (select (r ->> 'orden_id')::bigint from t_ord where n = 2) $$,
-  $$ values ('EXTERNA'::text, 'Dr. Médico Ficticio'::text, 'ordenes/externa-demo.pdf'::text) $$,
+  $$ values ('EXTERNA'::text, 'Dr. Médico Ficticio'::text, '00000000-0000-4000-c000-000000000002/6f1d2c3a-4b5e-4f60-8a7b-9c0d1e2f3a4b.pdf'::text) $$,
   'orden externa con médico solicitante (espacios normalizados) y adjunto'
 );
 select results_eq(

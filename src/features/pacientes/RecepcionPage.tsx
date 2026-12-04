@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { OrdenesPaciente } from '@/features/ordenes/OrdenesPaciente'
 import { mensajeDeError } from '@/lib/errores'
+import { NuevaOrden } from '@/features/ordenes/NuevaOrden'
 import { buscarPacientes, type Paciente } from './api'
 import { PacienteForm } from './PacienteForm'
 import { valoresDe, valoresVacios, type ValoresPaciente } from './valores'
@@ -17,6 +18,7 @@ type Vista =
   | { tipo: 'ficha'; paciente: Paciente }
   | { tipo: 'nuevo'; inicial: ValoresPaciente }
   | { tipo: 'editar'; paciente: Paciente }
+  | { tipo: 'orden'; paciente: Paciente }
 
 interface Resultado {
   texto: string
@@ -24,7 +26,8 @@ interface Resultado {
   ms: number
 }
 
-const ATAJOS = 'Atajos: F2 buscar · F3 nuevo paciente · F4 editar ficha · Esc volver'
+const ATAJOS =
+  'Atajos: F2 buscar · F3 nuevo paciente · F4 editar ficha · F5 nueva orden · Esc volver'
 
 export function RecepcionPage() {
   const [vista, setVista] = useState<Vista>({ tipo: 'buscar' })
@@ -57,7 +60,7 @@ export function RecepcionPage() {
   useEffect(() => {
     function alTeclear(e: KeyboardEvent) {
       // En los formularios F2/F3 se ignoran para no descartar lo escrito.
-      if (vista.tipo === 'nuevo' || vista.tipo === 'editar') return
+      if (vista.tipo === 'nuevo' || vista.tipo === 'editar' || vista.tipo === 'orden') return
       if (e.key === 'F2') {
         e.preventDefault()
         volverABuscar()
@@ -68,6 +71,9 @@ export function RecepcionPage() {
       } else if (e.key === 'F4' && vista.tipo === 'ficha') {
         e.preventDefault()
         setVista({ tipo: 'editar', paciente: vista.paciente })
+      } else if (e.key === 'F5' && vista.tipo === 'ficha') {
+        e.preventDefault()
+        setVista({ tipo: 'orden', paciente: vista.paciente })
       } else if (e.key === 'Escape' && (vista.tipo === 'ficha' || vista.tipo === 'buscar')) {
         // En los formularios, Esc lo maneja el propio formulario.
         if (vista.tipo === 'ficha' || texto !== '' || resultado) volverABuscar()
@@ -219,7 +225,15 @@ export function RecepcionPage() {
         <FichaPaciente
           paciente={vista.paciente}
           onEditar={() => setVista({ tipo: 'editar', paciente: vista.paciente })}
+          onNuevaOrden={() => setVista({ tipo: 'orden', paciente: vista.paciente })}
           onVolver={volverABuscar}
+        />
+      )}
+
+      {vista.tipo === 'orden' && (
+        <NuevaOrden
+          paciente={vista.paciente}
+          onCerrar={() => setVista({ tipo: 'ficha', paciente: vista.paciente })}
         />
       )}
 
@@ -251,10 +265,12 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: string | null }) {
 function FichaPaciente({
   paciente: p,
   onEditar,
+  onNuevaOrden,
   onVolver,
 }: {
   paciente: Paciente
   onEditar: () => void
+  onNuevaOrden: () => void
   onVolver: () => void
 }) {
   const tipo = ETIQUETA_TIPO[p.tipo_identificacion as TipoIdentificacion] ?? p.tipo_identificacion
@@ -277,6 +293,13 @@ function FichaPaciente({
         <Dato etiqueta="Representante" valor={p.representante} />
       </dl>
       <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={onNuevaOrden}
+          className="rounded bg-emerald-700 px-3 py-2 text-sm font-medium text-white"
+        >
+          Nueva orden (F5)
+        </button>
         <button
           type="button"
           onClick={onEditar}
