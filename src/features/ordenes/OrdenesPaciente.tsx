@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { esCero, formatearUSD, sumar } from '@/lib/dinero'
 import { mensajeDeError } from '@/lib/errores'
 import { anularOrden, ordenesPaciente, type OrdenResumen, type ResultadoAnulacion } from './api'
+import { ImprimirOrden } from './ImprimirOrden'
 
 const MAX_MOTIVO = 300
 
@@ -135,6 +136,11 @@ export function OrdenesPaciente({ pacienteId }: { pacienteId: number }) {
                 {o.anulacion.anulado_por ?? 'el sistema'}. Motivo: {o.anulacion.motivo}
                 {!esCero(o.devuelto) && ` · Devuelto: ${formatearUSD(o.devuelto)}`}
               </p>
+            )}
+            {o.estado_pago !== 'ANULADO' && (
+              <div className="mt-2">
+                <ImprimirOrden ordenId={o.orden_id} conRecibo={o.recibo !== null} />
+              </div>
             )}
             {o.estado_pago !== 'ANULADO' && anulando?.orden_id !== o.orden_id && (
               <button

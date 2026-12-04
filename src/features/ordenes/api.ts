@@ -232,3 +232,76 @@ export async function anularOrden(ordenId: number, motivo: string): Promise<Resu
     devoluciones: r.devoluciones.map((d) => ({ ...d, monto: aMonto(d.monto) })),
   }
 }
+
+export interface ImpresionOrden {
+  codigo: string
+  creada_at: string
+  paciente: { nombre: string; identificacion: string }
+  subtotal: Monto
+  descuento: Monto
+  total: Monto
+  /** `null` mientras la orden no esté pagada por completo. */
+  recibo: { numero: string; emitido_at: string } | null
+  servicios: { id: number; area: string; nombre: string; precio: Monto }[]
+  turnos: { codigo: string; area: string; nombreArea: string }[]
+  pagos: { id: number; metodo: string; monto: Monto; referencia: string | null }[]
+}
+
+/** Datos del recibo y de los turnos de una orden, para imprimir o reimprimir (M1-08). */
+export async function datosImpresion(ordenId: number): Promise<ImpresionOrden> {
+  // En una variable aparte: en línea, TypeScript infiere el resultado como `null`.
+  const consulta = clienteSupabase()
+    .from('orden')
+    .select(
+      `codigo, created_at, estado_pago, subtotal, descuento, total,
+         paciente_basico(nombres, apellidos, identificacion),
+         estudio(id, area, precio_unitario, servicio(nombre)),
+         turno(codigo, area, datos_area:area!turno_area_fkey(nombre)),
+         pago(id, metodo, monto, referencia, anulado_at),
+         recibo(numero, emitido_at, anulado_at)`,
+    )
+    .eq('id', ordenId)
+    .single()
+  const o = await resolver(consulta)
+  if (!o) throw new ErrorApp('NO_ENCONTRADO')
+  if (o.estado_pago === 'ANULADO') {
+    throw new ErrorApp('ORDEN_ANULADA', 'La orden está anulada.')
+  }
+  const p = o.paciente_basico
+  return {
+    codigo: o.codigo,
+    creada_at: o.created_at,
+    paciente: {
+      nombre: `${p?.apellidos ?? ''} ${p?.nombres ?? ''}`.trim(),
+      identificacion: p?.identificacion ?? '',
+    },
+    subtotal: aMonto(o.subtotal),
+    descuento: aMonto(o.descuento),
+    total: aMonto(o.total ?? 0),
+    recibo: o.recibo.find((r) => r.anulado_at === null) ?? null,
+    servicios: [...o.estudio]
+      .sort((a, b) => a.id - b.id)
+      .map((e) => ({
+        id: e.id,
+        area: e.area,
+        nombre: e.servicio.nombre,
+        precio: aMonto(e.precio_unitario),
+      })),
+    turnos: [...o.turno]
+      .sort((a, b) => a.area.localeCompare(b.area))
+      .map((t) => ({
+        codigo: t.codigo,
+        area: t.area,
+        nombreArea: t.datos_area.nombre,
+      })),
+    pagos: o.pago
+      .filter((x) => x.anulado_at === null)
+      .sort((a, b) => a.id - b.id)
+      .map((x) => ({
+        id: x.id,
+        metodo: x.metodo,
+        monto: aMonto(x.monto),
+        referencia: x.referencia,
+      })),
+  }
+}
