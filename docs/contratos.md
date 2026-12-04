@@ -250,6 +250,8 @@ Los montos llegan como número JSON: conviértalos con `aMonto()`. Ejemplo: `sup
 | `DATO_INVALIDO`          | sin servicios, más de 50, repetidos, o un origen o texto inválido |
 | `SERVICIO_NO_DISPONIBLE` | algún servicio no existe o está inactivo                          |
 
+**Adjunto de la orden (`p_adjunto_orden`)**: bucket de Storage `adjuntos-orden`, **privado** (acceso solo por URL firmada, `createSignedUrl`). Solo PDF, JPG, PNG o WEBP de hasta 5 MB. La ruta debe ser `<uid del usuario>/<uuid>.<ext>` y la genera el sistema (`src/features/ordenes/adjunto.ts`), nunca el nombre del archivo. Storage rechaza otros tipos, tamaños o rutas al subir; un trigger de `orden` rechaza (`DATO_INVALIDO`) rutas con otro formato o que no existan en el bucket. Sin UPDATE ni DELETE sobre los objetos. Solo admin y recepción suben y leen.
+
 #### `abrir_caja(p_fondo_inicial numeric) → jsonb`
 
 Abre la sesión de caja del usuario en la jornada de hoy (RF-18, P-14). Roles: admin, recepción. Una por cajero y día. Envíe el monto como `string` (`"50.00"`).
