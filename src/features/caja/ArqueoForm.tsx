@@ -209,7 +209,7 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
         >
           <div className="w-full max-w-md space-y-3 rounded bg-white p-4 shadow-lg">
             <h2 id="titulo-confirmar-cierre" className="text-lg font-semibold">
-              ¿Cerrar la caja?
+              ¿Cerrar la caja{cuadre.cajero ? ` de ${cuadre.cajero}` : ''}?
             </h2>
             <p>
               Contó {formatearUSD(contado)} y se esperaban {formatearUSD(cuadre.efectivo_esperado)}:{' '}
