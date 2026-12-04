@@ -127,6 +127,10 @@ erDiagram
   orden ||--o{ devolucion : "orden_id"
   pago ||--o| devolucion : "pago_id"
   sesion_caja ||--o{ devolucion : "sesion_id"
+  sesion_caja ||--o{ cierre_caja : "sesion_id"
+  cierre_caja ||--|{ conteo_denominacion : "cierre_id (13 filas)"
+  sesion_caja ||--o{ reapertura_caja : "sesion_id"
+  cierre_caja ||--o| reapertura_caja : "cierre_id"
   area {
     text codigo PK "LAB|ECO|RX|DEN"
     text nombre UK
@@ -239,6 +243,7 @@ erDiagram
     text estado "ABIERTA|CERRADA|REABIERTA"
     timestamptz abierta_at
     timestamptz cerrada_at
+    uuid cerrada_por FK
   }
   pago {
     bigint id PK
@@ -272,24 +277,59 @@ erDiagram
     text motivo
     uuid created_by FK
   }
+  cierre_caja {
+    bigint id PK
+    bigint sesion_id FK "UK(sesion_id, numero)"
+    smallint numero "1, 2... (tras reabrir)"
+    numeric fondo_inicial
+    numeric pagos_efectivo
+    numeric pagos_transferencia
+    numeric devoluciones_efectivo
+    numeric devoluciones_transferencia
+    numeric egresos_efectivo "M5-01"
+    numeric ingresos_efectivo "M5-01"
+    numeric efectivo_esperado "CHECK fórmula"
+    numeric efectivo_contado
+    numeric diferencia "contado - esperado"
+    text observacion
+    uuid created_by FK
+  }
+  conteo_denominacion {
+    bigint id PK
+    bigint cierre_id FK "UK(cierre_id, tipo, denominacion)"
+    text tipo "BILLETE|MONEDA"
+    numeric denominacion "100..1 | 1..0.01"
+    int cantidad ">= 0"
+    numeric subtotal "generada"
+  }
+  reapertura_caja {
+    bigint id PK
+    bigint sesion_id FK
+    bigint cierre_id FK,UK
+    text motivo
+    uuid created_by FK "admin"
+  }
 ```
 
-| Tabla               | Lectura                                                             | Escritura                                                                                    |
-| ------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `area`              | todos los autenticados                                              | admin (insert/update)                                                                        |
-| `perfil_usuario`    | el propio perfil; admin todos                                       | admin (insert/update). Nadie puede cambiar su propio rol ni desactivarse (trigger)           |
-| `servicio`          | todos los autenticados                                              | admin (insert/update). Otro rol se **rechaza** con `42501` (trigger `servicio_solo_admin`)   |
-| `audit_log`         | admin                                                               | nadie directo (trigger `app.tg_auditar`). Inmutable                                          |
-| `acceso_expediente` | admin                                                               | nadie directo (`app.registrar_acceso`). Inmutable                                            |
-| `paciente`          | admin, recepción (técnicos: vista `paciente_basico`, §10)           | admin, recepción (insert/update; trigger `app.tg_exigir_rol`). Sin DELETE                    |
-| `orden`             | admin, recepción; técnico: las órdenes con algún estudio de su área | nadie directo: `public.crear_orden` (y las RPC de M1-04, M1-09)                              |
-| `estudio`           | admin, recepción; técnico: los de su área                           | nadie directo: RPC                                                                           |
-| `turno`             | admin, recepción; técnico: los de su área                           | nadie directo: RPC                                                                           |
-| `app.contador`      | nadie (fuera de la API)                                             | solo `app.siguiente_contador()`, dentro de las RPC                                           |
-| `sesion_caja`       | admin todas; recepción, solo las suyas                              | nadie directo: `public.abrir_caja` (cierre y reapertura en M2-01)                            |
-| `pago`              | admin, recepción                                                    | nadie directo: `public.registrar_pagos`                                                      |
-| `recibo`            | admin, recepción                                                    | nadie directo: `app.emitir_comprobante`, llamada por `registrar_pagos`; anula `anular_orden` |
-| `devolucion`        | admin, recepción                                                    | nadie directo: `public.anular_orden` (§13)                                                   |
+| Tabla                 | Lectura                                                             | Escritura                                                                                    |
+| --------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `area`                | todos los autenticados                                              | admin (insert/update)                                                                        |
+| `perfil_usuario`      | el propio perfil; admin todos                                       | admin (insert/update). Nadie puede cambiar su propio rol ni desactivarse (trigger)           |
+| `servicio`            | todos los autenticados                                              | admin (insert/update). Otro rol se **rechaza** con `42501` (trigger `servicio_solo_admin`)   |
+| `audit_log`           | admin                                                               | nadie directo (trigger `app.tg_auditar`). Inmutable                                          |
+| `acceso_expediente`   | admin                                                               | nadie directo (`app.registrar_acceso`). Inmutable                                            |
+| `paciente`            | admin, recepción (técnicos: vista `paciente_basico`, §10)           | admin, recepción (insert/update; trigger `app.tg_exigir_rol`). Sin DELETE                    |
+| `orden`               | admin, recepción; técnico: las órdenes con algún estudio de su área | nadie directo: `public.crear_orden` (y las RPC de M1-04, M1-09)                              |
+| `estudio`             | admin, recepción; técnico: los de su área                           | nadie directo: RPC                                                                           |
+| `turno`               | admin, recepción; técnico: los de su área                           | nadie directo: RPC                                                                           |
+| `app.contador`        | nadie (fuera de la API)                                             | solo `app.siguiente_contador()`, dentro de las RPC                                           |
+| `sesion_caja`         | admin todas; recepción, solo las suyas                              | nadie directo: `public.abrir_caja`, `public.cerrar_caja`, `public.reabrir_caja` (§14)        |
+| `pago`                | admin, recepción                                                    | nadie directo: `public.registrar_pagos`                                                      |
+| `recibo`              | admin, recepción                                                    | nadie directo: `app.emitir_comprobante`, llamada por `registrar_pagos`; anula `anular_orden` |
+| `devolucion`          | admin, recepción                                                    | nadie directo: `public.anular_orden` (§13)                                                   |
+| `cierre_caja`         | admin todos; recepción, los de sus sesiones                         | nadie directo: `public.cerrar_caja` (§14). Histórico: tampoco se edita                       |
+| `conteo_denominacion` | admin todos; recepción, los de sus sesiones                         | nadie directo: `public.cerrar_caja` (§14). Histórico: tampoco se edita                       |
+| `reapertura_caja`     | admin todas; recepción, las de sus sesiones                         | nadie directo: `public.reabrir_caja` (§14). Histórico: tampoco se edita                      |
 
 ### Catálogo de servicios (M1-02)
 
@@ -368,4 +408,15 @@ Todos los roles de aplicación comparten el rol de PostgreSQL `authenticated`, a
 - **Permisos (P-11)**: `exigir_rol('admin', 'recepcion')`. Recepción necesita su caja abierta (`app.sesion_caja_abierta()`) y todos los estudios en `PENDIENTE` (si no, `ESTUDIO_INICIADO`). El admin anula siempre; solo necesita su caja abierta si hay pagos que devolver (`CAJA_NO_ABIERTA`).
 - **Orden de bloqueo**: el mismo que el cobro: sesión de caja (`FOR SHARE`) → orden (`FOR UPDATE`) → estudios (`FOR UPDATE`, para que un técnico no inicie uno a mitad de la anulación). Dos anulaciones simultáneas se serializan en la orden; la segunda recibe `ORDEN_ANULADA`.
 - **Devolución** (`devolucion`): uno a uno con el pago (`UNIQUE (pago_id)`), mismo método y monto, en la sesión de quien anula. **Los pagos no se anulan** al anular la orden: siguen siendo lo cobrado y la devolución los compensa. Así el arqueo (M2-01) calcula `fondo + pagos en efectivo − devoluciones en efectivo` sin restar dos veces. `pago.anulado_at` queda para corregir un pago mal registrado (no es una devolución).
-- Fuera de alcance: reversión de insumos (M4-02) y bloqueo post-cierre (M2-01).
+- Fuera de alcance: reversión de insumos (M4-02). El bloqueo post-cierre y la regla de anulación del día están en §14.
+
+## 14. Arqueo, cierre, bloqueo post-cierre y reapertura (M2-01)
+
+- **Fórmula** (`app.cuadre_caja(sesion)`, RF-20): efectivo esperado = `fondo_inicial + pagos en EFECTIVO (sin anular) − devoluciones en EFECTIVO − egresos de caja chica + ingresos extraordinarios en efectivo`. Las transferencias (pagos y devoluciones) se informan aparte y no entran en el efectivo.
+- **Egresos e ingresos (M5-01)**: la fórmula los toma de `app.egresos_efectivo_sesion(sesion)` y `app.ingresos_efectivo_sesion(sesion)`, que hoy devuelven 0. M5-01 las reemplaza con `CREATE OR REPLACE` (suma de sus tablas por `sesion_id`) y agrega a esas tablas el trigger `app.tg_bloquear_sesion_cerrada()`. Nada más cambia.
+- **Cierre** (`public.cerrar_caja(sesion, conteo, observacion)`): bloquea la sesión `FOR UPDATE` (espera a los cobros y anulaciones en curso, que la toman `FOR SHARE`), valida todo el conteo antes de escribir, inserta un `cierre_caja` con el cuadre congelado, `efectivo_contado` y `diferencia = contado − esperado` (negativa = faltante, positiva = sobrante) y las **13** filas de `conteo_denominacion` (las no informadas en 0). La sesión pasa a `CERRADA` con `cerrada_at` y `cerrada_por`. Recepción cierra la suya; el admin, cualquiera. Los `CHECK` de `cierre_caja` garantizan que esperado y diferencia cuadran con sus componentes.
+- **Denominaciones** (USD): billetes 100, 50, 20, 10, 5, 2, 1; monedas 1, 0.50, 0.25, 0.10, 0.05, 0.01. El dólar existe en billete y en moneda, por eso la clave es `(tipo, denominacion)`.
+- **Bloqueo post-cierre**: el trigger `app.tg_bloquear_sesion_cerrada()` (`BEFORE INSERT OR UPDATE` en `pago` y `devolucion`) rechaza con `P0001 CAJA_CERRADA` cualquier movimiento cuya sesión (nueva o anterior) esté `CERRADA`, también con `service_role`/`postgres`. Es `SECURITY DEFINER` porque debe ver la sesión aunque la RLS de quien escribe no se la muestre.
+- **Reapertura** (`public.reabrir_caja(sesion, motivo)`, RF-21): solo admin, motivo obligatorio. Inserta `reapertura_caja` (ligada al cierre que se deja sin efecto) y la sesión pasa a `REABIERTA` (`cerrada_at`/`cerrada_por` a `NULL`). Si es de hoy, su cajero vuelve a cobrar; al cerrarla otra vez se crea un nuevo `cierre_caja` con `numero` + 1. El cierre vigente es el de mayor `numero`.
+- **Historial inmutable**: `cierre_caja`, `conteo_denominacion` y `reapertura_caja` llevan auditoría, sin DELETE y sin UPDATE (`app.tg_bloquear_modificacion`).
+- **Anulación por Recepción** (revisión de M1-09; `anular_orden`): solo órdenes **del día** (`orden.fecha = app.hoy()`; si no, `ANULACION_SOLO_ADMIN`) y sin pagos en una sesión `CERRADA` o de otra jornada (`CAJA_CERRADA`). El admin anula siempre; la devolución sale de su caja abierta, así que una sesión cerrada nunca cambia.
