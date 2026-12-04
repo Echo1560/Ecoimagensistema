@@ -8,17 +8,18 @@ import {
   sumar,
   type Monto,
 } from '@/lib/dinero'
-import { mensajeDeError } from '@/lib/errores'
+import { ErrorApp, mensajeDeError } from '@/lib/errores'
 import { listarServicios, type Servicio } from '@/features/catalogo/api'
 import type { Paciente } from '@/features/pacientes/api'
 import { ACCEPT_ADJUNTO, errorAdjunto } from './adjunto'
 import {
   abrirCaja,
-  aplicarDescuentoAutorizado,
+  autorizarDescuento,
   cajaActual,
   crearOrden,
   registrarPagos,
   subirAdjunto,
+  usuarioActual,
   type CajaActual,
   type OrdenCreada,
   type PagoEnviado,
@@ -69,7 +70,14 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
 
   // Estado del proceso: si la orden ya se creó, un reintento no la vuelve a crear.
   const [orden, setOrden] = useState<OrdenCreada | null>(null)
-  const [descuentoAplicado, setDescuentoAplicado] = useState(false)
+  // Autorización del Admin (token de un solo uso) para el descuento y motivo con
+  // que se pidió. Se obtiene ANTES de crear la orden: si la clave es incorrecta
+  // no se crea nada.
+  const [autorizacion, setAutorizacion] = useState<{
+    token: string
+    descuento: Monto
+    motivo: string
+  } | null>(null)
   const [resultado, setResultado] = useState<ResultadoCobro | null>(null)
   const entrada = useRef<HTMLInputElement>(null)
 
@@ -109,6 +117,11 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
   const descuentoMonto: Monto =
     descuentoTxt !== '' && descuentoValido ? aMonto(descuentoTxt) : '0.00'
   const hayDescuento = comparar(descuentoMonto, '0') > 0
+  const autorizado =
+    autorizacion !== null &&
+    autorizacion.descuento === descuentoMonto &&
+    autorizacion.motivo === motivo.trim()
+  const pideAdmin = hayDescuento && orden === null && !autorizado
   const total = restar(subtotal, descuentoMonto)
   const cobro = calcularCobro({ total, efectivo, transferencia })
   const hayTransferencia = comparar(cobro.transferencia, '0') > 0
@@ -123,7 +136,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
   function validar(): string {
     if (elegidos.length === 0) return 'Agregue al menos un servicio.'
     if (!descuentoValido) return 'El descuento debe ser un monto válido y no mayor que el subtotal.'
-    if (hayDescuento && !descuentoAplicado) {
+    if (pideAdmin) {
       if (motivo.trim() === '') return 'Ingrese el motivo del descuento.'
       if (correoAdmin.trim() === '' || claveAdmin === '') {
         return 'El descuento necesita el usuario y la clave de un Administrador.'
@@ -165,6 +178,28 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
           setCaja(c)
           return
         }
+        // 1) Descuento: primero la autorización del Admin. Su clave se borra
+        //    siempre, salga bien o mal.
+        let token: string | null = null
+        if (hayDescuento) {
+          if (autorizado) {
+            token = autorizacion.token
+          } else {
+            try {
+              token = await autorizarDescuento({
+                descuento: descuentoMonto,
+                motivo,
+                correoAdmin,
+                claveAdmin,
+                paraUsuario: await usuarioActual(),
+              })
+            } finally {
+              setClaveAdmin('')
+            }
+            setAutorizacion({ token, descuento: descuentoMonto, motivo: motivo.trim() })
+          }
+        }
+        // 2) Adjunto y orden (con el descuento, en una transacción).
         let adjunto: string | null = null
         if (archivo && origen === 'EXTERNA') {
           if (subido.current?.archivo !== archivo) {
@@ -178,19 +213,9 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
           origen,
           medico,
           adjunto,
+          autorizacionDescuento: token,
         })
         setOrden(actual)
-      }
-      if (hayDescuento && !descuentoAplicado) {
-        await aplicarDescuentoAutorizado({
-          ordenId: actual.orden_id,
-          descuento: descuentoMonto,
-          motivo,
-          correoAdmin,
-          claveAdmin,
-        })
-        setDescuentoAplicado(true)
-        setClaveAdmin('')
       }
       const pagos: PagoEnviado[] = []
       if (comparar(cobro.efectivoAplicado, '0') > 0) {
@@ -205,6 +230,8 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
       }
       setResultado(await registrarPagos(actual.orden_id, pagos))
     } catch (err) {
+      // Autorización usada o vencida: el próximo intento vuelve a pedir la clave.
+      if (err instanceof ErrorApp && err.codigo === 'DESCUENTO_NO_AUTORIZADO') setAutorizacion(null)
       setError(mensajeDeError(err))
     } finally {
       setEnviando(false)
@@ -479,7 +506,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
         )}
       </fieldset>
 
-      <fieldset disabled={descuentoAplicado} className="space-y-3 rounded-lg border bg-white p-4">
+      <fieldset disabled={orden !== null} className="space-y-3 rounded-lg border bg-white p-4">
         <legend className="px-1 text-sm font-medium">
           Descuento (requiere autorización de Admin)
         </legend>
@@ -505,7 +532,10 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
             </label>
           )}
         </div>
-        {hayDescuento && !descuentoAplicado && (
+        {hayDescuento && autorizado && orden === null && (
+          <p className="text-sm text-slate-600">Descuento autorizado por el Administrador.</p>
+        )}
+        {pideAdmin && (
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm font-medium">
               Usuario del Admin (correo)

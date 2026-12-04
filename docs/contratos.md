@@ -132,6 +132,7 @@ El usuario **nunca** ve un mensaje técnico (en inglés, con nombres de restricc
 | `ORDEN_PAGADA`                  | SQL `P0001` (cobro, descuento)          | La orden ya está pagada.                                                                                       |
 | `ORDEN_ANULADA`                 | SQL `P0001` (cobro, descuento)          | La orden está anulada.                                                                                         |
 | `ORDEN_CON_PAGOS`               | SQL `P0001` (aplicar_descuento)         | No se puede cambiar el descuento de una orden que ya tiene pagos registrados.                                  |
+| `DESCUENTO_NO_AUTORIZADO`       | SQL `P0001` (crear_orden)               | La autorización del descuento no es válida o ya venció. Pida al Administrador que la autorice de nuevo.        |
 | `PAGO_EXCEDE_SALDO`             | SQL `P0001` (registrar_pagos)           | Los pagos superan el saldo pendiente de la orden.                                                              |
 | `REFERENCIA_REQUERIDA`          | SQL `22023` (registrar_pagos)           | Ingrese el número de referencia de la transferencia.                                                           |
 | `PROVEEDOR_FISCAL_NO_SOPORTADO` | SQL `P0001` (recibo)                    | El proveedor de facturación configurado no está disponible. Avise al administrador.                            |
@@ -218,12 +219,13 @@ Datos del paciente (validados en SQL, con el mensaje en español del código cor
 | `fecha_nacimiento`    | Entre 1900-01-01 y hoy (Ecuador)                                                                                                                                                                                                                          |
 | `edad`                | No se guarda. Campo calculado `edad` → `"35 años 2 meses"`, `"8 meses"`, `"12 días"`. En SQL: `app.edad(fecha_nacimiento)` → `(anios, meses)`                                                                                                             |
 
-#### `crear_orden(p_paciente_id bigint, p_servicios bigint[], p_origen text = 'VENTANILLA', p_medico_solicitante text = null, p_adjunto_orden text = null) → jsonb`
+#### `crear_orden(p_paciente_id bigint, p_servicios bigint[], p_origen text = 'VENTANILLA', p_medico_solicitante text = null, p_adjunto_orden text = null, p_autorizacion_descuento uuid = null) → jsonb`
 
 Crea en **una transacción** la orden, sus estudios (precio vigente congelado) y un turno por área del día (RF-06, RF-07, RF-08, RNF-04). Roles: admin, recepción. La orden nace con `estado_pago = 'PENDIENTE'`; el cobro es de M1-04.
 
 - `p_servicios`: ids de `servicio` activos, de 1 a 50, sin repetir. El orden de la lista es el orden de los estudios.
 - `p_origen`: `VENTANILLA` | `EXTERNA` (sin distinguir mayúsculas). `p_medico_solicitante` y `p_adjunto_orden` (ruta en Storage) son opcionales.
+- `p_autorizacion_descuento` (opcional, TITA-194): token de `autorizar_descuento`. La orden nace con ese descuento, su motivo y el Admin como autorizador, **en la misma transacción**. El token se valida antes de consumir el número de orden y los turnos: si no sirve (no existe, está vencido o ya usado, o es de otro cajero), no se crea nada ni avanza ningún contador.
 - Devuelve:
 
 ```json
@@ -232,6 +234,7 @@ Crea en **una transacción** la orden, sus estudios (precio vigente congelado) y
   "codigo": "ORD-000031",
   "fecha": "2026-11-28",
   "subtotal": 28.0,
+  "descuento": 0,
   "total": 28.0,
   "estado_pago": "PENDIENTE",
   "turnos": [
@@ -243,14 +246,32 @@ Crea en **una transacción** la orden, sus estudios (precio vigente congelado) y
 
 Los montos llegan como número JSON: conviértalos con `aMonto()`. Ejemplo: `supabase.rpc('crear_orden', { p_paciente_id: 12, p_servicios: [3, 18] })`.
 
-| Error                    | Cuándo                                                            |
-| ------------------------ | ----------------------------------------------------------------- |
-| `PERMISO_DENEGADO`       | el usuario no es admin ni recepción                               |
-| `NO_ENCONTRADO`          | el paciente no existe                                             |
-| `DATO_INVALIDO`          | sin servicios, más de 50, repetidos, o un origen o texto inválido |
-| `SERVICIO_NO_DISPONIBLE` | algún servicio no existe o está inactivo                          |
+| Error                     | Cuándo                                                                       |
+| ------------------------- | ---------------------------------------------------------------------------- |
+| `PERMISO_DENEGADO`        | el usuario no es admin ni recepción                                          |
+| `NO_ENCONTRADO`           | el paciente no existe                                                        |
+| `DATO_INVALIDO`           | sin servicios, más de 50, repetidos, o un origen o texto inválido            |
+| `SERVICIO_NO_DISPONIBLE`  | algún servicio no existe o está inactivo                                     |
+| `DESCUENTO_NO_AUTORIZADO` | `p_autorizacion_descuento` no existe, venció, ya se usó o es de otro usuario |
+| `DATO_INVALIDO`           | el descuento autorizado es mayor que el subtotal                             |
 
-**Adjunto de la orden (`p_adjunto_orden`)**: bucket de Storage `adjuntos-orden`, **privado** (acceso solo por URL firmada, `createSignedUrl`). Solo PDF, JPG, PNG o WEBP de hasta 5 MB. La ruta debe ser `<uid del usuario>/<uuid>.<ext>` y la genera el sistema (`src/features/ordenes/adjunto.ts`), nunca el nombre del archivo. Storage rechaza otros tipos, tamaños o rutas al subir; un trigger de `orden` rechaza (`DATO_INVALIDO`) rutas con otro formato o que no existan en el bucket. Sin UPDATE ni DELETE sobre los objetos. Solo admin y recepción suben y leen.
+**Adjunto de la orden (`p_adjunto_orden`)**: bucket de Storage `adjuntos-orden`, **privado** (acceso solo por URL firmada, `createSignedUrl`). Solo PDF, JPG, PNG o WEBP de hasta 5 MB. La ruta debe ser `<uid del usuario>/<uuid>.<ext>` y la genera el sistema (`src/features/ordenes/adjunto.ts`), nunca el nombre del archivo. Storage rechaza otros tipos, tamaños o rutas al subir; un trigger de `orden` rechaza (`DATO_INVALIDO`) rutas con otro formato, que no existan en el bucket o cuya carpeta no sea la del usuario que crea la orden (`auth.uid()`). La extensión debe coincidir con el tipo MIME del archivo (`.pdf` ↔ `application/pdf`, `.jpg`/`.jpeg` ↔ `image/jpeg`, `.png` ↔ `image/png`, `.webp` ↔ `image/webp`): si no coincide, Storage rechaza la subida. Sin UPDATE ni DELETE para los usuarios. Solo admin y recepción suben y leen. Los adjuntos que ninguna orden usa se borran pasadas 24 h ([adjuntos-huerfanos.md](adjuntos-huerfanos.md)); un adjunto que usa una orden no se puede borrar.
+
+#### `autorizar_descuento(p_descuento numeric, p_motivo text, p_para_usuario uuid) → jsonb`
+
+Descuento autorizado (P-12, TITA-194). Rol: **solo admin**. El frontend inicia sesión con el usuario y la clave del Admin en un cliente aparte (`clienteTemporal`) y llama a esta RPC **antes** de crear la orden. Con una clave incorrecta no hay token y no se crea nada.
+
+- `p_descuento`: mayor que 0, con hasta 2 decimales, como `string`. Que no supere el subtotal lo comprueba `crear_orden`.
+- `p_motivo`: obligatorio, hasta 300 caracteres. Se normalizan los espacios.
+- `p_para_usuario`: id del cajero (admin o recepción activo) que creará la orden. Solo él puede usar el token.
+- Devuelve `{ "autorizacion": "<uuid>", "expira_at": "..." }`. El token es de **un solo uso** y vale **10 minutos**. En la BD solo se guarda su SHA-256 (`app.autorizacion_descuento`, auditada).
+
+| Error              | Cuándo                                                                    |
+| ------------------ | ------------------------------------------------------------------------- |
+| `PERMISO_DENEGADO` | quien llama no es admin                                                   |
+| `DATO_INVALIDO`    | monto 0 o inválido, sin motivo, o `p_para_usuario` no es un cajero activo |
+
+`aplicar_descuento` (M1-04) sigue disponible para cambiar el descuento de una orden ya creada sin pagos. La pantalla de nueva orden ya no la usa.
 
 #### `abrir_caja(p_fondo_inicial numeric) → jsonb`
 
