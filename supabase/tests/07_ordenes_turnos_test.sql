@@ -14,9 +14,9 @@ select has_table('public', 'orden', 'existe orden');
 select has_table('public', 'estudio', 'existe estudio');
 select has_table('public', 'turno', 'existe turno');
 select has_table('app', 'contador', 'existe app.contador (fuera de la API)');
-select has_function('public', 'crear_orden', array['bigint', 'bigint[]', 'text', 'text', 'text'], 'existe la RPC crear_orden');
+select has_function('public', 'crear_orden', array['bigint', 'bigint[]', 'text', 'text', 'text', 'uuid'], 'existe la RPC crear_orden');
 select is(
-  (select prosecdef from pg_proc where oid = 'public.crear_orden(bigint, bigint[], text, text, text)'::regprocedure),
+  (select prosecdef from pg_proc where oid = 'public.crear_orden(bigint, bigint[], text, text, text, uuid)'::regprocedure),
   true, 'crear_orden es SECURITY DEFINER'
 );
 select col_type_is('public', 'estudio', 'precio_unitario', 'numeric(12,2)', 'precio congelado en NUMERIC(12,2)');

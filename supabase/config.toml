@@ -419,3 +419,8 @@ enabled = true
 
 [functions.admin-usuarios]
 verify_jwt = true
+
+# La invoca pg_cron (pg_net) sin JWT de usuario: se autentica con el secreto
+# compartido LIMPIEZA_ADJUNTOS_SECRETO (ver docs/adjuntos-huerfanos.md).
+[functions.limpiar-adjuntos]
+verify_jwt = false

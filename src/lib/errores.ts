@@ -43,6 +43,9 @@ export const MENSAJES_POR_CODIGO = {
   REFERENCIA_REQUERIDA: 'Ingrese el número de referencia de la transferencia.',
   PROVEEDOR_FISCAL_NO_SOPORTADO:
     'El proveedor de facturación configurado no está disponible. Avise al administrador.',
+  // Descuento autorizado antes de crear la orden (TITA-194)
+  DESCUENTO_NO_AUTORIZADO:
+    'La autorización del descuento no es válida o ya venció. Pida al Administrador que la autorice de nuevo.',
   // Anulación (M1-09)
   ESTUDIO_INICIADO:
     'No se puede anular: la orden tiene estudios en proceso o terminados. Pida al administrador que la anule.',

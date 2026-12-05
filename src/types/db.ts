@@ -390,11 +390,17 @@ isOneToOne: false
             "abrir_caja":
 { Args: { "p_fondo_inicial": number }; Returns: Json
                            },
+"adjuntos_orden_huerfanos":
+{ Args: { "p_limite"?: number,"p_umbral"?: string }; Returns: string[]
+                           },
 "anular_orden":
 { Args: { "p_motivo": string,"p_orden_id": number }; Returns: Json
                            },
 "aplicar_descuento":
 { Args: { "p_descuento": number,"p_motivo"?: string,"p_orden_id": number }; Returns: Json
+                           },
+"autorizar_descuento":
+{ Args: { "p_descuento": number,"p_motivo": string,"p_para_usuario": string }; Returns: Json
                            },
 "buscar_pacientes":
 { Args: { "p_limite"?: number,"p_texto": string }; Returns: {
@@ -427,7 +433,7 @@ isOneToOne: false
 { Args: { "p_conteo": Json,"p_observacion"?: string,"p_sesion_id": number }; Returns: Json
                            },
 "crear_orden":
-{ Args: { "p_adjunto_orden"?: string,"p_medico_solicitante"?: string,"p_origen"?: string,"p_paciente_id": number,"p_servicios": (number)[] }; Returns: Json
+{ Args: { "p_adjunto_orden"?: string,"p_autorizacion_descuento"?: string,"p_medico_solicitante"?: string,"p_origen"?: string,"p_paciente_id": number,"p_servicios": (number)[] }; Returns: Json
                            },
 "cuadre_caja":
 { Args: { "p_sesion_id": number }; Returns: Json
