@@ -136,6 +136,7 @@ El usuario **nunca** ve un mensaje técnico (en inglés, con nombres de restricc
 | `PAGO_EXCEDE_SALDO`             | SQL `P0001` (registrar_pagos)           | Los pagos superan el saldo pendiente de la orden.                                                              |
 | `REFERENCIA_REQUERIDA`          | SQL `22023` (registrar_pagos)           | Ingrese el número de referencia de la transferencia.                                                           |
 | `PROVEEDOR_FISCAL_NO_SOPORTADO` | SQL `P0001` (recibo)                    | El proveedor de facturación configurado no está disponible. Avise al administrador.                            |
+| `ARCHIVO_NO_DISPONIBLE`         | Edge Function `url-archivo-estudio`     | No se pudo abrir el archivo. Intente de nuevo; si persiste, avise al administrador.                            |
 | `CREDENCIALES_INVALIDAS`        | Supabase Auth                           | Correo o contraseña incorrectos.                                                                               |
 | `SESION_EXPIRADA`               | `PGRST301-303`, Auth 401                | Su sesión expiró. Vuelva a iniciar sesión.                                                                     |
 | `SIN_CONEXION`                  | red, `AuthRetryableFetchError`          | No se pudo conectar con el servidor. Verifique la red del centro e intente de nuevo.                           |
@@ -191,6 +192,7 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 | `devolucion` | `select` | admin y recepción (técnicos: nada). Una por pago de una orden anulada, con su método y monto, en la sesión de caja de quien anuló | — |
 | `cierre_caja`, `conteo_denominacion`, `reapertura_caja` | `select` | admin todos; recepción, los de sus sesiones (técnicos: nada). El cierre vigente de una sesión es el de mayor `numero`; el arqueo de un cierre son sus 13 filas de `conteo_denominacion` (ordenar por `id`) | — |
 | `sesion_caja`, `pago`, `recibo`, `devolucion`, `cierre_caja`, `conteo_denominacion`, `reapertura_caja` | escritura | nadie directo: `abrir_caja`, `registrar_pagos`, `anular_orden`, `cerrar_caja`, `reabrir_caja` | `PERMISO_DENEGADO` |
+| `archivo_estudio` | `select` | admin todos; técnico, los de su área; recepción, solo de estudios `COMPLETADO`/`ENTREGADO`. Escritura solo con `registrar_archivo_estudio`. URL: Edge Function `url-archivo-estudio`. Ver [almacenamiento.md](almacenamiento.md) | — |
 
 `DELETE` no existe en ninguna tabla.
 
@@ -428,7 +430,15 @@ Reabre una sesión `CERRADA` (RF-21). **Solo admin**, motivo obligatorio (hasta 
 | `NO_ENCONTRADO`    | la sesión no existe          |
 | `ESTADO_INVALIDO`  | la sesión no está cerrada    |
 
+#### `registrar_archivo_estudio` y `acceder_archivo_estudio`
+
+Archivos de estudios (M3-02): ver [almacenamiento.md](almacenamiento.md) (parámetros, roles y errores).
+
 ### Edge Functions
+
+#### `url-archivo-estudio` (`POST`, JWT obligatorio)
+
+URL firmada de 60 s para un archivo de estudio, después de registrar el acceso en `acceso_expediente`. Body, respuesta y errores: ver [almacenamiento.md](almacenamiento.md). En el frontend: `urlArchivoEstudio()` de `src/lib/almacenamiento.ts`.
 
 #### `admin-usuarios` (`POST`, JWT obligatorio, solo admin activo)
 

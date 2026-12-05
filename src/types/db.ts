@@ -31,6 +31,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"archivo_estudio": {
+                  Row: {
+                    "created_at": string,"created_by": string,"estudio_id": number,"id": number,"nombre_original": string,"ruta": string,"tamano_bytes": number,"tipo_mime": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"estudio_id": number,"id"?: never,"nombre_original": string,"ruta": string,"tamano_bytes": number,"tipo_mime": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"estudio_id"?: number,"id"?: never,"nombre_original"?: string,"ruta"?: string,"tamano_bytes"?: number,"tipo_mime"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "archivo_estudio_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"area": {
                   Row: {
                     "codigo": string,"nombre": string,"prefijo_turno": string
@@ -390,6 +410,9 @@ isOneToOne: false
             "abrir_caja":
 { Args: { "p_fondo_inicial": number }; Returns: Json
                            },
+"acceder_archivo_estudio":
+{ Args: { "p_archivo_id": number }; Returns: Json
+                           },
 "adjuntos_orden_huerfanos":
 { Args: { "p_limite"?: number,"p_umbral"?: string }; Returns: string[]
                            },
@@ -446,6 +469,9 @@ isOneToOne: false
                            },
 "reabrir_caja":
 { Args: { "p_motivo": string,"p_sesion_id": number }; Returns: Json
+                           },
+"registrar_archivo_estudio":
+{ Args: { "p_estudio_id": number,"p_nombre_original": string,"p_ruta": string }; Returns: Json
                            },
 "registrar_pagos":
 { Args: { "p_orden_id": number,"p_pagos": Json }; Returns: Json
