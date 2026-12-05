@@ -65,6 +65,32 @@ Todos los datos del seed son ficticios. Los pacientes demo (10, con cédulas inv
 - `supabase/migrations`, `supabase/tests`: esquema y pruebas pgTAP
 - `docs/`: plan y convenciones
 
+## Impresora térmica de 80 mm
+
+El recibo y los turnos se imprimen desde el navegador (`window.print()`): botones **Imprimir recibo** e **Imprimir turnos** al terminar el cobro, y para reimprimir en la ficha del paciente (sección Órdenes). El reporte de cierre de caja usa el mismo papel. Se recomienda Chrome o Edge.
+
+En la PC de Recepción:
+
+1. Instalar el controlador del fabricante y, en las propiedades de la impresora en Windows, elegir papel de **80 mm** (rollo) y activar el corte automático si lo tiene.
+2. Imprimir un recibo y, en el diálogo del navegador, abrir **Más ajustes** y configurar:
+
+| Ajuste            | Valor                              |
+| ----------------- | ---------------------------------- |
+| Destino           | La impresora térmica               |
+| Tamaño del papel  | 80 mm (rollo)                      |
+| Márgenes          | Ninguno                            |
+| Escala            | 100 (predeterminada), no «Ajustar» |
+| Encabezado y pie  | Desactivado                        |
+| Gráficos de fondo | No hace falta                      |
+
+El navegador recuerda estos valores. Los turnos salen en una página por área; si la impresora no corta entre ellos, revisar la opción de corte por página del controlador.
+
+**Sin impresora**: elegir destino **Guardar como PDF**; el PDF debe salir de 80 mm de ancho.
+
+> **Pendiente de probar en el centro**: la impresión no se ha probado en una impresora térmica real. Si con `window.print()` no sale legible, el plan B es impresión ESC/POS directa (ver `docs/PLAN.md`).
+
+Opcional, para imprimir sin diálogo: abrir Chrome con `--kiosk-printing` en un acceso directo y dejar la térmica como impresora predeterminada.
+
 ## CI
 
 `.github/workflows/ci.yml` corre en PR y en push a `main`: job `frontend` (lint, format, typecheck, Vitest, build), job `functions` (`deno check` de `supabase/functions/*/index.ts`) y job `db` (Supabase CLI fijado, `supabase db start`, `db reset`, `supabase test db`). Cache de npm por lockfile, filtros por ruta y cancelación de ejecuciones obsoletas. El check `ci-ok` es el requerido para proteger `main`.
