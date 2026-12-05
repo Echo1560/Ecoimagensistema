@@ -100,7 +100,7 @@ Si ese paciente ya existe porque hizo el recorrido antes, se abre su ficha: siga
 
 1. En la ficha, botón **Nueva orden (F5)**.
 2. En **Buscar servicio** escriba `ECO-ABD` y pulse Enter.
-3. Escriba `LAB-BH` y pulse Enter. El total debe ser **$31,00** (el formato de moneda puede variar).
+3. Escriba `LAB-BH` y pulse Enter. El total debe ser **$31,00**.
 4. Deje **Descuento** vacío.
 5. En **Transferencia (USD)** escriba `11`.
 6. En **Referencia de la transferencia** escriba `DEMO-001`.
