@@ -123,6 +123,8 @@ erDiagram
   sesion_caja ||--o{ pago : "sesion_id"
   orden ||--o{ pago : "orden_id"
   orden ||--o{ recibo : "orden_id (uno vigente)"
+  auth_users ||--o{ autorizacion_descuento : "autorizado_por / para_usuario"
+  orden |o--o| autorizacion_descuento : "orden_id (al usarse)"
   sesion_caja ||--o{ recibo : "sesion_id"
   orden ||--o{ devolucion : "orden_id"
   pago ||--o| devolucion : "pago_id"
@@ -309,6 +311,17 @@ erDiagram
     text motivo
     uuid created_by FK "admin"
   }
+  autorizacion_descuento {
+    bigint id PK
+    bytea token_hash UK "SHA-256 del token"
+    numeric descuento "> 0"
+    text motivo
+    uuid autorizado_por FK "admin"
+    uuid para_usuario FK "cajero"
+    timestamptz expira_at "10 min"
+    timestamptz usada_at
+    bigint orden_id FK,UK "NULL hasta usarse"
+  }
 ```
 
 | Tabla                 | Lectura                                                             | Escritura                                                                                    |
@@ -399,6 +412,8 @@ Todos los roles de aplicación comparten el rol de PostgreSQL `authenticated`, a
 - **Orden de bloqueo**: sesión de caja (`FOR SHARE`: el cierre de M2-01 espera al cobro en curso) → orden (`FOR UPDATE`: dos cajeros no cobran la misma orden a la vez) → contador `recibo`.
 - **Transferencia**: `referencia` obligatoria (`REFERENCIA_REQUERIDA`); en efectivo es `NULL`. También lo garantiza el `CHECK pago_referencia_segun_metodo`.
 - **Descuento** (`public.aplicar_descuento(orden, descuento, motivo)`): solo **admin** (P-12; recepción lo solicita y el admin lo aplica desde su sesión). Queda como `descuento_autorizado_por`. Motivo obligatorio si es mayor que 0; entre 0 y el subtotal; solo en una orden `PENDIENTE` **sin pagos** (`ORDEN_CON_PAGOS`). Con 0 se quita el descuento.
+- **Descuento al crear la orden** (TITA-194): la pantalla de nueva orden ya no crea la orden y después aplica el descuento. El Admin (en una sesión aparte, con su usuario y clave) llama a `public.autorizar_descuento(descuento, motivo, para_usuario)` y recibe un token de un solo uso que vale 10 minutos (`app.autorizacion_descuento`; solo se guarda su SHA-256). `crear_orden(..., p_autorizacion_descuento)` lo valida y lo consume **antes** de los contadores, y crea la orden con el descuento en la misma transacción. Una clave incorrecta o un token inválido (`DESCUENTO_NO_AUTORIZADO`) no deja órdenes impagas ni turnos gastados.
+- **Adjuntos** (TITA-194): la carpeta del adjunto debe ser la del usuario que crea la orden. La extensión debe coincidir con `metadata->>'mimetype'`: lo exige el trigger `adjunto_orden_validar_objeto` de `storage.objects`, porque la API de Storage inserta la fila final como `service_role`, y también la política INSERT. Los huérfanos se limpian cada hora: ver [adjuntos-huerfanos.md](adjuntos-huerfanos.md).
 - **Recibo** (`recibo`): `REC-000001` con `app.siguiente_contador('recibo')`, sin saltos (si la transacción falla, el número no se consume). Un recibo vigente por orden (índice único parcial `recibo_orden_vigente_idx`); uno anulado conserva su número (P-15) y no impide emitir otro (M1-09). Sin IVA (P-13): `total` = total de la orden.
 - **Adaptador fiscal** (RF-40, punto de extensión de M7-01): `app.emitir_comprobante(orden, sesion)` toma el proveedor de `app.proveedor_fiscal()` (hoy `'INTERNO'`), numera e inserta el recibo y despacha al adaptador (`app.comprobante_interno(recibo)` → `ref_fiscal` NULL). Para el SRI: `CREATE OR REPLACE` de `app.proveedor_fiscal()`, un adaptador `app.comprobante_sri_*` y su rama en el `CASE`. El número `REC-` sigue siendo el interno; la referencia del SRI va en `ref_fiscal`. El frontend no puede ejecutar `emitir_comprobante`.
 

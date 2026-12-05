@@ -24,6 +24,7 @@ export interface OrdenCreada {
   codigo: string
   fecha: string
   subtotal: number
+  descuento: number
   total: number
   estado_pago: string
   turnos: TurnoOrden[]
@@ -61,6 +62,8 @@ export interface DatosOrden {
   medico: string
   /** Ruta ya subida a Storage (ver `subirAdjunto`). */
   adjunto: string | null
+  /** Token de `autorizarDescuento`; la orden nace con el descuento aplicado. */
+  autorizacionDescuento?: string | null
 }
 
 export async function crearOrden(d: DatosOrden): Promise<OrdenCreada> {
@@ -70,6 +73,7 @@ export async function crearOrden(d: DatosOrden): Promise<OrdenCreada> {
     p_origen: d.origen,
     p_medico_solicitante: d.medico.trim() || undefined,
     p_adjunto_orden: d.adjunto ?? undefined,
+    p_autorizacion_descuento: d.autorizacionDescuento ?? undefined,
   })) as unknown as OrdenCreada
 }
 
@@ -109,18 +113,29 @@ export async function urlAdjunto(ruta: string, segundos = 60): Promise<string> {
   return data.signedUrl
 }
 
+/** Usuario de la sesión actual (quien cobra), o error si la sesión expiró. */
+export async function usuarioActual(): Promise<string> {
+  const { data } = await clienteSupabase().auth.getUser()
+  const uid = data.user?.id
+  if (!uid) throw new ErrorApp('SESION_EXPIRADA')
+  return uid
+}
+
 /**
- * Descuento autorizado (P-12): solo un Admin puede aplicarlo. Se valida con el
+ * Descuento autorizado (P-12): solo un Admin puede autorizarlo. Se valida con el
  * usuario y la clave del Admin en un cliente aparte (la sesión de Recepción no
- * cambia) y el Admin queda como autorizador en la auditoría.
+ * cambia). Se hace ANTES de crear la orden: devuelve un token de un solo uso
+ * (10 minutos) para `crearOrden`, que aplica el descuento en la misma
+ * transacción. Si la clave es incorrecta no se crea nada.
  */
-export async function aplicarDescuentoAutorizado(d: {
-  ordenId: number
+export async function autorizarDescuento(d: {
   descuento: Monto
   motivo: string
   correoAdmin: string
   claveAdmin: string
-}): Promise<void> {
+  /** Usuario que va a crear la orden (ver `usuarioActual`). */
+  paraUsuario: string
+}): Promise<string> {
   const admin = clienteTemporal()
   try {
     const { error } = await admin.auth.signInWithPassword({
@@ -128,13 +143,14 @@ export async function aplicarDescuentoAutorizado(d: {
       password: d.claveAdmin,
     })
     if (error) throw aErrorApp(error)
-    await resolver(
-      admin.rpc('aplicar_descuento', {
-        p_orden_id: d.ordenId,
+    const r = (await resolver(
+      admin.rpc('autorizar_descuento', {
         p_descuento: d.descuento as unknown as number,
         p_motivo: d.motivo.trim(),
+        p_para_usuario: d.paraUsuario,
       }),
-    )
+    )) as unknown as { autorizacion: string }
+    return r.autorizacion
   } finally {
     await admin.auth.signOut({ scope: 'local' }).catch(() => undefined)
   }
