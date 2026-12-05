@@ -26,6 +26,7 @@ import {
   type ResultadoCobro,
 } from './api'
 import { calcularCobro } from './cobro'
+import { ImprimirOrden } from './ImprimirOrden'
 
 interface Props {
   paciente: Paciente
@@ -311,7 +312,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
             </ul>
           </div>
         )}
-        <p className="text-sm text-slate-600">El recibo y los turnos están listos para imprimir.</p>
+        <ImprimirOrden ordenId={resultado.orden_id} conRecibo={resultado.recibo !== null} />
         <button
           type="button"
           autoFocus
