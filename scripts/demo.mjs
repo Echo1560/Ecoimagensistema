@@ -6,8 +6,8 @@
 //   npm run demo -- --reiniciar   borra la base local y vuelve a los datos demo
 import { execSync, spawn } from 'node:child_process'
 
-// Misma versión del CLI que en CI y en `gen:types`.
-const SUPABASE = 'npx --yes supabase@3.4.0'
+// CLI instalado por `npm ci` (fijado en package.json, misma versión que en CI).
+const SUPABASE = 'npx --no-install supabase'
 
 function fallar(mensaje) {
   console.error(`\n[demo] ${mensaje}`)

@@ -148,7 +148,7 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 
 ## Apagar la demo y volver a empezar
 
-- **Apagar:** en la ventana negra pulse `Ctrl + C`. Para apagar también la base de datos: `npx supabase@3.4.0 stop`. Sus datos de prueba se conservan.
+- **Apagar:** en la ventana negra pulse `Ctrl + C`. Para apagar también la base de datos: `npx supabase stop`. Sus datos de prueba se conservan.
 - **Empezar de cero** (borra lo que registró en la demo y deja la caja sin abrir):
 
 ```
@@ -165,13 +165,13 @@ npm run demo
 
 ## Si algo falla
 
-| Lo que ve                     | Qué hacer                                                                                                                                                                                                                             |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| «Docker no responde»          | Abra Docker Desktop, espere un minuto y repita `npm run demo`.                                                                                                                                                                        |
-| «port is already allocated»   | Hay otro proyecto de Supabase encendido en la PC. Ejecute `docker ps --format "{{.Names}}"`: los nombres son como `supabase_db_NOMBRE`. Apáguelo con `npx supabase@3.4.0 stop --project-id NOMBRE` (sus datos se conservan) y repita. |
-| No deja iniciar sesión        | Revise el correo y la contraseña. Si siguen sin funcionar, ejecute `npm run demo -- --reiniciar`.                                                                                                                                     |
-| «Su caja de hoy está cerrada» | Reábrala con el administrador (paso 8) o empiece de cero.                                                                                                                                                                             |
-| Otro error                    | Tome una captura de la pantalla y de la ventana negra y envíela al equipo.                                                                                                                                                            |
+| Lo que ve                     | Qué hacer                                                                                                                                                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| «Docker no responde»          | Abra Docker Desktop, espere un minuto y repita `npm run demo`.                                                                                                                                                                  |
+| «port is already allocated»   | Hay otro proyecto de Supabase encendido en la PC. Ejecute `docker ps --format "{{.Names}}"`: los nombres son como `supabase_db_NOMBRE`. Apáguelo con `npx supabase stop --project-id NOMBRE` (sus datos se conservan) y repita. |
+| No deja iniciar sesión        | Revise el correo y la contraseña. Si siguen sin funcionar, ejecute `npm run demo -- --reiniciar`.                                                                                                                               |
+| «Su caja de hoy está cerrada» | Reábrala con el administrador (paso 8) o empiece de cero.                                                                                                                                                                       |
+| Otro error                    | Tome una captura de la pantalla y de la ventana negra y envíela al equipo.                                                                                                                                                      |
 
 ## Qué incluye esta versión
 
