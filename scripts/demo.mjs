@@ -44,10 +44,15 @@ if (process.argv.includes('--reiniciar')) {
   correr(`${SUPABASE} migration up --local`, 'No se pudo actualizar la base de datos local.')
 }
 
-const estado = execSync(`${SUPABASE} status -o env`, {
-  encoding: 'utf8',
-  stdio: ['ignore', 'pipe', 'ignore'],
-})
+let estado
+try {
+  estado = execSync(`${SUPABASE} status -o env`, {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  })
+} catch {
+  fallar('No se pudo leer el estado de Supabase local.')
+}
 const leer = (nombre) => estado.match(new RegExp(`^${nombre}="?([^"\\r\\n]+)"?`, 'm'))?.[1]
 const url = leer('API_URL')
 const clave = leer('ANON_KEY')
