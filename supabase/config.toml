@@ -424,3 +424,8 @@ verify_jwt = true
 # compartido LIMPIEZA_ADJUNTOS_SECRETO (ver docs/adjuntos-huerfanos.md).
 [functions.limpiar-adjuntos]
 verify_jwt = false
+
+# Firma URLs del bucket privado `estudios` después de registrar el acceso
+# (M3-02). Exige el JWT del usuario.
+[functions.url-archivo-estudio]
+verify_jwt = true

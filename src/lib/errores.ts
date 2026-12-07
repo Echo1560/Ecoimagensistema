@@ -51,6 +51,9 @@ export const MENSAJES_POR_CODIGO = {
     'No se puede anular: la orden tiene estudios en proceso o terminados. Pida al administrador que la anule.',
   // Cierre de caja (M2-01)
   ANULACION_SOLO_ADMIN: 'Solo el administrador puede anular órdenes de días anteriores.',
+  // Archivos de estudios (M3-02)
+  ARCHIVO_NO_DISPONIBLE:
+    'No se pudo abrir el archivo. Intente de nuevo; si persiste, avise al administrador.',
   // Del cliente
   CREDENCIALES_INVALIDAS: 'Correo o contraseña incorrectos.',
   CUENTA_DESACTIVADA: 'Su cuenta está desactivada. Comuníquese con el administrador.',
