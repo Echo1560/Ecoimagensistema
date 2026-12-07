@@ -324,7 +324,13 @@ select is(
 );
 
 -- Recepción, con el estudio COMPLETADO, sí accede (reimpresión, M3-07).
-update public.estudio set estado = 'COMPLETADO' where id = pg_temp.est('eco');
+-- Desde M3-01 la BD exige pasar por cada estado y dejar la firma.
+update public.estudio set estado = 'EN_PROCESO' where id = pg_temp.est('eco');
+update public.estudio set estado = 'POR_VALIDAR' where id = pg_temp.est('eco');
+update public.estudio
+set estado = 'COMPLETADO', validado_at = now(), validado_por = '00000000-0000-4000-d000-0000000000b3',
+    validado_nombre = 'Ecografista Archivo Prueba', validado_registro = 'PRUEBA-ECO-ARCH'
+where id = pg_temp.est('eco');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-d000-0000000000b2","role":"authenticated"}';
 select is((select count(*)::int from public.archivo_estudio), 3, 'Recepción lista los archivos de un estudio COMPLETADO');
