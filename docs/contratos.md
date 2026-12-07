@@ -278,7 +278,7 @@ Descuento autorizado (P-12, TITA-194). Rol: **solo admin**. El frontend inicia s
 - `p_descuento`: mayor que 0, con hasta 2 decimales, como `string`. Que no supere el subtotal lo comprueba `crear_orden`.
 - `p_motivo`: obligatorio, hasta 300 caracteres. Se normalizan los espacios.
 - `p_para_usuario`: id del cajero (admin o recepción activo) que creará la orden. Solo él puede usar el token.
-- Devuelve `{ "autorizacion": "<uuid>", "expira_at": "..." }`. El token es de **un solo uso** y vale **10 minutos**. En la BD solo se guarda su SHA-256 (`app.autorizacion_descuento`, auditada).
+- Devuelve `{ "autorizacion": "<uuid>", "expira_at": "..." }`. El token es de **un solo uso** y vale **10 minutos**. En la BD solo se guarda su SHA-256 (`app.autorizacion_descuento`, auditada). Las vencidas o usadas se purgan cada hora (TITA-197); su historial queda en `audit_log`.
 
 | Error              | Cuándo                                                                    |
 | ------------------ | ------------------------------------------------------------------------- |
