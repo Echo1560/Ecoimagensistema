@@ -10,6 +10,10 @@ Stack: Vite + React + TypeScript (strict), Tailwind CSS v4 + shadcn/ui, `HashRou
 - Node.js 22 o superior y npm
 - Docker (solo para Supabase local)
 
+## Probar la demo
+
+Con Docker Desktop encendido: `npm ci` y `npm run demo` (enciende Supabase local y abre la app; no hace falta `.env.local`). Guía paso a paso para no técnicos: [`docs/guia-demo.md`](docs/guia-demo.md).
+
 ## Correr en local
 
 ```bash
