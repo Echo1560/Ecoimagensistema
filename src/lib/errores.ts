@@ -54,6 +54,19 @@ export const MENSAJES_POR_CODIGO = {
   // Archivos de estudios (M3-02)
   ARCHIVO_NO_DISPONIBLE:
     'No se pudo abrir el archivo. Intente de nuevo; si persiste, avise al administrador.',
+  // Estados y resultados de estudios (M3-01)
+  PAGO_PENDIENTE:
+    'La orden no está pagada. El paciente debe pagar en Recepción antes de iniciar el estudio.',
+  ESTUDIO_ANULADO: 'El estudio está anulado y no se puede modificar.',
+  TRANSICION_INVALIDA:
+    'El estudio no puede pasar a ese estado desde su estado actual. Actualice la lista e intente de nuevo.',
+  RESULTADOS_INCOMPLETOS:
+    'Faltan resultados. Ingrese todos los parámetros obligatorios antes de enviar a validar.',
+  RESULTADOS_NO_EDITABLES:
+    'Solo se pueden ingresar o corregir resultados de un estudio en proceso.',
+  RESULTADOS_NO_DISPONIBLES: 'Los resultados de este estudio no están disponibles para Recepción.',
+  REGISTRO_PROFESIONAL_REQUERIDO:
+    'Su usuario no tiene registro profesional. Pida al administrador que lo agregue para poder validar.',
   // Del cliente
   CREDENCIALES_INVALIDAS: 'Correo o contraseña incorrectos.',
   CUENTA_DESACTIVADA: 'Su cuenta está desactivada. Comuníquese con el administrador.',
