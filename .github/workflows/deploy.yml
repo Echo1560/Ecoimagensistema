@@ -1,6 +1,7 @@
 name: Deploy
 
-# Demo: migraciones a Supabase Cloud + publicación en GitHub Pages en cada push a main.
+# Demo: migraciones y Edge Functions a Supabase Cloud + publicación en GitHub Pages
+# en cada push a main.
 # No participa en el gate de PR (ese es solo `ci-ok` de ci.yml).
 on:
   push:
@@ -32,11 +33,12 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          LIMPIEZA_ADJUNTOS_SECRETO: ${{ secrets.LIMPIEZA_ADJUNTOS_SECRETO }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: |
           missing=0
-          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF; do
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF LIMPIEZA_ADJUNTOS_SECRETO; do
             if [ -z "${!name}" ]; then
               echo "::error title=Falta el secret $name::Cargar $name en Settings > Environments > supabase-demo > Environment secrets (ver docs/despliegue.md)."
               missing=1
@@ -48,6 +50,11 @@ jobs:
               missing=1
             fi
           done
+          # El formato lo exigen la Edge Function (mínimo 32) y scripts/sql-vault-limpieza.sh.
+          if [ -n "$LIMPIEZA_ADJUNTOS_SECRETO" ] && ! [[ "$LIMPIEZA_ADJUNTOS_SECRETO" =~ ^[A-Za-z0-9_-]{32,}$ ]]; then
+            echo "::error title=LIMPIEZA_ADJUNTOS_SECRETO no es válido::Debe tener al menos 32 caracteres, solo letras, números, '-' y '_' (por ejemplo: openssl rand -hex 32). Corregirlo en Settings > Environments > supabase-demo > Environment secrets."
+            missing=1
+          fi
           exit $missing
 
   migrate:
@@ -67,10 +74,61 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-      - run: supabase db push
+      # La CLI usa la base local salvo --remote; sin --yes no escribe en la nube.
+      - run: supabase db push --remote --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+
+  functions:
+    # Después de las migraciones: las funciones usan el esquema nuevo.
+    needs: migrate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: supabase-demo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.4.0
+      - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      - name: Cargar el secreto de limpiar-adjuntos
+        # Por archivo temporal, para que el valor no vaya en la línea de comandos.
+        run: |
+          umask 077
+          archivo="$RUNNER_TEMP/funciones.env"
+          trap 'rm -f "$archivo"' EXIT
+          echo "LIMPIEZA_ADJUNTOS_SECRETO=$LIMPIEZA_ADJUNTOS_SECRETO" > "$archivo"
+          supabase secrets set --env-file "$archivo" --remote="$SUPABASE_PROJECT_REF" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          LIMPIEZA_ADJUNTOS_SECRETO: ${{ secrets.LIMPIEZA_ADJUNTOS_SECRETO }}
+      - name: Desplegar todas las Edge Functions
+        # Sin nombres = todas las de supabase/functions; verify_jwt sale de config.toml.
+        run: supabase functions deploy --use-api --remote="$SUPABASE_PROJECT_REF" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      - name: Guardar en Vault la URL y el secreto de la limpieza
+        run: |
+          umask 077
+          archivo="$RUNNER_TEMP/vault.sql"
+          trap 'rm -f "$archivo"' EXIT
+          export LIMPIEZA_ADJUNTOS_URL="https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/limpiar-adjuntos"
+          bash scripts/sql-vault-limpieza.sh > "$archivo"
+          supabase db query --file "$archivo" --remote --yes > /dev/null
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          LIMPIEZA_ADJUNTOS_SECRETO: ${{ secrets.LIMPIEZA_ADJUNTOS_SECRETO }}
 
   build:
     needs: check-secrets
@@ -94,8 +152,8 @@ jobs:
           path: dist
 
   deploy:
-    # Pages solo se publica si las migraciones se aplicaron bien.
-    needs: [migrate, build]
+    # Pages solo se publica si las migraciones y las funciones se desplegaron bien.
+    needs: [functions, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
