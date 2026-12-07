@@ -10,7 +10,7 @@
 --   * public.guardar_resultados y public.resultados_estudio (registra acceso).
 --   * Vistas public.bandeja_estudio y public.estudio_atrasado, sin anulados.
 --   * Un técnico solo opera estudios de su área (revisión de M1-03).
--- Ver docs/convenciones-bd.md §15 y docs/contratos.md §6.
+-- Ver docs/convenciones-bd.md §16 y docs/contratos.md §6.
 -- Reversión: supabase/rollbacks/20261207040000_estados_resultados_lab.down.sql
 -- =============================================================================
 

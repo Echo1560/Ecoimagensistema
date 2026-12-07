@@ -135,6 +135,10 @@ erDiagram
   cierre_caja ||--o| reapertura_caja : "cierre_id"
   estudio ||--o{ archivo_estudio : "estudio_id"
   auth_users ||--o{ archivo_estudio : "created_by"
+  servicio ||--o{ parametro_lab : "servicio_id (solo LAB)"
+  parametro_lab ||--o{ rango_referencia : "parametro_id"
+  estudio ||--o{ resultado_lab : "estudio_id"
+  parametro_lab ||--o{ resultado_lab : "parametro_id"
   area {
     text codigo PK "LAB|ECO|RX|DEN"
     text nombre UK
@@ -226,9 +230,60 @@ erDiagram
     text estado "PENDIENTE|EN_PROCESO|POR_VALIDAR|COMPLETADO|ENTREGADO|ANULADO"
     text tiempo_entrega "RUTINA|ESPECIAL"
     timestamptz fecha_compromiso
+    timestamptz iniciado_at
+    uuid iniciado_por FK
+    timestamptz validado_at
+    uuid validado_por FK
+    text validado_nombre "congelado"
+    text validado_registro "congelado"
+    timestamptz entregado_at
+    uuid entregado_por FK
     text observaciones
     timestamptz created_at
     timestamptz updated_at
+  }
+  parametro_lab {
+    bigint id PK
+    bigint servicio_id FK "UK con codigo"
+    text codigo "estable: HGB, GLU..."
+    text loinc "opcional"
+    text nombre
+    text unidad
+    text tipo "NUMERICO|TEXTO|OPCION"
+    smallint decimales "0..4"
+    text[] opciones
+    int posicion
+    bool obligatorio
+    bool activo
+  }
+  rango_referencia {
+    bigint id PK
+    bigint parametro_id FK
+    text sexo "F|M|NULL = ambos"
+    int edad_min_meses "incluida"
+    int edad_max_meses "excluida"
+    numeric minimo
+    numeric maximo
+    text[] valores_normales
+    text texto
+    bool activo
+  }
+  resultado_lab {
+    bigint id PK
+    bigint estudio_id FK "UK con parametro_id"
+    bigint parametro_id FK
+    text valor
+    numeric valor_numerico
+    text unidad "congelada"
+    numeric rango_minimo "congelado"
+    numeric rango_maximo "congelado"
+    text rango_texto "congelado"
+    bool fuera_rango "calculado"
+    text bandera "BAJO|ALTO|ANORMAL"
+    text origen "MANUAL|EQUIPO"
+    text equipo
+    uuid ingresado_por FK
+    timestamptz ingresado_at
   }
   archivo_estudio {
     bigint id PK
@@ -355,6 +410,9 @@ erDiagram
 | `cierre_caja`         | admin todos; recepción, los de sus sesiones                         | nadie directo: `public.cerrar_caja` (§14). Histórico: tampoco se edita                       |
 | `conteo_denominacion` | admin todos; recepción, los de sus sesiones                         | nadie directo: `public.cerrar_caja` (§14). Histórico: tampoco se edita                       |
 | `reapertura_caja`     | admin todas; recepción, las de sus sesiones                         | nadie directo: `public.reabrir_caja` (§14). Histórico: tampoco se edita                      |
+| `parametro_lab`       | usuarios activos                                                    | admin (insert/update)                                                                        |
+| `rango_referencia`    | usuarios activos                                                    | admin (insert/update)                                                                        |
+| `resultado_lab`       | nadie directo: `public.resultados_estudio` (§16)                    | nadie directo: `public.guardar_resultados` (§16)                                             |
 
 ### Catálogo de servicios (M1-02)
 
@@ -455,3 +513,27 @@ Todos los roles de aplicación comparten el rol de PostgreSQL `authenticated`, a
 - La lectura pasa por la Edge Function `url-archivo-estudio`: llama a `public.acceder_archivo_estudio` **con el JWT del usuario** (valida y registra en `acceso_expediente` con `recurso = 'archivo_estudio:<id>'`) y luego firma 60 s con la service role. Así no hace falta una variante de `app.registrar_acceso` para la service role.
 - Desde esta migración la service role no puede `INSERT`/`UPDATE`/`DELETE`/`TRUNCATE` en `audit_log` ni `acceso_expediente` (seguimiento de M0-05): solo escriben los triggers y funciones `SECURITY DEFINER`.
 - Detalle, API y almacenamiento en disco en producción: [almacenamiento.md](almacenamiento.md).
+
+## 16. Estados, resultados y validación (M3-01)
+
+```mermaid
+stateDiagram-v2
+  [*] --> PENDIENTE
+  PENDIENTE --> EN_PROCESO : cambiar_estado (orden PAGADA)
+  EN_PROCESO --> POR_VALIDAR : cambiar_estado (resultados completos)
+  POR_VALIDAR --> EN_PROCESO : cambiar_estado (corregir)
+  POR_VALIDAR --> COMPLETADO : validar_estudio (firma)
+  COMPLETADO --> ENTREGADO : cambiar_estado
+  ENTREGADO --> [*]
+```
+
+- **`ANULADO` es final** y solo lo pone `anular_orden`, desde cualquier estado. El trigger `estudio_transicion` aplica el diagrama a todos, también a `service_role` y `postgres`. El pago se comprueba en `cambiar_estado`. En los tests, para llegar a `COMPLETADO` hay que pasar por cada estado y llenar `validado_*`.
+- **Rol y área**: toda RPC sobre un estudio llama a `app.exigir_rol(...)` y a `app.exigir_area_estudio(estudio)`: un técnico de otra área recibe `42501`.
+- **Orden de bloqueo** (`app.bloquear_estudio`): orden (`FOR SHARE`) → estudio (`FOR UPDATE`), compatible con `anular_orden` y `registrar_pagos`. M4-02 agrega el consumo de insumos dentro de `cambiar_estado`, después de ese bloqueo.
+- **Firma** (P-17): `validado_por`, `validado_nombre`, `validado_registro` y `validado_at`, congelados. El admin no firma. Un estudio firmado no se reabre ni se edita; un flujo de corrección de informes ya firmados sería un cambio nuevo.
+- **Fecha compromiso**: creación + `servicio.horas_estimadas`, sin horario laboral. Está atrasado si venció y no llegó a `COMPLETADO`.
+- **Rango aplicable** (`app.rango_aplicable`): primero el del sexo del paciente, luego el tramo de edad más estrecho. Edad en meses cumplidos en la fecha de la orden; mínimo incluido, máximo excluido. Los límites `minimo` y `maximo` son normales.
+- **`fuera_rango`** lo calcula un trigger al guardar y otra vez al enviar a validar (por si se corrigieron los datos del paciente). La unidad y el rango usados quedan en el resultado.
+- **Números**: `parametro_lab.decimales` limita los decimales; así `150.000` plaquetas se rechaza en lugar de guardarse como 150.
+- **Equipos** (RF-41): `parametro_lab.codigo` no cambia y es la clave para mapear Dirui, Mindray e i-Chroma; `resultado_lab.origen = 'EQUIPO'` guarda de cuál vino.
+- **Listas de trabajo**: use `bandeja_estudio` o `estudio_atrasado` (`security_invoker`, sin anulados).

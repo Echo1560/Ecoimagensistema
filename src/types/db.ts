@@ -47,7 +47,19 @@ isOneToOne: false
       foreignKeyName: "archivo_estudio_estudio_id_fkey"
       columns: ["estudio_id"]
 isOneToOne: false
+      referencedRelation: "bandeja_estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "archivo_estudio_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
       referencedRelation: "estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "archivo_estudio_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio_atrasado"
       referencedColumns: ["id"]
     }
                   ]
@@ -153,14 +165,14 @@ isOneToOne: false
                   ]
                 },"estudio": {
                   Row: {
-                    "area": string,"created_at": string,"estado": string,"fecha_compromiso": string,"id": number,"observaciones": string | null,"orden_id": number,"precio_unitario": number,"servicio_id": number,"tiempo_entrega": string,"updated_at": string
+                    "area": string,"created_at": string,"entregado_at": string | null,"entregado_por": string | null,"estado": string,"fecha_compromiso": string,"id": number,"iniciado_at": string | null,"iniciado_por": string | null,"observaciones": string | null,"orden_id": number,"precio_unitario": number,"servicio_id": number,"tiempo_entrega": string,"updated_at": string,"validado_at": string | null,"validado_nombre": string | null,"validado_por": string | null,"validado_registro": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "area": string,"created_at"?: string,"estado"?: string,"fecha_compromiso": string,"id"?: never,"observaciones"?: string | null,"orden_id": number,"precio_unitario": number,"servicio_id": number,"tiempo_entrega": string,"updated_at"?: string
+                    "area": string,"created_at"?: string,"entregado_at"?: string | null,"entregado_por"?: string | null,"estado"?: string,"fecha_compromiso": string,"id"?: never,"iniciado_at"?: string | null,"iniciado_por"?: string | null,"observaciones"?: string | null,"orden_id": number,"precio_unitario": number,"servicio_id": number,"tiempo_entrega": string,"updated_at"?: string,"validado_at"?: string | null,"validado_nombre"?: string | null,"validado_por"?: string | null,"validado_registro"?: string | null
                   }
                   Update: {
-                    "area"?: string,"created_at"?: string,"estado"?: string,"fecha_compromiso"?: string,"id"?: never,"observaciones"?: string | null,"orden_id"?: number,"precio_unitario"?: number,"servicio_id"?: number,"tiempo_entrega"?: string,"updated_at"?: string
+                    "area"?: string,"created_at"?: string,"entregado_at"?: string | null,"entregado_por"?: string | null,"estado"?: string,"fecha_compromiso"?: string,"id"?: never,"iniciado_at"?: string | null,"iniciado_por"?: string | null,"observaciones"?: string | null,"orden_id"?: number,"precio_unitario"?: number,"servicio_id"?: number,"tiempo_entrega"?: string,"updated_at"?: string,"validado_at"?: string | null,"validado_nombre"?: string | null,"validado_por"?: string | null,"validado_registro"?: string | null
                   }
                   Relationships: [
                     {
@@ -249,6 +261,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"parametro_lab": {
+                  Row: {
+                    "activo": boolean,"codigo": string,"created_at": string,"decimales": number,"id": number,"loinc": string | null,"nombre": string,"obligatorio": boolean,"opciones": (string)[] | null,"posicion": number,"servicio_id": number,"tipo": string,"unidad": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"codigo": string,"created_at"?: string,"decimales"?: number,"id"?: never,"loinc"?: string | null,"nombre": string,"obligatorio"?: boolean,"opciones"?: (string)[] | null,"posicion"?: number,"servicio_id": number,"tipo"?: string,"unidad"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "activo"?: boolean,"codigo"?: string,"created_at"?: string,"decimales"?: number,"id"?: never,"loinc"?: string | null,"nombre"?: string,"obligatorio"?: boolean,"opciones"?: (string)[] | null,"posicion"?: number,"servicio_id"?: number,"tipo"?: string,"unidad"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "parametro_lab_servicio_id_fkey"
+      columns: ["servicio_id"]
+isOneToOne: false
+      referencedRelation: "servicio"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"perfil_usuario": {
                   Row: {
                     "activo": boolean,"area": string | null,"created_at": string,"id": string,"nombre": string,"registro_profesional": string | null,"rol": string,"updated_at": string
@@ -267,6 +299,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "area"
       referencedColumns: ["codigo"]
+    }
+                  ]
+                },"rango_referencia": {
+                  Row: {
+                    "activo": boolean,"created_at": string,"edad_max_meses": number | null,"edad_min_meses": number | null,"id": number,"maximo": number | null,"minimo": number | null,"parametro_id": number,"sexo": string | null,"texto": string | null,"updated_at": string,"valores_normales": (string)[] | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"created_at"?: string,"edad_max_meses"?: number | null,"edad_min_meses"?: number | null,"id"?: never,"maximo"?: number | null,"minimo"?: number | null,"parametro_id": number,"sexo"?: string | null,"texto"?: string | null,"updated_at"?: string,"valores_normales"?: (string)[] | null
+                  }
+                  Update: {
+                    "activo"?: boolean,"created_at"?: string,"edad_max_meses"?: number | null,"edad_min_meses"?: number | null,"id"?: never,"maximo"?: number | null,"minimo"?: number | null,"parametro_id"?: number,"sexo"?: string | null,"texto"?: string | null,"updated_at"?: string,"valores_normales"?: (string)[] | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rango_referencia_parametro_id_fkey"
+      columns: ["parametro_id"]
+isOneToOne: false
+      referencedRelation: "parametro_lab"
+      referencedColumns: ["id"]
     }
                   ]
                 },"reapertura_caja": {
@@ -318,6 +370,44 @@ isOneToOne: false
       columns: ["sesion_id"]
 isOneToOne: false
       referencedRelation: "sesion_caja"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"resultado_lab": {
+                  Row: {
+                    "bandera": string | null,"created_at": string,"equipo": string | null,"estudio_id": number,"fuera_rango": boolean | null,"id": number,"ingresado_at": string,"ingresado_por": string | null,"origen": string,"parametro_id": number,"rango_maximo": number | null,"rango_minimo": number | null,"rango_texto": string | null,"unidad": string | null,"updated_at": string,"valor": string | null,"valor_numerico": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bandera"?: string | null,"created_at"?: string,"equipo"?: string | null,"estudio_id": number,"fuera_rango"?: boolean | null,"id"?: never,"ingresado_at"?: string,"ingresado_por"?: string | null,"origen"?: string,"parametro_id": number,"rango_maximo"?: number | null,"rango_minimo"?: number | null,"rango_texto"?: string | null,"unidad"?: string | null,"updated_at"?: string,"valor"?: string | null,"valor_numerico"?: number | null
+                  }
+                  Update: {
+                    "bandera"?: string | null,"created_at"?: string,"equipo"?: string | null,"estudio_id"?: number,"fuera_rango"?: boolean | null,"id"?: never,"ingresado_at"?: string,"ingresado_por"?: string | null,"origen"?: string,"parametro_id"?: number,"rango_maximo"?: number | null,"rango_minimo"?: number | null,"rango_texto"?: string | null,"unidad"?: string | null,"updated_at"?: string,"valor"?: string | null,"valor_numerico"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "resultado_lab_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "bandeja_estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "resultado_lab_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "resultado_lab_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio_atrasado"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "resultado_lab_parametro_id_fkey"
+      columns: ["parametro_id"]
+isOneToOne: false
+      referencedRelation: "parametro_lab"
       referencedColumns: ["id"]
     }
                   ]
@@ -390,7 +480,83 @@ isOneToOne: false
                 }
           }
           Views: {
-            "paciente_basico": {
+            "bandeja_estudio": {
+                  Row: {
+                    "area": string,"atrasado": boolean | null,"created_at": string,"estado": string,"estado_pago": string,"fecha": string,"fecha_compromiso": string,"id": number,"iniciado_at": string | null,"orden_codigo": string,"orden_id": number,"paciente_apellidos": string,"paciente_edad": string | null,"paciente_id": number,"paciente_identificacion": string,"paciente_nombres": string,"paciente_sexo": string,"servicio": string,"servicio_id": number,"tiempo_entrega": string,"turno": string | null,"validado_at": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "estudio_area_fkey"
+      columns: ["area"]
+isOneToOne: false
+      referencedRelation: "area"
+      referencedColumns: ["codigo"]
+    },{
+      foreignKeyName: "estudio_orden_id_fkey"
+      columns: ["orden_id"]
+isOneToOne: false
+      referencedRelation: "orden"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "estudio_servicio_id_fkey"
+      columns: ["servicio_id"]
+isOneToOne: false
+      referencedRelation: "servicio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orden_paciente_id_fkey"
+      columns: ["paciente_id"]
+isOneToOne: false
+      referencedRelation: "paciente"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orden_paciente_id_fkey"
+      columns: ["paciente_id"]
+isOneToOne: false
+      referencedRelation: "paciente_basico"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"estudio_atrasado": {
+                  Row: {
+                    "area": string,"atrasado": boolean | null,"created_at": string,"estado": string,"estado_pago": string,"fecha": string,"fecha_compromiso": string,"id": number,"iniciado_at": string | null,"orden_codigo": string,"orden_id": number,"paciente_apellidos": string,"paciente_edad": string | null,"paciente_id": number,"paciente_identificacion": string,"paciente_nombres": string,"paciente_sexo": string,"servicio": string,"servicio_id": number,"tiempo_entrega": string,"turno": string | null,"validado_at": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "estudio_area_fkey"
+      columns: ["area"]
+isOneToOne: false
+      referencedRelation: "area"
+      referencedColumns: ["codigo"]
+    },{
+      foreignKeyName: "estudio_orden_id_fkey"
+      columns: ["orden_id"]
+isOneToOne: false
+      referencedRelation: "orden"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "estudio_servicio_id_fkey"
+      columns: ["servicio_id"]
+isOneToOne: false
+      referencedRelation: "servicio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orden_paciente_id_fkey"
+      columns: ["paciente_id"]
+isOneToOne: false
+      referencedRelation: "paciente"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orden_paciente_id_fkey"
+      columns: ["paciente_id"]
+isOneToOne: false
+      referencedRelation: "paciente_basico"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"paciente_basico": {
                   Row: {
                     "apellidos": string,"edad": string | null,"fecha_nacimiento": string,"id": number,"identificacion": string,"nombres": string,"sexo": string,"tipo_identificacion": string
                   }
@@ -452,6 +618,9 @@ isOneToOne: false
 "caja_actual":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"cambiar_estado":
+{ Args: { "p_estado": string,"p_estudio_id": number }; Returns: Json
+                           },
 "cerrar_caja":
 { Args: { "p_conteo": Json,"p_observacion"?: string,"p_sesion_id": number }; Returns: Json
                            },
@@ -464,6 +633,9 @@ isOneToOne: false
 "edad":
 { Args: { "p": Omit<Database["public"]['Tables']["paciente"]['Row'], Database["public"]['Tables']["paciente"]['ComputedFields']> }; Returns: string
                            },
+"guardar_resultados":
+{ Args: { "p_estudio_id": number,"p_resultados": Json }; Returns: Json
+                           },
 "ordenes_paciente":
 { Args: { "p_limite"?: number,"p_paciente_id": number }; Returns: Json
                            },
@@ -475,6 +647,12 @@ isOneToOne: false
                            },
 "registrar_pagos":
 { Args: { "p_orden_id": number,"p_pagos": Json }; Returns: Json
+                           },
+"resultados_estudio":
+{ Args: { "p_estudio_id": number }; Returns: Json
+                           },
+"validar_estudio":
+{ Args: { "p_estudio_id": number }; Returns: Json
                            }
           }
           Enums: {
