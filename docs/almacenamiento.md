@@ -28,7 +28,7 @@ sequenceDiagram
 - **Registrar**: después de subir, `registrar_archivo_estudio` crea la fila en `archivo_estudio`. Solo registra un objeto que existe y que **subió el mismo usuario**; el tipo y el tamaño se leen de Storage, no del cliente.
 - **Leer**: el bucket **no tiene política SELECT**, así que nadie (ni el admin) puede firmar URLs ni descargar directamente con su sesión. La única vía es la Edge Function `url-archivo-estudio`: primero llama a `acceder_archivo_estudio` **con el JWT del usuario** (la BD valida rol y área y registra el acceso en `acceso_expediente`) y solo entonces firma una URL de **60 segundos** con la service role. Un intento rechazado no deja registro ni URL.
 - **Quién ve**: admin, todos; técnico, los de su área; Recepción, solo estudios `COMPLETADO` o `ENTREGADO` (reimpresión, M3-07). Un usuario sin rol, inactivo o `anon` no ve nada.
-- **Sin borrado ni reemplazo**: no hay políticas UPDATE/DELETE; `archivo_estudio` no admite UPDATE ni DELETE y está auditada; el trigger `estudios_proteger_borrado` impide borrar por la API de Storage un archivo registrado (también con la service role).
+- **Sin borrado ni reemplazo**: no hay políticas UPDATE/DELETE; `archivo_estudio` no admite UPDATE ni DELETE y está auditada; el trigger `estudios_proteger_borrado` impide borrar por la API de Storage un archivo registrado y `estudios_proteger_reemplazo` impide reemplazarlo, renombrarlo o moverlo (ambos también con la service role).
 - **Registro de accesos**: cada URL entregada deja una fila en `acceso_expediente` con `recurso = 'archivo_estudio:<id>'`, el paciente de la orden y el usuario.
 
 ### Archivos subidos y no registrados

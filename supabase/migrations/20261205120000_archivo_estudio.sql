@@ -249,6 +249,34 @@ create trigger estudios_proteger_borrado
   when (old.bucket_id = 'estudios')
   execute function app.tg_estudios_proteger_borrado();
 
+-- Ni se reemplaza: un upsert con la service role actualiza version y metadata de
+-- la misma fila. last_accessed_at y demás columnas sí pueden cambiar.
+create function app.tg_estudios_proteger_reemplazo()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (select 1 from public.archivo_estudio a where a.ruta = old.name) then
+    raise exception using errcode = 'P0001', hint = 'EN_USO',
+      message = 'El archivo pertenece a un estudio y no se puede reemplazar.';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function app.tg_estudios_proteger_reemplazo() from public, anon, authenticated;
+
+create trigger estudios_proteger_reemplazo
+  before update on storage.objects
+  for each row
+  when (
+    old.bucket_id = 'estudios'
+    and (old.bucket_id, old.name, old.version, old.metadata)
+        is distinct from (new.bucket_id, new.name, new.version, new.metadata)
+  )
+  execute function app.tg_estudios_proteger_reemplazo();
+
 -- -----------------------------------------------------------------------------
 -- RPC: registrar un archivo ya subido
 -- -----------------------------------------------------------------------------

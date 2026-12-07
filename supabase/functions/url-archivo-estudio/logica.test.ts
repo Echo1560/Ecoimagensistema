@@ -70,18 +70,22 @@ describe('url-archivo-estudio', () => {
     )
     expect(d.rpc).toHaveBeenCalledWith('acceder_archivo_estudio', { p_archivo_id: 7 })
     expect(d.from).toHaveBeenCalledWith('estudios')
-    expect(d.createSignedUrl).toHaveBeenCalledWith(ARCHIVO.ruta, 60, undefined)
+    expect(d.createSignedUrl).toHaveBeenCalledWith(ARCHIVO.ruta, 60)
     expect(d.rpc.mock.invocationCallOrder[0]).toBeLessThan(
       d.createSignedUrl.mock.invocationCallOrder[0],
     )
   })
 
-  it('con descargar: true pide la descarga con el nombre original', async () => {
-    const d = dobles()
-    await manejar(peticion({ archivo_id: 7, descargar: true }), d.entorno)
-    expect(d.createSignedUrl).toHaveBeenCalledWith(ARCHIVO.ruta, 60, {
-      download: 'Informe eco.pdf',
-    })
+  it('con descargar: true la URL lleva el nombre original, codificado una sola vez', async () => {
+    const nombre = 'Informe #1 & 100% señal +.pdf'
+    const d = dobles({ data: { ...ARCHIVO, nombre_original: nombre }, error: null })
+    const r = await manejar(peticion({ archivo_id: 7, descargar: true }), d.entorno)
+    const { url } = (await r.json()) as { url: string }
+    const parametros = new URL(url, 'http://x').searchParams
+    expect(parametros.get('download')).toBe(nombre)
+    expect(parametros.get('token')).toBe('abc.def')
+    // Sin la opción `download` de storage-js, que codifica el nombre dos veces.
+    expect(d.createSignedUrl).toHaveBeenCalledWith(ARCHIVO.ruta, 60)
   })
 
   it('un usuario sin rol recibe 403 y no se firma nada', async () => {

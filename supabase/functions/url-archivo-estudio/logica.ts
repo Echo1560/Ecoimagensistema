@@ -46,7 +46,6 @@ export interface ClienteServicio {
       createSignedUrl(
         ruta: string,
         segundos: number,
-        opciones?: { download?: string | boolean },
       ): PromiseLike<Resultado<{ signedUrl: string } | null>>
     }
   }
@@ -156,11 +155,7 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
     const servicio = entorno.crearClienteServicio(url, service)
     const { data: firmada, error: errorFirma } = await servicio.storage
       .from(BUCKET)
-      .createSignedUrl(
-        archivo.ruta,
-        DURACION_URL_SEGUNDOS,
-        peticion.descargar ? { download: archivo.nombre_original } : undefined,
-      )
+      .createSignedUrl(archivo.ruta, DURACION_URL_SEGUNDOS)
     const relativa = firmada ? rutaRelativa(firmada.signedUrl) : null
     if (errorFirma || !relativa) {
       return error(
@@ -170,8 +165,12 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
       )
     }
 
+    // `download` se añade aquí y no en createSignedUrl: storage-js codifica el
+    // nombre dos veces y estropea tildes, ñ, # y &. No forma parte de la firma.
     return responder({
-      url: relativa,
+      url: peticion.descargar
+        ? `${relativa}&download=${encodeURIComponent(archivo.nombre_original)}`
+        : relativa,
       expira_en: DURACION_URL_SEGUNDOS,
       nombre: archivo.nombre_original,
       tipo_mime: archivo.tipo_mime,

@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(50);
+select plan(56);
 
 -- ---------------------------------------------------------------------------
 -- Datos de prueba (ficticios)
@@ -218,6 +218,39 @@ select lives_ok(
 );
 reset role;
 reset request.jwt.claims;
+
+-- Un archivo registrado no se reemplaza, ni siquiera sin RLS (upsert de la
+-- service role). Las columnas que no cambian el contenido sí se actualizan.
+select throws_ok(
+  $$ update storage.objects set metadata = '{"mimetype":"application/pdf","size":99}'
+     where bucket_id = 'estudios' and name = pg_temp.ruta('eco', '11111111-1111-4111-8111-111111111111', 'pdf') $$,
+  'P0001', 'El archivo pertenece a un estudio y no se puede reemplazar.', 'no se cambia metadata de un archivo registrado'
+);
+select throws_ok(
+  $$ update storage.objects set version = 'otra'
+     where bucket_id = 'estudios' and name = pg_temp.ruta('eco', '11111111-1111-4111-8111-111111111111', 'pdf') $$,
+  'P0001', null, 'no se cambia version de un archivo registrado'
+);
+select throws_ok(
+  $$ update storage.objects set name = pg_temp.ruta('eco', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'pdf')
+     where bucket_id = 'estudios' and name = pg_temp.ruta('eco', '11111111-1111-4111-8111-111111111111', 'pdf') $$,
+  'P0001', null, 'no se renombra un archivo registrado'
+);
+select throws_ok(
+  $$ update storage.objects set bucket_id = 'adjuntos-orden'
+     where bucket_id = 'estudios' and name = pg_temp.ruta('eco', '11111111-1111-4111-8111-111111111111', 'pdf') $$,
+  'P0001', null, 'no se mueve un archivo registrado a otro bucket'
+);
+select lives_ok(
+  $$ update storage.objects set last_accessed_at = now()
+     where bucket_id = 'estudios' and name = pg_temp.ruta('eco', '11111111-1111-4111-8111-111111111111', 'pdf') $$,
+  'last_accessed_at de un archivo registrado sí cambia'
+);
+select lives_ok(
+  $$ update storage.objects set metadata = '{"mimetype":"application/pdf","size":10}', version = 'v1'
+     where bucket_id = 'estudios' and name = pg_temp.ruta('eco', '44444444-4444-4444-8444-444444444444', 'pdf') $$,
+  'un objeto sin registrar sí se actualiza'
+);
 
 -- Sin borrado ni edición
 select throws_ok($$ delete from public.archivo_estudio $$, '42501', null, 'archivo_estudio no admite DELETE');

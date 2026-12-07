@@ -11,6 +11,8 @@ grant insert, update, delete, truncate on public.audit_log, public.acceso_expedi
 drop function if exists public.acceder_archivo_estudio(bigint);
 drop function if exists public.registrar_archivo_estudio(bigint, text, text);
 
+drop trigger if exists estudios_proteger_reemplazo on storage.objects;
+drop function if exists app.tg_estudios_proteger_reemplazo();
 drop trigger if exists estudios_proteger_borrado on storage.objects;
 drop function if exists app.tg_estudios_proteger_borrado();
 drop table if exists public.archivo_estudio;
