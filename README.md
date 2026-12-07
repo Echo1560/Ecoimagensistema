@@ -57,7 +57,7 @@ npx supabase test db    # pgTAP en supabase/tests
 | `rx@ejemplo.test`          | `tecnico`   | Radiología Ósea   |
 | `dental@ejemplo.test`      | `tecnico`   | Radiología Dental |
 
-> **Aviso — nunca contra la nube**: no ejecutes `supabase db reset --linked` ni `supabase db push --include-seed` contra el proyecto de Supabase Cloud. Los dos cargan `supabase/seed.sql` y dejan publicado un `admin` con la contraseña pública `Demo2026!`. Si ocurre por error, borra los usuarios `@ejemplo.test` en Auth (Dashboard > Authentication > Users) de inmediato.
+> **Aviso — nunca contra la nube**: no ejecutes `supabase db reset --remote` ni `supabase db push --remote --include-seed` contra el proyecto de Supabase Cloud. Los dos cargan `supabase/seed.sql` y dejan publicado un `admin` con la contraseña pública `Demo2026!`. Si ocurre por error, borra los usuarios `@ejemplo.test` en Auth (Dashboard > Authentication > Users) de inmediato.
 
 Todos los datos del seed son ficticios. Los pacientes demo (10, con cédulas inventadas de dígito verificador válido) se cargan cuando exista la tabla `paciente` (M1-01).
 
@@ -101,4 +101,4 @@ Opcional, para imprimir sin diálogo: abrir Chrome con `--kiosk-printing` en un 
 
 ## Despliegue
 
-`.github/workflows/deploy.yml` publica la demo en GitHub Pages y aplica las migraciones a Supabase Cloud en cada push a `main`. Secrets requeridos, pasos de preparación, cómo desplegar y cómo revertir: [`docs/despliegue.md`](docs/despliegue.md).
+`.github/workflows/deploy.yml` publica la demo en GitHub Pages, aplica las migraciones y despliega las Edge Functions en Supabase Cloud en cada push a `main`. Secrets y variables requeridos, pasos de preparación, cómo desplegar y cómo revertir: [`docs/despliegue.md`](docs/despliegue.md).
