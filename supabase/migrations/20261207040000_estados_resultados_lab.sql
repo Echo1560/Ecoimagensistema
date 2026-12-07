@@ -248,12 +248,14 @@ as $$
     and (r.sexo is null or r.sexo = p_sexo)
     and p_edad_meses >= coalesce(r.edad_min_meses, 0)
     and (r.edad_max_meses is null or p_edad_meses < r.edad_max_meses)
-  order by (r.sexo is null),
-           coalesce(r.edad_max_meses, 2147483647) - coalesce(r.edad_min_meses, 0),
+  -- La edad pesa más que el sexo: a un niño no se le aplica el rango "Hombres"
+  -- sin edad si existe uno de niños para ambos sexos.
+  order by coalesce(r.edad_max_meses, 2147483647) - coalesce(r.edad_min_meses, 0),
+           (r.sexo is null),
            r.id desc
   limit 1
 $$;
-comment on function app.rango_aplicable(bigint, text, int) is 'Rango activo más específico: primero el del sexo del paciente y luego el tramo de edad más estrecho. Sin filas si ninguno aplica.';
+comment on function app.rango_aplicable(bigint, text, int) is 'Rango activo más específico: primero el tramo de edad más estrecho y, a igual tramo, el del sexo del paciente. Sin filas si ninguno aplica.';
 
 create function app.paciente_de_estudio(p_estudio_id bigint, out paciente_id bigint, out sexo text, out edad_meses int)
 language sql
@@ -281,6 +283,7 @@ create table public.resultado_lab (
   valor          text
                  constraint resultado_lab_valor_valido check (btrim(valor) <> '' and length(valor) <= 500),
   valor_numerico numeric(14,4),
+  nombre         text not null,
   unidad         text,
   rango_minimo   numeric(14,4),
   rango_maximo   numeric(14,4),
@@ -303,7 +306,7 @@ create table public.resultado_lab (
 );
 comment on table public.resultado_lab is 'Valor de un parámetro en un estudio. Solo se escribe con guardar_resultados() y el estudio EN_PROCESO; se lee con resultados_estudio(), que registra el acceso.';
 comment on column public.resultado_lab.valor is 'Valor normalizado (decimal con punto). NULL = se borró el valor ingresado.';
-comment on column public.resultado_lab.rango_texto is 'El rango usado (minimo, maximo, texto) y la unidad quedan congelados: cambiar el catálogo no altera informes ya validados.';
+comment on column public.resultado_lab.rango_texto is 'El rango usado (minimo, maximo, texto), el nombre del parámetro y la unidad quedan congelados: cambiar el catálogo no altera informes ya validados.';
 comment on column public.resultado_lab.fuera_rango is 'Lo calcula app.tg_resultado_lab_calcular(). NULL = sin valor o sin rango aplicable.';
 comment on column public.resultado_lab.origen is 'MANUAL | EQUIPO (RF-41). Con EQUIPO, equipo es obligatorio.';
 
@@ -344,6 +347,7 @@ begin
 
   new.valor := nullif(btrim(new.valor), '');
   new.valor_numerico := null;
+  new.nombre := v_param.nombre;
   new.unidad := v_param.unidad;
   new.rango_minimo := null;
   new.rango_maximo := null;
@@ -399,7 +403,7 @@ begin
   return new;
 end;
 $$;
-comment on function app.tg_resultado_lab_calcular() is 'Trigger BEFORE INSERT/UPDATE de resultado_lab: exige el estudio EN_PROCESO, valida y normaliza el valor, congela unidad y rango, y calcula fuera_rango y bandera.';
+comment on function app.tg_resultado_lab_calcular() is 'Trigger BEFORE INSERT/UPDATE de resultado_lab: exige el estudio EN_PROCESO, valida y normaliza el valor, congela nombre, unidad y rango, y calcula fuera_rango y bandera.';
 
 create trigger resultado_lab_calcular
   before insert or update on public.resultado_lab
@@ -503,6 +507,12 @@ begin
     ) then
       raise exception using errcode = 'P0001', hint = 'RESULTADOS_INCOMPLETOS',
         message = 'Faltan resultados. Ingrese todos los parámetros obligatorios antes de enviar a validar.';
+    end if;
+    -- Con todos los parámetros opcionales, tampoco se firma un informe vacío.
+    if exists (select 1 from public.parametro_lab p where p.servicio_id = v_estudio.servicio_id and p.activo)
+       and not exists (select 1 from public.resultado_lab r where r.estudio_id = v_estudio.id and r.valor is not null) then
+      raise exception using errcode = 'P0001', hint = 'RESULTADOS_INCOMPLETOS',
+        message = 'Faltan resultados. Ingrese al menos un resultado antes de enviar a validar.';
     end if;
     -- Recalcula por si se corrigió el sexo o la fecha de nacimiento, o un rango.
     update public.resultado_lab r set valor = r.valor where r.estudio_id = v_estudio.id;
@@ -689,7 +699,7 @@ begin
     'parametros', (
       select coalesce(jsonb_agg(jsonb_build_object(
         'codigo', p.codigo,
-        'nombre', p.nombre,
+        'nombre', case when r.valor is null then p.nombre else r.nombre end,
         'tipo', p.tipo,
         'decimales', p.decimales,
         'opciones', p.opciones,

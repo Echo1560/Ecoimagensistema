@@ -450,15 +450,15 @@ Archivos de estudios (M3-02): ver [almacenamiento.md](almacenamiento.md) (parám
 
 Cambia el estado de un estudio (RF-11). `p_estado`: `EN_PROCESO` (iniciar, o devolver desde `POR_VALIDAR` para corregir), `POR_VALIDAR` o `ENTREGADO`. `COMPLETADO` va por `validar_estudio` y `ANULADO` por `anular_orden`. Roles: admin; técnico del área; recepción, solo `ENTREGADO`. Devuelve `{ estudio_id, estado, iniciado_at, entregado_at }`.
 
-| Error                    | Cuándo                                                 |
-| ------------------------ | ------------------------------------------------------ |
-| `PERMISO_DENEGADO`       | rol no permitido, o técnico de otra área               |
-| `NO_ENCONTRADO`          | el estudio no existe                                   |
-| `DATO_INVALIDO`          | `p_estado` no es uno de los tres                       |
-| `PAGO_PENDIENTE`         | se inicia un estudio de una orden sin el pago completo |
-| `RESULTADOS_INCOMPLETOS` | a `POR_VALIDAR` sin todos los parámetros obligatorios  |
-| `TRANSICION_INVALIDA`    | el estado actual no lo permite                         |
-| `ESTUDIO_ANULADO`        | el estudio está anulado                                |
+| Error                    | Cuándo                                                                   |
+| ------------------------ | ------------------------------------------------------------------------ |
+| `PERMISO_DENEGADO`       | rol no permitido, o técnico de otra área                                 |
+| `NO_ENCONTRADO`          | el estudio no existe                                                     |
+| `DATO_INVALIDO`          | `p_estado` no es uno de los tres                                         |
+| `PAGO_PENDIENTE`         | se inicia un estudio de una orden sin el pago completo                   |
+| `RESULTADOS_INCOMPLETOS` | a `POR_VALIDAR` sin todos los parámetros obligatorios o sin ningún valor |
+| `TRANSICION_INVALIDA`    | el estado actual no lo permite                                           |
+| `ESTUDIO_ANULADO`        | el estudio está anulado                                                  |
 
 #### `guardar_resultados(p_estudio_id bigint, p_resultados jsonb) → jsonb`
 

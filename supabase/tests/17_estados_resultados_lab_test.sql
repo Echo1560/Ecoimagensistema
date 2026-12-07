@@ -232,10 +232,54 @@ update public.rango_referencia set minimo = 1 where sexo = 'M' and parametro_id 
   select p.id from public.parametro_lab p join public.servicio s on s.id = p.servicio_id where s.codigo = 'TEST-RES-LAB');
 select is((pg_temp.valor(public.resultados_estudio(pg_temp.est('ALAB')) -> 'parametros', 'HGB') ->> 'rango_minimo')::numeric,
   13.5, 'cambiar el catálogo no altera un resultado firmado');
+update public.parametro_lab set nombre = 'Glucosa', unidad = 'mg/dL' where codigo = 'HGB' and servicio_id = (
+  select id from public.servicio where codigo = 'TEST-RES-LAB');
+select is(
+  (select (x ->> 'nombre') || ' ' || (x ->> 'unidad')
+   from pg_temp.valor(public.resultados_estudio(pg_temp.est('ALAB')) -> 'parametros', 'HGB') x),
+  'Hemoglobina g/dL', 'renombrar el parámetro no altera un informe firmado');
 
 select pg_temp.como(2);
 select is(public.resultados_estudio(pg_temp.est('ALAB')) ->> 'validado_registro', 'PRUEBA-LAB-1', 'Recepción ve resultados validados');
 select is(public.cambiar_estado(pg_temp.est('ALAB'), 'ENTREGADO') ->> 'estado', 'ENTREGADO', 'Recepción entrega');
+
+-- ---------------------------------------------------------------------------
+-- Rangos "Hombres / Mujeres" sin edad y "Niños" para ambos sexos: gana la edad.
+-- Además, todos los parámetros son opcionales: no se envía un informe vacío.
+-- ---------------------------------------------------------------------------
+select pg_temp.como(1);
+insert into public.servicio (codigo, nombre, area, precio, tiempo_entrega, horas_estimadas)
+  values ('TEST-RES-OPC', 'Hemoglobina de prueba M3-01', 'LAB', 10.00, 'RUTINA', 4);
+insert into public.parametro_lab (servicio_id, codigo, nombre, decimales, obligatorio)
+  select id, 'HGB', 'Hemoglobina', 1, false from public.servicio where codigo = 'TEST-RES-OPC';
+insert into public.rango_referencia (parametro_id, sexo, edad_min_meses, edad_max_meses, minimo, maximo)
+  select p.id, v.* from public.parametro_lab p join public.servicio s on s.id = p.servicio_id, (values
+    ('M', null::int, null::int, 13.5, 17.5), ('F', null, null, 12.0, 16.0), (null, 0, 144, 11.0, 14.0)
+  ) v where s.codigo = 'TEST-RES-OPC';
+select pg_temp.como(2);
+insert into public.paciente (tipo_identificacion, identificacion, nombres, apellidos, sexo, fecha_nacimiento, telefono)
+  values ('PASAPORTE', 'RESNINO001', 'Teo', 'Resultado Ficticio', 'M', (app.hoy() - interval '5 years')::date, '0990000404');
+insert into t_res select 'oE' || pac, (public.crear_orden(
+  (select id from public.paciente where identificacion = pac),
+  array(select id from public.servicio where codigo = 'TEST-RES-OPC')) ->> 'orden_id')::bigint
+from unnest(array['RESNINO001', 'RESHOMBRE1']) pac;
+insert into t_res select substr(t.n, 2), e.id from t_res t join public.estudio e on e.orden_id = t.id where t.n ~ '^oE';
+do $$ begin
+  perform public.registrar_pagos(id, '[{"metodo":"EFECTIVO","monto":"10.00"}]') from t_res where n ~ '^oE';
+end $$;
+select pg_temp.como(3);
+do $$ begin
+  perform public.cambiar_estado(id, 'EN_PROCESO') from t_res where n ~ '^E';
+end $$;
+select throws_ok($$ select public.cambiar_estado(pg_temp.est('ERESNINO001'), 'POR_VALIDAR') $$,
+  'P0001', 'Faltan resultados. Ingrese al menos un resultado antes de enviar a validar.', 'no se envía un informe vacío');
+select is(pg_temp.valor(public.guardar_resultados(pg_temp.est('ERESNINO001'), '[{"codigo":"HGB","valor":"12.0"}]'), 'HGB') ->> 'fuera_rango',
+  'false', 'niño de 5 años: 12.0 es normal (rango de niños, no de hombres)');
+select is(pg_temp.valor(public.guardar_resultados(pg_temp.est('ERESNINO001'), '[{"codigo":"HGB","valor":"14.5"}]'), 'HGB') ->> 'bandera',
+  'ALTO', 'niño de 5 años: 14.5 es ALTO');
+select is(pg_temp.valor(public.guardar_resultados(pg_temp.est('ERESHOMBRE1'), '[{"codigo":"HGB","valor":"12.0"}]'), 'HGB') ->> 'bandera',
+  'BAJO', 'hombre adulto: 12.0 es BAJO');
+select is(public.cambiar_estado(pg_temp.est('ERESNINO001'), 'POR_VALIDAR') ->> 'estado', 'POR_VALIDAR', 'con un valor sí se envía');
 
 -- ---------------------------------------------------------------------------
 -- Vistas de trabajo, atrasados y anulados

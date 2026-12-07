@@ -274,6 +274,7 @@ erDiagram
     bigint parametro_id FK
     text valor
     numeric valor_numerico
+    text nombre "congelado"
     text unidad "congelada"
     numeric rango_minimo "congelado"
     numeric rango_maximo "congelado"
@@ -533,8 +534,8 @@ stateDiagram-v2
 - **Orden de bloqueo** (`app.bloquear_estudio`): orden (`FOR SHARE`) → estudio (`FOR UPDATE`), compatible con `anular_orden` y `registrar_pagos`. M4-02 agrega el consumo de insumos dentro de `cambiar_estado`, después de ese bloqueo.
 - **Firma** (P-17): `validado_por`, `validado_nombre`, `validado_registro` y `validado_at`, congelados. El admin no firma. Un estudio firmado no se reabre ni se edita; un flujo de corrección de informes ya firmados sería un cambio nuevo.
 - **Fecha compromiso**: creación + `servicio.horas_estimadas`, sin horario laboral. Está atrasado si venció y no llegó a `COMPLETADO`.
-- **Rango aplicable** (`app.rango_aplicable`): primero el del sexo del paciente, luego el tramo de edad más estrecho. Edad en meses cumplidos en la fecha de la orden; mínimo incluido, máximo excluido. Los límites `minimo` y `maximo` son normales.
-- **`fuera_rango`** lo calcula un trigger al guardar y otra vez al enviar a validar (por si se corrigieron los datos del paciente). La unidad y el rango usados quedan en el resultado.
+- **Rango aplicable** (`app.rango_aplicable`): primero el tramo de edad más estrecho; a igual tramo, el del sexo del paciente. Así un rango de niños para ambos sexos gana a uno de hombres o mujeres sin edad. Edad en meses cumplidos en la fecha de la orden; mínimo incluido, máximo excluido. Los límites `minimo` y `maximo` son normales.
+- **`fuera_rango`** lo calcula un trigger al guardar y otra vez al enviar a validar (por si se corrigieron los datos del paciente). El nombre del parámetro, la unidad y el rango usados quedan en el resultado.
 - **Números**: `parametro_lab.decimales` limita los decimales; así `150.000` plaquetas se rechaza en lugar de guardarse como 150.
 - **Equipos** (RF-41): `parametro_lab.codigo` no cambia y es la clave para mapear Dirui, Mindray e i-Chroma; `resultado_lab.origen = 'EQUIPO'` guarda de cuál vino.
 - **Listas de trabajo**: use `bandeja_estudio` o `estudio_atrasado` (`security_invoker`, sin anulados).
