@@ -133,6 +133,8 @@ erDiagram
   cierre_caja ||--|{ conteo_denominacion : "cierre_id (13 filas)"
   sesion_caja ||--o{ reapertura_caja : "sesion_id"
   cierre_caja ||--o| reapertura_caja : "cierre_id"
+  estudio ||--o{ archivo_estudio : "estudio_id"
+  auth_users ||--o{ archivo_estudio : "created_by"
   area {
     text codigo PK "LAB|ECO|RX|DEN"
     text nombre UK
@@ -227,6 +229,16 @@ erDiagram
     text observaciones
     timestamptz created_at
     timestamptz updated_at
+  }
+  archivo_estudio {
+    bigint id PK
+    bigint estudio_id FK
+    text ruta UK "<estudio_id>/<uuid>.<ext> en el bucket estudios"
+    text nombre_original
+    text tipo_mime "application/pdf|image/jpeg|image/png"
+    bigint tamano_bytes "<= 20 MB"
+    timestamptz created_at
+    uuid created_by FK
   }
   turno {
     bigint id PK
@@ -435,3 +447,11 @@ Todos los roles de aplicación comparten el rol de PostgreSQL `authenticated`, a
 - **Reapertura** (`public.reabrir_caja(sesion, motivo)`, RF-21): solo admin, motivo obligatorio. Inserta `reapertura_caja` (ligada al cierre que se deja sin efecto) y la sesión pasa a `REABIERTA` (`cerrada_at`/`cerrada_por` a `NULL`). Si es de hoy, su cajero vuelve a cobrar; al cerrarla otra vez se crea un nuevo `cierre_caja` con `numero` + 1. El cierre vigente es el de mayor `numero`.
 - **Historial inmutable**: `cierre_caja`, `conteo_denominacion` y `reapertura_caja` llevan auditoría, sin DELETE y sin UPDATE (`app.tg_bloquear_modificacion`).
 - **Anulación por Recepción** (revisión de M1-09; `anular_orden`): solo órdenes **del día** (`orden.fecha = app.hoy()`; si no, `ANULACION_SOLO_ADMIN`) y sin pagos en una sesión `CERRADA` o de otra jornada (`CAJA_CERRADA`). El admin anula siempre; la devolución sale de su caja abierta, así que una sesión cerrada nunca cambia.
+
+## 15. Archivos de estudios (M3-02)
+
+- Bucket privado `estudios` (PDF, JPG, PNG; 20 MB). Ruta `<estudio_id>/<uuid>.<ext>`. Solo hay política **INSERT** (admin; técnico de su área; nunca en estudios `ANULADO`/`ENTREGADO`). Sin SELECT, UPDATE ni DELETE: nadie lee el bucket con su sesión.
+- `archivo_estudio` se escribe solo con `public.registrar_archivo_estudio` (el objeto debe existir y ser del mismo usuario; tipo y tamaño salen de Storage). Auditada, sin UPDATE ni DELETE.
+- La lectura pasa por la Edge Function `url-archivo-estudio`: llama a `public.acceder_archivo_estudio` **con el JWT del usuario** (valida y registra en `acceso_expediente` con `recurso = 'archivo_estudio:<id>'`) y luego firma 60 s con la service role. Así no hace falta una variante de `app.registrar_acceso` para la service role.
+- Desde esta migración la service role no puede `INSERT`/`UPDATE`/`DELETE`/`TRUNCATE` en `audit_log` ni `acceso_expediente` (seguimiento de M0-05): solo escriben los triggers y funciones `SECURITY DEFINER`.
+- Detalle, API y almacenamiento en disco en producción: [almacenamiento.md](almacenamiento.md).
