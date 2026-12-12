@@ -24,3 +24,46 @@ export async function listarBandeja(filtros: {
 export async function cambiarEstado(estudioId: number, estado: EstadoDestino): Promise<void> {
   await llamarRpc('cambiar_estado', { p_estudio_id: estudioId, p_estado: estado })
 }
+
+export interface EstudioTrabajo {
+  id: number
+  estado: string
+  area: string
+  fecha_compromiso: string
+  archivo_estudio: { count: number }[]
+  servicio: { nombre: string } | null
+  orden: {
+    codigo: string
+    paciente: { nombres: string; apellidos: string; identificacion: string } | null
+  } | null
+}
+
+export const ETIQUETA_ESTADO_ESTUDIO: Record<string, string> = {
+  PENDIENTE: 'Pendiente',
+  EN_PROCESO: 'En proceso',
+  POR_VALIDAR: 'Por validar',
+  COMPLETADO: 'Completado',
+  ENTREGADO: 'Entregado',
+  ANULADO: 'Anulado',
+}
+
+/** Estudios de imagen (no LAB) por atender o validar, con su número de archivos. La RLS limita al área del técnico. */
+export function listarEstudiosTrabajo(): Promise<EstudioTrabajo[]> {
+  return resolver(
+    clienteSupabase()
+      .from('estudio')
+      .select(
+        'id, estado, area, fecha_compromiso, archivo_estudio(count), servicio(nombre), orden(codigo, paciente(nombres, apellidos, identificacion))',
+      )
+      .neq('area', 'LAB')
+      .in('estado', ['PENDIENTE', 'EN_PROCESO', 'POR_VALIDAR'])
+      .order('fecha_compromiso')
+      .order('id')
+      .limit(100),
+  ) as unknown as Promise<EstudioTrabajo[]>
+}
+
+/** Firma el estudio (Técnico con registro profesional) y lo pasa a COMPLETADO. */
+export async function validarEstudio(estudioId: number): Promise<void> {
+  await llamarRpc('validar_estudio', { p_estudio_id: estudioId })
+}

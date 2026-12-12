@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '@/features/auth/auth-context'
 import { hoyEcuador } from '@/features/pacientes/valores'
 import { mensajeDeError } from '@/lib/errores'
@@ -46,17 +47,28 @@ function Tarjeta({
         <p className="text-xs text-amber-700">Pago pendiente en Recepción</p>
       )}
       <div className="mt-2 flex flex-wrap gap-2">
-        {accionesDe(e.estado).map((a) => (
-          <button
-            key={a.destino + a.etiqueta}
-            type="button"
-            disabled={ocupado}
-            onClick={() => onAccion(e, a.destino)}
-            className="rounded border px-2 py-1 text-sm"
-          >
-            {a.etiqueta}
-          </button>
-        ))}
+        {accionesDe(e.estado).map((a) =>
+          // Las imágenes se envían a validar desde Estudios, donde se suben los archivos.
+          a.destino === 'POR_VALIDAR' && e.area !== 'LAB' ? (
+            <Link
+              key={a.destino + a.etiqueta}
+              to="/estudios"
+              className="rounded border px-2 py-1 text-sm"
+            >
+              Cargar archivos
+            </Link>
+          ) : (
+            <button
+              key={a.destino + a.etiqueta}
+              type="button"
+              disabled={ocupado}
+              onClick={() => onAccion(e, a.destino)}
+              className="rounded border px-2 py-1 text-sm"
+            >
+              {a.etiqueta}
+            </button>
+          ),
+        )}
       </div>
     </li>
   )
