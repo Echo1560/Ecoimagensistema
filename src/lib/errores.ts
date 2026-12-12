@@ -65,6 +65,8 @@ export const MENSAJES_POR_CODIGO = {
   RESULTADOS_NO_EDITABLES:
     'Solo se pueden ingresar o corregir resultados de un estudio en proceso.',
   RESULTADOS_NO_DISPONIBLES: 'Los resultados de este estudio no están disponibles para Recepción.',
+  RESULTADOS_DESACTUALIZADOS:
+    'Cambió el sexo o la edad del paciente. Guarde de nuevo todos los resultados y revise los rangos antes de firmar.',
   REGISTRO_PROFESIONAL_REQUERIDO:
     'Su usuario no tiene registro profesional. Pida al administrador que lo agregue para poder validar.',
   // Del cliente

@@ -139,6 +139,8 @@ erDiagram
   parametro_lab ||--o{ rango_referencia : "parametro_id"
   estudio ||--o{ resultado_lab : "estudio_id"
   parametro_lab ||--o{ resultado_lab : "parametro_id"
+  estudio ||--o{ correccion_informe : "estudio_id"
+  correccion_informe ||--o{ resultado_lab : "correccion_id"
   area {
     text codigo PK "LAB|ECO|RX|DEN"
     text nombre UK
@@ -270,10 +272,12 @@ erDiagram
   }
   resultado_lab {
     bigint id PK
-    bigint estudio_id FK "UK con parametro_id"
+    bigint estudio_id FK "UK con parametro_id y correccion_id"
     bigint parametro_id FK
-    text valor
-    numeric valor_numerico
+    bigint correccion_id FK "NULL = versión 1"
+    text valor "con operador: <0.5"
+    text operador "<|>|NULL"
+    numeric valor_numerico "sin operador"
     text nombre "congelado"
     text unidad "congelada"
     numeric rango_minimo "congelado"
@@ -283,8 +287,23 @@ erDiagram
     text bandera "BAJO|ALTO|ANORMAL"
     text origen "MANUAL|EQUIPO"
     text equipo
+    text paciente_sexo "usado para el rango"
+    int paciente_edad_meses "usada para el rango"
     uuid ingresado_por FK
     timestamptz ingresado_at
+  }
+  correccion_informe {
+    bigint id PK
+    bigint estudio_id FK "UK con version"
+    int version ">= 2"
+    text motivo "obligatorio"
+    uuid creado_por FK
+    timestamptz firmado_at "firma congelada"
+    uuid firmado_por FK
+    text firmado_nombre
+    text firmado_registro
+    timestamptz descartado_at
+    uuid descartado_por FK
   }
   archivo_estudio {
     bigint id PK
@@ -414,6 +433,7 @@ erDiagram
 | `parametro_lab`       | usuarios activos                                                    | admin (insert/update)                                                                        |
 | `rango_referencia`    | usuarios activos                                                    | admin (insert/update)                                                                        |
 | `resultado_lab`       | nadie directo: `public.resultados_estudio` (§16)                    | nadie directo: `public.guardar_resultados` (§16)                                             |
+| `correccion_informe`  | nadie directo: `public.resultados_estudio` (§17)                    | nadie directo: `iniciar_correccion`, `firmar_correccion`, `descartar_correccion` (§17)       |
 
 ### Catálogo de servicios (M1-02)
 
@@ -532,7 +552,7 @@ stateDiagram-v2
 - **`ANULADO` es final** y solo lo pone `anular_orden`, desde cualquier estado. El trigger `estudio_transicion` aplica el diagrama a todos, también a `service_role` y `postgres`. El pago se comprueba en `cambiar_estado`. En los tests, para llegar a `COMPLETADO` hay que pasar por cada estado y llenar `validado_*`.
 - **Rol y área**: toda RPC sobre un estudio llama a `app.exigir_rol(...)` y a `app.exigir_area_estudio(estudio)`: un técnico de otra área recibe `42501`.
 - **Orden de bloqueo** (`app.bloquear_estudio`): orden (`FOR SHARE`) → estudio (`FOR UPDATE`), compatible con `anular_orden` y `registrar_pagos`. M4-02 agrega el consumo de insumos dentro de `cambiar_estado`, después de ese bloqueo.
-- **Firma** (P-17): `validado_por`, `validado_nombre`, `validado_registro` y `validado_at`, congelados. El admin no firma. Un estudio firmado no se reabre ni se edita; un flujo de corrección de informes ya firmados sería un cambio nuevo.
+- **Firma** (P-17): `validado_por`, `validado_nombre`, `validado_registro` y `validado_at`, congelados: el trigger `estudio_transicion` solo deja escribirlos al pasar de `POR_VALIDAR` a `COMPLETADO`, para cualquier rol (también `service_role`). El admin no firma. Un estudio firmado no se reabre; su informe se corrige con una versión nueva (§17).
 - **Fecha compromiso**: creación + `servicio.horas_estimadas`, sin horario laboral. Está atrasado si venció y no llegó a `COMPLETADO`.
 - **Rango aplicable** (`app.rango_aplicable`): primero el tramo de edad más estrecho; a igual tramo, el del sexo del paciente. Así un rango de niños para ambos sexos gana a uno de hombres o mujeres sin edad. Edad en meses cumplidos en la fecha de la orden; mínimo incluido, máximo excluido. Los límites `minimo` y `maximo` son normales.
 - **`fuera_rango`** lo calcula un trigger al guardar y otra vez al enviar a validar (por si se corrigieron los datos del paciente). El nombre del parámetro, la unidad y el rango usados quedan en el resultado.
@@ -540,3 +560,15 @@ stateDiagram-v2
 - **Equipos** (RF-41): `parametro_lab.codigo` no cambia y es la clave para mapear Dirui, Mindray e i-Chroma; `resultado_lab.origen = 'EQUIPO'` guarda de cuál vino.
 - **Listas de trabajo**: use `bandeja_estudio` o `estudio_atrasado` (`security_invoker`, sin anulados).
 - **Parámetros y rangos de ejemplo** (M3-08): el seed carga parámetros para todos los servicios LAB y rangos marcados «Ejemplo demo, no oficial». Cómo los ajusta el laboratorio: `docs/parametros-laboratorio.md`.
+
+## 17. Límites de detección y corrección de informes (TITA-200)
+
+- **`<0.5` y `>1000`**: en parámetros `NUMERICO`, `valor` guarda el texto normalizado con su operador (`<0.5`), `operador` guarda `<` o `>` y `valor_numerico` el número. **Nunca use `valor_numerico` sin mirar `operador`.** Solo `<` y `>`; los `TEXTO` no interpretan operadores.
+- **Rango con operador**: si no se puede saber si el valor real está dentro del rango, `fuera_rango` y `bandera` quedan `NULL` (no es normal). `<v` es `BAJO` si `v <= minimo`, y normal si `v <= maximo` y el mínimo es 0 o no existe (un límite de detección es de una magnitud no negativa). `>v` es `ALTO` si `v >= maximo`, y normal solo si no hay máximo y `v >= minimo`.
+- **Versiones**: la versión 1 es el informe firmado con `validar_estudio` (`resultado_lab.correccion_id` NULL, firma en `estudio.validado_*`). Cada corrección es una fila de `correccion_informe` (versión 2, 3...) con sus propias filas en `resultado_lab` y su firma. Ninguna versión firmada se modifica ni se borra. Vigente = la última firmada.
+- **Flujo**: `iniciar_correccion(estudio, motivo)` copia la versión vigente en un borrador (nombre, unidad y rango tal como se firmaron) → `guardar_resultados` edita el borrador (cada valor guardado se recalcula con el catálogo y el paciente actuales) → `firmar_correccion` o `descartar_correccion`. Un solo borrador por estudio; un número descartado no se reutiliza. El estado del estudio no cambia (`COMPLETADO` o `ENTREGADO`).
+- **Quién**: iniciar, editar, firmar y descartar exige un técnico del área con registro profesional (`app.exigir_firmante`), la misma regla que para validar. Ni el admin ni Recepción. Un estudio `ANULADO` no se corrige.
+- **Datos del paciente**: cada resultado guarda el sexo y la edad con que se eligió su rango. Si cambiaron, `firmar_correccion` falla con `RESULTADOS_DESACTUALIZADOS` hasta que se vuelvan a guardar todos los valores.
+- **Obligatorios**: para firmar, cada parámetro obligatorio que tenía valor en la versión vigente debe seguir teniéndolo. Un obligatorio agregado al catálogo después no bloquea la corrección.
+- **Lectura**: `resultados_estudio(estudio)` devuelve la vigente; `resultados_estudio(estudio, n)` una versión concreta (`resultado:<id>:v<n>` en `acceso_expediente`). Recepción solo lee la vigente.
+- **Entregado**: si se corrige un estudio `ENTREGADO`, el paciente tiene un informe reemplazado. El frontend lo detecta comparando `estudio.entregado_at` con el `validado_at` de la versión vigente.

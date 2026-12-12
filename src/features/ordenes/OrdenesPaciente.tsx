@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { esCero, formatearUSD, sumar } from '@/lib/dinero'
 import { mensajeDeError } from '@/lib/errores'
 import { anularOrden, ordenesPaciente, type OrdenResumen, type ResultadoAnulacion } from './api'
+import { ArchivosEstudio } from '@/features/estudios/ArchivosEstudio'
 import { ImprimirOrden } from './ImprimirOrden'
 
 const MAX_MOTIVO = 300
@@ -124,6 +125,14 @@ export function OrdenesPaciente({ pacienteId }: { pacienteId: number }) {
                 .map((e) => `${e.servicio} (${ETIQUETA_ESTUDIO[e.estado] ?? e.estado})`)
                 .join(', ')}
             </p>
+            {o.estudios
+              .filter((e) => e.area !== 'LAB' && ['COMPLETADO', 'ENTREGADO'].includes(e.estado))
+              .map((e) => (
+                <div key={e.id} className="mt-1">
+                  <p className="font-medium">Archivos de {e.servicio}</p>
+                  <ArchivosEstudio estudioId={e.id} />
+                </div>
+              ))}
             {o.recibo && (
               <p>
                 Recibo {o.recibo}

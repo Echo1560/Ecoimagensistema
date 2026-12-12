@@ -42,7 +42,7 @@ where o.bucket_id = 'estudios'
   and not exists (select 1 from public.archivo_estudio a where a.ruta = o.name);
 ```
 
-y borrar con la API de Storage (service role). Una limpieza automática como la de `adjuntos-orden` ([adjuntos-huerfanos.md](adjuntos-huerfanos.md)) queda para cuando la UI de carga (M3-05) esté en uso.
+y borrar con la API de Storage (service role). Una limpieza automática como la de `adjuntos-orden` ([adjuntos-huerfanos.md](adjuntos-huerfanos.md)) queda pendiente (la UI de carga de M3-05 ya está en uso).
 
 ## API
 
