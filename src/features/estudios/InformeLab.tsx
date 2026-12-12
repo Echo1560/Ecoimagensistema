@@ -1,15 +1,7 @@
 import type { CabeceraEstudio } from './resultadosApi'
-import { ETIQUETA_BANDERA, textoRango, type ResultadosEstudio } from './resultados'
+import { ETIQUETA_BANDERA, fechaHora, textoRango, type ResultadosEstudio } from './resultados'
 
 const NEGOCIO = 'Ecoimagen Rocafuerte'
-
-function fechaHora(iso: string): string {
-  return new Date(iso).toLocaleString('es-EC', {
-    timeZone: 'America/Guayaquil',
-    dateStyle: 'short',
-    timeStyle: 'short',
-  })
-}
 
 /**
  * Informe de laboratorio imprimible en A4 (RF-10, RF-13). Los valores fuera de rango van

@@ -111,3 +111,11 @@ export function faltantes(
 ): ParametroResultado[] {
   return parametros.filter((p) => p.obligatorio && (valores[p.codigo] ?? '').trim() === '')
 }
+
+export function fechaHora(iso: string): string {
+  return new Date(iso).toLocaleString('es-EC', {
+    timeZone: 'America/Guayaquil',
+    dateStyle: 'short',
+    timeStyle: 'short',
+  })
+}

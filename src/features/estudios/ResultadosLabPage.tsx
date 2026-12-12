@@ -10,6 +10,7 @@ import {
   cambiosAGuardar,
   ETIQUETA_BANDERA,
   faltantes,
+  fechaHora,
   textoRango,
   valoresIniciales,
   type ResultadosEstudio,
@@ -27,14 +28,6 @@ import {
 const BOTON = 'rounded border px-3 py-1 text-sm font-medium hover:bg-slate-100 disabled:opacity-50'
 const BOTON_PRIMARIO =
   'rounded bg-slate-900 px-3 py-1 text-sm font-medium text-white disabled:opacity-50'
-
-function fechaHora(iso: string): string {
-  return new Date(iso).toLocaleString('es-EC', {
-    timeZone: 'America/Guayaquil',
-    dateStyle: 'short',
-    timeStyle: 'short',
-  })
-}
 
 /** Ingreso de resultados de laboratorio, validación, corrección de informes firmados e impresión (M3-04). */
 export function ResultadosLabPage() {
@@ -86,7 +79,8 @@ export function ResultadosLabPage() {
   const enProceso = datos?.estado === 'EN_PROCESO'
   const firmado = datos !== null && (datos.estado === 'COMPLETADO' || datos.estado === 'ENTREGADO')
   const editable = puedeEditar && (enBorrador || (enProceso && verVersion === null))
-  const imprimible = firmado && datos !== null && !enBorrador
+  // Una versión reemplazada nunca se imprime: saldría como si fuera vigente.
+  const imprimible = firmado && datos !== null && !enBorrador && verVersion === null
 
   async function ejecutar(accion: () => Promise<string>) {
     setOcupado(true)
@@ -96,8 +90,8 @@ export function ResultadosLabPage() {
       setAviso(await accion())
       recargar()
     } catch (e) {
+      // No se recarga: se conservan los valores escritos.
       setError(mensajeDeError(e))
-      recargar()
     } finally {
       setOcupado(false)
     }
