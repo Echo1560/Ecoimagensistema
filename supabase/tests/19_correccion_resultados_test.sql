@@ -146,8 +146,16 @@ do $$ begin
   perform public.validar_estudio(pg_temp.est('CLAB'));
 end $$;
 select pg_temp.como(4);
+select public.cambiar_estado(pg_temp.est('AECO'), 'EN_PROCESO');
+-- TITA-203: un estudio de imagen necesita al menos un archivo para enviarse a validar.
+reset role;
+insert into storage.objects (bucket_id, name, owner_id, metadata) values
+  ('estudios', pg_temp.est('AECO') || '/a4a4a4a4-0001-4000-8000-000000000001.pdf',
+   '00000000-0000-4000-a400-000000000004', '{"mimetype":"application/pdf","size":2048}');
+set local role authenticated;
+select public.registrar_archivo_estudio(pg_temp.est('AECO'),
+  pg_temp.est('AECO') || '/a4a4a4a4-0001-4000-8000-000000000001.pdf', 'informe.pdf');
 do $$ begin
-  perform public.cambiar_estado(pg_temp.est('AECO'), 'EN_PROCESO');
   perform public.cambiar_estado(pg_temp.est('AECO'), 'POR_VALIDAR');
   perform public.validar_estudio(pg_temp.est('AECO'));
 end $$;
