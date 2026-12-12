@@ -2,7 +2,7 @@
 
 Informes PDF e imágenes de Ecografía, Rayos X y Dental (y PDF que exporten los equipos de Laboratorio). Cubre RF-12, RNF-08, RNF-09 y RNF-18.
 
-Migración: `supabase/migrations/20261205120000_archivo_estudio.sql`. Frontend: `src/lib/almacenamiento.ts`. Edge Function: `supabase/functions/url-archivo-estudio/`.
+Migraciones: `supabase/migrations/20261205120000_archivo_estudio.sql` y `20261207050000_nombre_archivo_estudio.sql`. Frontend: `src/lib/almacenamiento.ts`. Edge Function: `supabase/functions/url-archivo-estudio/`.
 
 ## Cómo funciona
 
@@ -25,7 +25,7 @@ sequenceDiagram
 - **Bucket `estudios` privado**: solo `application/pdf`, `image/jpeg` e `image/png`, hasta **20 MB** por archivo (lo aplica Storage).
 - **Ruta**: `<estudio_id>/<uuid>.<pdf|jpg|jpeg|png>`. La genera el frontend; nunca se usa el nombre del archivo. La extensión debe coincidir con el tipo MIME (política INSERT y trigger `estudios_validar_objeto`, que también aplica a la service role).
 - **Subir**: admin en cualquier estudio; técnico solo en estudios **de su área**. Nadie sube a un estudio `ANULADO` o `ENTREGADO`. Recepción no sube.
-- **Registrar**: después de subir, `registrar_archivo_estudio` crea la fila en `archivo_estudio`. Solo registra un objeto que existe y que **subió el mismo usuario**; el tipo y el tamaño se leen de Storage, no del cliente.
+- **Registrar**: después de subir, `registrar_archivo_estudio` crea la fila en `archivo_estudio`. Solo registra un objeto que existe y que **subió el mismo usuario**; el tipo y el tamaño se leen de Storage, no del cliente. La extensión del **nombre original** (el que usa la descarga) debe corresponder a ese tipo, sin distinguir mayúsculas: un PDF no se registra como `resultado.exe` ni sin extensión. Del nombre se quitan los controles bidireccionales (U+202A–U+202E, U+2066–U+2069), que disfrazan la extensión en pantalla.
 - **Leer**: el bucket **no tiene política SELECT**, así que nadie (ni el admin) puede firmar URLs ni descargar directamente con su sesión. La única vía es la Edge Function `url-archivo-estudio`: primero llama a `acceder_archivo_estudio` **con el JWT del usuario** (la BD valida rol y área y registra el acceso en `acceso_expediente`) y solo entonces firma una URL de **60 segundos** con la service role. Un intento rechazado no deja registro ni URL.
 - **Quién ve**: admin, todos; técnico, los de su área; Recepción, solo estudios `COMPLETADO` o `ENTREGADO` (reimpresión, M3-07). Un usuario sin rol, inactivo o `anon` no ve nada.
 - **Sin borrado ni reemplazo**: no hay políticas UPDATE/DELETE; `archivo_estudio` no admite UPDATE ni DELETE y está auditada; el trigger `estudios_proteger_borrado` impide borrar por la API de Storage un archivo registrado y `estudios_proteger_reemplazo` impide reemplazarlo, renombrarlo o moverlo (ambos también con la service role).
@@ -65,12 +65,12 @@ Constantes: `BUCKET_ESTUDIOS`, `TAMANO_MAXIMO_ARCHIVO_ESTUDIO`, `TIPOS_ARCHIVO_E
 
 Roles: admin; técnico del área del estudio. Devuelve la fila como JSON.
 
-| Error              | Cuándo                                                                                                                |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `PERMISO_DENEGADO` | Recepción, usuario sin rol o inactivo                                                                                 |
-| `NO_ENCONTRADO`    | el estudio no existe, es de otra área, o está `ANULADO`/`ENTREGADO`                                                   |
-| `DATO_INVALIDO`    | ruta con otro formato o de otro estudio; nombre vacío o > 255; objeto inexistente o de otro usuario; tipo no coincide |
-| `DUPLICADO`        | el archivo ya está registrado                                                                                         |
+| Error              | Cuándo                                                                                                                                                         |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PERMISO_DENEGADO` | Recepción, usuario sin rol o inactivo                                                                                                                          |
+| `NO_ENCONTRADO`    | el estudio no existe, es de otra área, o está `ANULADO`/`ENTREGADO`                                                                                            |
+| `DATO_INVALIDO`    | ruta con otro formato o de otro estudio; nombre vacío o > 255; objeto inexistente o de otro usuario; tipo no coincide con la extensión de la ruta o del nombre |
+| `DUPLICADO`        | el archivo ya está registrado                                                                                                                                  |
 
 ### `acceder_archivo_estudio(p_archivo_id bigint) → jsonb`
 
