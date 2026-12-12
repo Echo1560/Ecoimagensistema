@@ -4,7 +4,7 @@ import { useAuth } from '@/features/auth/auth-context'
 import { hoyEcuador } from '@/features/pacientes/valores'
 import { mensajeDeError } from '@/lib/errores'
 import { cambiarEstado, listarBandeja, type EstudioBandeja } from './api'
-import { accionesDe, agruparBandeja } from './bandeja'
+import { ETIQUETA_ESTADO_ESTUDIO, accionesDe, agruparBandeja } from './bandeja'
 
 const AREAS = [
   { codigo: '', nombre: 'Todas las áreas' },
@@ -23,6 +23,7 @@ function Tarjeta({
   ocupado: boolean
   onAccion: (e: EstudioBandeja, destino: ReturnType<typeof accionesDe>[number]['destino']) => void
 }) {
+  const sinPago = e.estado === 'PENDIENTE' && e.estado_pago !== 'PAGADO'
   const hora = new Date(e.fecha_compromiso).toLocaleString('es-EC', {
     timeZone: 'America/Guayaquil',
     dateStyle: 'short',
@@ -43,8 +44,18 @@ function Tarjeta({
         Orden {e.orden_codigo} · Entrega: {hora}
         {e.atrasado && <strong className="ml-1 text-red-700">Atrasado</strong>}
       </p>
+      {e.atrasado && (
+        <p className="text-xs">
+          Estado:{' '}
+          <span className="rounded bg-slate-200 px-1">
+            {ETIQUETA_ESTADO_ESTUDIO[e.estado ?? ''] ?? e.estado}
+          </span>
+        </p>
+      )}
       {e.estado_pago !== 'PAGADO' && (
-        <p className="text-xs text-amber-700">Pago pendiente en Recepción</p>
+        <p className="text-xs text-amber-700">
+          Pago pendiente en Recepción{sinPago ? ': no se puede iniciar hasta que se pague.' : ''}
+        </p>
       )}
       <div className="mt-2 flex flex-wrap gap-2">
         {accionesDe(e.estado).map((a) =>
@@ -61,7 +72,7 @@ function Tarjeta({
             <button
               key={a.destino + a.etiqueta}
               type="button"
-              disabled={ocupado}
+              disabled={ocupado || (sinPago && a.destino === 'EN_PROCESO')}
               onClick={() => onAccion(e, a.destino)}
               className="rounded border px-2 py-1 text-sm"
             >
@@ -117,8 +128,8 @@ export function BandejaPage() {
 
   useEffect(() => {
     let vigente = true
-    // Los atrasados de días anteriores deben verse siempre: la fecha filtra solo lo que no está atrasado.
-    listarBandeja({ area: esTecnico ? undefined : area })
+    // El servidor trae los atrasados de cualquier día más los de la fecha elegida.
+    listarBandeja({ fecha, area: esTecnico ? undefined : area })
       .then((l) => {
         if (!vigente) return
         setEstudios(l)
@@ -130,10 +141,9 @@ export function BandejaPage() {
     return () => {
       vigente = false
     }
-  }, [area, esTecnico, version])
+  }, [fecha, area, esTecnico, version])
 
-  const visibles = (estudios ?? []).filter((e) => e.atrasado || !fecha || e.fecha === fecha)
-  const g = agruparBandeja(visibles, turno)
+  const g = agruparBandeja(estudios ?? [], turno)
 
   const cambiar = useCallback(
     async (e: EstudioBandeja, destino: Parameters<typeof cambiarEstado>[1]) => {

@@ -1,7 +1,6 @@
 import type { Tables } from '@/types/db'
 import { clienteSupabase, llamarRpc, resolver } from '@/lib/supabase'
 
-export type EstadoEstudio = 'PENDIENTE' | 'EN_PROCESO' | 'POR_VALIDAR' | 'COMPLETADO'
 export type EstadoDestino = 'EN_PROCESO' | 'POR_VALIDAR' | 'ENTREGADO'
 
 export type EstudioBandeja = Tables<'bandeja_estudio'>
@@ -10,13 +9,14 @@ export type EstudioBandeja = Tables<'bandeja_estudio'>
  * Estudios de trabajo de la vista `bandeja_estudio` (docs/contratos.md §6). La vista
  * ya excluye ANULADO y ENTREGADO y, para el técnico, deja solo su área. El filtro de
  * `ANULADO` se repite en el cliente (ver `agruparBandeja`) por si la vista cambia.
+ * Con `fecha` trae solo los atrasados (de cualquier día) más los de ese día.
  */
 export async function listarBandeja(filtros: {
   fecha?: string
   area?: string
 }): Promise<EstudioBandeja[]> {
   let consulta = clienteSupabase().from('bandeja_estudio').select('*')
-  if (filtros.fecha) consulta = consulta.eq('fecha', filtros.fecha)
+  if (filtros.fecha) consulta = consulta.or(`atrasado.eq.true,fecha.eq.${filtros.fecha}`)
   if (filtros.area) consulta = consulta.eq('area', filtros.area)
   return resolver(consulta.order('fecha_compromiso', { ascending: true }).order('id'))
 }
@@ -36,15 +36,6 @@ export interface EstudioTrabajo {
     codigo: string
     paciente: { nombres: string; apellidos: string; identificacion: string } | null
   } | null
-}
-
-export const ETIQUETA_ESTADO_ESTUDIO: Record<string, string> = {
-  PENDIENTE: 'Pendiente',
-  EN_PROCESO: 'En proceso',
-  POR_VALIDAR: 'Por validar',
-  COMPLETADO: 'Completado',
-  ENTREGADO: 'Entregado',
-  ANULADO: 'Anulado',
 }
 
 /** Estudios de imagen (no LAB) por atender o validar, con su número de archivos. La RLS limita al área del técnico. */
