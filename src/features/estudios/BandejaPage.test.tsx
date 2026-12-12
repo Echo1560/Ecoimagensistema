@@ -128,4 +128,62 @@ describe('BandejaPage', () => {
     await waitFor(() => expect(api.cambiarEstado).toHaveBeenCalledWith(1, 'EN_PROCESO'))
     await waitFor(() => expect(api.listarBandeja).toHaveBeenCalledTimes(2))
   })
+
+  it('pide al servidor la fecha de hoy y vuelve a pedir al cambiarla', async () => {
+    api.listarBandeja.mockResolvedValue([])
+    montar()
+    await waitFor(() =>
+      expect(api.listarBandeja).toHaveBeenCalledWith(
+        expect.objectContaining({ fecha: '2026-12-10' }),
+      ),
+    )
+    fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '2026-12-09' } })
+    await waitFor(() =>
+      expect(api.listarBandeja).toHaveBeenLastCalledWith(
+        expect.objectContaining({ fecha: '2026-12-09' }),
+      ),
+    )
+  })
+
+  it('muestra en Atrasados un estudio de un día anterior', async () => {
+    api.listarBandeja.mockResolvedValue([
+      estudio({
+        id: 5,
+        servicio: 'Glucosa',
+        estado: 'EN_PROCESO',
+        atrasado: true,
+        fecha: '2026-12-01',
+      }),
+    ])
+    montar()
+    const atrasados = await screen.findByRole('region', { name: 'Atrasados' })
+    expect(within(atrasados).getByText(/Glucosa/)).toBeTruthy()
+  })
+
+  it('desactiva Iniciar si el estudio PENDIENTE no está pagado', async () => {
+    api.listarBandeja.mockResolvedValue([estudio({ id: 1, estado_pago: 'PENDIENTE' })])
+    montar()
+    const boton = (await screen.findByRole('button', { name: 'Iniciar' })) as HTMLButtonElement
+    expect(boton.disabled).toBe(true)
+    expect(screen.getByText(/no se puede iniciar hasta que se pague/)).toBeTruthy()
+  })
+
+  it('permite Iniciar si el estudio está pagado', async () => {
+    api.listarBandeja.mockResolvedValue([estudio({ id: 1, estado_pago: 'PAGADO' })])
+    api.cambiarEstado.mockResolvedValueOnce(undefined)
+    montar()
+    const boton = (await screen.findByRole('button', { name: 'Iniciar' })) as HTMLButtonElement
+    expect(boton.disabled).toBe(false)
+    fireEvent.click(boton)
+    await waitFor(() => expect(api.cambiarEstado).toHaveBeenCalledWith(1, 'EN_PROCESO'))
+  })
+
+  it('muestra la etiqueta "Por validar" en un atrasado POR_VALIDAR', async () => {
+    api.listarBandeja.mockResolvedValue([
+      estudio({ id: 7, estado: 'POR_VALIDAR', atrasado: true, fecha: '2026-12-01' }),
+    ])
+    montar()
+    const atrasados = await screen.findByRole('region', { name: 'Atrasados' })
+    expect(within(atrasados).getByText('Por validar')).toBeTruthy()
+  })
 })
