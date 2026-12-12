@@ -175,7 +175,7 @@ erDiagram
   parametro_lab ||--o{ resultado_lab : valor
   parametro_lab { bigint id PK bigint servicio_id FK text codigo "estable, LOINC opc." text nombre text unidad int orden text tipo "NUMERICO|TEXTO|OPCION" }
   rango_referencia { bigint id PK bigint parametro_id FK text sexo int edad_min_meses int edad_max_meses numeric minimo numeric maximo text texto }
-  resultado_lab { bigint id PK bigint estudio_id FK bigint parametro_id FK text valor bool fuera_rango text origen "MANUAL|EQUIPO" text equipo uuid ingresado_por }
+  resultado_lab { bigint id PK bigint estudio_id FK bigint parametro_id FK bigint correccion_id FK text valor text operador bool fuera_rango text origen "MANUAL|EQUIPO" text equipo uuid ingresado_por }
   archivo_estudio { bigint id PK bigint estudio_id FK text ruta_storage text mime bigint bytes uuid subido_por }
 
   proveedor ||--o{ lote : provee
