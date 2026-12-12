@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth/auth-context'
 import { mensajeDeError } from '@/lib/errores'
 import {
-  cambiarEstadoEstudio,
+  cambiarEstado,
   ETIQUETA_ESTADO_ESTUDIO,
   listarEstudiosTrabajo,
   validarEstudio,
@@ -44,8 +44,8 @@ export function EstudiosPage() {
     setError('')
     setAviso('')
     try {
-      if (accion === 'iniciar') await cambiarEstadoEstudio(e.id, 'EN_PROCESO')
-      if (accion === 'enviar') await cambiarEstadoEstudio(e.id, 'POR_VALIDAR')
+      if (accion === 'iniciar') await (e.id, 'EN_PROCESO')
+      if (accion === 'enviar') await (e.id, 'POR_VALIDAR')
       if (accion === 'validar') await validarEstudio(e.id)
       setAviso(
         accion === 'iniciar'

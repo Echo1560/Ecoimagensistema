@@ -1,4 +1,29 @@
+import type { Tables } from '@/types/db'
 import { clienteSupabase, llamarRpc, resolver } from '@/lib/supabase'
+
+export type EstadoEstudio = 'PENDIENTE' | 'EN_PROCESO' | 'POR_VALIDAR' | 'COMPLETADO'
+export type EstadoDestino = 'EN_PROCESO' | 'POR_VALIDAR' | 'ENTREGADO'
+
+export type EstudioBandeja = Tables<'bandeja_estudio'>
+
+/**
+ * Estudios de trabajo de la vista `bandeja_estudio` (docs/contratos.md §6). La vista
+ * ya excluye ANULADO y ENTREGADO y, para el técnico, deja solo su área. El filtro de
+ * `ANULADO` se repite en el cliente (ver `agruparBandeja`) por si la vista cambia.
+ */
+export async function listarBandeja(filtros: {
+  fecha?: string
+  area?: string
+}): Promise<EstudioBandeja[]> {
+  let consulta = clienteSupabase().from('bandeja_estudio').select('*')
+  if (filtros.fecha) consulta = consulta.eq('fecha', filtros.fecha)
+  if (filtros.area) consulta = consulta.eq('area', filtros.area)
+  return resolver(consulta.order('fecha_compromiso', { ascending: true }).order('id'))
+}
+
+export async function cambiarEstado(estudioId: number, estado: EstadoDestino): Promise<void> {
+  await llamarRpc('cambiar_estado', { p_estudio_id: estudioId, p_estado: estado })
+}
 
 export interface EstudioTrabajo {
   id: number
@@ -22,7 +47,7 @@ export const ETIQUETA_ESTADO_ESTUDIO: Record<string, string> = {
   ANULADO: 'Anulado',
 }
 
-/** Lista de trabajo: estudios por atender o por validar (la RLS limita al área del técnico). */
+/** Estudios de imagen (no LAB) por atender o validar, con su número de archivos. La RLS limita al área del técnico. */
 export function listarEstudiosTrabajo(): Promise<EstudioTrabajo[]> {
   return resolver(
     clienteSupabase()
@@ -36,14 +61,6 @@ export function listarEstudiosTrabajo(): Promise<EstudioTrabajo[]> {
       .order('id')
       .limit(100),
   ) as unknown as Promise<EstudioTrabajo[]>
-}
-
-/** Pasa el estudio a EN_PROCESO o POR_VALIDAR. */
-export async function cambiarEstadoEstudio(
-  estudioId: number,
-  estado: 'EN_PROCESO' | 'POR_VALIDAR',
-): Promise<void> {
-  await llamarRpc('cambiar_estado', { p_estudio_id: estudioId, p_estado: estado })
 }
 
 /** Firma el estudio (Técnico con registro profesional) y lo pasa a COMPLETADO. */
