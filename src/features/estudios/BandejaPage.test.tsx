@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { AuthContext, type EstadoAuth } from '@/features/auth/auth-context'
 import type { Perfil } from '@/features/auth/permisos'
 import { BandejaPage } from './BandejaPage'
@@ -56,7 +57,9 @@ function montar(rol: 'tecnico' | 'admin' = 'tecnico') {
   }
   render(
     <AuthContext.Provider value={auth}>
-      <BandejaPage />
+      <MemoryRouter>
+        <BandejaPage />
+      </MemoryRouter>
     </AuthContext.Provider>,
   )
 }
@@ -127,5 +130,21 @@ describe('BandejaPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Iniciar' }))
     await waitFor(() => expect(api.cambiarEstado).toHaveBeenCalledWith(1, 'EN_PROCESO'))
     await waitFor(() => expect(api.listarBandeja).toHaveBeenCalledTimes(2))
+  })
+
+  it('muestra el enlace Cargar archivos en estudios EN_PROCESO que no son de LAB', async () => {
+    api.listarBandeja.mockResolvedValue([estudio({ id: 1, area: 'ECO', estado: 'EN_PROCESO' })])
+    montar()
+    const enlace = await screen.findByRole('link', { name: 'Cargar archivos' })
+    expect(enlace.getAttribute('href')).toBe('/estudios')
+    expect(screen.queryByRole('button', { name: 'Enviar a validar' })).toBeNull()
+  })
+
+  it('no muestra el enlace Cargar archivos en estudios de LAB', async () => {
+    api.listarBandeja.mockResolvedValue([estudio({ id: 1, area: 'LAB', estado: 'EN_PROCESO' })])
+    montar()
+    await screen.findByText(/Biometría hemática/)
+    expect(screen.queryByRole('link', { name: 'Cargar archivos' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Enviar a validar' })).toBeTruthy()
   })
 })
