@@ -196,7 +196,8 @@ insert into seed_parametro (servicio, codigo, nombre, unidad, tipo, decimales, o
   ('LAB-COPRO', 'CONSIST',     'Consistencia',  null, 'OPCION', 0, array['Formada', 'Pastosa', 'Blanda', 'Líquida'], 20, true, null),
   ('LAB-COPRO', 'MOCO',        'Moco',          null, 'OPCION', 0, array['Ausente', 'Presente'], 30, true, null),
   ('LAB-COPRO', 'LEU',         'Leucocitos',    null, 'OPCION', 0, array['No se observan', 'Escasos', 'Moderados', 'Abundantes'], 40, true, null),
-  ('LAB-COPRO', 'PARASITOS',   'Parásitos',     null, 'TEXTO', 0, null, 50, true, null),
+  ('LAB-COPRO', 'PARASITOS',   'Parásitos',     null, 'OPCION', 0, array['No se observan', 'Se observan'], 50, true, null),
+  ('LAB-COPRO', 'PARASITOS-DET', 'Parásitos observados (especie y forma)', null, 'TEXTO', 0, null, 60, false, null),
   ('LAB-SANG-OC', 'SOH',       'Sangre oculta en heces', null, 'OPCION', 0, array['Negativo', 'Positivo'], 10, true, null);
 
 insert into public.parametro_lab (servicio_id, codigo, loinc, nombre, unidad, tipo, decimales, opciones, posicion, obligatorio)
@@ -205,7 +206,8 @@ from seed_parametro p
 join public.servicio s on s.codigo = p.servicio;
 
 -- Rangos de ejemplo. Edades en meses: [edad_min, edad_max). `etiqueta` antecede
--- al aviso «Ejemplo demo, no oficial» en el texto del informe.
+-- al aviso «Ejemplo demo, no oficial» en el texto del informe. En OPCION/TEXTO
+-- el `texto` REEMPLAZA a valores_normales en el informe, así que los incluye.
 create temporary table seed_rango (
   servicio  text not null,
   codigo    text not null,
@@ -261,8 +263,8 @@ insert into seed_rango (servicio, codigo, sexo, edad_min, edad_max, minimo, maxi
   ('LAB-HEP', 'BD',  null, null, null, null, 0.30, null, null),
   ('LAB-HEP', 'BI',  null, null, null, 0.10, 1.00, null, null),
   ('LAB-HBA1C', 'HBA1C', null, null, null, 4.0, 5.6, null, null),
-  ('LAB-TSH', 'TSH', null, null, null, 0.40, 4.00, null, 'Adultos'),
-  ('LAB-T4L', 'T4L', null, null, null, 0.80, 1.80, null, 'Adultos'),
+  ('LAB-TSH', 'TSH', null, null, null, 0.40, 4.00, null, null),
+  ('LAB-T4L', 'T4L', null, null, null, 0.80, 1.80, null, null),
   ('LAB-PSA', 'PSA', 'M',  null, null, null, 4.00, null, 'Hombres'),
   ('LAB-HCG', 'BHCG', 'F', null, null, null, 5.0,  null, 'Mujeres no embarazadas'),
   ('LAB-PCR', 'PCR', null, null, null, null, 5.0,  null, null),
@@ -289,12 +291,12 @@ insert into seed_rango (servicio, codigo, sexo, edad_min, edad_max, minimo, maxi
   ('LAB-COPRO', 'CONSIST',   null, null, null, null, null, array['Formada', 'Pastosa'], null),
   ('LAB-COPRO', 'MOCO',      null, null, null, null, null, array['Ausente'], null),
   ('LAB-COPRO', 'LEU',       null, null, null, null, null, array['No se observan', 'Escasos'], null),
-  ('LAB-COPRO', 'PARASITOS', null, null, null, null, null, array['No se observan parásitos'], null),
+  ('LAB-COPRO', 'PARASITOS', null, null, null, null, null, array['No se observan'], null),
   ('LAB-SANG-OC', 'SOH',     null, null, null, null, null, array['Negativo'], null);
 
 insert into public.rango_referencia (parametro_id, sexo, edad_min_meses, edad_max_meses, minimo, maximo, valores_normales, texto)
 select p.id, r.sexo, r.edad_min, r.edad_max, r.minimo, r.maximo, r.normales,
-       concat_ws(' · ', r.etiqueta, 'Ejemplo demo, no oficial')
+       concat_ws(' · ', r.etiqueta, array_to_string(r.normales, ' / '), 'Ejemplo demo, no oficial')
 from seed_rango r
 join public.servicio s on s.codigo = r.servicio
 join public.parametro_lab p on p.servicio_id = s.id and p.codigo = r.codigo;

@@ -24,7 +24,7 @@ Hasta que exista la pantalla de administración, el admin lo hace en Supabase St
    - `TEXTO`: texto libre. Si tiene rango, `valores_normales` lista las respuestas normales (sin distinguir mayúsculas).
 4. **Sexo y edad son opcionales.** `sexo` `F` o `M` (vacío = ambos). La edad va en **meses cumplidos**: `edad_min_meses` incluida y `edad_max_meses` excluida; por ejemplo, de 1 a 11 años es `12` a `144`. Cuando varios rangos aplican, gana el tramo de edad más estrecho y, a igual tramo, el del sexo del paciente. Si ningún rango aplica, el resultado sale sin marca de normal o anormal.
 5. No puede haber dos rangos activos para el mismo parámetro, sexo y tramo de edad.
-6. `texto` (opcional, hasta 200 caracteres) se imprime junto al rango. Úselo para aclaraciones como «En ayunas» o «Mujeres no embarazadas».
+6. `texto` (opcional, hasta 200 caracteres) se imprime junto al rango. Úselo para aclaraciones como «En ayunas» o «Mujeres no embarazadas». **En parámetros `OPCION` y `TEXTO`, si pone `texto`, este reemplaza a la lista de valores normales en el informe**: escriba también los valores normales en él (por ejemplo «Negativo · Según inserto del reactivo»). Si lo deja vacío, el informe muestra los valores normales.
 
 ## Ejemplos
 

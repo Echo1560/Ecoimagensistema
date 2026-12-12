@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(12);
+select plan(15);
 
 select is(
   (select count(*)::int from public.servicio s
@@ -18,7 +18,7 @@ select results_eq(
      join public.parametro_lab p on p.servicio_id = s.id and p.activo
      where s.codigo in ('LAB-BH', 'LAB-GLU', 'LAB-LIP', 'LAB-EMO', 'LAB-COPRO')
      group by s.codigo order by s.codigo $$,
-  $$ values ('LAB-BH', 13), ('LAB-COPRO', 5), ('LAB-EMO', 18), ('LAB-GLU', 1), ('LAB-LIP', 5) $$,
+  $$ values ('LAB-BH', 13), ('LAB-COPRO', 6), ('LAB-EMO', 18), ('LAB-GLU', 1), ('LAB-LIP', 5) $$,
   'hematología, química, uroanálisis y coproanálisis traen sus parámetros'
 );
 
@@ -45,6 +45,20 @@ select is(
      and exists (select 1 from public.rango_referencia r where r.parametro_id = p.id)),
   0,
   'grupo sanguíneo y Rh no tienen "valor normal"'
+);
+
+-- Un código mal escrito en el seed descartaría filas en silencio (los inserts son joins).
+select is((select count(*)::int from public.parametro_lab), 72, 'el seed carga los 72 parámetros');
+select is((select count(*)::int from public.rango_referencia), 72, 'el seed carga los 72 rangos');
+
+-- En OPCION/TEXTO el texto reemplaza a valores_normales en el informe
+-- (coalesce en tg_resultado_lab_calcular y resultados_estudio).
+select is(
+  (select count(*)::int from public.rango_referencia r
+   where r.valores_normales is not null
+     and exists (select 1 from unnest(r.valores_normales) v where strpos(r.texto, v) = 0)),
+  0,
+  'el texto de los rangos no numéricos incluye sus valores normales'
 );
 
 -- Rango aplicable con los datos de ejemplo.
@@ -80,11 +94,11 @@ select is(
 );
 
 select is(
-  (select r.valores_normales from app.rango_aplicable(
+  (select (r.valores_normales, coalesce(r.texto, array_to_string(r.valores_normales, ' / ')))::text from app.rango_aplicable(
     (select p.id from public.parametro_lab p join public.servicio s on s.id = p.servicio_id
      where s.codigo = 'LAB-EMO' and p.codigo = 'NIT'), 'F', 40 * 12) r),
-  array['Negativo'],
-  'nitritos en orina: normal = Negativo'
+  '({Negativo},"Negativo · Ejemplo demo, no oficial")',
+  'nitritos en orina: normal = Negativo, y el informe lo muestra'
 );
 
 select is(
