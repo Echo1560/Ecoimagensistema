@@ -42,6 +42,12 @@ export function ArchivosEstudio({
     setError('')
     // Abrir la pestaña en el clic evita que el navegador bloquee la ventana.
     const ventana = window.open('', '_blank')
+    if (!ventana) {
+      setError(
+        'El navegador bloqueó la ventana. Permita las ventanas emergentes e intente de nuevo.',
+      )
+      return
+    }
     try {
       const { url } = await urlArchivoEstudio(a.id)
       if (ventana) {
@@ -49,7 +55,7 @@ export function ArchivosEstudio({
         ventana.location.href = url
       }
     } catch (e) {
-      ventana?.close()
+      ventana.close()
       setError(mensajeDeError(e))
     }
   }, [])

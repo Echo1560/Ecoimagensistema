@@ -5,15 +5,13 @@ export interface EstudioTrabajo {
   estado: string
   area: string
   fecha_compromiso: string
+  archivo_estudio: { count: number }[]
   servicio: { nombre: string } | null
   orden: {
     codigo: string
     paciente: { nombres: string; apellidos: string; identificacion: string } | null
   } | null
 }
-
-/** Estados que aún admiten cargar archivos (la BD rechaza los anulados y entregados). */
-export const ESTADOS_ABIERTOS = ['PENDIENTE', 'EN_PROCESO', 'POR_VALIDAR', 'COMPLETADO'] as const
 
 export const ETIQUETA_ESTADO_ESTUDIO: Record<string, string> = {
   PENDIENTE: 'Pendiente',
@@ -30,8 +28,9 @@ export function listarEstudiosTrabajo(): Promise<EstudioTrabajo[]> {
     clienteSupabase()
       .from('estudio')
       .select(
-        'id, estado, area, fecha_compromiso, servicio(nombre), orden(codigo, paciente(nombres, apellidos, identificacion))',
+        'id, estado, area, fecha_compromiso, archivo_estudio(count), servicio(nombre), orden(codigo, paciente(nombres, apellidos, identificacion))',
       )
+      .neq('area', 'LAB')
       .in('estado', ['PENDIENTE', 'EN_PROCESO', 'POR_VALIDAR'])
       .order('fecha_compromiso')
       .order('id')

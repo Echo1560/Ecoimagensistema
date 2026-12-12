@@ -84,6 +84,7 @@ export function EstudiosPage() {
         {estudios?.map((e) => {
           const paciente = e.orden?.paciente
           const esAbierto = abierto === e.id
+          const sinArchivos = (e.archivo_estudio[0]?.count ?? 0) === 0
           return (
             <li
               key={e.id}
@@ -128,7 +129,7 @@ export function EstudiosPage() {
                 {e.estado === 'EN_PROCESO' && (
                   <button
                     type="button"
-                    disabled={ocupado}
+                    disabled={ocupado || sinArchivos}
                     onClick={() => void avanzar(e, 'enviar')}
                     className="rounded border px-3 py-1 font-medium hover:bg-slate-100 disabled:opacity-50"
                   >
@@ -138,7 +139,7 @@ export function EstudiosPage() {
                 {e.estado === 'POR_VALIDAR' && perfil?.rol === 'tecnico' && (
                   <button
                     type="button"
-                    disabled={ocupado}
+                    disabled={ocupado || sinArchivos}
                     onClick={() => void avanzar(e, 'validar')}
                     className="rounded bg-slate-900 px-3 py-1 font-medium text-white disabled:opacity-50"
                   >
@@ -146,6 +147,11 @@ export function EstudiosPage() {
                   </button>
                 )}
               </div>
+              {sinArchivos && (e.estado === 'EN_PROCESO' || e.estado === 'POR_VALIDAR') && (
+                <p className="mt-2 text-amber-800">
+                  Suba al menos un archivo antes de enviar a validar.
+                </p>
+              )}
               {esAbierto && (
                 <div className="mt-3 space-y-3 border-t pt-3">
                   {(e.estado === 'EN_PROCESO' || e.estado === 'POR_VALIDAR') && (

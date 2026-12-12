@@ -68,6 +68,11 @@ export function CargaArchivos({
   }
 
   function quitar(clave: number) {
+    const quitado = items.find((i) => i.clave === clave)
+    if (quitado?.vista) {
+      URL.revokeObjectURL(quitado.vista)
+      vistas.current = vistas.current.filter((u) => u !== quitado.vista)
+    }
     setItems((prev) => prev.filter((i) => i.clave !== clave))
   }
 
