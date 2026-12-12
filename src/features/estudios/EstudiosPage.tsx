@@ -44,8 +44,8 @@ export function EstudiosPage() {
     setError('')
     setAviso('')
     try {
-      if (accion === 'iniciar') await (e.id, 'EN_PROCESO')
-      if (accion === 'enviar') await (e.id, 'POR_VALIDAR')
+      if (accion === 'iniciar') await cambiarEstado(e.id, 'EN_PROCESO')
+      if (accion === 'enviar') await cambiarEstado(e.id, 'POR_VALIDAR')
       if (accion === 'validar') await validarEstudio(e.id)
       setAviso(
         accion === 'iniciar'
