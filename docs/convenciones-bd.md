@@ -597,3 +597,21 @@ erDiagram
   lote { bigint id PK bigint insumo_id FK text numero_lote date fecha_caducidad bool generico bigint proveedor_id FK numeric cantidad_disponible }
   movimiento_inventario { bigint id PK bigint lote_id FK bigint insumo_id FK text tipo numeric cantidad numeric saldo_lote bigint estudio_id FK bigint proveedor_id FK text motivo uuid usuario_id timestamptz created_at }
 ```
+
+## 20. Stock mínimo y lista de reposición (M4-03)
+
+- **Tabla** `lista_reposicion`: una fila cada vez que un insumo queda con stock utilizable (sin lotes vencidos, igual que `v_stock_insumo`) **por debajo** de `insumo.stock_minimo`. Guarda `stock_detectado`, `stock_minimo` y el `movimiento_id` que lo provocó. Auditada, sin DELETE, sin escritura directa para `authenticated`.
+- **Sin duplicados**: índice único parcial `(insumo_id) WHERE estado IN ('PENDIENTE','PEDIDO')`; la inserción usa `ON CONFLICT DO NOTHING`, así que dos consumos simultáneos tampoco duplican.
+- **Estados**: nace `PENDIENTE`; `PENDIENTE → PEDIDO` (admin, `marcar_reposicion_pedida`); `PENDIENTE | PEDIDO → RECIBIDO` al ingresar un lote del insumo. `RECIBIDO` es final. `app.tg_lista_reposicion_proteger` lo exige para cualquier rol (`TRANSICION_INVALIDA`, `REGISTRO_INMUTABLE`).
+- **Detección** (`app.revisar_reposicion_insumo`): trigger `AFTER INSERT` en `movimiento_inventario` (cubre `salida_manual`, mermas y el consumo de M4-02 sin tocar sus RPC) y `AFTER UPDATE OF stock_minimo, activo` en `insumo`. Solo insumos activos con mínimo > 0. Como son triggers AFTER, en un `INSERT` de varias filas se evalúan con el stock final de la sentencia.
+- **Entrada**: una `ENTRADA` marca `RECIBIDO` la fila abierta del insumo y luego vuelve a revisar: si el ingreso no alcanza el mínimo, entra una `PENDIENTE` nueva (decisión M4-03: "recibido" = llegó mercadería; la nueva fila refleja que aún falta).
+- **Vencimientos**: que un lote venza no genera movimiento; `revisar_lista_reposicion()` (admin, idempotente) recorre los insumos y agrega los que quedaron bajo el mínimo. M4-06 la llama al abrir el panel de alertas.
+- **Vista** `v_lista_reposicion` (`security_invoker`): fila + insumo + `stock_actual`, `stock_minimo_actual` y `faltante` para el panel y la impresión.
+
+```mermaid
+erDiagram
+  insumo ||--o{ lista_reposicion : "bajo mínimo"
+  movimiento_inventario |o--o{ lista_reposicion : "lo detectó"
+  movimiento_inventario |o--o{ lista_reposicion : "ENTRADA que lo recibió"
+  lista_reposicion { bigint id PK bigint insumo_id FK text estado numeric stock_detectado numeric stock_minimo bigint movimiento_id FK timestamptz pedido_at uuid pedido_por FK timestamptz recibido_at bigint recibido_movimiento_id FK }
+```

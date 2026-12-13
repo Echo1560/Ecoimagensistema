@@ -247,6 +247,44 @@ isOneToOne: false
       referencedColumns: ["codigo"]
     }
                   ]
+                },"lista_reposicion": {
+                  Row: {
+                    "created_at": string,"estado": string,"id": number,"insumo_id": number,"movimiento_id": number | null,"pedido_at": string | null,"pedido_por": string | null,"recibido_at": string | null,"recibido_movimiento_id": number | null,"stock_detectado": number,"stock_minimo": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"estado"?: string,"id"?: never,"insumo_id": number,"movimiento_id"?: number | null,"pedido_at"?: string | null,"pedido_por"?: string | null,"recibido_at"?: string | null,"recibido_movimiento_id"?: number | null,"stock_detectado": number,"stock_minimo": number
+                  }
+                  Update: {
+                    "created_at"?: string,"estado"?: string,"id"?: never,"insumo_id"?: number,"movimiento_id"?: number | null,"pedido_at"?: string | null,"pedido_por"?: string | null,"recibido_at"?: string | null,"recibido_movimiento_id"?: number | null,"stock_detectado"?: number,"stock_minimo"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lista_reposicion_insumo_id_fkey"
+      columns: ["insumo_id"]
+isOneToOne: false
+      referencedRelation: "insumo"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lista_reposicion_insumo_id_fkey"
+      columns: ["insumo_id"]
+isOneToOne: false
+      referencedRelation: "v_stock_insumo"
+      referencedColumns: ["insumo_id"]
+    },{
+      foreignKeyName: "lista_reposicion_movimiento_id_fkey"
+      columns: ["movimiento_id"]
+isOneToOne: false
+      referencedRelation: "movimiento_inventario"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lista_reposicion_recibido_movimiento_id_fkey"
+      columns: ["recibido_movimiento_id"]
+isOneToOne: false
+      referencedRelation: "movimiento_inventario"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"lote": {
                   Row: {
                     "cantidad_disponible": number,"created_at": string,"created_by": string | null,"fecha_caducidad": string | null,"generico": boolean,"id": number,"insumo_id": number,"numero_lote": string,"proveedor_id": number
@@ -724,6 +762,38 @@ isOneToOne: false
                         Relationships: [
                     
                   ]
+                },"v_lista_reposicion": {
+                  Row: {
+                    "area": string | null,"categoria": string,"codigo": string,"created_at": string,"estado": string,"faltante": number | null,"id": number,"insumo_id": number,"nombre": string,"pedido_at": string | null,"pedido_por": string | null,"recibido_at": string | null,"recibido_movimiento_id": number | null,"stock_actual": number | null,"stock_detectado": number,"stock_minimo_actual": number,"stock_minimo_detectado": number,"unidad": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "insumo_area_fkey"
+      columns: ["area"]
+isOneToOne: false
+      referencedRelation: "area"
+      referencedColumns: ["codigo"]
+    },{
+      foreignKeyName: "lista_reposicion_insumo_id_fkey"
+      columns: ["insumo_id"]
+isOneToOne: false
+      referencedRelation: "insumo"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lista_reposicion_insumo_id_fkey"
+      columns: ["insumo_id"]
+isOneToOne: false
+      referencedRelation: "v_stock_insumo"
+      referencedColumns: ["insumo_id"]
+    },{
+      foreignKeyName: "lista_reposicion_recibido_movimiento_id_fkey"
+      columns: ["recibido_movimiento_id"]
+isOneToOne: false
+      referencedRelation: "movimiento_inventario"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"v_lote_semaforo": {
                   Row: {
                     "area": string | null,"cantidad_disponible": number,"categoria": string,"dias_para_vencer": number | null,"fecha_caducidad": string | null,"icono": string | null,"insumo_codigo": string,"insumo_id": number,"insumo_nombre": string,"lote_id": number,"numero_lote": string,"semaforo": string | null,"unidad": string
@@ -845,6 +915,9 @@ isOneToOne: false
 "iniciar_correccion":
 { Args: { "p_estudio_id": number,"p_motivo": string }; Returns: Json
                            },
+"marcar_reposicion_pedida":
+{ Args: { "p_id": number }; Returns: Json
+                           },
 "ordenes_paciente":
 { Args: { "p_limite"?: number,"p_paciente_id": number }; Returns: Json
                            },
@@ -859,6 +932,9 @@ isOneToOne: false
                            },
 "resultados_estudio":
 { Args: { "p_estudio_id": number,"p_version"?: number }; Returns: Json
+                           },
+"revisar_lista_reposicion":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "salida_manual":
 { Args: { "p_cantidad": number,"p_lote_id": number,"p_motivo": string,"p_tipo"?: string }; Returns: Json
