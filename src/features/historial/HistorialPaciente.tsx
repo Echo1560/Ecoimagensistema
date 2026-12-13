@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { mensajeDeError } from '@/lib/errores'
 import { ArchivosEstudio } from '@/features/estudios/ArchivosEstudio'
+import { cambiarEstado } from '@/features/estudios/api'
 import { historialPaciente, type EstudioHistorial, type OrdenHistorial } from './api'
 
 const AREAS = [
@@ -52,12 +53,37 @@ function hitos(e: EstudioHistorial): { texto: string; at: string }[] {
  * resultados y archivos, filtrable por área y fecha. Cada apertura (y cada cambio de
  * filtros) consulta `historial_paciente`, que registra el acceso al expediente.
  */
-export function HistorialPaciente({ pacienteId }: { pacienteId: number }) {
+export function HistorialPaciente({
+  pacienteId,
+  puedeEntregar = false,
+}: {
+  pacienteId: number
+  /** Recepción: ve los resultados completados y marca la entrega al paciente (solo lectura). */
+  puedeEntregar?: boolean
+}) {
   const [area, setArea] = useState('')
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   const [ordenes, setOrdenes] = useState<OrdenHistorial[] | null>(null)
   const [error, setError] = useState('')
+  const [aviso, setAviso] = useState('')
+  const [entregando, setEntregando] = useState<number | null>(null)
+  const [version, setVersion] = useState(0)
+
+  async function entregar(e: EstudioHistorial) {
+    setEntregando(e.id)
+    setError('')
+    setAviso('')
+    try {
+      await cambiarEstado(e.id, 'ENTREGADO')
+      setAviso(`${e.servicio} marcado como entregado.`)
+      setVersion((v) => v + 1)
+    } catch (err) {
+      setError(mensajeDeError(err))
+    } finally {
+      setEntregando(null)
+    }
+  }
 
   const rangoInvalido = desde !== '' && hasta !== '' && desde > hasta
 
@@ -76,7 +102,7 @@ export function HistorialPaciente({ pacienteId }: { pacienteId: number }) {
     return () => {
       vigente = false
     }
-  }, [pacienteId, area, desde, hasta, rangoInvalido])
+  }, [pacienteId, area, desde, hasta, rangoInvalido, version])
 
   const hayFiltros = area !== '' || desde !== '' || hasta !== ''
 
@@ -136,6 +162,11 @@ export function HistorialPaciente({ pacienteId }: { pacienteId: number }) {
           La fecha inicial no puede ser posterior a la final.
         </p>
       )}
+      {aviso && (
+        <p role="status" className="rounded border border-emerald-300 bg-emerald-50 p-2 text-sm">
+          {aviso}
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-sm text-red-700">
           {error}
@@ -180,7 +211,10 @@ export function HistorialPaciente({ pacienteId }: { pacienteId: number }) {
                         </li>
                       ))}
                     </ul>
-                    {e.tiene_resultados && (
+                    {(e.tiene_resultados ||
+                      (puedeEntregar &&
+                        e.area === 'LAB' &&
+                        ['COMPLETADO', 'ENTREGADO'].includes(e.estado))) && (
                       <p className="mt-1">
                         <Link
                           to={`/laboratorio/${e.id}`}
@@ -195,6 +229,17 @@ export function HistorialPaciente({ pacienteId }: { pacienteId: number }) {
                         <p className="font-medium">Archivos</p>
                         <ArchivosEstudio estudioId={e.id} />
                       </div>
+                    )}
+                    {puedeEntregar && e.estado === 'COMPLETADO' && (
+                      <button
+                        type="button"
+                        disabled={entregando === e.id}
+                        onClick={() => void entregar(e)}
+                        aria-label={`Marcar entregado ${e.servicio}`}
+                        className="mt-2 rounded border px-3 py-1 font-medium hover:bg-slate-100 disabled:opacity-50"
+                      >
+                        {entregando === e.id ? 'Guardando…' : 'Marcar entregado'}
+                      </button>
                     )}
                   </li>
                 ))}
