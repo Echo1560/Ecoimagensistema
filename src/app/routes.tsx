@@ -10,6 +10,7 @@ import { BandejaPage } from '@/features/estudios/BandejaPage'
 import { HistorialPacientePage } from '@/features/historial/HistorialPacientePage'
 import { InventarioPage } from '@/features/inventario/InventarioPage'
 import { ProveedoresPage } from '@/features/inventario/ProveedoresPage'
+import { RecetaPage } from '@/features/inventario/RecetaPage'
 import { RecepcionPage } from '@/features/pacientes/RecepcionPage'
 import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 
@@ -43,6 +44,7 @@ export function AppRoutes() {
           <Route element={<RutaProtegida roles={['admin']} />}>
             <Route path="usuarios" element={<UsuariosPage />} />
             <Route path="proveedores" element={<ProveedoresPage />} />
+            <Route path="recetas" element={<RecetaPage />} />
           </Route>
           <Route path="*" element={<Inicio />} />
         </Route>
