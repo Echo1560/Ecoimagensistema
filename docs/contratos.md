@@ -141,6 +141,7 @@ El usuario **nunca** ve un mensaje técnico (en inglés, con nombres de restricc
 | `ESTUDIO_ANULADO`                | SQL `P0001` (estudios)                  | El estudio está anulado y no se puede modificar.                                                                 |
 | `TRANSICION_INVALIDA`            | SQL `P0001` (estudios)                  | El estudio no puede pasar a ese estado desde su estado actual. Actualice la lista e intente de nuevo.            |
 | `RESULTADOS_INCOMPLETOS`         | SQL `P0001` (cambiar_estado)            | Faltan resultados. Ingrese todos los parámetros obligatorios antes de enviar a validar.                          |
+| `ARCHIVOS_FALTANTES`             | SQL `P0001` (cambiar_estado)            | Faltan archivos. Cargue al menos un archivo del estudio antes de enviar a validar.                               |
 | `RESULTADOS_NO_EDITABLES`        | SQL `P0001` (resultados)                | Solo se pueden ingresar o corregir resultados de un estudio en proceso.                                          |
 | `RESULTADOS_NO_DISPONIBLES`      | SQL `P0001` (resultados)                | Los resultados de este estudio no están disponibles para Recepción.                                              |
 | `RESULTADOS_DESACTUALIZADOS`     | SQL `P0001` (firmar_correccion)         | Cambió el sexo o la edad del paciente. Guarde de nuevo todos los resultados y revise los rangos antes de firmar. |
@@ -449,7 +450,7 @@ Archivos de estudios (M3-02): ver [almacenamiento.md](almacenamiento.md) (parám
 
 #### `cambiar_estado(p_estudio_id bigint, p_estado text) → jsonb`
 
-Cambia el estado de un estudio (RF-11). `p_estado`: `EN_PROCESO` (iniciar, o devolver desde `POR_VALIDAR` para corregir), `POR_VALIDAR` o `ENTREGADO`. `COMPLETADO` va por `validar_estudio` y `ANULADO` por `anular_orden`. Roles: admin; técnico del área; recepción, solo `ENTREGADO`. Devuelve `{ estudio_id, estado, iniciado_at, entregado_at }`.
+Cambia el estado de un estudio (RF-11). `p_estado`: `EN_PROCESO` (iniciar, o devolver desde `POR_VALIDAR` para corregir), `POR_VALIDAR` (LAB: parámetros obligatorios completos; ECO, RX y DEN: al menos un archivo en `archivo_estudio`) o `ENTREGADO`. `COMPLETADO` va por `validar_estudio` y `ANULADO` por `anular_orden`. Roles: admin; técnico del área; recepción, solo `ENTREGADO`. Devuelve `{ estudio_id, estado, iniciado_at, entregado_at }`.
 
 | Error                    | Cuándo                                                                   |
 | ------------------------ | ------------------------------------------------------------------------ |
@@ -458,6 +459,7 @@ Cambia el estado de un estudio (RF-11). `p_estado`: `EN_PROCESO` (iniciar, o dev
 | `DATO_INVALIDO`          | `p_estado` no es uno de los tres                                         |
 | `PAGO_PENDIENTE`         | se inicia un estudio de una orden sin el pago completo                   |
 | `RESULTADOS_INCOMPLETOS` | a `POR_VALIDAR` sin todos los parámetros obligatorios o sin ningún valor |
+| `ARCHIVOS_FALTANTES`     | a `POR_VALIDAR` un estudio de ECO, RX o DEN sin ningún archivo           |
 | `TRANSICION_INVALIDA`    | el estado actual no lo permite                                           |
 | `ESTUDIO_ANULADO`        | el estudio está anulado                                                  |
 

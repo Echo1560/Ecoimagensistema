@@ -1,5 +1,14 @@
 import type { EstudioBandeja, EstadoDestino } from './api'
 
+export const ETIQUETA_ESTADO_ESTUDIO: Record<string, string> = {
+  PENDIENTE: 'Pendiente',
+  EN_PROCESO: 'En proceso',
+  POR_VALIDAR: 'Por validar',
+  COMPLETADO: 'Completado',
+  ENTREGADO: 'Entregado',
+  ANULADO: 'Anulado',
+}
+
 export interface GruposBandeja {
   atrasados: EstudioBandeja[]
   pendientes: EstudioBandeja[]

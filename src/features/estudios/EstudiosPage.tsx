@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth/auth-context'
 import { mensajeDeError } from '@/lib/errores'
-import {
-  cambiarEstado,
-  ETIQUETA_ESTADO_ESTUDIO,
-  listarEstudiosTrabajo,
-  validarEstudio,
-  type EstudioTrabajo,
-} from './api'
+import { cambiarEstado, listarEstudiosTrabajo, validarEstudio, type EstudioTrabajo } from './api'
+import { ETIQUETA_ESTADO_ESTUDIO } from './bandeja'
 import { ArchivosEstudio } from './ArchivosEstudio'
 import { CargaArchivos } from './CargaArchivos'
 
