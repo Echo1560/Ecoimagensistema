@@ -1,7 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { esCero, formatearUSD, sumar } from '@/lib/dinero'
 import { mensajeDeError } from '@/lib/errores'
-import { anularOrden, ordenesPaciente, type OrdenResumen, type ResultadoAnulacion } from './api'
+import {
+  anularOrden,
+  consumoOrden,
+  ordenesPaciente,
+  type ConsumoEstudio,
+  type OrdenResumen,
+  type ResultadoAnulacion,
+} from './api'
 import { ArchivosEstudio } from '@/features/estudios/ArchivosEstudio'
 import { ImprimirOrden } from './ImprimirOrden'
 
@@ -31,7 +38,8 @@ function fechaHora(iso: string): string {
 }
 
 function resumenDevolucion(r: ResultadoAnulacion): string {
-  if (r.devoluciones.length === 0) return `Orden ${r.codigo} anulada. No había pagos que devolver.`
+  if (r.devoluciones.length === 0)
+    return `Orden ${r.codigo} anulada. No había pagos que devolver.${resumenInsumos(r)}`
   const efectivo = sumar(
     '0',
     ...r.devoluciones.filter((d) => d.metodo === 'EFECTIVO').map((d) => d.monto),
@@ -45,7 +53,27 @@ function resumenDevolucion(r: ResultadoAnulacion): string {
     esCero(transferencia) ? null : `${formatearUSD(transferencia)} por transferencia`,
   ].filter(Boolean)
   const recibo = r.recibo_anulado ? ` Recibo ${r.recibo_anulado} anulado.` : ''
-  return `Orden ${r.codigo} anulada.${recibo} Devuelva ${partes.join(' y ')} al paciente.`
+  return `Orden ${r.codigo} anulada.${recibo} Devuelva ${partes.join(' y ')} al paciente.${resumenInsumos(r)}`
+}
+
+function resumenInsumos(r: ResultadoAnulacion): string {
+  const revertidos = r.insumos.revertidos.length
+  const mermas = r.insumos.mermas.length
+  if (revertidos === 0 && mermas === 0) return ''
+  const plural = (n: number) => `${n} ${n === 1 ? 'insumo' : 'insumos'}`
+  const partes = [
+    revertidos > 0
+      ? `${plural(revertidos)} ${revertidos === 1 ? 'volvió' : 'volvieron'} al stock`
+      : null,
+    mermas > 0 ? `${plural(mermas)} ${mermas === 1 ? 'quedó' : 'quedaron'} como merma` : null,
+  ].filter(Boolean)
+  return ` Insumos: ${partes.join(' y ')}.`
+}
+
+const ESTADOS_SIN_INICIAR = ['PENDIENTE', 'ANULADO']
+
+function claveConsumo(c: { estudio_id: number; insumo_id: number }): string {
+  return `${c.estudio_id}:${c.insumo_id}`
 }
 
 /** Órdenes del paciente en su ficha, con la anulación (M1-09). */
@@ -183,9 +211,36 @@ function FormAnular({
   onCancelar: () => void
 }) {
   const [motivo, setMotivo] = useState('')
+  const [consumo, setConsumo] = useState<ConsumoEstudio[]>([])
+  const [usados, setUsados] = useState<Set<string>>(new Set())
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
   const motivoLimpio = motivo.trim()
+  const hayIniciados = orden.estudios.some((e) => !ESTADOS_SIN_INICIAR.includes(e.estado))
+
+  useEffect(() => {
+    if (!hayIniciados) return
+    let vigente = true
+    consumoOrden(orden.orden_id)
+      .then((c) => {
+        if (vigente) setConsumo(c)
+      })
+      .catch((e: unknown) => {
+        if (vigente) setError(mensajeDeError(e))
+      })
+    return () => {
+      vigente = false
+    }
+  }, [hayIniciados, orden.orden_id])
+
+  function marcar(c: ConsumoEstudio, marcado: boolean) {
+    setUsados((previo) => {
+      const nuevo = new Set(previo)
+      if (marcado) nuevo.add(claveConsumo(c))
+      else nuevo.delete(claveConsumo(c))
+      return nuevo
+    })
+  }
 
   async function confirmar(e: FormEvent) {
     e.preventDefault()
@@ -196,7 +251,10 @@ function FormAnular({
     setEnviando(true)
     setError('')
     try {
-      onAnulada(await anularOrden(orden.orden_id, motivoLimpio))
+      const insumosUsados = consumo
+        .filter((c) => usados.has(claveConsumo(c)))
+        .map((c) => ({ estudio_id: c.estudio_id, insumo_id: c.insumo_id }))
+      onAnulada(await anularOrden(orden.orden_id, motivoLimpio, insumosUsados))
     } catch (err) {
       setError(mensajeDeError(err))
       setEnviando(false)
@@ -226,6 +284,31 @@ function FormAnular({
           className="mt-1 block w-full rounded border bg-white p-2"
         />
       </label>
+      {consumo.length > 0 && (
+        <fieldset className="space-y-1">
+          <legend className="text-sm font-medium">
+            Insumos consumidos: vuelven al stock salvo los que marque como usados
+          </legend>
+          {consumo.map((c) => {
+            const estudio = orden.estudios.find((e) => e.id === c.estudio_id)
+            return (
+              <label key={claveConsumo(c)} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={usados.has(claveConsumo(c))}
+                  onChange={(e) => marcar(c, e.target.checked)}
+                  disabled={enviando}
+                  aria-label={`Se usó (merma): ${c.insumo_nombre}${estudio ? ` de ${estudio.servicio}` : ''}`}
+                />
+                <span>
+                  {estudio ? `${estudio.servicio}: ` : ''}
+                  {c.insumo_nombre} · {c.cantidad} {c.unidad} · Se usó (merma)
+                </span>
+              </label>
+            )
+          })}
+        </fieldset>
+      )}
       {error && (
         <p role="alert" className="text-sm text-red-700">
           {error}

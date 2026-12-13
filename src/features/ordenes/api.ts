@@ -213,6 +213,31 @@ export interface ResultadoAnulacion {
   recibo_anulado: string | null
   devoluciones: Devolucion[]
   total_devuelto: Monto
+  /** Insumos que volvieron a su lote y los que quedaron como merma (M4-02). */
+  insumos: { revertidos: MovimientoInsumo[]; mermas: MovimientoInsumo[] }
+}
+
+export interface MovimientoInsumo {
+  estudio_id: number
+  insumo_id: number
+  lote_id: number
+  cantidad: number
+}
+
+/** Insumo que consumió un estudio, según `v_consumo_estudio`. */
+export interface ConsumoEstudio {
+  estudio_id: number
+  insumo_id: number
+  insumo_codigo: string
+  insumo_nombre: string
+  unidad: string
+  cantidad: number
+}
+
+/** Insumo marcado como usado al anular: queda como merma en vez de volver al stock. */
+export interface InsumoUsado {
+  estudio_id: number
+  insumo_id: number
 }
 
 type Crudo<T> = Omit<T, 'total' | 'pagado' | 'devuelto'> & {
@@ -233,17 +258,51 @@ export async function ordenesPaciente(pacienteId: number): Promise<OrdenResumen[
   }))
 }
 
-/** Anula la orden con motivo; si tenía pagos, crea las devoluciones en la caja abierta. */
-export async function anularOrden(ordenId: number, motivo: string): Promise<ResultadoAnulacion> {
+/** Insumos que consumieron los estudios de la orden y aún no se revirtieron ni se marcaron como merma. */
+export async function consumoOrden(ordenId: number): Promise<ConsumoEstudio[]> {
+  const filas = await resolver(
+    clienteSupabase()
+      .from('v_consumo_estudio')
+      .select('estudio_id, insumo_id, insumo_codigo, insumo_nombre, unidad, cantidad_consumida')
+      .eq('orden_id', ordenId)
+      .order('estudio_id')
+      .order('insumo_nombre'),
+  )
+  return (filas ?? [])
+    .filter((f) => f.estudio_id !== null && Number(f.cantidad_consumida ?? 0) > 0)
+    .map((f) => ({
+      estudio_id: f.estudio_id as number,
+      insumo_id: f.insumo_id,
+      insumo_codigo: f.insumo_codigo,
+      insumo_nombre: f.insumo_nombre,
+      unidad: f.unidad,
+      cantidad: Number(f.cantidad_consumida),
+    }))
+}
+
+/**
+ * Anula la orden con motivo; si tenía pagos, crea las devoluciones en la caja abierta.
+ * Los insumos consumidos vuelven a su lote, salvo los de `insumosUsados` (merma).
+ */
+export async function anularOrden(
+  ordenId: number,
+  motivo: string,
+  insumosUsados: InsumoUsado[] = [],
+): Promise<ResultadoAnulacion> {
   const r = (await llamarRpc('anular_orden', {
     p_orden_id: ordenId,
     p_motivo: motivo,
-  })) as unknown as Omit<ResultadoAnulacion, 'total_devuelto' | 'devoluciones'> & {
+    p_insumos_usados: insumosUsados as unknown as Json,
+  } as { p_orden_id: number; p_motivo: string })) as unknown as Omit<
+    ResultadoAnulacion,
+    'total_devuelto' | 'devoluciones'
+  > & {
     total_devuelto: number
     devoluciones: (Omit<Devolucion, 'monto'> & { monto: number })[]
   }
   return {
     ...r,
+    insumos: r.insumos ?? { revertidos: [], mermas: [] },
     total_devuelto: aMonto(r.total_devuelto),
     devoluciones: r.devoluciones.map((d) => ({ ...d, monto: aMonto(d.monto) })),
   }
