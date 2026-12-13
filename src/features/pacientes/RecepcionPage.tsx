@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { OrdenesPaciente } from '@/features/ordenes/OrdenesPaciente'
+import { HistorialPaciente } from '@/features/historial/HistorialPaciente'
 import { mensajeDeError } from '@/lib/errores'
 import { NuevaOrden } from '@/features/ordenes/NuevaOrden'
 import { buscarPacientes, type Paciente } from './api'
@@ -316,6 +317,7 @@ function FichaPaciente({
         </button>
       </div>
       <OrdenesPaciente pacienteId={p.id} />
+      <HistorialPaciente pacienteId={p.id} />
     </article>
   )
 }

@@ -1,0 +1,53 @@
+import { llamarRpc } from '@/lib/supabase'
+
+export interface ArchivoHistorial {
+  id: number
+  nombre_original: string
+  tipo_mime: string
+  created_at: string
+}
+
+export interface EstudioHistorial {
+  id: number
+  servicio: string
+  area: string
+  estado: string
+  fecha_compromiso: string
+  iniciado_at: string | null
+  validado_at: string | null
+  validado_nombre: string | null
+  entregado_at: string | null
+  /** Informe de laboratorio listo y visible para el rol (admin, técnico). */
+  tiene_resultados: boolean
+  archivos: ArchivoHistorial[]
+}
+
+export interface OrdenHistorial {
+  orden_id: number
+  codigo: string
+  fecha: string
+  created_at: string
+  estado_pago: 'PENDIENTE' | 'PAGADO' | 'ANULADO'
+  anulada_at: string | null
+  estudios: EstudioHistorial[]
+}
+
+export interface FiltrosHistorial {
+  area?: string
+  desde?: string
+  hasta?: string
+}
+
+/** Historial del paciente, más reciente primero. Cada llamada queda en `acceso_expediente`. */
+export async function historialPaciente(
+  pacienteId: number,
+  filtros: FiltrosHistorial = {},
+): Promise<OrdenHistorial[]> {
+  const datos = (await llamarRpc('historial_paciente', {
+    p_paciente_id: pacienteId,
+    p_area: filtros.area || undefined,
+    p_desde: filtros.desde || undefined,
+    p_hasta: filtros.hasta || undefined,
+  })) as unknown as OrdenHistorial[] | null
+  return datos ?? []
+}
