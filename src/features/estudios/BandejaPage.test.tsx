@@ -98,6 +98,13 @@ describe('agruparBandeja', () => {
 })
 
 describe('BandejaPage', () => {
+  it('cada tarjeta enlaza al historial del paciente', async () => {
+    api.listarBandeja.mockResolvedValue([estudio({ paciente_id: 9 })])
+    montar()
+    const enlace = await screen.findByRole('link', { name: /Historial del paciente/ })
+    expect(enlace).toHaveAttribute('href', '/pacientes/9/historial')
+  })
+
   beforeEach(() => {
     api.listarBandeja.mockReset()
     api.cambiarEstado.mockReset()

@@ -58,6 +58,13 @@ function Tarjeta({
         </p>
       )}
       <div className="mt-2 flex flex-wrap gap-2">
+        <Link
+          to={`/pacientes/${e.paciente_id}/historial`}
+          aria-label={`Historial del paciente ${e.paciente_apellidos} ${e.paciente_nombres}`}
+          className="rounded border px-2 py-1 text-sm"
+        >
+          Historial del paciente
+        </Link>
         {e.area === 'LAB' && ['EN_PROCESO', 'POR_VALIDAR', 'COMPLETADO'].includes(e.estado) && (
           <Link
             to={`/laboratorio/${e.id}`}

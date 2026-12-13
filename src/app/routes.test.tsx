@@ -11,6 +11,9 @@ vi.mock('@/app/AppLayout', async () => {
 vi.mock('@/features/estudios/ResultadosLabPage', () => ({
   ResultadosLabPage: () => <p>Pantalla de resultados</p>,
 }))
+vi.mock('@/features/historial/HistorialPacientePage', () => ({
+  HistorialPacientePage: () => <p>Pantalla de historial</p>,
+}))
 vi.mock('@/features/estudios/BandejaPage', () => ({
   BandejaPage: () => <p>Pantalla de bandeja</p>,
 }))
@@ -50,5 +53,17 @@ describe('AppRoutes · resultados de laboratorio', () => {
   it('no deja a Recepción entrar a la bandeja', () => {
     montar('recepcion', '/bandeja')
     expect(screen.queryByText('Pantalla de bandeja')).toBeNull()
+  })
+})
+
+describe('AppRoutes · historial del paciente', () => {
+  it.each(['tecnico', 'admin'] as const)('permite a %s abrir el historial', (rol) => {
+    montar(rol, '/pacientes/7/historial')
+    expect(screen.getByText('Pantalla de historial')).toBeInTheDocument()
+  })
+
+  it('no deja a Recepción abrirlo por esta ruta (usa la ficha)', () => {
+    montar('recepcion', '/pacientes/7/historial')
+    expect(screen.queryByText('Pantalla de historial')).toBeNull()
   })
 })

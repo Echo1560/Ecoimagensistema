@@ -34,6 +34,7 @@ export interface EstudioTrabajo {
   servicio: { nombre: string } | null
   orden: {
     codigo: string
+    paciente_id: number
     paciente: { nombres: string; apellidos: string; identificacion: string } | null
   } | null
 }
@@ -44,7 +45,7 @@ export function listarEstudiosTrabajo(): Promise<EstudioTrabajo[]> {
     clienteSupabase()
       .from('estudio')
       .select(
-        'id, estado, area, fecha_compromiso, archivo_estudio(count), servicio(nombre), orden(codigo, paciente(nombres, apellidos, identificacion))',
+        'id, estado, area, fecha_compromiso, archivo_estudio(count), servicio(nombre), orden(codigo, paciente_id, paciente(nombres, apellidos, identificacion))',
       )
       .neq('area', 'LAB')
       .in('estado', ['PENDIENTE', 'EN_PROCESO', 'POR_VALIDAR'])

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth/auth-context'
 import { mensajeDeError } from '@/lib/errores'
@@ -101,6 +102,15 @@ export function EstudiosPage() {
                 {` · Compromiso ${e.fecha_compromiso}`}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
+                {e.orden && (
+                  <Link
+                    to={`/pacientes/${e.orden.paciente_id}/historial`}
+                    aria-label={`Historial del paciente del estudio ${e.id}`}
+                    className="rounded border px-3 py-1 font-medium hover:bg-slate-100"
+                  >
+                    Historial del paciente
+                  </Link>
+                )}
                 {e.estado === 'PENDIENTE' && (
                   <button
                     type="button"

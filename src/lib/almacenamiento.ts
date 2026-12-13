@@ -125,6 +125,24 @@ export function listarArchivosEstudio(estudioId: number): Promise<ArchivoEstudio
   )
 }
 
+/** Archivos de varios estudios en una sola consulta, agrupados por estudio. */
+export async function listarArchivosEstudios(
+  estudioIds: number[],
+): Promise<Record<number, ArchivoEstudio[]>> {
+  const porEstudio: Record<number, ArchivoEstudio[]> = {}
+  if (estudioIds.length === 0) return porEstudio
+  const filas = await resolver(
+    clienteSupabase()
+      .from('archivo_estudio')
+      .select('*')
+      .in('estudio_id', estudioIds)
+      .order('created_at')
+      .order('id'),
+  )
+  for (const f of filas) (porEstudio[f.estudio_id] ??= []).push(f)
+  return porEstudio
+}
+
 /**
  * URL firmada (60 s) para ver o descargar un archivo. Cada llamada queda en
  * `acceso_expediente`. Con `descargar` el navegador lo baja con su nombre original.
