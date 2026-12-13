@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(28);
+select plan(30);
 
 -- ---------------------------------------------------------------------------
 -- Datos de prueba (ficticios)
@@ -168,6 +168,42 @@ select pg_temp.como(2);
 select is(
   pg_temp.hint_de($$ select public.revisar_lista_reposicion() $$),
   'PERMISO_DENEGADO', 'Recepción no ejecuta la revisión');
+
+-- ---------------------------------------------------------------------------
+-- Consumo por receta (M4-02) al iniciar un estudio: pasa por el mismo trigger
+-- ---------------------------------------------------------------------------
+select pg_temp.como(1);
+insert into public.paciente (tipo_identificacion, identificacion, nombres, apellidos, sexo, fecha_nacimiento, telefono) values
+  ('PASAPORTE', 'REPTEST001', 'Rita', 'Reposición Ficticia', 'F', date '1985-05-05', '0990000801');
+insert into public.servicio (codigo, nombre, area, precio, tiempo_entrega, horas_estimadas) values
+  ('TEST-REP-SRV', 'Servicio de prueba reposición', 'LAB', 10.00, 'RUTINA', 4);
+with x as (
+  insert into public.insumo (codigo, nombre, categoria, unidad, area, stock_minimo)
+  values ('TEST-REP-BOM', 'Reactivo receta reposición prueba', 'REACTIVO', 'prueba', 'LAB', 10) returning id)
+insert into t_rep select 'bom', id from x;
+select public.ingresar_lote(pg_temp.id_de('bom'), pg_temp.id_de('prov'), 11, 'L-REP-BOM', app.hoy() + 90);
+insert into public.receta_servicio (servicio_id, insumo_id, cantidad)
+select id, pg_temp.id_de('bom'), 2 from public.servicio where codigo = 'TEST-REP-SRV';
+
+select pg_temp.como(2);
+insert into t_rep select 'orden', (public.crear_orden(
+  (select id from public.paciente where identificacion = 'REPTEST001'),
+  array[(select id from public.servicio where codigo = 'TEST-REP-SRV')]) ->> 'orden_id')::bigint;
+insert into t_rep select 'estudio', e.id from public.estudio e where e.orden_id = pg_temp.id_de('orden');
+do $$ begin
+  perform public.abrir_caja(0);
+  perform public.registrar_pagos(pg_temp.id_de('orden'), '[{"metodo":"EFECTIVO","monto":"10.00"}]');
+end $$;
+
+select is(pg_temp.filas('bom'), 0, 'receta: con stock 11 y mínimo 10 no está en la lista');
+select pg_temp.como(3);
+select public.cambiar_estado(pg_temp.id_de('estudio'), 'EN_PROCESO');
+select results_eq(
+  format($$ select r.estado, r.stock_detectado, m.tipo, m.estudio_id
+            from public.lista_reposicion r join public.movimiento_inventario m on m.id = r.movimiento_id
+            where r.insumo_id = %s $$, pg_temp.id_de('bom')),
+  format($$ values ('PENDIENTE'::text, 9.000::numeric, 'CONSUMO'::text, %s::bigint) $$, pg_temp.id_de('estudio')),
+  'el consumo FEFO de M4-02 al iniciar el estudio deja el insumo en la lista (stock 9 < 10)');
 
 -- ---------------------------------------------------------------------------
 -- Integridad para cualquier rol

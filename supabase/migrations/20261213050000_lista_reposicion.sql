@@ -15,7 +15,7 @@
 --     public.revisar_lista_reposicion (admin; recoge los insumos que quedaron
 --     bajo el mínimo porque un lote venció, algo que ningún movimiento avisa).
 --   * Vista public.v_lista_reposicion con stock y mínimo actuales (M4-06).
--- Ver docs/convenciones-bd.md §19 y docs/contratos.md §6.
+-- Ver docs/convenciones-bd.md §20 y docs/contratos.md §6.
 -- Reversión: supabase/rollbacks/20261213050000_lista_reposicion.down.sql
 -- =============================================================================
 
