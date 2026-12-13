@@ -172,6 +172,24 @@ describe('HistorialPaciente', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument()
   })
 
+  it('vuelve a mostrar "Cargando archivos…" al recargar la lista', async () => {
+    api.historialPaciente.mockImplementation(() => Promise.resolve([structuredClone(ECO)]))
+    api.listarArchivosEstudios.mockResolvedValueOnce({ 20: [] })
+    pintar()
+    await screen.findByText('Archivos del estudio 20')
+    let liberar: (v: Record<number, never[]>) => void = () => {}
+    api.listarArchivosEstudios.mockReturnValueOnce(
+      new Promise((r) => {
+        liberar = r
+      }),
+    )
+    fireEvent.change(screen.getByLabelText('Área'), { target: { value: 'ECO' } })
+    expect(await screen.findByText('Cargando archivos…')).toBeInTheDocument()
+    expect(screen.queryByText('Archivos del estudio 20')).toBeNull()
+    liberar({ 20: [] })
+    expect(await screen.findByText('Archivos del estudio 20')).toBeInTheDocument()
+  })
+
   describe('con puedeEntregar (Recepción)', () => {
     const SIN_FLAG: OrdenHistorial = {
       ...LAB,
@@ -185,8 +203,15 @@ describe('HistorialPaciente', () => {
       expect(screen.queryByRole('button', { name: /Marcar entregado/ })).toBeNull()
     })
 
-    it('enlaza a los resultados de laboratorio completados aunque tiene_resultados sea false', async () => {
+    it('el enlace a resultados depende solo de tiene_resultados (la BD lo decide)', async () => {
       api.historialPaciente.mockResolvedValue([SIN_FLAG])
+      pintar(true)
+      await screen.findByRole('listitem', { name: /ORD-000001/ })
+      expect(screen.queryByRole('link', { name: /Ver resultados/ })).toBeNull()
+    })
+
+    it('enlaza a los resultados cuando la BD marca tiene_resultados', async () => {
+      api.historialPaciente.mockResolvedValue([LAB])
       pintar(true)
       expect(
         await screen.findByRole('link', { name: 'Ver resultados de Hematología' }),

@@ -16,9 +16,9 @@ vi.mock('./HistorialPaciente', () => ({
   ),
 }))
 
-function ir(ruta: string) {
+function ir(ruta: string, state?: unknown) {
   render(
-    <MemoryRouter initialEntries={[ruta]}>
+    <MemoryRouter initialEntries={[{ pathname: ruta, state }]}>
       <Routes>
         <Route path="pacientes/:pacienteId/historial" element={<HistorialPacientePage />} />
       </Routes>
@@ -35,5 +35,29 @@ describe('HistorialPacientePage', () => {
   it('rechaza un identificador no válido', () => {
     ir('/pacientes/abc/historial')
     expect(screen.getByRole('alert')).toHaveTextContent('Paciente no válido.')
+  })
+
+  it('"Volver" va a la bandeja por defecto', () => {
+    ir('/pacientes/7/historial')
+    expect(screen.getByRole('link', { name: /Volver a la bandeja/ })).toHaveAttribute(
+      'href',
+      '/bandeja',
+    )
+  })
+
+  it('"Volver" regresa a Estudios si se llegó desde allí', () => {
+    ir('/pacientes/7/historial', { origen: '/estudios' })
+    expect(screen.getByRole('link', { name: /Volver a estudios/ })).toHaveAttribute(
+      'href',
+      '/estudios',
+    )
+  })
+
+  it('ignora un origen desconocido', () => {
+    ir('/pacientes/7/historial', { origen: 'https://x.test' })
+    expect(screen.getByRole('link', { name: /Volver a la bandeja/ })).toHaveAttribute(
+      'href',
+      '/bandeja',
+    )
   })
 })

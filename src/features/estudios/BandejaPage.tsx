@@ -60,6 +60,7 @@ function Tarjeta({
       <div className="mt-2 flex flex-wrap gap-2">
         <Link
           to={`/pacientes/${e.paciente_id}/historial`}
+          state={{ origen: '/bandeja' }}
           aria-label={`Historial del paciente ${e.paciente_apellidos} ${e.paciente_nombres}`}
           className="rounded border px-2 py-1 text-sm"
         >
