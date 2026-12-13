@@ -126,3 +126,48 @@ export function listarKardex(filtro: { insumoId: number; loteId?: number }): Pro
 export function listarLotesDeInsumo(insumoId: number): Promise<Tables<'lote'>[]> {
   return resolver(clienteSupabase().from('lote').select('*').eq('insumo_id', insumoId).order('id'))
 }
+
+export type FilaReposicion = Tables<'v_lista_reposicion'>
+export type FaltanteConsumo = Tables<'v_faltante_consumo'>
+
+/** Filas abiertas (PENDIENTE y PEDIDO) de la lista de reposición. */
+export function listarReposicionAbierta(): Promise<FilaReposicion[]> {
+  return resolver(
+    clienteSupabase()
+      .from('v_lista_reposicion')
+      .select('*')
+      .in('estado', ['PENDIENTE', 'PEDIDO'])
+      .order('nombre'),
+  )
+}
+
+/** Lotes con stock en amarillo, rojo o vencidos. */
+export function listarLotesEnAlerta(): Promise<LoteSemaforo[]> {
+  return resolver(
+    clienteSupabase()
+      .from('v_lote_semaforo')
+      .select('*')
+      .in('semaforo', ['AMARILLO', 'ROJO', 'VENCIDO'])
+      .gt('cantidad_disponible', 0)
+      .order('fecha_caducidad'),
+  )
+}
+
+export function listarFaltantesPendientes(): Promise<FaltanteConsumo[]> {
+  return resolver(
+    clienteSupabase()
+      .from('v_faltante_consumo')
+      .select('*')
+      .eq('resuelto', false)
+      .order('created_at'),
+  )
+}
+
+/** Admin: agrega a la lista los insumos que quedaron bajo el mínimo sin movimiento (p. ej. por vencimiento). */
+export async function revisarListaReposicion(): Promise<void> {
+  await llamarRpc('revisar_lista_reposicion')
+}
+
+export async function marcarReposicionPedida(id: number): Promise<void> {
+  await llamarRpc('marcar_reposicion_pedida', { p_id: id })
+}
