@@ -414,7 +414,7 @@ export function ResultadosLabPage() {
             </form>
           )}
 
-          {datos.versiones.length > 1 && (
+          {!esRecepcion && datos.versiones.length > 1 && (
             <section aria-label="Versiones del informe" className="space-y-1">
               <h2 className="font-medium">Versiones del informe</h2>
               <ul className="space-y-1 text-sm">

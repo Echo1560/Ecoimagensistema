@@ -60,4 +60,15 @@ describe('HistorialPacientePage', () => {
       '/bandeja',
     )
   })
+
+  it.each(['constructor', 'toString', '__proto__'])(
+    'ignora un origen heredado del prototipo (%s)',
+    (origen) => {
+      ir('/pacientes/7/historial', { origen })
+      expect(screen.getByRole('link', { name: /Volver a la bandeja/ })).toHaveAttribute(
+        'href',
+        '/bandeja',
+      )
+    },
+  )
 })
