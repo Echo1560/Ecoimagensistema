@@ -58,28 +58,43 @@ function Tarjeta({
         </p>
       )}
       <div className="mt-2 flex flex-wrap gap-2">
-        {accionesDe(e.estado).map((a) =>
-          // Las imágenes se envían a validar desde Estudios, donde se suben los archivos.
-          a.destino === 'POR_VALIDAR' && e.area !== 'LAB' ? (
-            <Link
-              key={a.destino + a.etiqueta}
-              to="/estudios"
-              className="rounded border px-2 py-1 text-sm"
-            >
-              Cargar archivos
-            </Link>
-          ) : (
-            <button
-              key={a.destino + a.etiqueta}
-              type="button"
-              disabled={ocupado || (sinPago && a.destino === 'EN_PROCESO')}
-              onClick={() => onAccion(e, a.destino)}
-              className="rounded border px-2 py-1 text-sm"
-            >
-              {a.etiqueta}
-            </button>
-          ),
+        {e.area === 'LAB' && ['EN_PROCESO', 'POR_VALIDAR', 'COMPLETADO'].includes(e.estado) && (
+          <Link
+            to={`/laboratorio/${e.id}`}
+            className="rounded bg-slate-900 px-2 py-1 text-sm text-white"
+          >
+            {e.estado === 'EN_PROCESO'
+              ? 'Ingresar resultados'
+              : e.estado === 'POR_VALIDAR'
+                ? 'Revisar y validar'
+                : 'Ver informe'}
+          </Link>
         )}
+        {accionesDe(e.estado)
+          // Los resultados de laboratorio se envían a validar desde su pantalla (valida los obligatorios).
+          .filter((a) => !(e.area === 'LAB' && a.destino === 'POR_VALIDAR'))
+          .map((a) =>
+            // Las imágenes se envían a validar desde Estudios, donde se suben los archivos.
+            a.destino === 'POR_VALIDAR' && e.area !== 'LAB' ? (
+              <Link
+                key={a.destino + a.etiqueta}
+                to="/estudios"
+                className="rounded border px-2 py-1 text-sm"
+              >
+                Cargar archivos
+              </Link>
+            ) : (
+              <button
+                key={a.destino + a.etiqueta}
+                type="button"
+                disabled={ocupado || (sinPago && a.destino === 'EN_PROCESO')}
+                onClick={() => onAccion(e, a.destino)}
+                className="rounded border px-2 py-1 text-sm"
+              >
+                {a.etiqueta}
+              </button>
+            ),
+          )}
       </div>
     </li>
   )
