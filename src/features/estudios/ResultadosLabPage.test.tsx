@@ -195,4 +195,39 @@ describe('ResultadosLabPage', () => {
     await screen.findByRole('button', { name: 'Corregir informe' })
     expect(screen.queryByRole('button', { name: 'Marcar entregado' })).toBeNull()
   })
+
+  describe('"Versiones del informe"', () => {
+    const conVersiones = () =>
+      datos({
+        estado: 'COMPLETADO',
+        version: 2,
+        version_vigente: 2,
+        parametros: [param('HGB', '5')] as never,
+        versiones: [
+          { version: 1, validado_at: '2026-01-01T10:00:00Z', validado_nombre: 'Ana', motivo: null },
+          {
+            version: 2,
+            validado_at: '2026-01-02T10:00:00Z',
+            validado_nombre: 'Ana',
+            motivo: 'Error',
+          },
+        ] as never,
+      })
+
+    it.each(['tecnico', 'admin'] as const)('aparece para %s', async (rol) => {
+      api.obtenerResultados.mockResolvedValue(conVersiones())
+      montar(rol)
+      expect(
+        await screen.findByRole('region', { name: 'Versiones del informe' }),
+      ).toBeInTheDocument()
+    })
+
+    it('no aparece para Recepción aunque lleguen varias versiones', async () => {
+      api.obtenerResultados.mockResolvedValue(conVersiones())
+      montar('recepcion')
+      await screen.findByRole('button', { name: 'Imprimir informe' })
+      expect(screen.queryByRole('region', { name: 'Versiones del informe' })).toBeNull()
+      expect(screen.queryByText('Versiones del informe')).toBeNull()
+    })
+  })
 })
