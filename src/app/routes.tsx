@@ -8,6 +8,8 @@ import { EstudiosPage } from '@/features/estudios/EstudiosPage'
 import { ResultadosLabPage } from '@/features/estudios/ResultadosLabPage'
 import { BandejaPage } from '@/features/estudios/BandejaPage'
 import { HistorialPacientePage } from '@/features/historial/HistorialPacientePage'
+import { InventarioPage } from '@/features/inventario/InventarioPage'
+import { ProveedoresPage } from '@/features/inventario/ProveedoresPage'
 import { RecepcionPage } from '@/features/pacientes/RecepcionPage'
 import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 
@@ -30,6 +32,7 @@ export function AppRoutes() {
           <Route element={<RutaProtegida roles={['admin', 'tecnico']} />}>
             <Route path="estudios" element={<EstudiosPage />} />
             <Route path="bandeja" element={<BandejaPage />} />
+            <Route path="inventario" element={<InventarioPage />} />
           </Route>
           <Route element={<RutaProtegida roles={['admin', 'recepcion', 'tecnico']} />}>
             <Route path="laboratorio/:estudioId" element={<ResultadosLabPage />} />
@@ -39,6 +42,7 @@ export function AppRoutes() {
           </Route>
           <Route element={<RutaProtegida roles={['admin']} />}>
             <Route path="usuarios" element={<UsuariosPage />} />
+            <Route path="proveedores" element={<ProveedoresPage />} />
           </Route>
           <Route path="*" element={<Inicio />} />
         </Route>
