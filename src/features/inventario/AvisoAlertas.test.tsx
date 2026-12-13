@@ -12,11 +12,11 @@ vi.mock('./alertas', async (orig) => ({
 import { cargarAlertas, type Alertas } from './alertas'
 import { AvisoAlertas } from './AvisoAlertas'
 
-const CLAVE = 'alertas-inventario-vistas'
+const CLAVE = 'alertas-inventario-vistas:u1'
 
-function perfil(rol: string): Perfil {
+function perfil(rol: string, id = 'u1'): Perfil {
   return {
-    id: 'u1',
+    id,
     nombre: 'Usuario Ficticio',
     rol,
     area: null,
@@ -34,10 +34,10 @@ const alertas = (lotes: unknown[]): Alertas => ({
   faltantes: [],
 })
 
-function montar(rol: string | null) {
+function montar(rol: string | null, id = 'u1') {
   const valor: EstadoAuth = {
     cargando: false,
-    perfil: rol ? perfil(rol) : null,
+    perfil: rol ? perfil(rol, id) : null,
     iniciarSesion: vi.fn(),
     cerrarSesion: vi.fn(),
   }
@@ -72,6 +72,16 @@ describe('AvisoAlertas', () => {
     await waitFor(() => expect(cargarAlertas).toHaveBeenCalled())
     await waitFor(() => expect(localStorage.getItem(CLAVE)).toBe('["lote:1:ROJO"]'))
     expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
+  it('el aviso visto por un Admin sigue saliendo a otro Admin del mismo navegador', async () => {
+    localStorage.setItem(CLAVE, JSON.stringify(['lote:1:ROJO']))
+    vi.mocked(cargarAlertas).mockResolvedValue(alertas([lote(1, 'ROJO')]))
+    montar('admin', 'u2')
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem('alertas-inventario-vistas:u2')!)).toEqual([
+      'lote:1:ROJO',
+    ])
   })
 
   it('vuelve a avisar cuando un lote pasa de AMARILLO a ROJO', async () => {

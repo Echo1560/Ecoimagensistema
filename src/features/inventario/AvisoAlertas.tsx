@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '@/features/auth/auth-context'
 import { cargarAlertas, clavesDeAlertas, contarAlertas } from './alertas'
 
-const CLAVE_VISTAS = 'alertas-inventario-vistas'
+/** Las alertas vistas se recuerdan por perfil: un Admin no oculta el aviso a otro. */
+const claveVistas = (perfilId: string) => `alertas-inventario-vistas:${perfilId}`
 
-function leerVistas(): Set<string> {
+function leerVistas(clave: string): Set<string> {
   try {
-    return new Set(JSON.parse(localStorage.getItem(CLAVE_VISTAS) ?? '[]') as string[])
+    return new Set(JSON.parse(localStorage.getItem(clave) ?? '[]') as string[])
   } catch {
     return new Set()
   }
@@ -17,19 +18,21 @@ function leerVistas(): Set<string> {
 export function AvisoAlertas() {
   const { perfil } = useAuth()
   const esAdmin = perfil?.rol === 'admin'
+  const perfilId = perfil?.id
   const [total, setTotal] = useState(0)
 
   useEffect(() => {
-    if (!esAdmin) return
+    if (!esAdmin || !perfilId) return
+    const clave = claveVistas(perfilId)
     let vigente = true
     cargarAlertas(true)
       .then((a) => {
         if (!vigente) return
         const claves = clavesDeAlertas(a)
-        const vistas = leerVistas()
+        const vistas = leerVistas(clave)
         const nuevas = claves.filter((c) => !vistas.has(c))
         // Se recuerdan solo las alertas vigentes: si reaparece una, vuelve a avisar.
-        localStorage.setItem(CLAVE_VISTAS, JSON.stringify(claves))
+        localStorage.setItem(clave, JSON.stringify(claves))
         if (nuevas.length > 0) setTotal(contarAlertas(a))
       })
       .catch(() => {
@@ -38,7 +41,7 @@ export function AvisoAlertas() {
     return () => {
       vigente = false
     }
-  }, [esAdmin])
+  }, [esAdmin, perfilId])
 
   if (!esAdmin || total === 0) return null
   return (
