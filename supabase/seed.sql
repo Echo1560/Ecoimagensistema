@@ -397,3 +397,14 @@ from (values
 ) as r (servicio, insumo, cantidad)
 join public.servicio s on s.codigo = r.servicio
 join public.insumo i on i.codigo = r.insumo;
+
+-- =============================================================================
+-- M4-03 — Lista de reposición DE EJEMPLO. El trigger del kardex ya dejó en
+-- PENDIENTE los insumos que entraron bajo su mínimo (REA-COL, DEN-PAN,
+-- ASE-ALCOH). Uno se marca PEDIDO para que la demo muestre ese estado; el
+-- RECIBIDO aparece al ingresar un lote de cualquiera de ellos.
+-- =============================================================================
+update public.lista_reposicion r
+   set estado = 'PEDIDO', pedido_at = now()
+  from public.insumo i
+ where i.id = r.insumo_id and i.codigo = 'REA-COL' and r.estado = 'PENDIENTE';
