@@ -5,7 +5,7 @@
 --     por área y fecha de la orden. Cada llamada registra el acceso en
 --     acceso_expediente (recurso 'historial').
 -- Roles: admin y recepción ven todo; el técnico, solo los estudios de su área.
--- Reversión: supabase/rollbacks/20261208000000_historial_paciente.down.sql
+-- Reversión: supabase/rollbacks/20261213000000_historial_paciente.down.sql
 -- =============================================================================
 
 create function public.historial_paciente(

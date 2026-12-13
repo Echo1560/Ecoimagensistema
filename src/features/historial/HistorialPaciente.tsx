@@ -141,64 +141,68 @@ export function HistorialPaciente({ pacienteId }: { pacienteId: number }) {
           {error}
         </p>
       )}
-      {ordenes === null && !error && <p className="text-sm text-slate-600">Cargando historial…</p>}
-      {ordenes?.length === 0 && (
+      {!rangoInvalido && ordenes === null && !error && (
+        <p className="text-sm text-slate-600">Cargando historial…</p>
+      )}
+      {!rangoInvalido && ordenes?.length === 0 && (
         <p className="text-sm text-slate-600">
           {hayFiltros
             ? 'No hay registros con esos filtros.'
             : 'El paciente no tiene historial todavía.'}
         </p>
       )}
-      <ol className="space-y-3 border-l-2 border-slate-300 pl-4">
-        {ordenes?.map((o) => (
-          <li
-            key={o.orden_id}
-            aria-label={`Historial de la orden ${o.codigo}`}
-            className={`space-y-2 text-sm ${o.estado_pago === 'ANULADO' ? 'text-slate-600' : ''}`}
-          >
-            <p className="font-medium">
-              {o.fecha} · Orden {o.codigo} · {ETIQUETA_PAGO[o.estado_pago] ?? o.estado_pago}
-              {o.anulada_at && ` el ${fechaHora(o.anulada_at)}`}
-            </p>
-            <ul className="space-y-2">
-              {o.estudios.map((e) => (
-                <li key={e.id} className="rounded border bg-white p-2">
-                  <p>
-                    <span className="font-medium">{e.servicio}</span>{' '}
-                    <span className="text-slate-600">({e.area})</span> ·{' '}
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium">
-                      {ETIQUETA_ESTUDIO[e.estado] ?? e.estado}
-                    </span>
-                  </p>
-                  <ul className="mt-1 text-slate-600">
-                    {hitos(e).map((h) => (
-                      <li key={h.texto}>
-                        {h.texto}: {fechaHora(h.at)}
-                      </li>
-                    ))}
-                  </ul>
-                  {e.tiene_resultados && (
-                    <p className="mt-1">
-                      <Link
-                        to={`/laboratorio/${e.id}`}
-                        className="font-medium text-emerald-800 underline"
-                      >
-                        Ver resultados de {e.servicio}
-                      </Link>
+      {!rangoInvalido && (
+        <ol className="space-y-3 border-l-2 border-slate-300 pl-4">
+          {ordenes?.map((o) => (
+            <li
+              key={o.orden_id}
+              aria-label={`Historial de la orden ${o.codigo}`}
+              className={`space-y-2 text-sm ${o.estado_pago === 'ANULADO' ? 'text-slate-600' : ''}`}
+            >
+              <p className="font-medium">
+                {o.fecha} · Orden {o.codigo} · {ETIQUETA_PAGO[o.estado_pago] ?? o.estado_pago}
+                {o.anulada_at && ` el ${fechaHora(o.anulada_at)}`}
+              </p>
+              <ul className="space-y-2">
+                {o.estudios.map((e) => (
+                  <li key={e.id} className="rounded border bg-white p-2">
+                    <p>
+                      <span className="font-medium">{e.servicio}</span>{' '}
+                      <span className="text-slate-600">({e.area})</span> ·{' '}
+                      <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium">
+                        {ETIQUETA_ESTUDIO[e.estado] ?? e.estado}
+                      </span>
                     </p>
-                  )}
-                  {e.archivos.length > 0 && (
-                    <div className="mt-1">
-                      <p className="font-medium">Archivos</p>
-                      <ArchivosEstudio estudioId={e.id} />
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ol>
+                    <ul className="mt-1 text-slate-600">
+                      {hitos(e).map((h) => (
+                        <li key={h.texto}>
+                          {h.texto}: {fechaHora(h.at)}
+                        </li>
+                      ))}
+                    </ul>
+                    {e.tiene_resultados && (
+                      <p className="mt-1">
+                        <Link
+                          to={`/laboratorio/${e.id}`}
+                          className="font-medium text-emerald-800 underline"
+                        >
+                          Ver resultados de {e.servicio}
+                        </Link>
+                      </p>
+                    )}
+                    {e.archivos.length > 0 && (
+                      <div className="mt-1">
+                        <p className="font-medium">Archivos</p>
+                        <ArchivosEstudio estudioId={e.id} />
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      )}
     </section>
   )
 }
