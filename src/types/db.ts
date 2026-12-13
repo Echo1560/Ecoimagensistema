@@ -680,6 +680,9 @@ isOneToOne: false
 "guardar_resultados":
 { Args: { "p_estudio_id": number,"p_resultados": Json }; Returns: Json
                            },
+"historial_paciente":
+{ Args: { "p_area"?: string,"p_desde"?: string,"p_hasta"?: string,"p_paciente_id": number }; Returns: Json
+                           },
 "iniciar_correccion":
 { Args: { "p_estudio_id": number,"p_motivo": string }; Returns: Json
                            },
