@@ -14,7 +14,7 @@ El seed no se carga en la nube (`supabase db push` no lo aplica). En el sistema 
 
 Solo el **admin** puede crear o cambiar parámetros y rangos. Los rangos los decide el responsable del laboratorio, según los equipos y reactivos que use (los insertos del fabricante).
 
-Hasta que exista la pantalla de administración, el admin lo hace en Supabase Studio (*SQL Editor*). Reglas:
+Hasta que exista la pantalla de administración, el admin lo hace en Supabase Studio (_SQL Editor_). Reglas:
 
 1. **Nada se borra.** Para cambiar un rango, desactive el anterior (`activo = false`) y cree uno nuevo. Un informe ya firmado conserva el rango con el que se validó y no cambia. Los estudios aún sin firmar toman el rango nuevo al enviarse a validar.
 2. **El código, el tipo y el servicio de un parámetro no cambian.** El código es la clave que usarán los equipos (Dirui, Mindray, i-Chroma). Si hay que cambiar el tipo, desactive el parámetro y cree otro con otro código. El nombre, la unidad, los decimales, el orden (`posicion`) y si es obligatorio sí se pueden cambiar.
