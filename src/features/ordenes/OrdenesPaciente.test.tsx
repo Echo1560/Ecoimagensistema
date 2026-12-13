@@ -6,11 +6,13 @@ import type { OrdenResumen } from './api'
 const api = vi.hoisted(() => ({
   ordenesPaciente: vi.fn(),
   anularOrden: vi.fn(),
+  consumoOrden: vi.fn(),
 }))
 
 vi.mock('./api', () => ({
   ordenesPaciente: api.ordenesPaciente,
   anularOrden: api.anularOrden,
+  consumoOrden: api.consumoOrden,
 }))
 
 function orden(o: Partial<OrdenResumen>): OrdenResumen {
@@ -98,6 +100,7 @@ describe('OrdenesPaciente', () => {
         { id: 2, pago_id: 2, metodo: 'TRANSFERENCIA', monto: '20.00' },
       ],
       total_devuelto: '30.00',
+      insumos: { revertidos: [], mermas: [] },
     })
     render(<OrdenesPaciente pacienteId={7} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Anular' }))
@@ -106,7 +109,7 @@ describe('OrdenesPaciente', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar anulación' }))
 
-    await waitFor(() => expect(api.anularOrden).toHaveBeenCalledWith(1, 'Paciente desistió'))
+    await waitFor(() => expect(api.anularOrden).toHaveBeenCalledWith(1, 'Paciente desistió', []))
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Orden ORD-000001 anulada. Recibo REC-000001 anulado. Devuelva $10,00 en efectivo y $20,00 por transferencia al paciente.',
     )
@@ -130,5 +133,89 @@ describe('OrdenesPaciente', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar anulación' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/Pida al administrador que la anule/)
     expect(screen.getByRole('button', { name: 'Confirmar anulación' })).toBeEnabled()
+  })
+
+  describe('orden con estudios iniciados', () => {
+    const INICIADA = orden({
+      estudios: [{ id: 5, servicio: 'Panorámica', area: 'DEN', estado: 'EN_PROCESO' }],
+    })
+    const CONSUMO = [
+      {
+        estudio_id: 5,
+        insumo_id: 9,
+        insumo_codigo: 'RX-PLACA',
+        insumo_nombre: 'Placa panorámica',
+        unidad: 'unidad',
+        cantidad: 1,
+      },
+    ]
+    const RESULTADO = {
+      orden_id: 1,
+      codigo: 'ORD-000001',
+      estado_pago: 'ANULADO',
+      anulado_at: '2026-12-02T16:00:00Z',
+      motivo_anulacion: 'Error',
+      recibo_anulado: null,
+      devoluciones: [],
+      total_devuelto: '0.00',
+    }
+
+    async function abrirYConfirmar() {
+      render(<OrdenesPaciente pacienteId={7} />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Anular' }))
+      await screen.findByText(/Placa panorámica/)
+      fireEvent.change(screen.getByLabelText(/Motivo de la anulación/), {
+        target: { value: 'Error' },
+      })
+    }
+
+    it('lista el consumo y manda los marcados como usados (merma)', async () => {
+      api.ordenesPaciente.mockResolvedValue([INICIADA])
+      api.consumoOrden.mockResolvedValue(CONSUMO)
+      api.anularOrden.mockResolvedValue({
+        ...RESULTADO,
+        insumos: {
+          revertidos: [],
+          mermas: [{ estudio_id: 5, insumo_id: 9, lote_id: 3, cantidad: 1 }],
+        },
+      })
+      await abrirYConfirmar()
+      expect(api.consumoOrden).toHaveBeenCalledWith(1)
+      fireEvent.click(screen.getByRole('checkbox', { name: /Placa panorámica/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'Confirmar anulación' }))
+      await waitFor(() =>
+        expect(api.anularOrden).toHaveBeenCalledWith(1, 'Error', [{ estudio_id: 5, insumo_id: 9 }]),
+      )
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        'Insumos: 1 insumo quedó como merma.',
+      )
+    })
+
+    it('sin marcar nada manda [] e informa lo revertido', async () => {
+      api.ordenesPaciente.mockResolvedValue([INICIADA])
+      api.consumoOrden.mockResolvedValue(CONSUMO)
+      api.anularOrden.mockResolvedValue({
+        ...RESULTADO,
+        insumos: {
+          revertidos: [{ estudio_id: 5, insumo_id: 9, lote_id: 3, cantidad: 1 }],
+          mermas: [],
+        },
+      })
+      await abrirYConfirmar()
+      fireEvent.click(screen.getByRole('button', { name: 'Confirmar anulación' }))
+      await waitFor(() => expect(api.anularOrden).toHaveBeenCalledWith(1, 'Error', []))
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        'Insumos: 1 insumo volvió al stock.',
+      )
+    })
+
+    it('no consulta el consumo si ningún estudio se inició', async () => {
+      api.consumoOrden.mockClear()
+      api.ordenesPaciente.mockResolvedValue([orden({})])
+      render(<OrdenesPaciente pacienteId={7} />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Anular' }))
+      expect(api.consumoOrden).not.toHaveBeenCalled()
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    })
   })
 })
