@@ -303,3 +303,70 @@ join public.parametro_lab p on p.servicio_id = s.id and p.codigo = r.codigo;
 
 drop table seed_rango;
 drop table seed_parametro;
+
+-- =============================================================================
+-- M4-01 — Inventario DE EJEMPLO: proveedores, insumos y lotes ficticios.
+--
+-- Nombres, RUC y teléfonos inventados. Las caducidades son relativas a hoy
+-- para que el semáforo muestre todos los colores en la demo: 🟢 (> 45 días),
+-- 🟡 (15–45), 🔴 (< 15) y un lote ⛔ vencido con stock.
+-- El stock entra por el kardex (movimiento_inventario), como en producción;
+-- el lote vencido se crea directo porque ingresar_lote rechaza vencidos.
+-- =============================================================================
+insert into public.proveedor (nombre, ruc, telefono, correo, contacto) values
+  ('Distribuidora Andina de Reactivos (ficticia)', '1799999999001', '022000001', 'ventas@reactivos-andina.ejemplo.test', 'Lucía Ficticia'),
+  ('Imagen Dental Suministros (ficticia)',         '0999999999001', '042000002', 'pedidos@imagendental.ejemplo.test', 'Pedro Inventado'),
+  ('Limpieza Total Manabí (ficticia)',             '1399999999001', '052000003', null, null);
+
+insert into public.insumo (codigo, nombre, categoria, unidad, area, stock_minimo, controla_caducidad) values
+  ('REA-GLU',   'Reactivo glucosa (kit 500 pruebas)',    'REACTIVO',     'prueba', 'LAB', 100, true),
+  ('REA-COL',   'Reactivo colesterol (kit 250 pruebas)', 'REACTIVO',     'prueba', 'LAB',  50, true),
+  ('REA-HCG',   'Prueba rápida β-hCG',                   'REACTIVO',     'prueba', 'LAB',  10, true),
+  ('LAB-TIRA',  'Tiras reactivas de orina',              'REACTIVO',     'tira',   'LAB',  50, true),
+  ('LAB-EDTA',  'Tubo tapa lila EDTA',                   'REACTIVO',     'unidad', 'LAB', 100, true),
+  ('ECO-GEL',   'Gel para ecografía (galón)',            'RADIOLOGIA',   'galón',  'ECO',   2, true),
+  ('ECO-PAPEL', 'Papel térmico para ecógrafo',           'RADIOLOGIA',   'rollo',  'ECO',   3, false),
+  ('RX-PLACA',  'Placa radiográfica 35x43 cm',           'RADIOLOGIA',   'placa',  'RX',   20, true),
+  ('DEN-PAN',   'Placa panorámica dental',               'RADIOLOGIA',   'placa',  'DEN',  10, true),
+  ('DEN-PER',   'Película periapical',                   'RADIOLOGIA',   'unidad', 'DEN',  50, true),
+  ('ASE-GUANTE','Guantes de nitrilo (caja x100)',        'ASEO_GENERAL', 'caja',   null,    5, false),
+  ('ASE-ALCOH', 'Alcohol antiséptico 70 % (litro)',      'ASEO_GENERAL', 'litro',  null,    4, false);
+
+create temp table seed_lote (insumo text, proveedor text, numero text, dias int, cantidad numeric);
+insert into seed_lote values
+  ('REA-GLU',   'Distribuidora Andina de Reactivos (ficticia)', 'GLU-2401', 180, 400),
+  ('REA-GLU',   'Distribuidora Andina de Reactivos (ficticia)', 'GLU-2312',  30, 120),
+  ('REA-COL',   'Distribuidora Andina de Reactivos (ficticia)', 'COL-2402', 120,  40),
+  ('REA-HCG',   'Distribuidora Andina de Reactivos (ficticia)', 'HCG-2311',  10,  15),
+  ('REA-HCG',   'Distribuidora Andina de Reactivos (ficticia)', 'HCG-2403', 200,  25),
+  ('LAB-TIRA',  'Distribuidora Andina de Reactivos (ficticia)', 'TIR-2405', 365, 300),
+  ('LAB-EDTA',  'Distribuidora Andina de Reactivos (ficticia)', 'EDT-2310',  -5,  20),
+  ('LAB-EDTA',  'Distribuidora Andina de Reactivos (ficticia)', 'EDT-2406', 400, 500),
+  ('ECO-GEL',   'Imagen Dental Suministros (ficticia)',         'GEL-2404', 300,   6),
+  ('ECO-PAPEL', 'Imagen Dental Suministros (ficticia)',         'GENERICO', null,  8),
+  ('RX-PLACA',  'Imagen Dental Suministros (ficticia)',         'PLA-2402',  40,  60),
+  ('DEN-PAN',   'Imagen Dental Suministros (ficticia)',         'PAN-2403',  90,   8),
+  ('DEN-PER',   'Imagen Dental Suministros (ficticia)',         'PER-2401',  14, 100),
+  ('ASE-GUANTE','Limpieza Total Manabí (ficticia)',             'GENERICO', null, 12),
+  ('ASE-ALCOH', 'Limpieza Total Manabí (ficticia)',             'GENERICO', null,  3);
+
+insert into public.lote (insumo_id, numero_lote, fecha_caducidad, generico, proveedor_id)
+select i.id, s.numero, app.hoy() + s.dias, s.dias is null, p.id
+from seed_lote s
+join public.insumo i on i.codigo = s.insumo
+join public.proveedor p on p.nombre = s.proveedor;
+
+insert into public.movimiento_inventario (lote_id, insumo_id, tipo, cantidad, saldo_lote, proveedor_id, motivo)
+select l.id, l.insumo_id, 'ENTRADA', s.cantidad, 0, l.proveedor_id, 'Stock inicial de la demo (ficticio)'
+from seed_lote s
+join public.insumo i on i.codigo = s.insumo
+join public.lote l on l.insumo_id = i.id and l.numero_lote = s.numero
+order by l.id;
+
+-- Una salida manual de ejemplo para que el kardex no tenga solo entradas.
+insert into public.movimiento_inventario (lote_id, insumo_id, tipo, cantidad, saldo_lote, motivo)
+select l.id, l.insumo_id, 'SALIDA_MANUAL', -1, 0, 'Placa dañada al revelar (ejemplo)'
+from public.lote l join public.insumo i on i.id = l.insumo_id
+where i.codigo = 'RX-PLACA';
+
+drop table seed_lote;

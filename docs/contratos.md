@@ -146,6 +146,13 @@ El usuario **nunca** ve un mensaje técnico (en inglés, con nombres de restricc
 | `RESULTADOS_NO_DISPONIBLES`      | SQL `P0001` (resultados)                | Los resultados de este estudio no están disponibles para Recepción.                                              |
 | `RESULTADOS_DESACTUALIZADOS`     | SQL `P0001` (firmar_correccion)         | Cambió el sexo o la edad del paciente. Guarde de nuevo todos los resultados y revise los rangos antes de firmar. |
 | `REGISTRO_PROFESIONAL_REQUERIDO` | SQL `P0001` (validar_estudio)           | Su usuario no tiene registro profesional. Pida al administrador que lo agregue para poder validar.               |
+| `STOCK_INSUFICIENTE`             | SQL `P0001` (kardex)                    | No hay stock suficiente en el lote.                                                                              |
+| `LOTE_VENCIDO`                   | SQL `P0001` (ingresar_lote)             | El lote ya está vencido. No se puede ingresar.                                                                   |
+| `LOTE_CADUCIDAD_DISTINTA`        | SQL `P0001` (ingresar_lote)             | Ese número de lote ya está registrado con otra fecha de caducidad. Revise los datos.                             |
+| `INSUMO_NO_DISPONIBLE`           | SQL `P0001` (ingresar_lote)             | El insumo no existe o está desactivado.                                                                          |
+| `PROVEEDOR_NO_DISPONIBLE`        | SQL `P0001` (ingresar_lote)             | El proveedor no existe o está desactivado.                                                                       |
+| `INSUMO_CON_LOTES`               | SQL `P0001` (insumo)                    | No se puede cambiar si el insumo controla caducidad porque ya tiene lotes registrados.                           |
+| `KARDEX_REQUERIDO`               | SQL `42501` (lote)                      | La cantidad de un lote solo cambia con un movimiento de inventario.                                              |
 | `CREDENCIALES_INVALIDAS`         | Supabase Auth                           | Correo o contraseña incorrectos.                                                                                 |
 | `SESION_EXPIRADA`                | `PGRST301-303`, Auth 401                | Su sesión expiró. Vuelva a iniciar sesión.                                                                       |
 | `SIN_CONEXION`                   | red, `AuthRetryableFetchError`          | No se pudo conectar con el servidor. Verifique la red del centro e intente de nuevo.                             |
@@ -207,6 +214,13 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 | `resultado_lab`, `correccion_informe` | — | nadie directo: `guardar_resultados`, `resultados_estudio` y las RPC de corrección | `PERMISO_DENEGADO` |
 | `bandeja_estudio` (vista) | `select` | estudios de trabajo, sin `ANULADO` ni `ENTREGADO`; admin y recepción todos, técnico los de su área. Trae paciente, turno, `estado_pago` y `atrasado` | — |
 | `estudio_atrasado` (vista) | `select` | lo mismo, solo los atrasados (sin completar y con `fecha_compromiso` vencida) | — |
+
+| `insumo`, `proveedor` | `select` | todos los usuarios activos (incluye inactivos; filtrar `activo`) | — |
+| `insumo`, `proveedor` | `insert`, `update` | admin. `insumo.controla_caducidad` no cambia si ya tiene lotes | `PERMISO_DENEGADO`, `DUPLICADO`, `DATO_INVALIDO`, `INSUMO_CON_LOTES` |
+| `lote`, `movimiento_inventario` | `select` | todos los usuarios activos. Kardex de un lote: `movimiento_inventario?lote_id=eq.X&order=id` (`saldo_lote` = saldo tras el movimiento); de un insumo: `insumo_id=eq.X` | — |
+| `lote`, `movimiento_inventario` | escritura | nadie directo: `ingresar_lote`, `salida_manual` (y el consumo de M4-02) | `PERMISO_DENEGADO` |
+| `v_lote_semaforo` (vista) | `select` | todos los usuarios activos. Lotes con caducidad (sin genéricos): `dias_para_vencer`, `semaforo` (`VERDE`/`AMARILLO`/`ROJO`/`VENCIDO`), `icono`. Incluye lotes en 0: filtrar `cantidad_disponible=gt.0` | — |
+| `v_stock_insumo` (vista) | `select` | todos los usuarios activos. `stock_total`, `stock_utilizable` (sin vencidos), `bajo_minimo`, `lotes_con_stock`, `proxima_caducidad`, `semaforo_proximo`, `icono_proximo` | — |
 
 `DELETE` no existe en ninguna tabla.
 
@@ -507,6 +521,22 @@ Firma el borrador, que pasa a ser la versión vigente. Mismos roles que `iniciar
 #### `descartar_correccion(p_estudio_id bigint) → jsonb`
 
 Descarta el borrador; queda registrado y su número no se reutiliza. Mismos roles. Devuelve `{ estudio_id, version }`. Errores: `PERMISO_DENEGADO`, `REGISTRO_PROFESIONAL_REQUERIDO`, `ESTADO_INVALIDO`, `ESTUDIO_ANULADO`, `NO_ENCONTRADO`.
+
+#### `ingresar_lote(p_insumo_id bigint, p_proveedor_id bigint, p_cantidad numeric, p_numero_lote text = null, p_fecha_caducidad date = null, p_motivo text = null) → jsonb`
+
+Solo admin. Ingreso de mercadería: si el insumo controla caducidad exige número de lote y caducidad futura; si ya existe ese lote con la misma caducidad, suma a él. Si no controla caducidad, no se envían lote ni fecha: va al lote genérico del insumo. Registra una `ENTRADA` en el kardex con el proveedor. Cantidad > 0 con hasta 3 decimales (enviar como `string`).
+
+Devuelve `{ lote_id, movimiento_id, insumo_id, numero_lote, fecha_caducidad, cantidad_disponible, semaforo }`.
+
+Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO`, `INSUMO_NO_DISPONIBLE`, `PROVEEDOR_NO_DISPONIBLE`, `LOTE_VENCIDO`, `LOTE_CADUCIDAD_DISTINTA`.
+
+#### `salida_manual(p_lote_id bigint, p_cantidad numeric, p_motivo text, p_tipo text = 'SALIDA_MANUAL') → jsonb`
+
+Admin (cualquier insumo) o técnico (solo insumos de su área; los generales, con `area` NULL, solo el admin). `p_tipo`: `SALIDA_MANUAL` o `MERMA` (p. ej. descarte de un lote vencido). Motivo obligatorio. Nunca deja el lote en negativo.
+
+Devuelve `{ movimiento_id, lote_id, insumo_id, tipo, cantidad, cantidad_disponible }` (`cantidad` negativa).
+
+Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO`, `NO_ENCONTRADO`, `STOCK_INSUFICIENTE`.
 
 ### Edge Functions
 
