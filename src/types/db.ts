@@ -91,6 +91,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"autorizacion_lote_rojo": {
+                  Row: {
+                    "autorizado_por": string,"created_at": string,"id": number,"lote_id": number,"motivo": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "autorizado_por": string,"created_at"?: string,"id"?: never,"lote_id": number,"motivo": string
+                  }
+                  Update: {
+                    "autorizado_por"?: string,"created_at"?: string,"id"?: never,"lote_id"?: number,"motivo"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "autorizacion_lote_rojo_lote_id_fkey"
+      columns: ["lote_id"]
+isOneToOne: true
+      referencedRelation: "lote"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "autorizacion_lote_rojo_lote_id_fkey"
+      columns: ["lote_id"]
+isOneToOne: true
+      referencedRelation: "v_lote_semaforo"
+      referencedColumns: ["lote_id"]
+    }
+                  ]
                 },"cierre_caja": {
                   Row: {
                     "created_at": string,"created_by": string | null,"devoluciones_efectivo": number,"devoluciones_transferencia": number,"diferencia": number,"efectivo_contado": number,"efectivo_esperado": number,"egresos_efectivo": number,"fondo_inicial": number,"id": number,"ingresos_efectivo": number,"numero": number,"observacion": string | null,"pagos_efectivo": number,"pagos_transferencia": number,"sesion_id": number,"updated_at": string
@@ -225,6 +251,50 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "servicio"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"faltante_consumo": {
+                  Row: {
+                    "cantidad": number,"cantidad_requerida": number,"causa": string,"created_at": string,"estudio_id": number,"id": number,"insumo_id": number,"nota_resolucion": string | null,"resuelto": boolean,"resuelto_at": string | null,"resuelto_por": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cantidad": number,"cantidad_requerida": number,"causa": string,"created_at"?: string,"estudio_id": number,"id"?: never,"insumo_id": number,"nota_resolucion"?: string | null,"resuelto"?: boolean,"resuelto_at"?: string | null,"resuelto_por"?: string | null
+                  }
+                  Update: {
+                    "cantidad"?: number,"cantidad_requerida"?: number,"causa"?: string,"created_at"?: string,"estudio_id"?: number,"id"?: never,"insumo_id"?: number,"nota_resolucion"?: string | null,"resuelto"?: boolean,"resuelto_at"?: string | null,"resuelto_por"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "faltante_consumo_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "bandeja_estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "faltante_consumo_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "faltante_consumo_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio_atrasado"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "faltante_consumo_insumo_id_fkey"
+      columns: ["insumo_id"]
+isOneToOne: false
+      referencedRelation: "insumo"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "faltante_consumo_insumo_id_fkey"
+      columns: ["insumo_id"]
+isOneToOne: false
+      referencedRelation: "v_stock_insumo"
+      referencedColumns: ["insumo_id"]
     }
                   ]
                 },"insumo": {
@@ -495,6 +565,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"receta_servicio": {
+                  Row: {
+                    "activo": boolean,"cantidad": number,"created_at": string,"id": number,"insumo_id": number,"servicio_id": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"cantidad": number,"created_at"?: string,"id"?: never,"insumo_id": number,"servicio_id": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "activo"?: boolean,"cantidad"?: number,"created_at"?: string,"id"?: never,"insumo_id"?: number,"servicio_id"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "receta_servicio_insumo_id_fkey"
+      columns: ["insumo_id"]
+isOneToOne: false
+      referencedRelation: "insumo"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "receta_servicio_insumo_id_fkey"
+      columns: ["insumo_id"]
+isOneToOne: false
+      referencedRelation: "v_stock_insumo"
+      referencedColumns: ["insumo_id"]
+    },{
+      foreignKeyName: "receta_servicio_servicio_id_fkey"
+      columns: ["servicio_id"]
+isOneToOne: false
+      referencedRelation: "servicio"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"recibo": {
                   Row: {
                     "anulado_at": string | null,"anulado_por": string | null,"created_at": string,"emitido_at": string,"emitido_por": string | null,"id": number,"motivo_anulacion": string | null,"numero": string,"orden_id": number,"proveedor_fiscal": string,"ref_fiscal": string | null,"sesion_id": number,"total": number,"updated_at": string
@@ -724,6 +826,88 @@ isOneToOne: false
                         Relationships: [
                     
                   ]
+                },"v_consumo_estudio": {
+                  Row: {
+                    "cantidad_consumida": number | null,"cantidad_merma": number | null,"estudio_id": number | null,"insumo_codigo": string,"insumo_id": number,"insumo_nombre": string,"orden_id": number,"unidad": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "estudio_orden_id_fkey"
+      columns: ["orden_id"]
+isOneToOne: false
+      referencedRelation: "orden"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "movimiento_inventario_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "bandeja_estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "movimiento_inventario_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "movimiento_inventario_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio_atrasado"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"v_faltante_consumo": {
+                  Row: {
+                    "area": string,"cantidad": number,"cantidad_requerida": number,"causa": string,"created_at": string,"estudio_id": number,"faltante_id": number,"insumo_codigo": string,"insumo_id": number,"insumo_nombre": string,"nota_resolucion": string | null,"orden_codigo": string,"orden_id": number,"resuelto": boolean,"resuelto_at": string | null,"servicio_nombre": string,"unidad": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "estudio_area_fkey"
+      columns: ["area"]
+isOneToOne: false
+      referencedRelation: "area"
+      referencedColumns: ["codigo"]
+    },{
+      foreignKeyName: "estudio_orden_id_fkey"
+      columns: ["orden_id"]
+isOneToOne: false
+      referencedRelation: "orden"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "faltante_consumo_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "bandeja_estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "faltante_consumo_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "faltante_consumo_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio_atrasado"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "faltante_consumo_insumo_id_fkey"
+      columns: ["insumo_id"]
+isOneToOne: false
+      referencedRelation: "insumo"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "faltante_consumo_insumo_id_fkey"
+      columns: ["insumo_id"]
+isOneToOne: false
+      referencedRelation: "v_stock_insumo"
+      referencedColumns: ["insumo_id"]
+    }
+                  ]
                 },"v_lote_semaforo": {
                   Row: {
                     "area": string | null,"cantidad_disponible": number,"categoria": string,"dias_para_vencer": number | null,"fecha_caducidad": string | null,"icono": string | null,"insumo_codigo": string,"insumo_id": number,"insumo_nombre": string,"lote_id": number,"numero_lote": string,"semaforo": string | null,"unidad": string
@@ -778,12 +962,17 @@ isOneToOne: false
                            },
 "anular_orden":
 { Args: { "p_motivo": string,"p_orden_id": number }; Returns: Json
+                           } |
+{ Args: { "p_insumos_usados": Json,"p_motivo": string,"p_orden_id": number }; Returns: Json
                            },
 "aplicar_descuento":
 { Args: { "p_descuento": number,"p_motivo"?: string,"p_orden_id": number }; Returns: Json
                            },
 "autorizar_descuento":
 { Args: { "p_descuento": number,"p_motivo": string,"p_para_usuario": string }; Returns: Json
+                           },
+"autorizar_lote_rojo":
+{ Args: { "p_lote_id": number,"p_motivo": string }; Returns: Json
                            },
 "buscar_pacientes":
 { Args: { "p_limite"?: number,"p_texto": string }; Returns: {
@@ -856,6 +1045,9 @@ isOneToOne: false
                            },
 "registrar_pagos":
 { Args: { "p_orden_id": number,"p_pagos": Json }; Returns: Json
+                           },
+"resolver_faltante":
+{ Args: { "p_faltante_id": number,"p_nota": string }; Returns: Json
                            },
 "resultados_estudio":
 { Args: { "p_estudio_id": number,"p_version"?: number }; Returns: Json

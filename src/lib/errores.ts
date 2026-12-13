@@ -81,6 +81,11 @@ export const MENSAJES_POR_CODIGO = {
   INSUMO_CON_LOTES:
     'No se puede cambiar si el insumo controla caducidad porque ya tiene lotes registrados.',
   KARDEX_REQUERIDO: 'La cantidad de un lote solo cambia con un movimiento de inventario.',
+  // BOM y FEFO (M4-02)
+  LOTE_NO_ROJO:
+    'Solo se autorizan lotes en rojo (vencen en menos de 15 días). Este lote ya se consume normalmente.',
+  LOTE_YA_AUTORIZADO: 'El lote ya está autorizado.',
+  FALTANTE_RESUELTO: 'El faltante ya está resuelto.',
   // Del cliente
   CREDENCIALES_INVALIDAS: 'Correo o contraseña incorrectos.',
   CUENTA_DESACTIVADA: 'Su cuenta está desactivada. Comuníquese con el administrador.',
