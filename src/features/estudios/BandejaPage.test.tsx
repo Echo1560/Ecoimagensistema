@@ -131,4 +131,23 @@ describe('BandejaPage', () => {
     await waitFor(() => expect(api.cambiarEstado).toHaveBeenCalledWith(1, 'EN_PROCESO'))
     await waitFor(() => expect(api.listarBandeja).toHaveBeenCalledTimes(2))
   })
+
+  it('muestra el enlace Cargar archivos en estudios EN_PROCESO que no son de LAB', async () => {
+    api.listarBandeja.mockResolvedValue([estudio({ id: 1, area: 'ECO', estado: 'EN_PROCESO' })])
+    montar()
+    const enlace = await screen.findByRole('link', { name: 'Cargar archivos' })
+    expect(enlace.getAttribute('href')).toBe('/estudios')
+    expect(screen.queryByRole('button', { name: 'Enviar a validar' })).toBeNull()
+  })
+
+  it('no muestra el enlace Cargar archivos en estudios de LAB', async () => {
+    api.listarBandeja.mockResolvedValue([estudio({ id: 1, area: 'LAB', estado: 'EN_PROCESO' })])
+    montar()
+    await screen.findByText(/Biometría hemática/)
+    expect(screen.queryByRole('link', { name: 'Cargar archivos' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Enviar a validar' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Ingresar resultados' }).getAttribute('href')).toBe(
+      '/laboratorio/1',
+    )
+  })
 })
