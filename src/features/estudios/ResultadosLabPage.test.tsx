@@ -1,0 +1,144 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { AuthContext, type EstadoAuth } from '@/features/auth/auth-context'
+import type { Perfil } from '@/features/auth/permisos'
+import { ResultadosLabPage } from './ResultadosLabPage'
+import type { ResultadosEstudio } from './resultados'
+
+const api = vi.hoisted(() => ({
+  obtenerResultados: vi.fn(),
+  cabeceraEstudio: vi.fn(),
+  guardarResultados: vi.fn(),
+  iniciarCorreccion: vi.fn(),
+  firmarCorreccion: vi.fn(),
+  descartarCorreccion: vi.fn(),
+}))
+vi.mock('./resultadosApi', () => api)
+vi.mock('./api', () => ({ cambiarEstado: vi.fn(), validarEstudio: vi.fn() }))
+
+const param = (codigo: string, valor: string | null) => ({
+  codigo,
+  nombre: codigo,
+  tipo: 'NUMERICO',
+  decimales: 1,
+  opciones: null,
+  obligatorio: true,
+  unidad: 'u',
+  rango_minimo: 1,
+  rango_maximo: 10,
+  rango_texto: null,
+  valor,
+  fuera_rango: null,
+  bandera: null,
+  origen: null,
+  equipo: null,
+})
+
+function datos(o: Partial<ResultadosEstudio>): ResultadosEstudio {
+  return {
+    estudio_id: 1,
+    estado: 'EN_PROCESO',
+    version: 1,
+    version_vigente: null,
+    version_borrador: null,
+    motivo_correccion: null,
+    validado_at: null,
+    validado_nombre: null,
+    validado_registro: null,
+    versiones: [],
+    parametros: [param('HGB', null)] as never,
+    ...o,
+  }
+}
+
+function montar() {
+  const auth: EstadoAuth = {
+    cargando: false,
+    perfil: {
+      id: 'u',
+      nombre: 'T',
+      rol: 'tecnico',
+      area: 'LAB',
+      registro_profesional: 'R',
+      activo: true,
+    } as Perfil,
+    iniciarSesion: vi.fn(),
+    cerrarSesion: vi.fn(),
+  }
+  render(
+    <AuthContext.Provider value={auth}>
+      <MemoryRouter initialEntries={['/laboratorio/1']}>
+        <Routes>
+          <Route path="laboratorio/:estudioId" element={<ResultadosLabPage />} />
+        </Routes>
+      </MemoryRouter>
+    </AuthContext.Provider>,
+  )
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  api.cabeceraEstudio.mockResolvedValue({
+    id: 1,
+    estado: 'EN_PROCESO',
+    area: 'LAB',
+    servicio: 'Hematología',
+    ordenCodigo: 'ORD-1',
+    paciente: { nombre: 'Ficticio', identificacion: '0', sexo: 'Femenino', edad: '30 años' },
+  })
+})
+
+describe('ResultadosLabPage', () => {
+  it('deshabilita enviar a validar mientras falte un obligatorio', async () => {
+    api.obtenerResultados.mockResolvedValue(datos({}))
+    montar()
+    const boton = await screen.findByRole('button', { name: 'Guardar y enviar a validar' })
+    expect(boton).toBeDisabled()
+    fireEvent.change(screen.getByLabelText(/HGB/), { target: { value: '5' } })
+    expect(boton).toBeEnabled()
+  })
+
+  it('resalta un valor fuera de rango al escribir', async () => {
+    api.obtenerResultados.mockResolvedValue(datos({}))
+    montar()
+    fireEvent.change(await screen.findByLabelText(/HGB/), { target: { value: '20' } })
+    expect(screen.getByText(/Alto/)).toBeInTheDocument()
+  })
+
+  it('pide el motivo al corregir un informe firmado', async () => {
+    api.obtenerResultados.mockResolvedValue(
+      datos({ estado: 'COMPLETADO', version_vigente: 1, parametros: [param('HGB', '5')] as never }),
+    )
+    montar()
+    fireEvent.click(await screen.findByRole('button', { name: 'Corregir informe' }))
+    expect(screen.getByLabelText('Motivo de la corrección')).toBeInTheDocument()
+  })
+
+  it('no ofrece imprimir al ver una versión reemplazada', async () => {
+    const v = (version: number) => ({
+      version,
+      motivo: null,
+      validado_at: '2026-12-10T15:00:00Z',
+      validado_nombre: 'T',
+      validado_registro: 'R',
+    })
+    api.obtenerResultados.mockImplementation((_id: number, version?: number) =>
+      Promise.resolve(
+        datos({
+          estado: 'COMPLETADO',
+          version: version ?? 2,
+          version_vigente: 2,
+          versiones: [v(1), v(2)],
+          parametros: [param('HGB', '5')] as never,
+        }),
+      ),
+    )
+    montar()
+    expect(await screen.findByRole('button', { name: 'Imprimir informe' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Ver esta versión' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Imprimir informe' })).toBeNull(),
+    )
+    expect(screen.getByText(/fue reemplazada/)).toBeInTheDocument()
+  })
+})
