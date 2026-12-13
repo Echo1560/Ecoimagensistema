@@ -16,7 +16,7 @@ export function HistorialPacientePage() {
   const { state } = useLocation() as { state: { origen?: string } | null }
   const id = Number(pacienteId)
   const valido = Number.isSafeInteger(id) && id > 0
-  const origen = state?.origen && state.origen in ORIGENES ? state.origen : '/bandeja'
+  const origen = state?.origen && Object.hasOwn(ORIGENES, state.origen) ? state.origen : '/bandeja'
   return (
     <div className="mx-auto max-w-3xl space-y-3">
       <Link to={origen} className="text-sm font-medium text-emerald-800 underline">
