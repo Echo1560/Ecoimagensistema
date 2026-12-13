@@ -145,6 +145,9 @@ describe('BandejaPage', () => {
     montar()
     await screen.findByText(/Biometría hemática/)
     expect(screen.queryByRole('link', { name: 'Cargar archivos' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Enviar a validar' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Enviar a validar' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Ingresar resultados' }).getAttribute('href')).toBe(
+      '/laboratorio/1',
+    )
   })
 })
