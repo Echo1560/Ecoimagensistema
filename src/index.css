@@ -78,6 +78,19 @@
     border: 0 !important;
     padding: 0 !important;
   }
+  /* Informe de laboratorio en A4. */
+  @page informe {
+    size: A4;
+    margin: 15mm;
+  }
+  .informe-a4.a-imprimir {
+    page: informe;
+    width: auto;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    color: #000;
+  }
   .ticket-80mm.a-imprimir {
     page: ticket;
     width: 72mm;

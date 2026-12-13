@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { AuthContext, type EstadoAuth } from '@/features/auth/auth-context'
 import type { Perfil } from '@/features/auth/permisos'
 import { BandejaPage } from './BandejaPage'
@@ -56,7 +57,9 @@ function montar(rol: 'tecnico' | 'admin' = 'tecnico') {
   }
   render(
     <AuthContext.Provider value={auth}>
-      <BandejaPage />
+      <MemoryRouter>
+        <BandejaPage />
+      </MemoryRouter>
     </AuthContext.Provider>,
   )
 }
