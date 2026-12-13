@@ -559,6 +559,7 @@ stateDiagram-v2
 - **Números**: `parametro_lab.decimales` limita los decimales; así `150.000` plaquetas se rechaza en lugar de guardarse como 150.
 - **Equipos** (RF-41): `parametro_lab.codigo` no cambia y es la clave para mapear Dirui, Mindray e i-Chroma; `resultado_lab.origen = 'EQUIPO'` guarda de cuál vino.
 - **Listas de trabajo**: use `bandeja_estudio` o `estudio_atrasado` (`security_invoker`, sin anulados).
+- **Parámetros y rangos de ejemplo** (M3-08): el seed carga parámetros para todos los servicios LAB y rangos marcados «Ejemplo demo, no oficial». Cómo los ajusta el laboratorio: `docs/parametros-laboratorio.md`.
 
 ## 17. Límites de detección y corrección de informes (TITA-200)
 
