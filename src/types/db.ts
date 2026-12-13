@@ -227,6 +227,108 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"insumo": {
+                  Row: {
+                    "activo": boolean,"area": string | null,"categoria": string,"codigo": string,"controla_caducidad": boolean,"created_at": string,"id": number,"nombre": string,"stock_minimo": number,"unidad": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"area"?: string | null,"categoria": string,"codigo": string,"controla_caducidad"?: boolean,"created_at"?: string,"id"?: never,"nombre": string,"stock_minimo"?: number,"unidad": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "activo"?: boolean,"area"?: string | null,"categoria"?: string,"codigo"?: string,"controla_caducidad"?: boolean,"created_at"?: string,"id"?: never,"nombre"?: string,"stock_minimo"?: number,"unidad"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "insumo_area_fkey"
+      columns: ["area"]
+isOneToOne: false
+      referencedRelation: "area"
+      referencedColumns: ["codigo"]
+    }
+                  ]
+                },"lote": {
+                  Row: {
+                    "cantidad_disponible": number,"created_at": string,"created_by": string | null,"fecha_caducidad": string | null,"generico": boolean,"id": number,"insumo_id": number,"numero_lote": string,"proveedor_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cantidad_disponible"?: number,"created_at"?: string,"created_by"?: string | null,"fecha_caducidad"?: string | null,"generico"?: boolean,"id"?: never,"insumo_id": number,"numero_lote": string,"proveedor_id": number
+                  }
+                  Update: {
+                    "cantidad_disponible"?: number,"created_at"?: string,"created_by"?: string | null,"fecha_caducidad"?: string | null,"generico"?: boolean,"id"?: never,"insumo_id"?: number,"numero_lote"?: string,"proveedor_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lote_insumo_id_fkey"
+      columns: ["insumo_id"]
+isOneToOne: false
+      referencedRelation: "insumo"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lote_insumo_id_fkey"
+      columns: ["insumo_id"]
+isOneToOne: false
+      referencedRelation: "v_stock_insumo"
+      referencedColumns: ["insumo_id"]
+    },{
+      foreignKeyName: "lote_proveedor_id_fkey"
+      columns: ["proveedor_id"]
+isOneToOne: false
+      referencedRelation: "proveedor"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"movimiento_inventario": {
+                  Row: {
+                    "cantidad": number,"created_at": string,"estudio_id": number | null,"id": number,"insumo_id": number,"lote_id": number,"motivo": string | null,"proveedor_id": number | null,"saldo_lote": number,"tipo": string,"usuario_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cantidad": number,"created_at"?: string,"estudio_id"?: number | null,"id"?: never,"insumo_id": number,"lote_id": number,"motivo"?: string | null,"proveedor_id"?: number | null,"saldo_lote": number,"tipo": string,"usuario_id"?: string | null
+                  }
+                  Update: {
+                    "cantidad"?: number,"created_at"?: string,"estudio_id"?: number | null,"id"?: never,"insumo_id"?: number,"lote_id"?: number,"motivo"?: string | null,"proveedor_id"?: number | null,"saldo_lote"?: number,"tipo"?: string,"usuario_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "movimiento_inventario_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "bandeja_estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "movimiento_inventario_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "movimiento_inventario_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio_atrasado"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "movimiento_inventario_lote_fk"
+      columns: ["lote_id","insumo_id"]
+isOneToOne: false
+      referencedRelation: "lote"
+      referencedColumns: ["id","insumo_id"]
+    },{
+      foreignKeyName: "movimiento_inventario_lote_fk"
+      columns: ["lote_id","insumo_id"]
+isOneToOne: false
+      referencedRelation: "v_lote_semaforo"
+      referencedColumns: ["lote_id","insumo_id"]
+    },{
+      foreignKeyName: "movimiento_inventario_proveedor_id_fkey"
+      columns: ["proveedor_id"]
+isOneToOne: false
+      referencedRelation: "proveedor"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"orden": {
                   Row: {
                     "adjunto_orden": string | null,"anulado_at": string | null,"anulado_por": string | null,"codigo": string,"created_at": string,"created_by": string | null,"descuento": number,"descuento_autorizado_por": string | null,"descuento_motivo": string | null,"estado_pago": string,"fecha": string,"id": number,"medico_solicitante": string | null,"motivo_anulacion": string | null,"origen": string,"paciente_id": number,"subtotal": number,"total": number | null,"updated_at": string
@@ -332,6 +434,20 @@ isOneToOne: false
       referencedRelation: "area"
       referencedColumns: ["codigo"]
     }
+                  ]
+                },"proveedor": {
+                  Row: {
+                    "activo": boolean,"contacto": string | null,"correo": string | null,"created_at": string,"id": number,"nombre": string,"ruc": string | null,"telefono": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"contacto"?: string | null,"correo"?: string | null,"created_at"?: string,"id"?: never,"nombre": string,"ruc"?: string | null,"telefono"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "activo"?: boolean,"contacto"?: string | null,"correo"?: string | null,"created_at"?: string,"id"?: never,"nombre"?: string,"ruc"?: string | null,"telefono"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"rango_referencia": {
                   Row: {
@@ -608,6 +724,46 @@ isOneToOne: false
                         Relationships: [
                     
                   ]
+                },"v_lote_semaforo": {
+                  Row: {
+                    "area": string | null,"cantidad_disponible": number,"categoria": string,"dias_para_vencer": number | null,"fecha_caducidad": string | null,"icono": string | null,"insumo_codigo": string,"insumo_id": number,"insumo_nombre": string,"lote_id": number,"numero_lote": string,"semaforo": string | null,"unidad": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "insumo_area_fkey"
+      columns: ["area"]
+isOneToOne: false
+      referencedRelation: "area"
+      referencedColumns: ["codigo"]
+    },{
+      foreignKeyName: "lote_insumo_id_fkey"
+      columns: ["insumo_id"]
+isOneToOne: false
+      referencedRelation: "insumo"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lote_insumo_id_fkey"
+      columns: ["insumo_id"]
+isOneToOne: false
+      referencedRelation: "v_stock_insumo"
+      referencedColumns: ["insumo_id"]
+    }
+                  ]
+                },"v_stock_insumo": {
+                  Row: {
+                    "activo": boolean,"area": string | null,"bajo_minimo": boolean | null,"categoria": string,"codigo": string,"controla_caducidad": boolean,"icono_proximo": string | null,"insumo_id": number,"lotes_con_stock": number | null,"nombre": string,"proxima_caducidad": string | null,"semaforo_proximo": string | null,"stock_minimo": number,"stock_total": number | null,"stock_utilizable": number | null,"unidad": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "insumo_area_fkey"
+      columns: ["area"]
+isOneToOne: false
+      referencedRelation: "area"
+      referencedColumns: ["codigo"]
+    }
+                  ]
                 }
           }
           Functions: {
@@ -683,6 +839,9 @@ isOneToOne: false
 "historial_paciente":
 { Args: { "p_area"?: string,"p_desde"?: string,"p_hasta"?: string,"p_paciente_id": number }; Returns: Json
                            },
+"ingresar_lote":
+{ Args: { "p_cantidad": number,"p_fecha_caducidad"?: string,"p_insumo_id": number,"p_motivo"?: string,"p_numero_lote"?: string,"p_proveedor_id": number }; Returns: Json
+                           },
 "iniciar_correccion":
 { Args: { "p_estudio_id": number,"p_motivo": string }; Returns: Json
                            },
@@ -700,6 +859,9 @@ isOneToOne: false
                            },
 "resultados_estudio":
 { Args: { "p_estudio_id": number,"p_version"?: number }; Returns: Json
+                           },
+"salida_manual":
+{ Args: { "p_cantidad": number,"p_lote_id": number,"p_motivo": string,"p_tipo"?: string }; Returns: Json
                            },
 "validar_estudio":
 { Args: { "p_estudio_id": number }; Returns: Json

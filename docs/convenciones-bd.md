@@ -572,3 +572,28 @@ stateDiagram-v2
 - **Obligatorios**: para firmar, cada parámetro obligatorio que tenía valor en la versión vigente debe seguir teniéndolo. Un obligatorio agregado al catálogo después no bloquea la corrección.
 - **Lectura**: `resultados_estudio(estudio)` devuelve la vigente; `resultados_estudio(estudio, n)` una versión concreta (`resultado:<id>:v<n>` en `acceso_expediente`). Recepción solo lee la vigente.
 - **Entregado**: si se corrige un estudio `ENTREGADO`, el paciente tiene un informe reemplazado. El frontend lo detecta comparando `estudio.entregado_at` con el `validado_at` de la versión vigente.
+
+## 18. Inventario: insumos, lotes, kardex y semáforo (M4-01)
+
+- **Tablas**: `proveedor`, `insumo` (categoría `REACTIVO`/`RADIOLOGIA`/`ASEO_GENERAL`, `unidad`, `area`, `stock_minimo`, `controla_caducidad`), `lote` y `movimiento_inventario` (kardex). Cantidades en `NUMERIC(12,3)`. Todas auditadas y sin DELETE.
+- **Área del insumo**: `insumo.area` (FK a `area`) dice qué técnicos pueden registrar salidas manuales; `NULL` = insumo general, solo el admin.
+- **El kardex es la única vía**: insertar en `movimiento_inventario` es lo que cambia `lote.cantidad_disponible`. El trigger `app.tg_movimiento_inventario_aplicar` bloquea el lote (`FOR UPDATE`), aplica la cantidad, rechaza el negativo (`STOCK_INSUFICIENTE`) y fija `saldo_lote`, `usuario_id` y `created_at`. `app.tg_lote_proteger` rechaza (`KARDEX_REQUERIDO`) cualquier otro cambio de la cantidad, para todos los roles, y no deja cambiar el resto de columnas del lote. Un lote nace con cantidad 0. El kardex es solo-agregar (`REGISTRO_INMUTABLE`).
+- **Signo**: `ENTRADA` y `REVERSION` positivas; `CONSUMO`, `MERMA` y `SALIDA_MANUAL` negativas; `AJUSTE` cualquiera ≠ 0. `ENTRADA` lleva `proveedor_id` (y solo ella); `MERMA`, `AJUSTE` y `SALIDA_MANUAL` llevan motivo. M4-02 inserta `CONSUMO`/`REVERSION`/`MERMA` con `estudio_id` directamente en la tabla, dentro de su RPC.
+- **Lote genérico** (P-24): un insumo con `controla_caducidad = false` tiene un solo lote `GENERICO` sin fecha, fuera del semáforo. `controla_caducidad` no cambia si el insumo ya tiene lotes (`INSUMO_CON_LOTES`).
+- **Semáforo** (RF-32): `app.semaforo_lote(caducidad, hoy)` con `dias = caducidad − hoy`: `VERDE` > 45, `AMARILLO` 15–45, `ROJO` 1–14, `VENCIDO` ≤ 0. El "hoy" es parámetro para probar con fechas fijas; las vistas pasan `app.hoy()`. `app.icono_semaforo` da 🟢 🟡 🔴 ⛔.
+- **Vistas** (`security_invoker`): `v_lote_semaforo` (lotes con caducidad) y `v_stock_insumo` (stock total, utilizable sin vencidos, `bajo_minimo` = utilizable < mínimo, y semáforo del lote con stock que vence primero).
+- **Ingreso**: un lote vencido (vence hoy o antes) no se ingresa (`LOTE_VENCIDO`); el mismo número con otra caducidad, tampoco (`LOTE_CADUCIDAD_DISTINTA`). Un lote vencido con stock se saca con `salida_manual(..., 'MERMA')`.
+
+```mermaid
+erDiagram
+  area ||--o{ insumo : "salidas del técnico"
+  proveedor ||--o{ lote : "primer ingreso"
+  proveedor ||--o{ movimiento_inventario : "ENTRADA"
+  insumo ||--|{ lote : stock
+  lote ||--o{ movimiento_inventario : kardex
+  estudio ||--o{ movimiento_inventario : "CONSUMO (M4-02)"
+  insumo { bigint id PK text codigo UK text categoria text unidad text area FK numeric stock_minimo bool controla_caducidad bool activo }
+  proveedor { bigint id PK text nombre UK text ruc UK text telefono text correo text contacto bool activo }
+  lote { bigint id PK bigint insumo_id FK text numero_lote date fecha_caducidad bool generico bigint proveedor_id FK numeric cantidad_disponible }
+  movimiento_inventario { bigint id PK bigint lote_id FK bigint insumo_id FK text tipo numeric cantidad numeric saldo_lote bigint estudio_id FK bigint proveedor_id FK text motivo uuid usuario_id timestamptz created_at }
+```

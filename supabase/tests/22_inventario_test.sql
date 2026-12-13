@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(38);
+select plan(40);
 
 -- ---------------------------------------------------------------------------
 -- Datos de prueba (ficticios)
@@ -55,16 +55,20 @@ select is(app.icono_semaforo('ROJO'), '🔴', 'el icono del rojo es 🔴');
 -- ---------------------------------------------------------------------------
 set local role authenticated;
 select pg_temp.como(1);
-insert into t_inv select 'prov', id from (
-  insert into public.proveedor (nombre, ruc) values ('Proveedor Prueba Inventario', '1700000000001') returning id) x;
-insert into t_inv select 'prov_inactivo', id from (
-  insert into public.proveedor (nombre, activo) values ('Proveedor Inactivo Prueba', false) returning id) x;
-insert into t_inv select 'reactivo', id from (
+with x as (
+  insert into public.proveedor (nombre, ruc) values ('Proveedor Prueba Inventario', '1700000000001') returning id)
+insert into t_inv select 'prov', id from x;
+with x as (
+  insert into public.proveedor (nombre, activo) values ('Proveedor Inactivo Prueba', false) returning id)
+insert into t_inv select 'prov_inactivo', id from x;
+with x as (
   insert into public.insumo (codigo, nombre, categoria, unidad, area, stock_minimo)
-  values ('TEST-INV-REA', 'Reactivo de prueba', 'REACTIVO', 'prueba', 'LAB', 10) returning id) x;
-insert into t_inv select 'guante', id from (
+  values ('TEST-INV-REA', 'Reactivo de prueba', 'REACTIVO', 'prueba', 'LAB', 10) returning id)
+insert into t_inv select 'reactivo', id from x;
+with x as (
   insert into public.insumo (codigo, nombre, categoria, unidad, area, stock_minimo, controla_caducidad)
-  values ('TEST-INV-GUA', 'Guantes de prueba', 'ASEO_GENERAL', 'caja', null, 2, false) returning id) x;
+  values ('TEST-INV-GUA', 'Guantes de prueba', 'ASEO_GENERAL', 'caja', null, 2, false) returning id)
+insert into t_inv select 'guante', id from x;
 
 select pg_temp.como(2);
 select is(
@@ -179,9 +183,9 @@ select is(
 -- ---------------------------------------------------------------------------
 -- Kardex: única vía para cambiar la cantidad
 -- ---------------------------------------------------------------------------
-select is(
-  pg_temp.hint_de(format($$ update public.lote set cantidad_disponible = 999 where id = %s $$, pg_temp.id_de('rojo'))),
-  null::text, 'authenticated no tiene UPDATE sobre lote (falla sin hint de negocio)');
+select throws_ok(
+  format($$ update public.lote set cantidad_disponible = 999 where id = %s $$, pg_temp.id_de('rojo')),
+  '42501', null, 'authenticated no tiene UPDATE sobre lote');
 reset role;
 select is(
   pg_temp.hint_de(format($$ update public.lote set cantidad_disponible = 999 where id = %s $$, pg_temp.id_de('rojo'))),

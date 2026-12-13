@@ -71,6 +71,16 @@ export const MENSAJES_POR_CODIGO = {
     'Cambió el sexo o la edad del paciente. Guarde de nuevo todos los resultados y revise los rangos antes de firmar.',
   REGISTRO_PROFESIONAL_REQUERIDO:
     'Su usuario no tiene registro profesional. Pida al administrador que lo agregue para poder validar.',
+  // Inventario (M4-01)
+  STOCK_INSUFICIENTE: 'No hay stock suficiente en el lote.',
+  LOTE_VENCIDO: 'El lote ya está vencido. No se puede ingresar.',
+  LOTE_CADUCIDAD_DISTINTA:
+    'Ese número de lote ya está registrado con otra fecha de caducidad. Revise los datos.',
+  INSUMO_NO_DISPONIBLE: 'El insumo no existe o está desactivado.',
+  PROVEEDOR_NO_DISPONIBLE: 'El proveedor no existe o está desactivado.',
+  INSUMO_CON_LOTES:
+    'No se puede cambiar si el insumo controla caducidad porque ya tiene lotes registrados.',
+  KARDEX_REQUERIDO: 'La cantidad de un lote solo cambia con un movimiento de inventario.',
   // Del cliente
   CREDENCIALES_INVALIDAS: 'Correo o contraseña incorrectos.',
   CUENTA_DESACTIVADA: 'Su cuenta está desactivada. Comuníquese con el administrador.',
