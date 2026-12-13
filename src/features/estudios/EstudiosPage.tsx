@@ -105,6 +105,7 @@ export function EstudiosPage() {
                 {e.orden && (
                   <Link
                     to={`/pacientes/${e.orden.paciente_id}/historial`}
+                    state={{ origen: '/estudios' }}
                     aria-label={`Historial del paciente del estudio ${e.id}`}
                     className="rounded border px-3 py-1 font-medium hover:bg-slate-100"
                   >

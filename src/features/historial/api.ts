@@ -17,7 +17,7 @@ export interface EstudioHistorial {
   validado_at: string | null
   validado_nombre: string | null
   entregado_at: string | null
-  /** Informe de laboratorio listo y visible para el rol (admin, técnico). */
+  /** Informe de laboratorio firmado (COMPLETADO/ENTREGADO); lo decide la BD para todos los roles. */
   tiene_resultados: boolean
   archivos: ArchivoHistorial[]
 }

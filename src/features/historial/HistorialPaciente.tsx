@@ -96,6 +96,7 @@ export function HistorialPaciente({
       .then((lista) => {
         if (!vigente) return
         setOrdenes(lista)
+        setArchivos(null) // hasta que lleguen los de esta lista: "Cargando archivos…"
         setError('')
       })
       .catch((e: unknown) => {
@@ -232,10 +233,7 @@ export function HistorialPaciente({
                         </li>
                       ))}
                     </ul>
-                    {(e.tiene_resultados ||
-                      (puedeEntregar &&
-                        e.area === 'LAB' &&
-                        ['COMPLETADO', 'ENTREGADO'].includes(e.estado))) && (
+                    {e.tiene_resultados && (
                       <p className="mt-1">
                         <Link
                           to={`/laboratorio/${e.id}`}

@@ -248,7 +248,7 @@ select results_eq(
   $$ select r ->> 'version', pg_temp.valor(r -> 'parametros', 'GLU') ->> 'valor', pg_temp.valor(r -> 'parametros', 'PSA') ->> 'valor',
             jsonb_path_query_array(r -> 'versiones', '$[*].version')::text
      from public.resultados_estudio(pg_temp.est('ALAB')) r $$,
-  $$ values ('2', '105', '<0.5', '[1, 2]') $$, 'Recepción ve la versión 2 y la lista de versiones firmadas');
+  $$ values ('2', '105', '<0.5', '[2]') $$, 'M3-08: Recepción ve la versión 2 y su lista de versiones trae solo la vigente');
 select throws_ok($$ select public.resultados_estudio(pg_temp.est('ALAB'), 1) $$,
   'P0001', 'Los resultados de este estudio no están disponibles para Recepción.', 'Recepción no reimprime una versión reemplazada');
 
@@ -257,6 +257,8 @@ select results_eq(
   $$ select r ->> 'version', r ->> 'validado_nombre', pg_temp.valor(r -> 'parametros', 'GLU') ->> 'valor'
      from public.resultados_estudio(pg_temp.est('ALAB'), 1) r $$,
   $$ values ('1', 'Lab Corrección Prueba', '95') $$, 'CA3: la versión original se puede consultar');
+select is(jsonb_path_query_array(public.resultados_estudio(pg_temp.est('ALAB')) -> 'versiones', '$[*].version')::text, '[1, 2]',
+  'M3-08: el técnico del área sigue viendo todas las versiones firmadas');
 select throws_ok($$ select public.resultados_estudio(pg_temp.est('ALAB'), 9) $$,
   'P0002', 'No se encontró esa versión del informe.', 'versión inexistente');
 

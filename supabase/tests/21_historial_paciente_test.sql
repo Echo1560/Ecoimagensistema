@@ -157,8 +157,8 @@ insert into t_res select 'recepcion', public.historial_paciente(pg_temp.paciente
 select is(pg_temp.codigos((select r from t_res where n = 'recepcion')),
   array[pg_temp.cod('rx'), pg_temp.cod('eco'), pg_temp.cod('lab')],
   'Recepción ve las órdenes de todas las áreas');
-select is((select r from t_res where n = 'recepcion') #>> '{2,estudios,0,tiene_resultados}', 'false',
-  'Recepción no tiene enlace a resultados de laboratorio');
+select is((select r from t_res where n = 'recepcion') #>> '{2,estudios,0,tiene_resultados}', 'true',
+  'M3-08: tiene_resultados llega true a Recepción para un informe de laboratorio COMPLETADO y firmado');
 select is(jsonb_array_length((select r from t_res where n = 'recepcion') #> '{1,estudios,0,archivos}'), 1,
   'Recepción ve los archivos de un estudio COMPLETADO');
 select is(jsonb_array_length((select r from t_res where n = 'recepcion') #> '{0,estudios,0,archivos}'), 0,
