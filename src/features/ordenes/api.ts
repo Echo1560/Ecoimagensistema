@@ -1,7 +1,7 @@
-import type { Json } from '@/types/db'
+import type { Database, Json } from '@/types/db'
 import { aMonto, type Monto } from '@/lib/dinero'
 import { aErrorApp, ErrorApp } from '@/lib/errores'
-import { clienteSupabase, clienteTemporal, llamarRpc, resolver } from '@/lib/supabase'
+import { clienteSupabase, clienteTemporal, llamarRpc, resolver, type ArgsRpc } from '@/lib/supabase'
 import { BUCKET_ADJUNTOS, errorAdjunto, rutaAdjunto } from './adjunto'
 
 export interface CajaActual {
@@ -280,6 +280,12 @@ export async function consumoOrden(ordenId: number): Promise<ConsumoEstudio[]> {
     }))
 }
 
+/** Argumentos de la sobrecarga de 3 parámetros de `anular_orden` (con `p_insumos_usados`). */
+type ArgsAnularOrden = Extract<
+  Database['public']['Functions']['anular_orden']['Args'],
+  { p_insumos_usados: Json }
+>
+
 /**
  * Anula la orden con motivo; si tenía pagos, crea las devoluciones en la caja abierta.
  * Los insumos consumidos vuelven a su lote, salvo los de `insumosUsados` (merma).
@@ -289,11 +295,13 @@ export async function anularOrden(
   motivo: string,
   insumosUsados: InsumoUsado[] = [],
 ): Promise<ResultadoAnulacion> {
-  const r = (await llamarRpc('anular_orden', {
+  const args: ArgsAnularOrden = {
     p_orden_id: ordenId,
     p_motivo: motivo,
     p_insumos_usados: insumosUsados as unknown as Json,
-  } as { p_orden_id: number; p_motivo: string })) as unknown as Omit<
+  }
+  // `llamarRpc` infiere la sobrecarga de 2 parámetros; el tipo de `args` garantiza la de 3.
+  const r = (await llamarRpc('anular_orden', args as ArgsRpc<'anular_orden'>)) as unknown as Omit<
     ResultadoAnulacion,
     'total_devuelto' | 'devoluciones'
   > & {

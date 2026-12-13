@@ -215,23 +215,38 @@ function FormAnular({
   const [usados, setUsados] = useState<Set<string>>(new Set())
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
+  const [estadoConsumo, setEstadoConsumo] = useState<'cargando' | 'listo' | 'error'>('cargando')
+  const [errorConsumo, setErrorConsumo] = useState('')
+  const [intento, setIntento] = useState(0)
   const motivoLimpio = motivo.trim()
   const hayIniciados = orden.estudios.some((e) => !ESTADOS_SIN_INICIAR.includes(e.estado))
+  // Con estudios iniciados no se puede anular sin saber qué insumos marcar como merma.
+  const consumoPendiente = hayIniciados && estadoConsumo !== 'listo'
 
   useEffect(() => {
     if (!hayIniciados) return
     let vigente = true
     consumoOrden(orden.orden_id)
       .then((c) => {
-        if (vigente) setConsumo(c)
+        if (!vigente) return
+        setConsumo(c)
+        setEstadoConsumo('listo')
       })
       .catch((e: unknown) => {
-        if (vigente) setError(mensajeDeError(e))
+        if (!vigente) return
+        setErrorConsumo(mensajeDeError(e))
+        setEstadoConsumo('error')
       })
     return () => {
       vigente = false
     }
-  }, [hayIniciados, orden.orden_id])
+  }, [hayIniciados, orden.orden_id, intento])
+
+  function reintentarConsumo() {
+    setEstadoConsumo('cargando')
+    setErrorConsumo('')
+    setIntento((n) => n + 1)
+  }
 
   function marcar(c: ConsumoEstudio, marcado: boolean) {
     setUsados((previo) => {
@@ -244,6 +259,7 @@ function FormAnular({
 
   async function confirmar(e: FormEvent) {
     e.preventDefault()
+    if (consumoPendiente) return
     if (!motivoLimpio) {
       setError('Indique el motivo de la anulación.')
       return
@@ -309,6 +325,23 @@ function FormAnular({
           })}
         </fieldset>
       )}
+      {hayIniciados && estadoConsumo === 'cargando' && (
+        <p role="status" className="text-sm text-slate-700">
+          Cargando los insumos consumidos…
+        </p>
+      )}
+      {hayIniciados && estadoConsumo === 'error' && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700">
+          <span>No se pudieron cargar los insumos consumidos: {errorConsumo}</span>
+          <button
+            type="button"
+            onClick={reintentarConsumo}
+            className="rounded border border-red-300 bg-white px-2 py-0.5 font-medium hover:bg-red-100"
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
       {error && (
         <p role="alert" className="text-sm text-red-700">
           {error}
@@ -317,7 +350,7 @@ function FormAnular({
       <div className="flex gap-2">
         <button
           type="submit"
-          disabled={enviando || !motivoLimpio}
+          disabled={enviando || !motivoLimpio || consumoPendiente}
           className="rounded bg-red-700 px-3 py-1 text-sm font-medium text-white disabled:opacity-50"
         >
           {enviando ? 'Anulando…' : 'Confirmar anulación'}

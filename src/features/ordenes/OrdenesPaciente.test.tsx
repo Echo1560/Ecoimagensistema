@@ -209,6 +209,42 @@ describe('OrdenesPaciente', () => {
       )
     })
 
+    it('deshabilita la confirmación mientras carga el consumo', async () => {
+      api.ordenesPaciente.mockResolvedValue([INICIADA])
+      api.consumoOrden.mockReturnValue(new Promise(() => {}))
+      render(<OrdenesPaciente pacienteId={7} />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Anular' }))
+      fireEvent.change(screen.getByLabelText(/Motivo de la anulación/), {
+        target: { value: 'Error' },
+      })
+      expect(screen.getByRole('button', { name: 'Confirmar anulación' })).toBeDisabled()
+      fireEvent.submit(screen.getByRole('form', { name: /Anular orden/ }))
+      expect(api.anularOrden).not.toHaveBeenCalled()
+    })
+
+    it('deshabilita la confirmación si falló el consumo y permite reintentar', async () => {
+      api.ordenesPaciente.mockResolvedValue([INICIADA])
+      api.consumoOrden.mockRejectedValueOnce(new Error('sin conexión'))
+      api.consumoOrden.mockResolvedValueOnce(CONSUMO)
+      render(<OrdenesPaciente pacienteId={7} />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Anular' }))
+      fireEvent.change(screen.getByLabelText(/Motivo de la anulación/), {
+        target: { value: 'Error' },
+      })
+      expect(await screen.findByText(/No se pudieron cargar los insumos/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Confirmar anulación' })).toBeDisabled()
+      fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+      await screen.findByText(/Placa panorámica/)
+      expect(screen.getByRole('button', { name: 'Confirmar anulación' })).toBeEnabled()
+    })
+
+    it('habilita la confirmación cuando el consumo ya cargó', async () => {
+      api.ordenesPaciente.mockResolvedValue([INICIADA])
+      api.consumoOrden.mockResolvedValue(CONSUMO)
+      await abrirYConfirmar()
+      expect(screen.getByRole('button', { name: 'Confirmar anulación' })).toBeEnabled()
+    })
+
     it('no consulta el consumo si ningún estudio se inició', async () => {
       api.consumoOrden.mockClear()
       api.ordenesPaciente.mockResolvedValue([orden({})])
