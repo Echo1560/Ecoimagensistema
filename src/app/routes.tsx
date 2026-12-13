@@ -29,6 +29,8 @@ export function AppRoutes() {
           <Route element={<RutaProtegida roles={['admin', 'tecnico']} />}>
             <Route path="estudios" element={<EstudiosPage />} />
             <Route path="bandeja" element={<BandejaPage />} />
+          </Route>
+          <Route element={<RutaProtegida roles={['admin', 'recepcion', 'tecnico']} />}>
             <Route path="laboratorio/:estudioId" element={<ResultadosLabPage />} />
           </Route>
           <Route element={<RutaProtegida roles={['admin']} />}>

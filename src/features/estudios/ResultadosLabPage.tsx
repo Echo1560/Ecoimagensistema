@@ -35,6 +35,8 @@ export function ResultadosLabPage() {
   const id = Number(estudioId)
   const { perfil } = useAuth()
   const esTecnico = perfil?.rol === 'tecnico'
+  const esRecepcion = perfil?.rol === 'recepcion'
+  const puedeEntregar = esRecepcion || perfil?.rol === 'admin'
   const puedeEditar = perfil?.rol === 'tecnico' || perfil?.rol === 'admin'
 
   const [cabecera, setCabecera] = useState<CabeceraEstudio | null>(null)
@@ -111,8 +113,8 @@ export function ResultadosLabPage() {
 
   return (
     <section aria-label="Resultados de laboratorio" className="mx-auto max-w-4xl space-y-3">
-      <Link to="/bandeja" className="text-sm underline">
-        ← Volver a la bandeja
+      <Link to={esRecepcion ? '/recepcion' : '/bandeja'} className="text-sm underline">
+        {esRecepcion ? '← Volver a Recepción' : '← Volver a la bandeja'}
       </Link>
       <h1 className="text-2xl font-semibold">Resultados de laboratorio</h1>
       {cabecera && (
@@ -345,6 +347,21 @@ export function ResultadosLabPage() {
                   Corregir informe
                 </button>
               )}
+            {datos.estado === 'COMPLETADO' && puedeEntregar && verVersion === null && (
+              <button
+                type="button"
+                disabled={ocupado}
+                className={BOTON_PRIMARIO}
+                onClick={() =>
+                  void ejecutar(async () => {
+                    await cambiarEstado(id, 'ENTREGADO')
+                    return 'Estudio marcado como entregado.'
+                  })
+                }
+              >
+                Marcar entregado
+              </button>
+            )}
             {imprimible && (
               <button type="button" className={BOTON} onClick={() => window.print()}>
                 Imprimir informe

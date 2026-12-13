@@ -317,7 +317,7 @@ function FichaPaciente({
         </button>
       </div>
       <OrdenesPaciente pacienteId={p.id} />
-      <HistorialPaciente pacienteId={p.id} />
+      <HistorialPaciente pacienteId={p.id} puedeEntregar />
     </article>
   )
 }
