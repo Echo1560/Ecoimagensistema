@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { AuthContext, type EstadoAuth } from '@/features/auth/auth-context'
 import type { Perfil } from '@/features/auth/permisos'
@@ -23,6 +24,7 @@ function estudio(p: Partial<EstudioTrabajo>): EstudioTrabajo {
     servicio: { nombre: 'Eco abdominal' },
     orden: {
       codigo: 'ORD-1',
+      paciente_id: 5,
       paciente: { nombres: 'Paciente', apellidos: 'Ficticio', identificacion: '0000000000' },
     },
     ...p,
@@ -38,7 +40,9 @@ function montar(rol: 'tecnico' | 'admin' = 'tecnico') {
   }
   render(
     <AuthContext.Provider value={auth}>
-      <EstudiosPage />
+      <MemoryRouter>
+        <EstudiosPage />
+      </MemoryRouter>
     </AuthContext.Provider>,
   )
 }
@@ -46,6 +50,13 @@ function montar(rol: 'tecnico' | 'admin' = 'tecnico') {
 const boton = (n: string) => screen.queryByRole('button', { name: n })
 
 describe('EstudiosPage', () => {
+  it('ofrece el historial del paciente de cada estudio', async () => {
+    api.listarEstudiosTrabajo.mockResolvedValue([estudio({ estado: 'PENDIENTE' })])
+    montar()
+    const enlace = await screen.findByRole('link', { name: /Historial del paciente/ })
+    expect(enlace).toHaveAttribute('href', '/pacientes/5/historial')
+  })
+
   beforeEach(() => {
     Object.values(api).forEach((f) => f.mockReset())
     api.cambiarEstado.mockResolvedValue(undefined)

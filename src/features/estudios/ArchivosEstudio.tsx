@@ -11,23 +11,29 @@ function tamano(bytes: number): string {
 /**
  * Archivos de un estudio: nombre, tamaño y botón para abrirlos. Cada apertura pide
  * una URL firmada (queda en el registro de accesos). `version` fuerza recargar.
+ * Si el padre ya tiene los archivos (`archivos`), no hace consulta propia: así una
+ * lista de estudios los pide todos juntos y no uno por estudio.
  */
 export function ArchivosEstudio({
   estudioId,
   version = 0,
+  archivos: precargados,
 }: {
   estudioId: number
   version?: number
+  archivos?: ArchivoEstudio[]
 }) {
-  const [archivos, setArchivos] = useState<ArchivoEstudio[] | null>(null)
+  const [propios, setPropios] = useState<ArchivoEstudio[] | null>(null)
   const [error, setError] = useState('')
+  const archivos = precargados ?? propios
 
   useEffect(() => {
+    if (precargados) return
     let vigente = true
     listarArchivosEstudio(estudioId)
       .then((l) => {
         if (!vigente) return
-        setArchivos(l)
+        setPropios(l)
         setError('')
       })
       .catch((e: unknown) => {
@@ -36,7 +42,7 @@ export function ArchivosEstudio({
     return () => {
       vigente = false
     }
-  }, [estudioId, version])
+  }, [estudioId, version, precargados])
 
   const abrir = useCallback(async (a: ArchivoEstudio) => {
     setError('')

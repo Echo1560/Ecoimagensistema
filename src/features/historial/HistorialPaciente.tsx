@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { mensajeDeError } from '@/lib/errores'
 import { ArchivosEstudio } from '@/features/estudios/ArchivosEstudio'
 import { cambiarEstado } from '@/features/estudios/api'
+import { listarArchivosEstudios, type ArchivoEstudio } from '@/lib/almacenamiento'
 import { historialPaciente, type EstudioHistorial, type OrdenHistorial } from './api'
 
 const AREAS = [
@@ -69,6 +70,7 @@ export function HistorialPaciente({
   const [aviso, setAviso] = useState('')
   const [entregando, setEntregando] = useState<number | null>(null)
   const [version, setVersion] = useState(0)
+  const [archivos, setArchivos] = useState<Record<number, ArchivoEstudio[]> | null>(null)
 
   async function entregar(e: EstudioHistorial) {
     setEntregando(e.id)
@@ -103,6 +105,25 @@ export function HistorialPaciente({
       vigente = false
     }
   }, [pacienteId, area, desde, hasta, rangoInvalido, version])
+
+  // Los archivos de todos los estudios mostrados se piden en una sola consulta.
+  useEffect(() => {
+    if (ordenes === null) return
+    const ids = ordenes.flatMap((o) =>
+      o.estudios.filter((e) => e.archivos.length > 0).map((e) => e.id),
+    )
+    let vigente = true
+    listarArchivosEstudios(ids)
+      .then((porEstudio) => {
+        if (vigente) setArchivos(porEstudio)
+      })
+      .catch((e: unknown) => {
+        if (vigente) setError(mensajeDeError(e))
+      })
+    return () => {
+      vigente = false
+    }
+  }, [ordenes])
 
   const hayFiltros = area !== '' || desde !== '' || hasta !== ''
 
@@ -227,7 +248,11 @@ export function HistorialPaciente({
                     {e.archivos.length > 0 && (
                       <div className="mt-1">
                         <p className="font-medium">Archivos</p>
-                        <ArchivosEstudio estudioId={e.id} />
+                        {archivos ? (
+                          <ArchivosEstudio estudioId={e.id} archivos={archivos[e.id] ?? []} />
+                        ) : (
+                          <p className="text-sm text-slate-600">Cargando archivos…</p>
+                        )}
                       </div>
                     )}
                     {puedeEntregar && e.estado === 'COMPLETADO' && (

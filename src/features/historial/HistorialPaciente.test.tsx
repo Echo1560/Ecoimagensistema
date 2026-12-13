@@ -4,8 +4,13 @@ import { ErrorApp } from '@/lib/errores'
 import { HistorialPaciente } from './HistorialPaciente'
 import type { OrdenHistorial } from './api'
 
-const api = vi.hoisted(() => ({ historialPaciente: vi.fn(), cambiarEstado: vi.fn() }))
+const api = vi.hoisted(() => ({
+  historialPaciente: vi.fn(),
+  cambiarEstado: vi.fn(),
+  listarArchivosEstudios: vi.fn(),
+}))
 
+vi.mock('@/lib/almacenamiento', () => ({ listarArchivosEstudios: api.listarArchivosEstudios }))
 vi.mock('./api', () => ({ historialPaciente: api.historialPaciente }))
 vi.mock('@/features/estudios/api', () => ({ cambiarEstado: api.cambiarEstado }))
 vi.mock('@/features/estudios/ArchivosEstudio', () => ({
@@ -79,9 +84,25 @@ function pintar(puedeEntregar?: boolean) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.listarArchivosEstudios.mockResolvedValue({ 20: [] })
 })
 
 describe('HistorialPaciente', () => {
+  it('pide los archivos de todos los estudios en una sola consulta', async () => {
+    const otro: OrdenHistorial = {
+      ...LAB,
+      orden_id: 3,
+      codigo: 'ORD-000003',
+      estudios: [{ ...ECO.estudios[0]!, id: 30 }],
+    }
+    api.historialPaciente.mockResolvedValue([ECO, otro])
+    pintar()
+    await screen.findByText('Archivos del estudio 20')
+    expect(await screen.findByText('Archivos del estudio 30')).toBeInTheDocument()
+    expect(api.listarArchivosEstudios).toHaveBeenCalledTimes(1)
+    expect(api.listarArchivosEstudios).toHaveBeenCalledWith([20, 30])
+  })
+
   it('muestra las órdenes en el orden recibido, con estados, enlace a resultados y archivos', async () => {
     api.historialPaciente.mockResolvedValue([ECO, LAB])
     pintar()
@@ -92,7 +113,7 @@ describe('HistorialPaciente', () => {
       'Historial de la orden ORD-000001',
     ])
     expect(within(items[0]!).getByText(/Anulada el/)).toBeInTheDocument()
-    expect(within(items[0]!).getByText('Archivos del estudio 20')).toBeInTheDocument()
+    expect(await within(items[0]!).findByText('Archivos del estudio 20')).toBeInTheDocument()
     expect(within(items[1]!).getByText('Completado')).toBeInTheDocument()
     expect(within(items[1]!).getByText(/Validado por Lab Ficticia: /)).toBeInTheDocument()
     expect(
