@@ -597,3 +597,28 @@ erDiagram
   lote { bigint id PK bigint insumo_id FK text numero_lote date fecha_caducidad bool generico bigint proveedor_id FK numeric cantidad_disponible }
   movimiento_inventario { bigint id PK bigint lote_id FK bigint insumo_id FK text tipo numeric cantidad numeric saldo_lote bigint estudio_id FK bigint proveedor_id FK text motivo uuid usuario_id timestamptz created_at }
 ```
+
+## 19. Receta (BOM), consumo FEFO, faltantes y reversión (M4-02)
+
+- **Receta**: `receta_servicio` (`servicio_id`, `insumo_id`, `cantidad` > 0 por estudio, `activo`). La escribe el admin directo; `servicio_id` e `insumo_id` no cambian (se desactiva la línea y se crea otra). Una línea activa exige un insumo activo (`INSUMO_NO_DISPONIBLE`).
+- **Cuándo se consume** (P-23): el trigger `AFTER UPDATE` `estudio_consumir_bom` llama a `app.consumir_bom` cuando un estudio pasa de `PENDIENTE` a `EN_PROCESO`, en la misma transacción que el cambio de estado (RNF-04). Esa transición ocurre una sola vez: devolver de `POR_VALIDAR` a `EN_PROCESO` no consume de nuevo. Las líneas inactivas y los insumos desactivados no se consumen.
+- **FEFO** (RF-31, P-22): por insumo (en orden de `insumo_id`), lotes con stock ordenados por `fecha_caducidad` (el genérico, sin fecha, al final) y `id`, bloqueados `FOR UPDATE`. Consumibles (`app.lote_consumible(lote, caducidad, generico, hoy)`): genérico, 🟢 y 🟡 siempre; 🔴 solo con una fila en `autorizacion_lote_rojo`; vencido nunca. Un 🔴 autorizado entra en el orden FEFO normal (como vence antes, se usa primero). El "hoy" es parámetro de `app.consumir_bom` para los tests con fechas fijas (M4-07).
+- **Faltante**: si no alcanza, se consume lo que hay y el resto va a `faltante_consumo` (`cantidad_requerida`, `cantidad` = lo que faltó, `causa` `SIN_STOCK` o `LOTE_ROJO_SIN_AUTORIZAR`). **No se bloquea la atención.** Un faltante se resuelve una sola vez: `resolver_faltante` (admin, con nota) o al anular el estudio (`resuelto_por` NULL = sistema). No mueve stock.
+- **Autorización 🔴**: `autorizar_lote_rojo` (admin, con motivo) solo para lotes en rojo; una por lote, sin revocar (solo-agregar).
+- **Anulación** (P-11, RF-42): `anular_orden(orden, motivo, insumos_usados)` llama a `app.revertir_consumo_orden` antes de pasar los estudios a `ANULADO`. Por cada (estudio, insumo, lote) con consumo neto > 0: `REVERSION` al mismo lote; si el par (estudio, insumo) está marcado como usado, además `MERMA` por la misma cantidad. Así el consumo neto del estudio anulado queda en 0 y la pérdida queda como merma (para el costo de M5-02). `anular_orden(orden, motivo)` se conserva y equivale a no marcar nada.
+- **Orden de bloqueo**: orden → estudio → lotes (insumo, caducidad, lote), igual en consumo y en reversión: no hay deadlocks entre ellos.
+- **Vistas** (`security_invoker`): `v_consumo_estudio` (consumo neto y merma por estudio e insumo) y `v_faltante_consumo` (faltantes con orden, servicio e insumo).
+- **Seed**: recetas de ejemplo para varios servicios de LAB, ECO, RX y DEN. `LAB-HCG` consume `REA-HCG`, que tiene un lote 🔴 sin autorizar: FEFO lo salta.
+
+```mermaid
+erDiagram
+  servicio ||--o{ receta_servicio : consume
+  insumo ||--o{ receta_servicio : "en"
+  lote ||--o| autorizacion_lote_rojo : "🔴 autorizado"
+  estudio ||--o{ faltante_consumo : "no alcanzó"
+  insumo ||--o{ faltante_consumo : ""
+  estudio ||--o{ movimiento_inventario : "CONSUMO / REVERSION / MERMA"
+  receta_servicio { bigint id PK bigint servicio_id FK bigint insumo_id FK numeric cantidad bool activo }
+  autorizacion_lote_rojo { bigint id PK bigint lote_id FK "UK" text motivo uuid autorizado_por timestamptz created_at }
+  faltante_consumo { bigint id PK bigint estudio_id FK bigint insumo_id FK numeric cantidad_requerida numeric cantidad text causa bool resuelto timestamptz resuelto_at uuid resuelto_por text nota_resolucion }
+```

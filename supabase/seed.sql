@@ -370,3 +370,30 @@ from public.lote l join public.insumo i on i.id = l.insumo_id
 where i.codigo = 'RX-PLACA';
 
 drop table seed_lote;
+
+-- =============================================================================
+-- M4-02 — Recetas (BOM) DE EJEMPLO: qué insumos consume cada servicio al
+-- pasar el estudio a EN_PROCESO. Cantidades ilustrativas, no clínicas.
+-- 'LAB-HCG' usa REA-HCG, que tiene un lote 🔴 sin autorizar: en la demo, FEFO
+-- lo salta y consume del lote 🟢.
+-- =============================================================================
+insert into public.receta_servicio (servicio_id, insumo_id, cantidad)
+select s.id, i.id, r.cantidad
+from (values
+  ('LAB-BH',  'LAB-EDTA',   1),
+  ('LAB-GLU', 'REA-GLU',    1),
+  ('LAB-COL', 'REA-COL',    1),
+  ('LAB-LIP', 'REA-COL',    1),
+  ('LAB-HCG', 'REA-HCG',    1),
+  ('LAB-EMO', 'LAB-TIRA',   1),
+  ('ECO-ABD', 'ECO-GEL',    0.05),
+  ('ECO-ABD', 'ECO-PAPEL',  0.02),
+  ('ECO-OBS', 'ECO-GEL',    0.05),
+  ('ECO-OBS', 'ECO-PAPEL',  0.02),
+  ('RX-TOR',  'RX-PLACA',   1),
+  ('RX-ROD',  'RX-PLACA',   1),
+  ('DEN-PAN', 'DEN-PAN',    1),
+  ('DEN-PER', 'DEN-PER',    1)
+) as r (servicio, insumo, cantidad)
+join public.servicio s on s.codigo = r.servicio
+join public.insumo i on i.codigo = r.insumo;

@@ -153,6 +153,9 @@ El usuario **nunca** ve un mensaje técnico (en inglés, con nombres de restricc
 | `PROVEEDOR_NO_DISPONIBLE`        | SQL `P0001` (ingresar_lote)             | El proveedor no existe o está desactivado.                                                                       |
 | `INSUMO_CON_LOTES`               | SQL `P0001` (insumo)                    | No se puede cambiar si el insumo controla caducidad porque ya tiene lotes registrados.                           |
 | `KARDEX_REQUERIDO`               | SQL `42501` (lote)                      | La cantidad de un lote solo cambia con un movimiento de inventario.                                              |
+| `LOTE_NO_ROJO`                   | SQL `P0001` (autorizar_lote_rojo)       | Solo se autorizan lotes en rojo (vencen en menos de 15 días). Este lote ya se consume normalmente.               |
+| `LOTE_YA_AUTORIZADO`             | SQL `P0001` (autorizar_lote_rojo)       | El lote ya está autorizado.                                                                                      |
+| `FALTANTE_RESUELTO`              | SQL `P0001` (resolver_faltante)         | El faltante ya está resuelto.                                                                                    |
 | `CREDENCIALES_INVALIDAS`         | Supabase Auth                           | Correo o contraseña incorrectos.                                                                                 |
 | `SESION_EXPIRADA`                | `PGRST301-303`, Auth 401                | Su sesión expiró. Vuelva a iniciar sesión.                                                                       |
 | `SIN_CONEXION`                   | red, `AuthRetryableFetchError`          | No se pudo conectar con el servidor. Verifique la red del centro e intente de nuevo.                             |
@@ -218,7 +221,13 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 | `insumo`, `proveedor` | `select` | todos los usuarios activos (incluye inactivos; filtrar `activo`) | — |
 | `insumo`, `proveedor` | `insert`, `update` | admin. `insumo.controla_caducidad` no cambia si ya tiene lotes | `PERMISO_DENEGADO`, `DUPLICADO`, `DATO_INVALIDO`, `INSUMO_CON_LOTES` |
 | `lote`, `movimiento_inventario` | `select` | todos los usuarios activos. Kardex de un lote: `movimiento_inventario?lote_id=eq.X&order=id` (`saldo_lote` = saldo tras el movimiento); de un insumo: `insumo_id=eq.X` | — |
-| `lote`, `movimiento_inventario` | escritura | nadie directo: `ingresar_lote`, `salida_manual` (y el consumo de M4-02) | `PERMISO_DENEGADO` |
+| `lote`, `movimiento_inventario` | escritura | nadie directo: `ingresar_lote`, `salida_manual`, el consumo al iniciar un estudio y `anular_orden` (M4-02) | `PERMISO_DENEGADO` |
+| `receta_servicio` | `select` | todos los usuarios activos (filtrar `activo`). Receta de un servicio: `receta_servicio?servicio_id=eq.X&activo=is.true&select=*,insumo(*)`; servicios que usan un insumo: `insumo_id=eq.X&select=*,servicio(*)` | — |
+| `receta_servicio` | `insert`, `update` | admin. Insert: `servicio_id`, `insumo_id`, `cantidad` (> 0, hasta 3 decimales, como `string`), `activo`. Update: solo `cantidad` y `activo` (para quitar un insumo: `activo = false`) | `PERMISO_DENEGADO`, `DUPLICADO`, `DATO_INVALIDO`, `INSUMO_NO_DISPONIBLE` |
+| `autorizacion_lote_rojo` | `select` | todos los usuarios activos. Escritura solo con `autorizar_lote_rojo` | — |
+| `faltante_consumo` | `select` | todos los usuarios activos. Escritura: el consumo al iniciar, `resolver_faltante` y `anular_orden` | — |
+| `v_faltante_consumo` (vista) | `select` | faltantes con `orden_codigo`, `area`, `servicio_nombre`, insumo, `cantidad_requerida`, `cantidad` (lo que faltó), `causa` (`SIN_STOCK` / `LOTE_ROJO_SIN_AUTORIZAR`) y resolución. Pendientes: `resuelto=is.false` | — |
+| `v_consumo_estudio` (vista) | `select` | por estudio e insumo: `cantidad_consumida` neta (consumo − reversión) y `cantidad_merma`. Para marcar los insumos usados al anular: `v_consumo_estudio?orden_id=eq.X&cantidad_consumida=gt.0` | — |
 | `v_lote_semaforo` (vista) | `select` | todos los usuarios activos. Lotes con caducidad (sin genéricos): `dias_para_vencer`, `semaforo` (`VERDE`/`AMARILLO`/`ROJO`/`VENCIDO`), `icono`. Incluye lotes en 0: filtrar `cantidad_disponible=gt.0` | — |
 | `v_stock_insumo` (vista) | `select` | todos los usuarios activos. `stock_total`, `stock_utilizable` (sin vencidos), `bajo_minimo`, `lotes_con_stock`, `proxima_caducidad`, `semaforo_proximo`, `icono_proximo` | — |
 
@@ -538,6 +547,26 @@ Devuelve `{ movimiento_id, lote_id, insumo_id, tipo, cantidad, cantidad_disponib
 
 Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO`, `NO_ENCONTRADO`, `STOCK_INSUFICIENTE`.
 
+#### Consumo por receta al iniciar un estudio (M4-02, sin RPC propia)
+
+`cambiar_estado(estudio, 'EN_PROCESO')` desde `PENDIENTE` descuenta la receta del servicio en la misma transacción (P-23, RNF-04). Por cada insumo activo de la receta, FEFO: lotes con stock que **vencen antes primero**; entran los 🟢, 🟡, el lote genérico y los 🔴 **autorizados**; los 🔴 sin autorizar y los vencidos nunca. Si no alcanza, se consume lo que hay y lo que falta queda en `faltante_consumo` (alerta): **la atención no se bloquea**. Volver de `POR_VALIDAR` a `EN_PROCESO` no consume otra vez. Para avisar al técnico, consulte `v_faltante_consumo?estudio_id=eq.X` después de iniciar.
+
+#### `autorizar_lote_rojo(p_lote_id bigint, p_motivo text) → jsonb`
+
+Solo admin. Autoriza que el consumo automático use un lote 🔴 (vence en 1–14 días), con motivo (hasta 300). No se revoca; un lote vencido no se consume aunque esté autorizado.
+
+Devuelve `{ autorizacion_id, lote_id, insumo_id, numero_lote, fecha_caducidad, motivo, autorizado_at }`.
+
+Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO`, `NO_ENCONTRADO`, `LOTE_VENCIDO`, `LOTE_NO_ROJO` (verde, amarillo o genérico), `LOTE_YA_AUTORIZADO`.
+
+#### `resolver_faltante(p_faltante_id bigint, p_nota text) → jsonb`
+
+Solo admin. Marca un faltante como resuelto con una nota (hasta 300). No mueve stock (si se repuso a mano, registre la salida con `salida_manual`). Los faltantes de un estudio anulado se resuelven solos.
+
+Devuelve `{ faltante_id, resuelto, resuelto_at, nota_resolucion }`.
+
+Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO`, `NO_ENCONTRADO`, `FALTANTE_RESUELTO`.
+
 ### Edge Functions
 
 #### `url-archivo-estudio` (`POST`, JWT obligatorio)
@@ -567,7 +596,9 @@ Las escrituras en `perfil_usuario` (incluidas las compensaciones) usan un client
 | 500    | `DESCONOCIDO`      | Error inesperado (queda en el log de la función)                                                                                                                                                      |
 | 500    | `DESCONOCIDO`      | Falló el bloqueo/desbloqueo en Auth; se revierte `activo` y queda en el log. Si la reversión también falla, el mensaje indica que el perfil y el login quedaron desalineados y pide repetir la acción |
 
-#### `anular_orden(p_orden_id bigint, p_motivo text) → jsonb`
+#### `anular_orden(p_orden_id bigint, p_motivo text, p_insumos_usados jsonb) → jsonb`
+
+También existe sin `p_insumos_usados` (equivale a `[]`).
 
 Anula una orden con motivo en **una transacción** (RF-17, P-11, RNF-07). Nada se borra.
 
@@ -576,6 +607,7 @@ Anula una orden con motivo en **una transacción** (RF-17, P-11, RNF-07). Nada s
 - Técnicos: nunca (`PERMISO_DENEGADO`).
 - Efectos: la orden pasa a `ANULADO` con `motivo_anulacion`, `anulado_por` y `anulado_at`; sus estudios pasan a `ANULADO`; el recibo vigente se anula **conservando su número** (P-15); por cada pago vigente se crea una `devolucion` (mismo método y monto) en la sesión de caja de quien anula. Los pagos **no** se anulan: la devolución es el movimiento que los compensa (arqueo de M2-01: efectivo esperado = … − devoluciones en efectivo).
 - `p_motivo`: obligatorio, hasta 300 caracteres; se recortan y se unifican los espacios.
+- **Insumos** (M4-02, P-11): lo que consumieron los estudios iniciados vuelve **a su mismo lote** (`REVERSION`). Los pares de `p_insumos_usados` (`[{ "estudio_id": 12, "insumo_id": 3 }]`, sacados de `v_consumo_estudio`) se marcan como usados: además de la reversión se registra una `MERMA` por la misma cantidad, así que no vuelven al stock. Un par que el estudio no consumió → `DATO_INVALIDO`. Los faltantes pendientes de esos estudios se resuelven.
 - Devuelve:
 
 ```json
@@ -590,7 +622,11 @@ Anula una orden con motivo en **una transacción** (RF-17, P-11, RNF-07). Nada s
     { "id": 1, "pago_id": 7, "metodo": "EFECTIVO", "monto": 10.0 },
     { "id": 2, "pago_id": 8, "metodo": "TRANSFERENCIA", "monto": 20.0 }
   ],
-  "total_devuelto": 30.0
+  "total_devuelto": 30.0,
+  "insumos": {
+    "revertidos": [{ "estudio_id": 12, "insumo_id": 3, "lote_id": 8, "cantidad": 1 }],
+    "mermas": []
+  }
 }
 ```
 
