@@ -62,6 +62,8 @@ export const MENSAJES_POR_CODIGO = {
     'El estudio no puede pasar a ese estado desde su estado actual. Actualice la lista e intente de nuevo.',
   RESULTADOS_INCOMPLETOS:
     'Faltan resultados. Ingrese todos los parámetros obligatorios antes de enviar a validar.',
+  ARCHIVOS_FALTANTES:
+    'Faltan archivos. Cargue al menos un archivo del estudio antes de enviar a validar.',
   RESULTADOS_NO_EDITABLES:
     'Solo se pueden ingresar o corregir resultados de un estudio en proceso.',
   RESULTADOS_NO_DISPONIBLES: 'Los resultados de este estudio no están disponibles para Recepción.',
