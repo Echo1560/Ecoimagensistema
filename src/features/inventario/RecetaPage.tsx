@@ -22,6 +22,7 @@ export function RecetaPage() {
   const [insumos, setInsumos] = useState<Insumo[]>([])
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(true)
+  const [recarga, setRecarga] = useState(0)
 
   useEffect(() => {
     let vigente = true
@@ -70,8 +71,14 @@ export function RecetaPage() {
             insumos={insumos}
             insumoPorId={insumoPorId}
             onError={setError}
+            onCambio={() => setRecarga((r) => r + 1)}
           />
-          <UsoDeInsumo insumos={insumos} servicioPorId={servicioPorId} onError={setError} />
+          <UsoDeInsumo
+            insumos={insumos}
+            servicioPorId={servicioPorId}
+            onError={setError}
+            recarga={recarga}
+          />
         </>
       )}
     </section>
@@ -84,8 +91,9 @@ function RecetaDeServicio(props: {
   insumos: Insumo[]
   insumoPorId: Map<number, Insumo>
   onError: (m: string) => void
+  onCambio: () => void
 }) {
-  const { esAdmin, servicios, insumos, insumoPorId, onError } = props
+  const { esAdmin, servicios, insumos, insumoPorId, onError, onCambio } = props
   const [servicioId, setServicioId] = useState('')
   const [lineas, setLineas] = useState<LineaReceta[]>([])
   const [cargadoClave, setCargadoClave] = useState('')
@@ -103,7 +111,6 @@ function RecetaDeServicio(props: {
       .then((l) => {
         if (!vigente) return
         setLineas(l)
-        setEdiciones({})
         setCargadoClave(clave)
       })
       .catch((e: unknown) => {
@@ -127,6 +134,7 @@ function RecetaDeServicio(props: {
     try {
       await accion()
       setVersion((v) => v + 1)
+      onCambio()
     } catch (err) {
       onError(mensajeDeError(err))
     } finally {
@@ -158,7 +166,12 @@ function RecetaDeServicio(props: {
       return
     }
     void ejecutar(() =>
-      actualizarLinea(l.id, { cantidad: cantidad.trim(), activo: cambios.activo ?? l.activo }),
+      actualizarLinea(l.id, { cantidad: cantidad.trim(), activo: cambios.activo ?? l.activo }).then(
+        () =>
+          setEdiciones((p) =>
+            Object.fromEntries(Object.entries(p).filter(([k]) => k !== String(l.id))),
+          ),
+      ),
     )
   }
 
@@ -314,8 +327,9 @@ function UsoDeInsumo(props: {
   insumos: Insumo[]
   servicioPorId: Map<number, Servicio>
   onError: (m: string) => void
+  recarga: number
 }) {
-  const { insumos, servicioPorId, onError } = props
+  const { insumos, servicioPorId, onError, recarga } = props
   const [insumoId, setInsumoId] = useState('')
   const [lineas, setLineas] = useState<LineaReceta[]>([])
   const [cargadoId, setCargadoId] = useState('')
@@ -338,7 +352,7 @@ function UsoDeInsumo(props: {
     return () => {
       vigente = false
     }
-  }, [insumoId, onError])
+  }, [insumoId, onError, recarga])
 
   const cargando = cargadoId !== insumoId
   const unidad = insumos.find((i) => String(i.id) === insumoId)?.unidad ?? ''
