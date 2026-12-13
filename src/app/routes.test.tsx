@@ -1,0 +1,54 @@
+import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { AuthContext, type EstadoAuth } from '@/features/auth/auth-context'
+import type { Perfil } from '@/features/auth/permisos'
+import { AppRoutes } from './routes'
+
+vi.mock('@/app/AppLayout', async () => {
+  const { Outlet } = await import('react-router-dom')
+  return { AppLayout: () => <Outlet /> }
+})
+vi.mock('@/features/estudios/ResultadosLabPage', () => ({
+  ResultadosLabPage: () => <p>Pantalla de resultados</p>,
+}))
+vi.mock('@/features/estudios/BandejaPage', () => ({
+  BandejaPage: () => <p>Pantalla de bandeja</p>,
+}))
+
+function montar(rol: Perfil['rol'], ruta: string) {
+  const auth: EstadoAuth = {
+    cargando: false,
+    perfil: {
+      id: 'u',
+      nombre: 'Usuario Ficticio',
+      rol,
+      area: null,
+      registro_profesional: null,
+      activo: true,
+    } as Perfil,
+    iniciarSesion: vi.fn(),
+    cerrarSesion: vi.fn(),
+  }
+  render(
+    <AuthContext.Provider value={auth}>
+      <MemoryRouter initialEntries={[ruta]}>
+        <AppRoutes />
+      </MemoryRouter>
+    </AuthContext.Provider>,
+  )
+}
+
+describe('AppRoutes · resultados de laboratorio', () => {
+  it.each(['recepcion', 'tecnico', 'admin'] as const)(
+    'permite a %s abrir /laboratorio/:estudioId',
+    (rol) => {
+      montar(rol, '/laboratorio/5')
+      expect(screen.getByText('Pantalla de resultados')).toBeInTheDocument()
+    },
+  )
+
+  it('no deja a Recepción entrar a la bandeja', () => {
+    montar('recepcion', '/bandeja')
+    expect(screen.queryByText('Pantalla de bandeja')).toBeNull()
+  })
+})
