@@ -19,6 +19,7 @@ export function AlertasPage() {
       setAlertas(await cargarAlertas(true))
       setError('')
     } catch (e) {
+      setAviso('')
       setError(mensajeDeError(e))
     }
   }, [])
@@ -35,6 +36,7 @@ export function AlertasPage() {
       setAviso(`${nombre} marcado como pedido.`)
       await cargar()
     } catch (e) {
+      setAviso('')
       setError(mensajeDeError(e))
     } finally {
       setOcupado(null)
