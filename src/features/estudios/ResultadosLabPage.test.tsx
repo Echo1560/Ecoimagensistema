@@ -14,7 +14,8 @@ const api = vi.hoisted(() => ({
   descartarCorreccion: vi.fn(),
 }))
 vi.mock('./resultadosApi', () => api)
-vi.mock('./api', () => ({ cambiarEstado: vi.fn(), validarEstudio: vi.fn() }))
+const estados = vi.hoisted(() => ({ cambiarEstado: vi.fn(), validarEstudio: vi.fn() }))
+vi.mock('./api', () => estados)
 
 const param = (codigo: string, valor: string | null) => ({
   codigo,
@@ -51,13 +52,13 @@ function datos(o: Partial<ResultadosEstudio>): ResultadosEstudio {
   }
 }
 
-function montar() {
+function montar(rol: Perfil['rol'] = 'tecnico') {
   const auth: EstadoAuth = {
     cargando: false,
     perfil: {
       id: 'u',
       nombre: 'T',
-      rol: 'tecnico',
+      rol,
       area: 'LAB',
       registro_profesional: 'R',
       activo: true,
@@ -69,6 +70,7 @@ function montar() {
     <AuthContext.Provider value={auth}>
       <MemoryRouter initialEntries={['/laboratorio/1']}>
         <Routes>
+          <Route path="recepcion" element={<p>Pantalla de Recepción</p>} />
           <Route path="laboratorio/:estudioId" element={<ResultadosLabPage />} />
         </Routes>
       </MemoryRouter>
@@ -140,5 +142,57 @@ describe('ResultadosLabPage', () => {
       expect(screen.queryByRole('button', { name: 'Imprimir informe' })).toBeNull(),
     )
     expect(screen.getByText(/fue reemplazada/)).toBeInTheDocument()
+  })
+
+  describe('como Recepción', () => {
+    const completado = () =>
+      datos({
+        estado: 'COMPLETADO',
+        version_vigente: 1,
+        parametros: [param('HGB', '5')] as never,
+      })
+
+    it('ve el informe en solo lectura, sin guardar, validar ni corregir', async () => {
+      api.obtenerResultados.mockResolvedValue(completado())
+      montar('recepcion')
+      expect(await screen.findByRole('button', { name: 'Imprimir informe' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Corregir informe' })).toBeNull()
+      expect(screen.queryByRole('button', { name: /Guardar/ })).toBeNull()
+      expect(screen.queryByLabelText(/HGB/)).toBeNull()
+    })
+
+    it('vuelve a Recepción, no a la bandeja', async () => {
+      api.obtenerResultados.mockResolvedValue(completado())
+      montar('recepcion')
+      expect(await screen.findByRole('link', { name: '← Volver a Recepción' })).toHaveAttribute(
+        'href',
+        '/recepcion',
+      )
+    })
+
+    it('marca el estudio como entregado', async () => {
+      api.obtenerResultados.mockResolvedValue(completado())
+      estados.cambiarEstado.mockResolvedValue(undefined)
+      montar('recepcion')
+      fireEvent.click(await screen.findByRole('button', { name: 'Marcar entregado' }))
+      await waitFor(() => expect(estados.cambiarEstado).toHaveBeenCalledWith(1, 'ENTREGADO'))
+      expect(await screen.findByText('Estudio marcado como entregado.')).toBeInTheDocument()
+    })
+
+    it('no ofrece marcar entregado si el estudio ya está ENTREGADO', async () => {
+      api.obtenerResultados.mockResolvedValue({ ...completado(), estado: 'ENTREGADO' })
+      montar('recepcion')
+      await screen.findByRole('button', { name: 'Imprimir informe' })
+      expect(screen.queryByRole('button', { name: 'Marcar entregado' })).toBeNull()
+    })
+  })
+
+  it('no ofrece marcar entregado al técnico', async () => {
+    api.obtenerResultados.mockResolvedValue(
+      datos({ estado: 'COMPLETADO', version_vigente: 1, parametros: [param('HGB', '5')] as never }),
+    )
+    montar('tecnico')
+    await screen.findByRole('button', { name: 'Corregir informe' })
+    expect(screen.queryByRole('button', { name: 'Marcar entregado' })).toBeNull()
   })
 })

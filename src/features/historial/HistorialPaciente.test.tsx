@@ -4,9 +4,10 @@ import { ErrorApp } from '@/lib/errores'
 import { HistorialPaciente } from './HistorialPaciente'
 import type { OrdenHistorial } from './api'
 
-const api = vi.hoisted(() => ({ historialPaciente: vi.fn() }))
+const api = vi.hoisted(() => ({ historialPaciente: vi.fn(), cambiarEstado: vi.fn() }))
 
 vi.mock('./api', () => ({ historialPaciente: api.historialPaciente }))
+vi.mock('@/features/estudios/api', () => ({ cambiarEstado: api.cambiarEstado }))
 vi.mock('@/features/estudios/ArchivosEstudio', () => ({
   ArchivosEstudio: ({ estudioId }: { estudioId: number }) => (
     <p>Archivos del estudio {estudioId}</p>
@@ -68,10 +69,10 @@ const ECO: OrdenHistorial = {
   ],
 }
 
-function pintar() {
+function pintar(puedeEntregar?: boolean) {
   return render(
     <MemoryRouter>
-      <HistorialPaciente pacienteId={7} />
+      <HistorialPaciente pacienteId={7} puedeEntregar={puedeEntregar} />
     </MemoryRouter>,
   )
 }
@@ -148,5 +149,67 @@ describe('HistorialPaciente', () => {
     api.historialPaciente.mockRejectedValue(new ErrorApp('PERMISO_DENEGADO', 'Sin permiso'))
     pintar()
     expect(await screen.findByRole('alert')).toBeInTheDocument()
+  })
+
+  describe('con puedeEntregar (Recepción)', () => {
+    const SIN_FLAG: OrdenHistorial = {
+      ...LAB,
+      estudios: [{ ...LAB.estudios[0]!, tiene_resultados: false }],
+    }
+
+    it('sin puedeEntregar no muestra el botón de entrega', async () => {
+      api.historialPaciente.mockResolvedValue([LAB])
+      pintar()
+      await screen.findByRole('listitem', { name: /ORD-000001/ })
+      expect(screen.queryByRole('button', { name: /Marcar entregado/ })).toBeNull()
+    })
+
+    it('enlaza a los resultados de laboratorio completados aunque tiene_resultados sea false', async () => {
+      api.historialPaciente.mockResolvedValue([SIN_FLAG])
+      pintar(true)
+      expect(
+        await screen.findByRole('link', { name: 'Ver resultados de Hematología' }),
+      ).toHaveAttribute('href', '/laboratorio/10')
+    })
+
+    it('no enlaza si el estudio no es de laboratorio completado', async () => {
+      const eco: OrdenHistorial = {
+        ...LAB,
+        estudios: [{ ...LAB.estudios[0]!, area: 'ECO', tiene_resultados: false }],
+      }
+      api.historialPaciente.mockResolvedValue([eco])
+      pintar(true)
+      await screen.findByRole('listitem', { name: /ORD-000001/ })
+      expect(screen.queryByRole('link', { name: /Ver resultados/ })).toBeNull()
+    })
+
+    it('marca el estudio como entregado y recarga el historial', async () => {
+      api.historialPaciente.mockResolvedValue([LAB])
+      api.cambiarEstado.mockResolvedValue(undefined)
+      pintar(true)
+      fireEvent.click(await screen.findByRole('button', { name: 'Marcar entregado Hematología' }))
+      await waitFor(() => expect(api.cambiarEstado).toHaveBeenCalledWith(10, 'ENTREGADO'))
+      expect(await screen.findByText('Hematología marcado como entregado.')).toBeInTheDocument()
+      await waitFor(() => expect(api.historialPaciente).toHaveBeenCalledTimes(2))
+    })
+
+    it('muestra el error si falla la entrega', async () => {
+      api.historialPaciente.mockResolvedValue([LAB])
+      api.cambiarEstado.mockRejectedValue(new ErrorApp('PERMISO_DENEGADO', 'Sin permiso'))
+      pintar(true)
+      fireEvent.click(await screen.findByRole('button', { name: 'Marcar entregado Hematología' }))
+      expect(await screen.findByRole('alert')).toBeInTheDocument()
+    })
+
+    it('no ofrece la entrega si el estudio ya está ENTREGADO', async () => {
+      const entregado: OrdenHistorial = {
+        ...LAB,
+        estudios: [{ ...LAB.estudios[0]!, estado: 'ENTREGADO' }],
+      }
+      api.historialPaciente.mockResolvedValue([entregado])
+      pintar(true)
+      await screen.findByRole('listitem', { name: /ORD-000001/ })
+      expect(screen.queryByRole('button', { name: /Marcar entregado/ })).toBeNull()
+    })
   })
 })
