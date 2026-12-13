@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '@/features/auth/auth-context'
+import { AvisoAlertas } from '@/features/inventario/AvisoAlertas'
 import { ETIQUETA_ROL, esRol, menuParaRol } from '@/features/auth/permisos'
 
 export function AppLayout() {
@@ -41,6 +42,7 @@ export function AppLayout() {
       <main className="p-4">
         <Outlet />
       </main>
+      <AvisoAlertas />
     </div>
   )
 }
