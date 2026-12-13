@@ -84,6 +84,7 @@ export function InventarioPage() {
 
       {accion?.tipo === 'ingreso' && (
         <IngresoForm
+          key={accion.insumo.insumo_id}
           insumo={accion.insumo}
           onListo={() => terminar('Ingreso registrado.')}
           onCancelar={() => setAccion(null)}
@@ -91,13 +92,18 @@ export function InventarioPage() {
       )}
       {accion?.tipo === 'salida' && (
         <SalidaForm
+          key={accion.insumo.insumo_id}
           insumo={accion.insumo}
           onListo={() => terminar('Salida registrada.')}
           onCancelar={() => setAccion(null)}
         />
       )}
       {accion?.tipo === 'kardex' && (
-        <KardexPanel insumo={accion.insumo} onCerrar={() => setAccion(null)} />
+        <KardexPanel
+          key={accion.insumo.insumo_id}
+          insumo={accion.insumo}
+          onCerrar={() => setAccion(null)}
+        />
       )}
 
       <div className="flex flex-wrap items-end gap-4">

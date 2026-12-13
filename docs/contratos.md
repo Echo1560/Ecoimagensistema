@@ -221,7 +221,7 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 | `insumo`, `proveedor` | `select` | todos los usuarios activos (incluye inactivos; filtrar `activo`) | — |
 | `insumo`, `proveedor` | `insert`, `update` | admin. `insumo.controla_caducidad` no cambia si ya tiene lotes | `PERMISO_DENEGADO`, `DUPLICADO`, `DATO_INVALIDO`, `INSUMO_CON_LOTES` |
 | `lote`, `movimiento_inventario` | `select` | todos los usuarios activos. Kardex de un lote: `movimiento_inventario?lote_id=eq.X&order=id` (`saldo_lote` = saldo tras el movimiento); de un insumo: `insumo_id=eq.X` | — |
-| `lote`, `movimiento_inventario` | escritura | nadie directo: `ingresar_lote`, `salida_manual`, el consumo al iniciar un estudio y `anular_orden` (M4-02) | `PERMISO_DENEGADO` |
+| `lote`, `movimiento_inventario` | escritura | nadie directo: `ingresar_lote`, `salida_manual`, el consumo al iniciar un estudio y `anular_orden` (M4-02). Cada movimiento revisa la lista de reposición | `PERMISO_DENEGADO` |
 | `receta_servicio` | `select` | todos los usuarios activos (filtrar `activo`). Receta de un servicio: `receta_servicio?servicio_id=eq.X&activo=is.true&select=*,insumo(*)`; servicios que usan un insumo: `insumo_id=eq.X&select=*,servicio(*)` | — |
 | `receta_servicio` | `insert`, `update` | admin. Insert: `servicio_id`, `insumo_id`, `cantidad` (> 0, hasta 3 decimales, como `string`), `activo`. Update: solo `cantidad` y `activo` (para quitar un insumo: `activo = false`) | `PERMISO_DENEGADO`, `DUPLICADO`, `DATO_INVALIDO`, `INSUMO_NO_DISPONIBLE` |
 | `autorizacion_lote_rojo` | `select` | todos los usuarios activos. Escritura solo con `autorizar_lote_rojo` | — |
@@ -230,6 +230,8 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 | `v_consumo_estudio` (vista) | `select` | por estudio e insumo: `cantidad_consumida` neta (consumo − reversión) y `cantidad_merma`. Para marcar los insumos usados al anular: `v_consumo_estudio?orden_id=eq.X&cantidad_consumida=gt.0` | — |
 | `v_lote_semaforo` (vista) | `select` | todos los usuarios activos. Lotes con caducidad (sin genéricos): `dias_para_vencer`, `semaforo` (`VERDE`/`AMARILLO`/`ROJO`/`VENCIDO`), `icono`. Incluye lotes en 0: filtrar `cantidad_disponible=gt.0` | — |
 | `v_stock_insumo` (vista) | `select` | todos los usuarios activos. `stock_total`, `stock_utilizable` (sin vencidos), `bajo_minimo`, `lotes_con_stock`, `proxima_caducidad`, `semaforo_proximo`, `icono_proximo` | — |
+| `lista_reposicion` | `select` | todos los usuarios activos. Escritura: nadie directo (triggers del kardex, `marcar_reposicion_pedida`) | `PERMISO_DENEGADO` |
+| `v_lista_reposicion` (vista) | `select` | todos los usuarios activos. Por fila: `codigo`, `nombre`, `unidad`, `area`, `estado` (`PENDIENTE`/`PEDIDO`/`RECIBIDO`), `stock_detectado`, `stock_actual`, `stock_minimo_actual`, `faltante`, fechas. Abiertos: `estado=in.(PENDIENTE,PEDIDO)` | — |
 
 `DELETE` no existe en ninguna tabla.
 
@@ -566,6 +568,20 @@ Solo admin. Marca un faltante como resuelto con una nota (hasta 300). No mueve s
 Devuelve `{ faltante_id, resuelto, resuelto_at, nota_resolucion }`.
 
 Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO`, `NO_ENCONTRADO`, `FALTANTE_RESUELTO`.
+
+#### `marcar_reposicion_pedida(p_id bigint) → jsonb`
+
+Solo admin. Pasa una fila de `lista_reposicion` de `PENDIENTE` a `PEDIDO` (guarda fecha y quién). Pasa sola a `RECIBIDO` cuando se ingresa un lote del insumo (`ingresar_lote`).
+
+Devuelve `{ id, insumo_id, estado, pedido_at }`.
+
+Errores: `PERMISO_DENEGADO`, `NO_ENCONTRADO`, `TRANSICION_INVALIDA` (ya no está `PENDIENTE`).
+
+#### `revisar_lista_reposicion() → integer`
+
+Solo admin. Agrega a la lista los insumos activos bajo su mínimo que no tengan fila abierta, p. ej. porque un lote venció sin que hubiera movimiento. Idempotente; devuelve cuántos agregó. Llamarla al abrir el panel de alertas (M4-06) antes de leer `v_lista_reposicion`.
+
+Errores: `PERMISO_DENEGADO`.
 
 ### Edge Functions
 
