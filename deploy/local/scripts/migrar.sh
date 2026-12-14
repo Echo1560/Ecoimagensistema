@@ -9,7 +9,7 @@ set -euo pipefail
 
 export PGHOST=db PGPORT=5432 PGDATABASE=postgres
 pg() { psql -X -q -v ON_ERROR_STOP=1 -U postgres "$@"; }
-pga() { psql -X -q -v ON_ERROR_STOP=1 -U supabase_admin "$@"; }
+pga() { psql -X -q -v ON_ERROR_STOP=1 -U supabase_admin; }
 
 echo "[migrar] Aplicando migraciones..."
 pg <<'SQL'

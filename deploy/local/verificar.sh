@@ -3,7 +3,7 @@
 # (también valida la configuración sin arrancar nada: --estatico).
 # Falla (código 1) si algo no cumple.
 set -uo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit
 export MSYS_NO_PATHCONV=1
 fallos=0
 ok()  { echo "  OK    $1"; }
