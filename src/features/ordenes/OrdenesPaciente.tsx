@@ -11,6 +11,7 @@ import {
 } from './api'
 import { ArchivosEstudio } from '@/features/estudios/ArchivosEstudio'
 import { ImprimirOrden } from './ImprimirOrden'
+import { EnviarWhatsApp } from './EnviarWhatsApp'
 
 const MAX_MOTIVO = 300
 
@@ -77,7 +78,14 @@ function claveConsumo(c: { estudio_id: number; insumo_id: number }): string {
 }
 
 /** Órdenes del paciente en su ficha, con la anulación (M1-09). */
-export function OrdenesPaciente({ pacienteId }: { pacienteId: number }) {
+export function OrdenesPaciente({
+  pacienteId,
+  telefono,
+}: {
+  pacienteId: number
+  /** Celular del paciente; con él se ofrece el envío por WhatsApp (M6-03). */
+  telefono?: string
+}) {
   const [ordenes, setOrdenes] = useState<OrdenResumen[] | null>(null)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
@@ -177,6 +185,17 @@ export function OrdenesPaciente({ pacienteId }: { pacienteId: number }) {
             {o.estado_pago !== 'ANULADO' && (
               <div className="mt-2">
                 <ImprimirOrden ordenId={o.orden_id} conRecibo={o.recibo !== null} />
+              </div>
+            )}
+            {o.estado_pago !== 'ANULADO' && telefono !== undefined && (
+              <div className="mt-2">
+                <EnviarWhatsApp
+                  ordenId={o.orden_id}
+                  telefono={telefono}
+                  conResultados={o.estudios.some((e) =>
+                    ['COMPLETADO', 'ENTREGADO'].includes(e.estado),
+                  )}
+                />
               </div>
             )}
             {o.estado_pago !== 'ANULADO' && anulando?.orden_id !== o.orden_id && (
