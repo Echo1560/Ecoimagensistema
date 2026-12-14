@@ -278,6 +278,57 @@ describe('EstadoResultadosPage — resultados', () => {
     expect(screen.queryByText('Total ingresos')).toBeNull()
   })
 
+  it('al cambiar de rango con la consulta pendiente no queda ninguna cifra vieja y Imprimir se desactiva', async () => {
+    montar()
+    const imprimir = screen.getByRole('button', { name: 'Imprimir / exportar PDF' })
+    const region = await screen.findByRole('region', { name: /imprimible/ })
+    expect(within(region).getByText('Utilidad neta').closest('tr')).toHaveTextContent('310,00')
+    await waitFor(() => expect(imprimir).toBeEnabled())
+
+    // El nuevo rango queda pendiente: promesas que se resuelven a mano.
+    let resolverEstado!: (e: EstadoResultados) => void
+    let resolverCosto!: (c: CostoConsumo) => void
+    api.cargarEstadoResultados.mockReturnValue(
+      new Promise<EstadoResultados>((r) => {
+        resolverEstado = r
+      }),
+    )
+    api.cargarCostoConsumo.mockReturnValue(
+      new Promise<CostoConsumo>((r) => {
+        resolverCosto = r
+      }),
+    )
+    elegirPeriodo('DIA')
+    await waitFor(() => expect(ultimaLlamada()).toEqual(['2026-12-14', '2026-12-14']))
+
+    expect(screen.queryByText('Total ingresos')).toBeNull()
+    expect(screen.queryByText('310,00')).toBeNull()
+    expect(screen.queryByText('42,75')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Imprimir / exportar PDF' })).toBeDisabled()
+
+    resolverEstado(
+      estado({
+        desde: '2026-12-14',
+        hasta: '2026-12-14',
+        utilidad_neta: 77,
+        ingresos: { cobros: 77, devoluciones: 0, extraordinarios: 0, total: 77 },
+        egresos: {
+          GASTOS_FIJOS: 0,
+          INSUMOS_REACTIVOS: 0,
+          MANTENIMIENTO: 0,
+          CAJA_CHICA: 0,
+          total: 0,
+        },
+      }),
+    )
+    resolverCosto(costo({ desde: '2026-12-14', hasta: '2026-12-14', costo_total: '9.99' }))
+
+    const fila = (await screen.findByText('Utilidad neta')).closest('tr') as HTMLElement
+    expect(fila).toHaveTextContent('77,00')
+    expect(screen.queryByText('310,00')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Imprimir / exportar PDF' })).toBeEnabled()
+  })
+
   it('Imprimir llama a window.print una vez cargado el informe', async () => {
     const imprimir = vi.spyOn(window, 'print').mockImplementation(() => undefined)
     montar()
