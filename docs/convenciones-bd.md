@@ -520,10 +520,10 @@ Todos los roles de aplicación comparten el rol de PostgreSQL `authenticated`, a
 ## 14. Arqueo, cierre, bloqueo post-cierre y reapertura (M2-01)
 
 - **Fórmula** (`app.cuadre_caja(sesion)`, RF-20): efectivo esperado = `fondo_inicial + pagos en EFECTIVO (sin anular) − devoluciones en EFECTIVO − egresos de caja chica + ingresos extraordinarios en efectivo`. Las transferencias (pagos y devoluciones) se informan aparte y no entran en el efectivo.
-- **Egresos e ingresos (M5-01)**: la fórmula los toma de `app.egresos_efectivo_sesion(sesion)` y `app.ingresos_efectivo_sesion(sesion)`, que hoy devuelven 0. M5-01 las reemplaza con `CREATE OR REPLACE` (suma de sus tablas por `sesion_id`) y agrega a esas tablas el trigger `app.tg_bloquear_sesion_cerrada()`. Nada más cambia.
+- **Egresos e ingresos (M5-01)**: la fórmula los toma de `app.egresos_efectivo_sesion(sesion)` (caja chica sin anular) y `app.ingresos_efectivo_sesion(sesion)` (extraordinarios en efectivo sin anular). Ver §21.
 - **Cierre** (`public.cerrar_caja(sesion, conteo, observacion)`): bloquea la sesión `FOR UPDATE` (espera a los cobros y anulaciones en curso, que la toman `FOR SHARE`), valida todo el conteo antes de escribir, inserta un `cierre_caja` con el cuadre congelado, `efectivo_contado` y `diferencia = contado − esperado` (negativa = faltante, positiva = sobrante) y las **13** filas de `conteo_denominacion` (las no informadas en 0). La sesión pasa a `CERRADA` con `cerrada_at` y `cerrada_por`. Recepción cierra la suya; el admin, cualquiera. Los `CHECK` de `cierre_caja` garantizan que esperado y diferencia cuadran con sus componentes.
 - **Denominaciones** (USD): billetes 100, 50, 20, 10, 5, 2, 1; monedas 1, 0.50, 0.25, 0.10, 0.05, 0.01. El dólar existe en billete y en moneda, por eso la clave es `(tipo, denominacion)`.
-- **Bloqueo post-cierre**: el trigger `app.tg_bloquear_sesion_cerrada()` (`BEFORE INSERT OR UPDATE` en `pago` y `devolucion`) rechaza con `P0001 CAJA_CERRADA` cualquier movimiento cuya sesión (nueva o anterior) esté `CERRADA`, también con `service_role`/`postgres`. Es `SECURITY DEFINER` porque debe ver la sesión aunque la RLS de quien escribe no se la muestre.
+- **Bloqueo post-cierre**: el trigger `app.tg_bloquear_sesion_cerrada()` (`BEFORE INSERT OR UPDATE` en `pago` y `devolucion`; `BEFORE INSERT OR UPDATE OR DELETE` en `egreso` e `ingreso_extraordinario`, M5-01) rechaza con `P0001 CAJA_CERRADA` cualquier movimiento cuya sesión (nueva o anterior) esté `CERRADA`, también con `service_role`/`postgres`. Es `SECURITY DEFINER` porque debe ver la sesión aunque la RLS de quien escribe no se la muestre.
 - **Reapertura** (`public.reabrir_caja(sesion, motivo)`, RF-21): solo admin, motivo obligatorio. Inserta `reapertura_caja` (ligada al cierre que se deja sin efecto) y la sesión pasa a `REABIERTA` (`cerrada_at`/`cerrada_por` a `NULL`). Si es de hoy, su cajero vuelve a cobrar; al cerrarla otra vez se crea un nuevo `cierre_caja` con `numero` + 1. El cierre vigente es el de mayor `numero`.
 - **Historial inmutable**: `cierre_caja`, `conteo_denominacion` y `reapertura_caja` llevan auditoría, sin DELETE y sin UPDATE (`app.tg_bloquear_modificacion`).
 - **Anulación por Recepción** (revisión de M1-09; `anular_orden`): solo órdenes **del día** (`orden.fecha = app.hoy()`; si no, `ANULACION_SOLO_ADMIN`) y sin pagos en una sesión `CERRADA` o de otra jornada (`CAJA_CERRADA`). El admin anula siempre; la devolución sale de su caja abierta, así que una sesión cerrada nunca cambia.
@@ -639,4 +639,24 @@ erDiagram
   movimiento_inventario |o--o{ lista_reposicion : "lo detectó"
   movimiento_inventario |o--o{ lista_reposicion : "ENTRADA que lo recibió"
   lista_reposicion { bigint id PK bigint insumo_id FK text estado numeric stock_detectado numeric stock_minimo bigint movimiento_id FK timestamptz pedido_at uuid pedido_por FK timestamptz recibido_at bigint recibido_movimiento_id FK }
+```
+
+## 21. Egresos, ingresos extraordinarios y caja chica (M5-01)
+
+- **`egreso`** (RF-23): `categoria` `GASTOS_FIJOS` (alquiler, servicios, nómina) | `INSUMOS_REACTIVOS` (facturas de proveedores de insumos) | `MANTENIMIENTO` | `CAJA_CHICA`; `concepto`, `monto` (> 0), `forma_pago` (`EFECTIVO` | `TRANSFERENCIA`), `comprobante` y `ruc` (13 dígitos) opcionales, `proveedor_id` opcional, `fecha_pago` (jornada de Ecuador, no futura).
+- **Caja chica** (RF-24, P-14, P-28): solo `CAJA_CHICA` lleva `sesion_id` y siempre en efectivo (`CHECK egreso_caja_chica_en_sesion`, `egreso_caja_chica_efectivo`). Sale de la sesión `ABIERTA`/`REABIERTA` de hoy de quien la registra (`app.sesion_caja_abierta()`, `FOR SHARE`: el cierre espera) y su `fecha_pago` es la jornada. Las demás categorías **no tocan la caja diaria** aunque se paguen en efectivo.
+- **`ingreso_extraordinario`** (RF-22): ingresos que no son cobros de órdenes. En `EFECTIVO` entra por la sesión abierta de hoy de quien lo registra (`sesion_id` obligatorio); por `TRANSFERENCIA` lleva `referencia` y no tiene sesión (`CHECK ingreso_extraordinario_efectivo_en_sesion`, `_referencia_segun_forma`).
+- **Cuadre**: `efectivo esperado = fondo + pagos ef. − devoluciones ef. − caja chica + extraordinarios ef.` (sin anulados). `cerrar_caja` congela ambos totales en `cierre_caja`.
+- **Roles**: Recepción registra y anula solo **caja chica** en su sesión de hoy (otro día → `ANULACION_SOLO_ADMIN`; ajena → `NO_ENCONTRADO`). Todo lo demás (otras categorías, ingresos extraordinarios, anulaciones de días anteriores) es del admin. Un ingreso extraordinario en efectivo sale de la caja abierta del admin.
+- **Anulación** con motivo (`anulado_at`, `anulado_por`, `motivo_anulacion`, todos o ninguno). Una caja chica o ingreso de una sesión `CERRADA` no se anula sin que el admin la reabra (`CAJA_CERRADA`); al volver a cerrar, el nuevo `cierre_caja` refleja la anulación.
+- **Seguridad** (revisión de M2-01): RLS de solo `SELECT` (admin todo; recepción, la caja chica de sus sesiones; ingresos solo admin). Escrituras solo por RPC `SECURITY DEFINER`. `app.egresos_efectivo_sesion` / `app.ingresos_efectivo_sesion` con `revoke execute ... from public, anon, authenticated` tras el `CREATE OR REPLACE`. El bloqueo post-cierre también rechaza `DELETE` por fila (además de `<tabla>_sin_delete`).
+- **P&G (M5-02)**: usará `egreso.fecha_pago` y `ingreso_extraordinario.fecha` (índices parciales sin anulados).
+
+```mermaid
+erDiagram
+  sesion_caja ||--o{ egreso : "caja chica"
+  sesion_caja ||--o{ ingreso_extraordinario : "en efectivo"
+  proveedor |o--o{ egreso : "factura"
+  egreso { bigint id PK text categoria text concepto numeric monto text forma_pago text comprobante text ruc bigint proveedor_id FK date fecha_pago bigint sesion_id FK "solo CAJA_CHICA" timestamptz anulado_at uuid anulado_por FK text motivo_anulacion }
+  ingreso_extraordinario { bigint id PK text concepto numeric monto text forma_pago text referencia date fecha bigint sesion_id FK "solo EFECTIVO" timestamptz anulado_at uuid anulado_por FK text motivo_anulacion }
 ```

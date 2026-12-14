@@ -221,6 +221,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"egreso": {
+                  Row: {
+                    "anulado_at": string | null,"anulado_por": string | null,"categoria": string,"comprobante": string | null,"concepto": string,"created_at": string,"created_by": string | null,"fecha_pago": string,"forma_pago": string,"id": number,"monto": number,"motivo_anulacion": string | null,"proveedor_id": number | null,"ruc": string | null,"sesion_id": number | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "anulado_at"?: string | null,"anulado_por"?: string | null,"categoria": string,"comprobante"?: string | null,"concepto": string,"created_at"?: string,"created_by"?: string | null,"fecha_pago": string,"forma_pago": string,"id"?: never,"monto": number,"motivo_anulacion"?: string | null,"proveedor_id"?: number | null,"ruc"?: string | null,"sesion_id"?: number | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "anulado_at"?: string | null,"anulado_por"?: string | null,"categoria"?: string,"comprobante"?: string | null,"concepto"?: string,"created_at"?: string,"created_by"?: string | null,"fecha_pago"?: string,"forma_pago"?: string,"id"?: never,"monto"?: number,"motivo_anulacion"?: string | null,"proveedor_id"?: number | null,"ruc"?: string | null,"sesion_id"?: number | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "egreso_proveedor_id_fkey"
+      columns: ["proveedor_id"]
+isOneToOne: false
+      referencedRelation: "proveedor"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "egreso_sesion_id_fkey"
+      columns: ["sesion_id"]
+isOneToOne: false
+      referencedRelation: "sesion_caja"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"estudio": {
                   Row: {
                     "area": string,"created_at": string,"entregado_at": string | null,"entregado_por": string | null,"estado": string,"fecha_compromiso": string,"id": number,"iniciado_at": string | null,"iniciado_por": string | null,"observaciones": string | null,"orden_id": number,"precio_unitario": number,"servicio_id": number,"tiempo_entrega": string,"updated_at": string,"validado_at": string | null,"validado_nombre": string | null,"validado_por": string | null,"validado_registro": string | null
@@ -295,6 +321,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "v_stock_insumo"
       referencedColumns: ["insumo_id"]
+    }
+                  ]
+                },"ingreso_extraordinario": {
+                  Row: {
+                    "anulado_at": string | null,"anulado_por": string | null,"concepto": string,"created_at": string,"created_by": string | null,"fecha": string,"forma_pago": string,"id": number,"monto": number,"motivo_anulacion": string | null,"referencia": string | null,"sesion_id": number | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "anulado_at"?: string | null,"anulado_por"?: string | null,"concepto": string,"created_at"?: string,"created_by"?: string | null,"fecha": string,"forma_pago": string,"id"?: never,"monto": number,"motivo_anulacion"?: string | null,"referencia"?: string | null,"sesion_id"?: number | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "anulado_at"?: string | null,"anulado_por"?: string | null,"concepto"?: string,"created_at"?: string,"created_by"?: string | null,"fecha"?: string,"forma_pago"?: string,"id"?: never,"monto"?: number,"motivo_anulacion"?: string | null,"referencia"?: string | null,"sesion_id"?: number | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ingreso_extraordinario_sesion_id_fkey"
+      columns: ["sesion_id"]
+isOneToOne: false
+      referencedRelation: "sesion_caja"
+      referencedColumns: ["id"]
     }
                   ]
                 },"insumo": {
@@ -1030,6 +1076,12 @@ isOneToOne: false
 "adjuntos_orden_huerfanos":
 { Args: { "p_limite"?: number,"p_umbral"?: string }; Returns: string[]
                            },
+"anular_egreso":
+{ Args: { "p_egreso_id": number,"p_motivo": string }; Returns: Json
+                           },
+"anular_ingreso_extraordinario":
+{ Args: { "p_ingreso_id": number,"p_motivo": string }; Returns: Json
+                           },
 "anular_orden":
 { Args: { "p_motivo": string,"p_orden_id": number }; Returns: Json
                            } |
@@ -1115,6 +1167,12 @@ isOneToOne: false
                            },
 "registrar_archivo_estudio":
 { Args: { "p_estudio_id": number,"p_nombre_original": string,"p_ruta": string }; Returns: Json
+                           },
+"registrar_egreso":
+{ Args: { "p_categoria": string,"p_comprobante"?: string,"p_concepto": string,"p_fecha_pago"?: string,"p_forma_pago"?: string,"p_monto": number,"p_proveedor_id"?: number,"p_ruc"?: string }; Returns: Json
+                           },
+"registrar_ingreso_extraordinario":
+{ Args: { "p_concepto": string,"p_fecha"?: string,"p_forma_pago"?: string,"p_monto": number,"p_referencia"?: string }; Returns: Json
                            },
 "registrar_pagos":
 { Args: { "p_orden_id": number,"p_pagos": Json }; Returns: Json
