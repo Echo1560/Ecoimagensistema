@@ -675,7 +675,7 @@ Reporte **informativo** (no entra al P&G) del costo de los insumos usados en las
 }
 ```
 
-`cantidad_consumo` = consumo neto por estudios (`CONSUMO − REVERSION`). Cada movimiento se valora al costo vigente en su jornada (`costo_insumo`). `sin_costo = true` si algún movimiento de la línea no tenía costo registrado (ese movimiento no suma al costo): mostrar un aviso para registrar el costo. Líneas ordenadas por `codigo`.
+`cantidad_consumo` = consumo neto por estudios (`CONSUMO − REVERSION`). `CONSUMO`, `MERMA` y `SALIDA_MANUAL` se valoran al costo vigente en su jornada (`costo_insumo`); una `REVERSION`, al costo de los `CONSUMO` que revierte (mismo estudio, insumo y lote; promedio ponderado), así un consumo revertido neta 0 aunque el costo cambie entre medio (una `REVERSION` sin `CONSUMO` enlazado usa el costo de su jornada). `sin_costo = true` si algún movimiento de la línea no tenía costo registrado (ese movimiento vale `NULL` y no suma al costo, cuenta como 0): mostrar un aviso para registrar el costo. Líneas ordenadas por `codigo`.
 
 Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO`.
 
