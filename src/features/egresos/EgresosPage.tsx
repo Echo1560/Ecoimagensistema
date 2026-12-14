@@ -122,6 +122,7 @@ export function EgresosPage() {
   useEffect(() => {
     if (!perfil) return
     let vigente = true
+    setCargando(true)
     Promise.all([
       listarEgresos(filtro, categoriaFiltro),
       esAdmin ? listarIngresos(filtro) : Promise.resolve<IngresoExtraordinario[]>([]),
@@ -571,7 +572,7 @@ export function EgresosPage() {
                       <td className="p-2 text-right">{formatearUSD(g.monto)}</td>
                       <EstadoFila anuladoAt={g.anulado_at} motivo={g.motivo_anulacion} />
                       <td className="p-2 text-right">
-                        {!g.anulado_at && (
+                        {!g.anulado_at && (esAdmin || g.fecha_pago === hoyEcuador()) && (
                           <button
                             type="button"
                             className="rounded border px-2 py-1"
