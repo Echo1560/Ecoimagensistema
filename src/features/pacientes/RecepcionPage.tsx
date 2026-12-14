@@ -316,7 +316,7 @@ function FichaPaciente({
           Nueva búsqueda (F2)
         </button>
       </div>
-      <OrdenesPaciente pacienteId={p.id} />
+      <OrdenesPaciente pacienteId={p.id} telefono={p.telefono} />
       <HistorialPaciente pacienteId={p.id} puedeEntregar />
     </article>
   )
