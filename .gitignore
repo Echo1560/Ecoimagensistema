@@ -18,3 +18,9 @@ supabase/.temp
 !.vscode/extensions.json
 .idea
 .DS_Store
+
+# Paquete local (M7-02): generado por preparar-paquete.mjs o por instalar
+deploy/local/frontend/
+deploy/local/funciones/
+deploy/local/imagenes.tar
+deploy/local/VERSION

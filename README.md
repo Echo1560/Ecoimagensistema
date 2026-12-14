@@ -102,3 +102,7 @@ Opcional, para imprimir sin diálogo: abrir Chrome con `--kiosk-printing` en un 
 ## Despliegue
 
 `.github/workflows/deploy.yml` publica la demo en GitHub Pages, aplica las migraciones y despliega las Edge Functions en Supabase Cloud en cada push a `main`. Secrets y variables requeridos, pasos de preparación, cómo desplegar y cómo revertir: [`docs/despliegue.md`](docs/despliegue.md).
+
+## Instalación local sin internet
+
+Paquete para el servidor del centro (Docker Compose con Supabase autoalojado, TLS en la LAN, frontend estático, migraciones y funciones incluidas): [`docs/instalacion-local.md`](docs/instalacion-local.md). Se prepara con `node deploy/local/preparar-paquete.mjs` y se instala con `deploy/local/instalar.ps1` (Windows) o `instalar.sh`.

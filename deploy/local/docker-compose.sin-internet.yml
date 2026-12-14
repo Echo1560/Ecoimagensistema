@@ -1,0 +1,14 @@
+# Prueba de «sin internet»: deja la red interna de Docker sin salida a internet
+# (solo el proxy conserva los puertos publicados hacia la LAN). Uso:
+#   docker compose -f docker-compose.yml -f docker-compose.sin-internet.yml up -d --wait
+# Si el sistema arranca y se usa con esta red, no depende de internet.
+networks:
+  default:
+    internal: true
+  publica: {}
+
+services:
+  proxy:
+    networks:
+      - default
+      - publica

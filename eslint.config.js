@@ -6,7 +6,17 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'supabase', 'docs'] },
+  {
+    ignores: [
+      'dist',
+      'coverage',
+      'supabase',
+      'docs',
+      'deploy/local/frontend',
+      'deploy/local/funciones',
+      'deploy/local/functions-main',
+    ],
+  },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],

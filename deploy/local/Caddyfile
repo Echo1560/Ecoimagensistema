@@ -1,0 +1,68 @@
+# Proxy inverso de la instalación local: TLS con una CA interna en la LAN,
+# frontend estático y rutas de la API de Supabase (/auth/v1, /rest/v1,
+# /storage/v1, /functions/v1).
+{
+	local_certs
+	# Clientes que no envían SNI (conexión por IP, p. ej. Windows schannel) reciben este certificado.
+	default_sni {$ECO_HOST}
+	skip_install_trust
+	auto_https disable_redirects
+}
+
+(api) {
+	handle_path /auth/v1/* {
+		reverse_proxy auth:9999
+	}
+	handle_path /rest/v1/* {
+		reverse_proxy rest:3000
+	}
+	handle_path /storage/v1/* {
+		reverse_proxy storage:5000
+	}
+	handle_path /functions/v1/* {
+		reverse_proxy functions:9000
+	}
+}
+
+# Entrada para los PCs del centro.
+https://{$ECO_HOST} {
+	tls internal
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+	}
+	import api
+	# Certificado raíz para instalarlo en los PCs (ver docs/instalacion-local.md).
+	handle /ca.crt {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		file_server
+	}
+	handle {
+		root * /srv/www
+		header /index.html Cache-Control "no-store"
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# HTTP solo sirve el certificado (para poder instalarlo) y redirige el resto a HTTPS.
+http://{$ECO_HOST} {
+	handle /ca.crt {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		file_server
+	}
+	handle {
+		redir {$ECO_ORIGEN}{uri} permanent
+	}
+}
+
+# Solo dentro de Docker (no se publica): las Edge Functions y pg_cron llaman aquí sin TLS.
+http://proxy:8000 {
+	import api
+}
