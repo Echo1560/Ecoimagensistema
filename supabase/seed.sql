@@ -408,3 +408,24 @@ update public.lista_reposicion r
    set estado = 'PEDIDO', pedido_at = now()
   from public.insumo i
  where i.id = r.insumo_id and i.codigo = 'REA-COL' and r.estado = 'PENDIENTE';
+
+-- =============================================================================
+-- M5-01 — Egresos e ingresos extraordinarios DE EJEMPLO (ficticios).
+-- Solo movimientos sin sesión de caja: la caja chica y los ingresos en
+-- efectivo se registran en la demo con la caja abierta (registrar_egreso /
+-- registrar_ingreso_extraordinario). Fechas relativas a hoy (hora Ecuador).
+-- =============================================================================
+insert into public.egreso (categoria, concepto, monto, forma_pago, comprobante, ruc, proveedor_id, fecha_pago, created_by)
+select e.categoria, e.concepto, e.monto, e.forma_pago, e.comprobante, e.ruc,
+       (select p.id from public.proveedor p where p.ruc = e.proveedor_ruc),
+       app.hoy() - e.dias, '00000000-0000-4000-8000-000000000001'::uuid
+from (values
+  ('GASTOS_FIJOS',      'Alquiler del local (ficticio)',            450.00, 'TRANSFERENCIA', 'FAC-DEMO-0001',     '1399999999101', null,            10),
+  ('GASTOS_FIJOS',      'Nómina de recepción (ficticia)',           600.00, 'TRANSFERENCIA', null,                null,            null,             5),
+  ('GASTOS_FIJOS',      'Energía eléctrica (ficticia)',              85.40, 'TRANSFERENCIA', 'FAC-DEMO-0002',     '1399999999102', null,             3),
+  ('INSUMOS_REACTIVOS', 'Kits de glucosa y colesterol (ficticio)',  320.75, 'TRANSFERENCIA', '001-001-000000101', '1799999999001', '1799999999001',  7),
+  ('MANTENIMIENTO',     'Mantenimiento del ecógrafo (ficticio)',    120.00, 'EFECTIVO',      'NV-DEMO-0003',      null,            null,             2)
+) as e (categoria, concepto, monto, forma_pago, comprobante, ruc, proveedor_ruc, dias);
+
+insert into public.ingreso_extraordinario (concepto, monto, forma_pago, referencia, fecha, created_by) values
+  ('Reembolso de aseguradora (ficticio)', 75.00, 'TRANSFERENCIA', 'BCO-DEMO-0001', app.hoy() - 4, '00000000-0000-4000-8000-000000000001');

@@ -233,6 +233,10 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 | `lista_reposicion` | `select` | todos los usuarios activos. Escritura: nadie directo (triggers del kardex, `marcar_reposicion_pedida`) | `PERMISO_DENEGADO` |
 | `v_lista_reposicion` (vista) | `select` | todos los usuarios activos. Por fila: `codigo`, `nombre`, `unidad`, `area`, `estado` (`PENDIENTE`/`PEDIDO`/`RECIBIDO`), `stock_detectado`, `stock_actual`, `stock_minimo_actual`, `faltante`, fechas. Abiertos: `estado=in.(PENDIENTE,PEDIDO)` | — |
 
+| `egreso` | `select` | admin todos; recepción, solo la caja chica de sus sesiones. Vigentes: `anulado_at=is.null`. Por rango: `fecha_pago=gte.X&fecha_pago=lte.Y`; de una sesión: `sesion_id=eq.X`. Con proveedor: `select=*,proveedor(nombre)` | — |
+| `ingreso_extraordinario` | `select` | solo admin. Vigentes: `anulado_at=is.null`; por rango: `fecha` | — |
+| `egreso`, `ingreso_extraordinario` | escritura | nadie directo: `registrar_egreso`, `anular_egreso`, `registrar_ingreso_extraordinario`, `anular_ingreso_extraordinario` | `PERMISO_DENEGADO` |
+
 `DELETE` no existe en ninguna tabla.
 
 ### RPC
@@ -422,7 +426,7 @@ Cuadre en vivo de una sesión, para la pantalla de arqueo (RF-20). Roles: admin 
 }
 ```
 
-`efectivo_esperado = fondo_inicial + pagos_efectivo − devoluciones_efectivo − egresos_efectivo + ingresos_efectivo`. Egresos e ingresos son 0 hasta M5-01. La diferencia en vivo se calcula en el frontend con `restar(contado, efectivo_esperado)`; la oficial la guarda `cerrar_caja`.
+`efectivo_esperado = fondo_inicial + pagos_efectivo − devoluciones_efectivo − egresos_efectivo + ingresos_efectivo`. `egresos_efectivo` = caja chica sin anular; `ingresos_efectivo` = ingresos extraordinarios en efectivo sin anular (M5-01). La diferencia en vivo se calcula en el frontend con `restar(contado, efectivo_esperado)`; la oficial la guarda `cerrar_caja`.
 
 #### `cerrar_caja(p_sesion_id bigint, p_conteo jsonb, p_observacion text = null) → jsonb`
 
@@ -582,6 +586,36 @@ Errores: `PERMISO_DENEGADO`, `NO_ENCONTRADO`, `TRANSICION_INVALIDA` (ya no está
 Solo admin. Agrega a la lista los insumos activos bajo su mínimo que no tengan fila abierta, p. ej. porque un lote venció sin que hubiera movimiento. Idempotente; devuelve cuántos agregó. Llamarla al abrir el panel de alertas (M4-06) antes de leer `v_lista_reposicion`.
 
 Errores: `PERMISO_DENEGADO`.
+
+#### `registrar_egreso(p_categoria text, p_concepto text, p_monto numeric, p_forma_pago text = 'EFECTIVO', p_fecha_pago date = null, p_proveedor_id bigint = null, p_comprobante text = null, p_ruc text = null) → jsonb`
+
+Registra un egreso (RF-23, RF-24). Monto > 0 con hasta 2 decimales (como `string`); concepto hasta 200.
+
+- `CAJA_CHICA`: admin o recepción. Solo `EFECTIVO`. Sale de la caja abierta de hoy de quien registra y **baja el efectivo esperado** del cuadre; `fecha_pago` = hoy (se ignora el parámetro).
+- `GASTOS_FIJOS`, `INSUMOS_REACTIVOS`, `MANTENIMIENTO`: solo admin. Sin sesión: **no tocan la caja diaria** aunque sean en efectivo. `p_fecha_pago` no futura (por defecto hoy).
+- `p_proveedor_id` opcional y activo; `p_comprobante` hasta 60; `p_ruc` 13 dígitos.
+
+Devuelve `{ id, categoria, concepto, monto, forma_pago, comprobante, ruc, proveedor_id, proveedor, fecha_pago, sesion_id, anulado_at, motivo_anulacion, created_at }`.
+
+Errores: `PERMISO_DENEGADO` (recepción con otra categoría, técnicos), `DATO_INVALIDO`, `CAJA_NO_ABIERTA` (caja chica sin caja abierta hoy), `PROVEEDOR_NO_DISPONIBLE`.
+
+#### `anular_egreso(p_egreso_id bigint, p_motivo text) → jsonb`
+
+Anula con motivo (hasta 300). Admin: cualquier egreso. Recepción: solo su caja chica de su sesión de hoy. Una caja chica anulada deja de restar en el cuadre. Devuelve el egreso (mismo formato).
+
+Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO`, `NO_ENCONTRADO` (no existe o, para recepción, no es su caja chica), `ANULACION_SOLO_ADMIN` (recepción, día anterior), `CAJA_CERRADA` (su sesión está cerrada: el admin la reabre primero), `ESTADO_INVALIDO` (ya anulado).
+
+#### `registrar_ingreso_extraordinario(p_concepto text, p_monto numeric, p_forma_pago text = 'EFECTIVO', p_fecha date = null, p_referencia text = null) → jsonb`
+
+Solo admin (RF-22). `EFECTIVO`: entra por la caja abierta de hoy del admin y sube el efectivo esperado; `fecha` = hoy; sin referencia. `TRANSFERENCIA`: `p_referencia` obligatoria (hasta 100), sin sesión, `p_fecha` no futura (por defecto hoy).
+
+Devuelve `{ id, concepto, monto, forma_pago, referencia, fecha, sesion_id, anulado_at, motivo_anulacion, created_at }`.
+
+Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO`, `CAJA_NO_ABIERTA`, `REFERENCIA_REQUERIDA`.
+
+#### `anular_ingreso_extraordinario(p_ingreso_id bigint, p_motivo text) → jsonb`
+
+Solo admin, con motivo. Devuelve el ingreso (mismo formato). Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO`, `NO_ENCONTRADO`, `CAJA_CERRADA`, `ESTADO_INVALIDO` (ya anulado).
 
 ### Edge Functions
 
