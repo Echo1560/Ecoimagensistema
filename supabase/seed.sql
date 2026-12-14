@@ -429,3 +429,26 @@ from (values
 
 insert into public.ingreso_extraordinario (concepto, monto, forma_pago, referencia, fecha, created_by) values
   ('Reembolso de aseguradora (ficticio)', 75.00, 'TRANSFERENCIA', 'BCO-DEMO-0001', app.hoy() - 4, '00000000-0000-4000-8000-000000000001');
+
+-- =============================================================================
+-- M5-02 — Costos unitarios DE EJEMPLO (ficticios) para el reporte de costo de
+-- consumo. Historial con vigencia: REA-GLU subió de precio hace 5 días.
+-- ASE-ALCOH queda sin costo a propósito (el reporte lo marca sin_costo).
+-- =============================================================================
+insert into public.costo_insumo (insumo_id, costo_unitario, vigente_desde, nota, created_by)
+select i.id, c.costo, app.hoy() - c.dias, c.nota, '00000000-0000-4000-8000-000000000001'::uuid
+from (values
+  ('REA-GLU',     0.1800, 30, 'FAC-DEMO-0101 (ficticia)'),
+  ('REA-GLU',     0.2100,  5, 'FAC-DEMO-0115 (ficticia)'),
+  ('REA-COL',     0.4500, 30, 'FAC-DEMO-0101 (ficticia)'),
+  ('REA-HCG',     1.2500, 30, null),
+  ('LAB-TIRA',    0.3000, 30, null),
+  ('LAB-EDTA',    0.1500, 30, null),
+  ('ECO-GEL',    12.0000, 30, null),
+  ('ECO-PAPEL',   8.5000, 30, null),
+  ('RX-PLACA',    2.7500, 30, 'FAC-DEMO-0102 (ficticia)'),
+  ('DEN-PAN',     3.1000, 30, null),
+  ('DEN-PER',     0.9000, 30, null),
+  ('ASE-GUANTE',  9.8000, 30, null)
+) as c (insumo, costo, dias, nota)
+join public.insumo i on i.codigo = c.insumo;

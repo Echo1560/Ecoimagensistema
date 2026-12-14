@@ -189,6 +189,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"costo_insumo": {
+                  Row: {
+                    "costo_unitario": number,"created_at": string,"created_by": string | null,"id": number,"insumo_id": number,"nota": string | null,"vigente_desde": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "costo_unitario": number,"created_at"?: string,"created_by"?: string | null,"id"?: never,"insumo_id": number,"nota"?: string | null,"vigente_desde": string
+                  }
+                  Update: {
+                    "costo_unitario"?: number,"created_at"?: string,"created_by"?: string | null,"id"?: never,"insumo_id"?: number,"nota"?: string | null,"vigente_desde"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "costo_insumo_insumo_id_fkey"
+      columns: ["insumo_id"]
+isOneToOne: false
+      referencedRelation: "insumo"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "costo_insumo_insumo_id_fkey"
+      columns: ["insumo_id"]
+isOneToOne: false
+      referencedRelation: "v_stock_insumo"
+      referencedColumns: ["insumo_id"]
+    }
+                  ]
                 },"devolucion": {
                   Row: {
                     "created_at": string,"created_by": string | null,"id": number,"metodo": string,"monto": number,"motivo": string,"orden_id": number,"pago_id": number,"sesion_id": number,"updated_at": string
@@ -1129,6 +1155,9 @@ isOneToOne: false
 "cerrar_caja":
 { Args: { "p_conteo": Json,"p_observacion"?: string,"p_sesion_id": number }; Returns: Json
                            },
+"costo_consumo":
+{ Args: { "p_desde": string,"p_hasta": string }; Returns: Json
+                           },
 "crear_orden":
 { Args: { "p_adjunto_orden"?: string,"p_autorizacion_descuento"?: string,"p_medico_solicitante"?: string,"p_origen"?: string,"p_paciente_id": number,"p_servicios": (number)[] }; Returns: Json
                            },
@@ -1140,6 +1169,9 @@ isOneToOne: false
                            },
 "edad":
 { Args: { "p": Omit<Database["public"]['Tables']["paciente"]['Row'], Database["public"]['Tables']["paciente"]['ComputedFields']> }; Returns: string
+                           },
+"estado_resultados":
+{ Args: { "p_desde": string,"p_hasta": string }; Returns: Json
                            },
 "firmar_correccion":
 { Args: { "p_estudio_id": number }; Returns: Json
@@ -1167,6 +1199,9 @@ isOneToOne: false
                            },
 "registrar_archivo_estudio":
 { Args: { "p_estudio_id": number,"p_nombre_original": string,"p_ruta": string }; Returns: Json
+                           },
+"registrar_costo_insumo":
+{ Args: { "p_costo_unitario": number,"p_insumo_id": number,"p_nota"?: string,"p_vigente_desde"?: string }; Returns: Json
                            },
 "registrar_egreso":
 { Args: { "p_categoria": string,"p_comprobante"?: string,"p_concepto": string,"p_fecha_pago"?: string,"p_forma_pago"?: string,"p_monto": number,"p_proveedor_id"?: number,"p_ruc"?: string }; Returns: Json
