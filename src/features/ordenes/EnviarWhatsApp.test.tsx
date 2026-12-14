@@ -30,7 +30,10 @@ beforeEach(() => {
   api.datosImpresion.mockResolvedValue(ORDEN)
   api.crearEnlaceResultado.mockResolvedValue({ token: 'tok123' })
   ventana = { opener: 'x', location: { href: '' }, close: vi.fn() }
-  vi.stubGlobal('open', vi.fn(() => ventana))
+  vi.stubGlobal(
+    'open',
+    vi.fn(() => ventana),
+  )
 })
 
 afterEach(() => {

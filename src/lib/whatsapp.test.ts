@@ -40,7 +40,9 @@ describe('mensajes', () => {
       { codigo: 'ECO-001', nombreArea: 'Ecografía' },
     ])
     expect(m).toContain('Hola Ana Pérez')
-    expect(m).toContain('Su orden ORD-000001: Laboratorio: turno LAB-003; Ecografía: turno ECO-001.')
+    expect(m).toContain(
+      'Su orden ORD-000001: Laboratorio: turno LAB-003; Ecografía: turno ECO-001.',
+    )
   })
 
   it('mensajeResultados incluye la orden y el enlace', () => {
