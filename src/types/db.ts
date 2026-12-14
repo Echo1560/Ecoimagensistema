@@ -215,6 +215,50 @@ isOneToOne: false
       referencedColumns: ["insumo_id"]
     }
                   ]
+                },"descarga_resultado": {
+                  Row: {
+                    "archivo_id": number | null,"enlace_id": number,"estudio_id": number,"fecha": string,"id": number,"recurso": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archivo_id"?: number | null,"enlace_id": number,"estudio_id": number,"fecha"?: string,"id"?: never,"recurso": string
+                  }
+                  Update: {
+                    "archivo_id"?: number | null,"enlace_id"?: number,"estudio_id"?: number,"fecha"?: string,"id"?: never,"recurso"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "descarga_resultado_archivo_id_fkey"
+      columns: ["archivo_id"]
+isOneToOne: false
+      referencedRelation: "archivo_estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "descarga_resultado_enlace_id_fkey"
+      columns: ["enlace_id"]
+isOneToOne: false
+      referencedRelation: "enlace_resultado"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "descarga_resultado_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "bandeja_estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "descarga_resultado_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "descarga_resultado_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio_atrasado"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"devolucion": {
                   Row: {
                     "created_at": string,"created_by": string | null,"id": number,"metodo": string,"monto": number,"motivo": string,"orden_id": number,"pago_id": number,"sesion_id": number,"updated_at": string
@@ -270,6 +314,32 @@ isOneToOne: false
       columns: ["sesion_id"]
 isOneToOne: false
       referencedRelation: "sesion_caja"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"enlace_resultado": {
+                  Row: {
+                    "bloqueado_hasta": string | null,"created_at": string,"created_by": string | null,"expira_at": string,"fallos_totales": number,"id": number,"intentos_fallidos": number,"notificacion_id": number | null,"orden_id": number,"token_hash": string,"ultimo_acceso_at": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bloqueado_hasta"?: string | null,"created_at"?: string,"created_by"?: string | null,"expira_at": string,"fallos_totales"?: number,"id"?: never,"intentos_fallidos"?: number,"notificacion_id"?: number | null,"orden_id": number,"token_hash": string,"ultimo_acceso_at"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "bloqueado_hasta"?: string | null,"created_at"?: string,"created_by"?: string | null,"expira_at"?: string,"fallos_totales"?: number,"id"?: never,"intentos_fallidos"?: number,"notificacion_id"?: number | null,"orden_id"?: number,"token_hash"?: string,"ultimo_acceso_at"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "enlace_resultado_notificacion_id_fkey"
+      columns: ["notificacion_id"]
+isOneToOne: true
+      referencedRelation: "notificacion"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "enlace_resultado_orden_id_fkey"
+      columns: ["orden_id"]
+isOneToOne: false
+      referencedRelation: "orden"
       referencedColumns: ["id"]
     }
                   ]
@@ -1146,6 +1216,9 @@ isOneToOne: false
             "abrir_caja":
 { Args: { "p_fondo_inicial": number }; Returns: Json
                            },
+"abrir_enlace_resultado":
+{ Args: { "p_fecha_nacimiento": string,"p_token": string }; Returns: Json
+                           },
 "acceder_archivo_estudio":
 { Args: { "p_archivo_id": number }; Returns: Json
                            },
@@ -1208,17 +1281,26 @@ isOneToOne: false
 "costo_consumo":
 { Args: { "p_desde": string,"p_hasta": string }; Returns: Json
                            },
+"crear_enlace_resultado":
+{ Args: { "p_orden_id": number }; Returns: Json
+                           },
 "crear_orden":
 { Args: { "p_adjunto_orden"?: string,"p_autorizacion_descuento"?: string,"p_medico_solicitante"?: string,"p_origen"?: string,"p_paciente_id": number,"p_servicios": (number)[] }; Returns: Json
                            },
 "cuadre_caja":
 { Args: { "p_sesion_id": number }; Returns: Json
                            },
+"descargar_resultado":
+{ Args: { "p_archivo_id"?: number,"p_estudio_id": number,"p_fecha_nacimiento": string,"p_token": string }; Returns: Json
+                           },
 "descartar_correccion":
 { Args: { "p_estudio_id": number }; Returns: Json
                            },
 "edad":
 { Args: { "p": Omit<Database["public"]['Tables']["paciente"]['Row'], Database["public"]['Tables']["paciente"]['ComputedFields']> }; Returns: string
+                           },
+"estado_enlace_resultado":
+{ Args: { "p_token": string }; Returns: Json
                            },
 "estado_resultados":
 { Args: { "p_desde": string,"p_hasta": string }; Returns: Json

@@ -55,14 +55,15 @@ stateDiagram-v2
 
 ## Configuración
 
-| Nombre                   | Dónde                       | Obligatorio     | Valor                                                                                    |
-| ------------------------ | --------------------------- | --------------- | ---------------------------------------------------------------------------------------- |
-| `NOTIFICACIONES_SECRETO` | Secreto de la Edge Function | Sí              | Secreto compartido con la base (mínimo 32 caracteres; solo letras, números, `-` y `_`)   |
-| `notificaciones_url`     | Vault                       | Sí              | URL de la función, p. ej. `https://<ref>.supabase.co/functions/v1/enviar-notificaciones` |
-| `notificaciones_secreto` | Vault                       | Sí              | El mismo valor de `NOTIFICACIONES_SECRETO`                                               |
-| `CORREO_PROVEEDOR`       | Secreto de la Edge Function | No              | `resend` (por defecto; es el único implementado)                                         |
-| `CORREO_API_KEY`         | Secreto de la Edge Function | Sí, para enviar | Clave de API del proveedor                                                               |
-| `CORREO_REMITENTE`       | Secreto de la Edge Function | Sí, para enviar | `Ecoimagen Rocafuerte <notificaciones@su-dominio>` (dominio verificado en el proveedor)  |
+| Nombre                   | Dónde                       | Obligatorio     | Valor                                                                                       |
+| ------------------------ | --------------------------- | --------------- | ------------------------------------------------------------------------------------------- |
+| `NOTIFICACIONES_SECRETO` | Secreto de la Edge Function | Sí              | Secreto compartido con la base (mínimo 32 caracteres; solo letras, números, `-` y `_`)      |
+| `notificaciones_url`     | Vault                       | Sí              | URL de la función, p. ej. `https://<ref>.supabase.co/functions/v1/enviar-notificaciones`    |
+| `notificaciones_secreto` | Vault                       | Sí              | El mismo valor de `NOTIFICACIONES_SECRETO`                                                  |
+| `CORREO_PROVEEDOR`       | Secreto de la Edge Function | No              | `resend` (por defecto; es el único implementado)                                            |
+| `CORREO_API_KEY`         | Secreto de la Edge Function | Sí, para enviar | Clave de API del proveedor                                                                  |
+| `CORREO_REMITENTE`       | Secreto de la Edge Function | Sí, para enviar | `Ecoimagen Rocafuerte <notificaciones@su-dominio>` (dominio verificado en el proveedor)     |
+| `RESULTADOS_URL`         | Secreto de la Edge Function | No              | URL pública del sistema. Con ella el aviso de RESULTADO lleva el enlace de descarga (M6-02) |
 
 Mientras falten los de Vault, el despachador no envía nada (aviso `Notificaciones sin configurar` en el log de Postgres). Mientras falte el correo, la función responde `503` y todo queda `PENDIENTE` hasta vencer.
 
@@ -107,4 +108,5 @@ order by start_time desc limit 10;
 
 - **Reintentar ya** una pendiente: `update public.notificacion set proximo_intento_at = now() where id = <id> and estado = 'PENDIENTE';` (como `postgres`).
 - **Pausar**: `select cron.unschedule('enviar-notificaciones');`. Para reactivarla, use el `cron.schedule(...)` de la migración `20261214060000_notificaciones.sql`.
-- **Fuera de alcance**: la API de WhatsApp (el canal `WHATSAPP` existe en la tabla, pero el despachador solo envía `EMAIL`) y el enlace de resultados (M6-02, que agregará el enlace al aviso de RESULTADO).
+- **Enlace de resultados (M6-02)**: el aviso de RESULTADO lleva un enlace seguro (`<RESULTADOS_URL>#/r/<token>`, 7 días) si existe `RESULTADOS_URL`; el token es estable entre reintentos. Ver [enlace-resultados.md](enlace-resultados.md).
+- **Fuera de alcance**: la API de WhatsApp (el canal `WHATSAPP` existe en la tabla, pero el despachador solo envía `EMAIL`).

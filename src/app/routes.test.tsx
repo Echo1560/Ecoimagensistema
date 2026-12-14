@@ -14,6 +14,9 @@ vi.mock('@/features/estudios/ResultadosLabPage', () => ({
 vi.mock('@/features/historial/HistorialPacientePage', () => ({
   HistorialPacientePage: () => <p>Pantalla de historial</p>,
 }))
+vi.mock('@/features/resultados-paciente/ResultadosPacientePage', () => ({
+  ResultadosPacientePage: () => <p>Página pública de resultados</p>,
+}))
 vi.mock('@/features/estudios/BandejaPage', () => ({
   BandejaPage: () => <p>Pantalla de bandeja</p>,
 }))
@@ -65,5 +68,24 @@ describe('AppRoutes · historial del paciente', () => {
   it('no deja a Recepción abrirlo por esta ruta (usa la ficha)', () => {
     montar('recepcion', '/pacientes/7/historial')
     expect(screen.queryByText('Pantalla de historial')).toBeNull()
+  })
+})
+
+describe('AppRoutes · enlace de resultados del paciente', () => {
+  it('se abre sin sesión', () => {
+    const auth: EstadoAuth = {
+      cargando: false,
+      perfil: null,
+      iniciarSesion: vi.fn(),
+      cerrarSesion: vi.fn(),
+    }
+    render(
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter initialEntries={[`/r/${'a'.repeat(64)}`]}>
+          <AppRoutes />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    )
+    expect(screen.getByText('Página pública de resultados')).toBeInTheDocument()
   })
 })

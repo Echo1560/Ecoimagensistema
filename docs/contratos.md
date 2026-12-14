@@ -144,6 +144,7 @@ El usuario **nunca** ve un mensaje técnico (en inglés, con nombres de restricc
 | `ARCHIVOS_FALTANTES`             | SQL `P0001` (cambiar_estado)            | Faltan archivos. Cargue al menos un archivo del estudio antes de enviar a validar.                               |
 | `RESULTADOS_NO_EDITABLES`        | SQL `P0001` (resultados)                | Solo se pueden ingresar o corregir resultados de un estudio en proceso.                                          |
 | `RESULTADOS_NO_DISPONIBLES`      | SQL `P0001` (resultados)                | Los resultados de este estudio no están disponibles para Recepción.                                              |
+| `SIN_RESULTADOS_LISTOS`          | SQL `P0001` (crear_enlace_resultado)    | La orden todavía no tiene resultados listos para enviar.                                                         |
 | `RESULTADOS_DESACTUALIZADOS`     | SQL `P0001` (firmar_correccion)         | Cambió el sexo o la edad del paciente. Guarde de nuevo todos los resultados y revise los rangos antes de firmar. |
 | `REGISTRO_PROFESIONAL_REQUERIDO` | SQL `P0001` (validar_estudio)           | Su usuario no tiene registro profesional. Pida al administrador que lo agregue para poder validar.               |
 | `STOCK_INSUFICIENTE`             | SQL `P0001` (kardex)                    | No hay stock suficiente en el lote.                                                                              |
@@ -538,6 +539,14 @@ Firma el borrador, que pasa a ser la versión vigente. Mismos roles que `iniciar
 #### `descartar_correccion(p_estudio_id bigint) → jsonb`
 
 Descarta el borrador; queda registrado y su número no se reutiliza. Mismos roles. Devuelve `{ estudio_id, version }`. Errores: `PERMISO_DENEGADO`, `REGISTRO_PROFESIONAL_REQUERIDO`, `ESTADO_INVALIDO`, `ESTUDIO_ANULADO`, `NO_ENCONTRADO`.
+
+#### `crear_enlace_resultado(p_orden_id bigint) → jsonb`
+
+Admin o Recepción (M6-02). Crea un enlace seguro a los resultados de la orden, válido 7 días, y devuelve `{ token, expira_at }`. El token (64 hexadecimales) **solo se ve esta vez**: en la base queda su hash SHA-256. La URL pública es `<app>/#/r/<token>` (`urlEnlaceResultado` en `src/features/resultados-paciente/api.ts`). Errores: `PERMISO_DENEGADO`, `NO_ENCONTRADO`, `ORDEN_ANULADA`, `SIN_RESULTADOS_LISTOS` (ningún estudio `COMPLETADO` o `ENTREGADO`).
+
+#### RPC públicas del enlace de resultados (rol `anon`)
+
+`estado_enlace_resultado(p_token)`, `abrir_enlace_resultado(p_token, p_fecha_nacimiento)` y `descargar_resultado(p_token, p_fecha_nacimiento, p_estudio_id, p_archivo_id = null)`. Las usa la Edge Function `resultados-paciente` con la anon key (un usuario con sesión no las puede llamar). No lanzan errores de negocio: devuelven `{ estado }` (`OK`, `NO_ENCONTRADO`, `VENCIDO`, `BLOQUEADO`, `FECHA_INCORRECTA`, `NO_DISPONIBLE`) para que el contador de intentos se guarde. Contrato completo en [enlace-resultados.md](enlace-resultados.md).
 
 #### `ingresar_lote(p_insumo_id bigint, p_proveedor_id bigint, p_cantidad numeric, p_numero_lote text = null, p_fecha_caducidad date = null, p_motivo text = null) → jsonb`
 

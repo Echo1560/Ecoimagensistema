@@ -435,3 +435,9 @@ verify_jwt = true
 # de datos (ver docs/notificaciones.md).
 [functions.enviar-notificaciones]
 verify_jwt = false
+
+# Página pública de resultados (M6-02): la usa el paciente sin sesión. La
+# seguridad está en el token del enlace + fecha de nacimiento, que valida la
+# base (ver docs/enlace-resultados.md).
+[functions.resultados-paciente]
+verify_jwt = false

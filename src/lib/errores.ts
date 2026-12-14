@@ -71,6 +71,8 @@ export const MENSAJES_POR_CODIGO = {
     'Cambió el sexo o la edad del paciente. Guarde de nuevo todos los resultados y revise los rangos antes de firmar.',
   REGISTRO_PROFESIONAL_REQUERIDO:
     'Su usuario no tiene registro profesional. Pida al administrador que lo agregue para poder validar.',
+  // Enlace de resultados (M6-02)
+  SIN_RESULTADOS_LISTOS: 'La orden todavía no tiene resultados listos para enviar.',
   // Inventario (M4-01)
   STOCK_INSUFICIENTE: 'No hay stock suficiente en el lote.',
   LOTE_VENCIDO: 'El lote ya está vencido. No se puede ingresar.',

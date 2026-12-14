@@ -15,6 +15,9 @@
 //   CORREO_PROVEEDOR  'resend' (único por ahora; por defecto 'resend')
 //   CORREO_API_KEY    clave del proveedor
 //   CORREO_REMITENTE  'Ecoimagen Rocafuerte <notificaciones@dominio>'
+//   RESULTADOS_URL    URL pública del sistema (p. ej. https://usuario.github.io/repo/);
+//                     con ella el aviso de RESULTADO lleva el enlace de descarga
+//                     (M6-02). Sin ella, el aviso dice que se retire en el centro.
 //
 // Sin imports de Deno ni npm: `index.ts` inyecta `fetch` y las variables de
 // entorno, y los tests (Vitest) inyectan dobles.
@@ -40,11 +43,18 @@ export interface Datos {
   area?: string | null
 }
 
+/** Enlace seguro a los resultados (M6-02). Solo en RESULTADO. */
+export interface Enlace {
+  token: string
+  expiraAt: string
+}
+
 export interface Solicitud {
   id: number
   tipo: Tipo
   destinatario: string
   datos: Datos
+  enlace?: Enlace | null
 }
 
 export interface Correo {
@@ -145,7 +155,46 @@ export function leerSolicitud(cuerpo: unknown): Solicitud | null {
     datos.servicio = servicio
     datos.area = texto(d.area, 80)
   }
-  return { id, tipo: c.tipo, destinatario, datos }
+  return { id, tipo: c.tipo, destinatario, datos, enlace: leerEnlace(c.enlace) }
+}
+
+/** Enlace opcional {token, expira_at}. Si no es válido se ignora (el correo sale sin él). */
+export function leerEnlace(valor: unknown): Enlace | null {
+  if (typeof valor !== 'object' || valor === null) return null
+  const e = valor as Record<string, unknown>
+  if (typeof e.token !== 'string' || !/^[0-9a-f]{64}$/.test(e.token)) return null
+  if (typeof e.expira_at !== 'string' || Number.isNaN(Date.parse(e.expira_at))) return null
+  return { token: e.token, expiraAt: e.expira_at }
+}
+
+/**
+ * URL de la página pública de resultados: `<RESULTADOS_URL>#/r/<token>`. El
+ * token va en el fragmento (#): el navegador no lo envía al servidor web.
+ * `null` si la URL base no es http(s).
+ */
+export function urlResultados(base: string | undefined, token: string): string | null {
+  const limpia = base?.trim()
+  if (!limpia) return null
+  let u: URL
+  try {
+    u = new URL(limpia)
+  } catch {
+    return null
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null
+  u.hash = ''
+  u.search = ''
+  return `${u.toString()}#/r/${token}`
+}
+
+/** dd/mm/aaaa en hora de Ecuador. */
+function fechaEcuador(iso: string): string {
+  return new Date(iso).toLocaleDateString('es-EC', {
+    timeZone: 'America/Guayaquil',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
 }
 
 /** dd/mm/aaaa a partir de AAAA-MM-DD. */
@@ -155,7 +204,7 @@ export function fechaLegible(fecha: string): string {
 }
 
 /** Arma el correo (texto y HTML) en español. No incluye resultados clínicos. */
-export function armarCorreo(s: Solicitud): Correo {
+export function armarCorreo(s: Solicitud, urlBaseResultados?: string): Correo {
   const { datos } = s
   const fecha = fechaLegible(datos.fecha)
   let asunto: string
@@ -195,19 +244,31 @@ export function armarCorreo(s: Solicitud): Correo {
   } else {
     const servicio = datos.servicio ?? ''
     const area = datos.area ? ` (${datos.area})` : ''
+    const enlace = s.enlace ? urlResultados(urlBaseResultados, s.enlace.token) : null
+    const vence = s.enlace ? fechaEcuador(s.enlace.expiraAt) : ''
     asunto = `${CENTRO}: sus resultados están listos`
     lineas = [
       `Estimado/a ${datos.paciente}:`,
       '',
       `Su resultado de ${servicio}${area} de la orden ${datos.orden} ya está listo.`,
-      'Puede retirarlo en el centro presentando su cédula.',
+      ...(enlace
+        ? [
+            `Puede verlo y descargarlo aquí: ${enlace}`,
+            `Le pediremos su fecha de nacimiento. El enlace vence el ${vence}.`,
+            'También puede retirarlo en el centro presentando su cédula.',
+          ]
+        : ['Puede retirarlo en el centro presentando su cédula.']),
     ]
     cuerpoHtml = [
       `<p>Estimado/a ${escaparHtml(datos.paciente)}:</p>`,
       `<p>Su resultado de <strong>${escaparHtml(servicio)}</strong>${escaparHtml(area)} de la orden ${escaparHtml(
         datos.orden,
       )} ya está listo.</p>`,
-      '<p>Puede retirarlo en el centro presentando su cédula.</p>',
+      enlace
+        ? `<p><a href="${escaparHtml(enlace)}">Ver y descargar mis resultados</a></p>` +
+          `<p>Le pediremos su fecha de nacimiento. El enlace vence el ${escaparHtml(vence)}. ` +
+          'También puede retirarlo en el centro presentando su cédula.</p>'
+        : '<p>Puede retirarlo en el centro presentando su cédula.</p>',
     ].join('')
   }
 
@@ -305,7 +366,7 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
     return responder({ message: 'El proveedor de correo no está configurado.' }, 503)
   }
 
-  const r = await proveedor.enviar(armarCorreo(solicitud))
+  const r = await proveedor.enviar(armarCorreo(solicitud, entorno.variable('RESULTADOS_URL')))
   switch (r.tipo) {
     case 'enviado':
       return responder({ enviada: true, id_proveedor: r.idProveedor ?? null })

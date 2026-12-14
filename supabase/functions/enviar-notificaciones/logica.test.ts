@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   armarCorreo,
+  urlResultados,
   elegirProveedor,
   escaparHtml,
   fechaLegible,
@@ -120,6 +121,39 @@ describe('armarCorreo', () => {
       'Su resultado de Glucosa (Laboratorio) de la orden ORD-000123 ya está listo.',
     )
     expect(c.clave).toBe('notificacion-8')
+  })
+
+  it('RESULTADO con enlace y RESULTADOS_URL: lleva el enlace (token en el #) y su vencimiento', () => {
+    const token = 'b'.repeat(64)
+    const s = leerSolicitud({
+      ...RESULTADO,
+      enlace: { token, expira_at: '2026-12-21T15:00:00+00:00' },
+    }) as Solicitud
+    const c = armarCorreo(s, 'https://usuario.github.io/Ecoimagensistema/')
+    const url = `https://usuario.github.io/Ecoimagensistema/#/r/${token}`
+    expect(c.texto).toContain(`Puede verlo y descargarlo aquí: ${url}`)
+    expect(c.texto).toContain('El enlace vence el 21/12/2026.')
+    expect(c.html).toContain(`<a href="${url}">`)
+    expect(c.clave).toBe('notificacion-8')
+  })
+
+  it('RESULTADO sin RESULTADOS_URL o con enlace inválido: sale sin enlace', () => {
+    const conEnlace = leerSolicitud({
+      ...RESULTADO,
+      enlace: { token: 'c'.repeat(64), expira_at: '2026-12-21T15:00:00Z' },
+    }) as Solicitud
+    expect(armarCorreo(conEnlace).texto).toContain('Puede retirarlo en el centro')
+    expect(armarCorreo(conEnlace).texto).not.toContain('#/r/')
+    expect(armarCorreo(conEnlace, 'javascript:alert(1)').texto).not.toContain('#/r/')
+    const malo = leerSolicitud({ ...RESULTADO, enlace: { token: 'x', expira_at: 'y' } })
+    expect(malo?.enlace).toBeNull()
+  })
+
+  it('urlResultados quita query y fragmento de la base', () => {
+    expect(urlResultados('http://192.168.1.10:8080/?a=1#/x', 'd'.repeat(64))).toBe(
+      `http://192.168.1.10:8080/#/r/${'d'.repeat(64)}`,
+    )
+    expect(urlResultados('  ', 'd'.repeat(64))).toBeNull()
   })
 
   it('escapa el HTML de los datos', () => {
