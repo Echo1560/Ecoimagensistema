@@ -122,7 +122,6 @@ export function EgresosPage() {
   useEffect(() => {
     if (!perfil) return
     let vigente = true
-    setCargando(true)
     Promise.all([
       listarEgresos(filtro, categoriaFiltro),
       esAdmin ? listarIngresos(filtro) : Promise.resolve<IngresoExtraordinario[]>([]),
