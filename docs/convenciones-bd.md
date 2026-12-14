@@ -650,7 +650,7 @@ erDiagram
 - **Roles**: Recepción registra y anula solo **caja chica** en su sesión de hoy (otro día → `ANULACION_SOLO_ADMIN`; ajena → `NO_ENCONTRADO`). Todo lo demás (otras categorías, ingresos extraordinarios, anulaciones de días anteriores) es del admin. Un ingreso extraordinario en efectivo sale de la caja abierta del admin.
 - **Anulación** con motivo (`anulado_at`, `anulado_por`, `motivo_anulacion`, todos o ninguno). Una caja chica o ingreso de una sesión `CERRADA` no se anula sin que el admin la reabra (`CAJA_CERRADA`); al volver a cerrar, el nuevo `cierre_caja` refleja la anulación.
 - **Seguridad** (revisión de M2-01): RLS de solo `SELECT` (admin todo; recepción, la caja chica de sus sesiones; ingresos solo admin). Escrituras solo por RPC `SECURITY DEFINER`. `app.egresos_efectivo_sesion` / `app.ingresos_efectivo_sesion` con `revoke execute ... from public, anon, authenticated` tras el `CREATE OR REPLACE`. El bloqueo post-cierre también rechaza `DELETE` por fila (además de `<tabla>_sin_delete`).
-- **P&G (M5-02)**: usará `egreso.fecha_pago` y `ingreso_extraordinario.fecha` (índices parciales sin anulados).
+- **P&G (M5-02)**: usa `egreso.fecha_pago` y `ingreso_extraordinario.fecha` (índices parciales sin anulados). Ver §22.
 
 ```mermaid
 erDiagram
@@ -659,4 +659,23 @@ erDiagram
   proveedor |o--o{ egreso : "factura"
   egreso { bigint id PK text categoria text concepto numeric monto text forma_pago text comprobante text ruc bigint proveedor_id FK date fecha_pago bigint sesion_id FK "solo CAJA_CHICA" timestamptz anulado_at uuid anulado_por FK text motivo_anulacion }
   ingreso_extraordinario { bigint id PK text concepto numeric monto text forma_pago text referencia date fecha bigint sesion_id FK "solo EFECTIVO" timestamptz anulado_at uuid anulado_por FK text motivo_anulacion }
+```
+
+## 22. Estado de resultados y costo de consumo (M5-02)
+
+- **Base caja** (RF-25, P-26): `public.estado_resultados(desde, hasta)` (solo admin) suma por jornadas de Ecuador `[desde, hasta]`. Un instante cae en la jornada `app.hoy(instante)`; el rango se filtra como `[app.inicio_jornada(desde), app.inicio_jornada(hasta + 1))` para usar los índices por `created_at`.
+  - **Ingresos** = cobros (`pago` sin anular, por `created_at`) − devoluciones (`devolucion`, por `created_at`) + extraordinarios (`ingreso_extraordinario` sin anular, por `fecha`). Un pago anulado es una corrección de registro, no dinero recibido; la devolución de una orden anulada resta en la jornada en que se devolvió (puede ser otro período que el cobro).
+  - **Egresos** por categoría (`GASTOS_FIJOS`, `INSUMOS_REACTIVOS`, `MANTENIMIENTO`, `CAJA_CHICA`; siempre las cuatro, en 0 si no hubo) = `egreso` sin anular, por `fecha_pago`.
+  - **Utilidad neta** = ingresos − egresos. Todo en `NUMERIC`, al centavo.
+- **Sin doble conteo** (P-27): la factura del proveedor (`egreso` `INSUMOS_REACTIVOS`) es el gasto. El consumo de inventario **no** entra al P&G; va en el reporte aparte.
+- **Costo de consumo** (`public.costo_consumo(desde, hasta)`, solo admin, informativo): por insumo, movimientos del kardex en el rango: consumo neto (`CONSUMO` − `REVERSION`), `MERMA` y `SALIDA_MANUAL` (`ENTRADA` y `AJUSTE` no son consumo). Cada movimiento se valora al costo vigente en su jornada. Sin costo registrado: no suma y la línea sale con `sin_costo = true`.
+- **`costo_insumo`**: historial de costo unitario (`NUMERIC(12,4)`, USD por unidad del insumo) con `vigente_desde`. Solo-agregar (auditada, sin UPDATE ni DELETE): un precio nuevo o una corrección es otra fila; el vigente en una fecha es el de mayor `vigente_desde <= fecha` y, a igual fecha, el de mayor `id` (`app.costo_insumo_vigente`). Se escribe con `public.registrar_costo_insumo` (admin; vigencia no futura). RLS: solo el admin la ve.
+- **Índices** nuevos: `pago (created_at) WHERE anulado_at IS NULL`, `devolucion (created_at)`, `movimiento_inventario (created_at) WHERE tipo IN (CONSUMO, REVERSION, MERMA, SALIDA_MANUAL)`, `costo_insumo (insumo_id, vigente_desde DESC, id DESC)`.
+- **Seed**: costos ficticios para casi todos los insumos (REA-GLU con dos vigencias); ASE-ALCOH queda sin costo para mostrar `sin_costo`.
+
+```mermaid
+erDiagram
+  insumo ||--o{ costo_insumo : "costo vigente desde"
+  insumo ||--o{ movimiento_inventario : "consumo valorado"
+  costo_insumo { bigint id PK bigint insumo_id FK numeric costo_unitario date vigente_desde text nota timestamptz created_at uuid created_by FK }
 ```

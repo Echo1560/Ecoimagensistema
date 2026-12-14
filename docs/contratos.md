@@ -236,6 +236,7 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 | `egreso` | `select` | admin todos; recepción, solo la caja chica de sus sesiones. Vigentes: `anulado_at=is.null`. Por rango: `fecha_pago=gte.X&fecha_pago=lte.Y`; de una sesión: `sesion_id=eq.X`. Con proveedor: `select=*,proveedor(nombre)` | — |
 | `ingreso_extraordinario` | `select` | solo admin. Vigentes: `anulado_at=is.null`; por rango: `fecha` | — |
 | `egreso`, `ingreso_extraordinario` | escritura | nadie directo: `registrar_egreso`, `anular_egreso`, `registrar_ingreso_extraordinario`, `anular_ingreso_extraordinario` | `PERMISO_DENEGADO` |
+| `costo_insumo` | `select` | solo admin. Historial por insumo: `insumo_id=eq.X&order=vigente_desde.desc,id.desc`. Escritura: nadie directo (`registrar_costo_insumo`) | — |
 
 `DELETE` no existe en ninguna tabla.
 
@@ -616,6 +617,75 @@ Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO`, `CAJA_NO_ABIERTA`, `REFERENCIA_REQ
 #### `anular_ingreso_extraordinario(p_ingreso_id bigint, p_motivo text) → jsonb`
 
 Solo admin, con motivo. Devuelve el ingreso (mismo formato). Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO`, `NO_ENCONTRADO`, `CAJA_CERRADA`, `ESTADO_INVALIDO` (ya anulado).
+
+#### `estado_resultados(p_desde date, p_hasta date) → jsonb`
+
+Estado de resultados en base a caja (RF-25, P-26) de las jornadas de Ecuador `[p_desde, p_hasta]` (ambas incluidas). Solo admin. Para "mes en curso" el frontend envía el primer y el último día del mes (o hoy) en hora Ecuador. Devuelve:
+
+```json
+{
+  "desde": "2026-12-01",
+  "hasta": "2026-12-31",
+  "ingresos": { "cobros": 500.0, "devoluciones": 20.0, "extraordinarios": 30.0, "total": 510.0 },
+  "egresos": {
+    "GASTOS_FIJOS": 120.0,
+    "INSUMOS_REACTIVOS": 50.0,
+    "MANTENIMIENTO": 25.0,
+    "CAJA_CHICA": 5.0,
+    "total": 200.0
+  },
+  "utilidad_neta": 310.0,
+  "cantidad_cobros": 3,
+  "cantidad_devoluciones": 1,
+  "cantidad_extraordinarios": 1
+}
+```
+
+`ingresos.total = cobros − devoluciones + extraordinarios`; `utilidad_neta = ingresos.total − egresos.total`. Las cuatro categorías de egreso siempre vienen (en 0 si no hubo). Sin anulados. El consumo de inventario no entra (P-27): ver `costo_consumo`. Montos con 2 decimales (tratarlos como `string`/decimal, §5).
+
+Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO` (falta una fecha o `p_desde > p_hasta`).
+
+#### `costo_consumo(p_desde date, p_hasta date) → jsonb`
+
+Reporte **informativo** (no entra al P&G) del costo de los insumos usados en las jornadas `[p_desde, p_hasta]`. Solo admin. Devuelve:
+
+```json
+{
+  "desde": "2026-12-01",
+  "hasta": "2026-12-31",
+  "costo_total": 6.0,
+  "insumos_sin_costo": 1,
+  "lineas": [
+    {
+      "insumo_id": 3,
+      "codigo": "REA-GLU",
+      "nombre": "…",
+      "unidad": "prueba",
+      "categoria": "REACTIVO",
+      "cantidad_consumo": 8.0,
+      "cantidad_merma": 1.0,
+      "cantidad_salida_manual": 3.0,
+      "costo_consumo": 4.0,
+      "costo_merma": 0.5,
+      "costo_salida_manual": 1.5,
+      "costo_total": 6.0,
+      "sin_costo": false
+    }
+  ]
+}
+```
+
+`cantidad_consumo` = consumo neto por estudios (`CONSUMO − REVERSION`). Cada movimiento se valora al costo vigente en su jornada (`costo_insumo`). `sin_costo = true` si algún movimiento de la línea no tenía costo registrado (ese movimiento no suma al costo): mostrar un aviso para registrar el costo. Líneas ordenadas por `codigo`.
+
+Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO`.
+
+#### `registrar_costo_insumo(p_insumo_id bigint, p_costo_unitario numeric, p_vigente_desde date = null, p_nota text = null) → jsonb`
+
+Solo admin. Registra el costo unitario (USD por unidad del insumo, > 0, hasta 4 decimales, como `string`) desde `p_vigente_desde` (no futura; por defecto hoy). No sobrescribe: un cambio o una corrección es otra fila; a igual fecha manda la última. `p_nota` opcional (hasta 200; p. ej. número de factura).
+
+Devuelve `{ id, insumo_id, costo_unitario, vigente_desde, nota, created_at }`.
+
+Errores: `PERMISO_DENEGADO`, `NO_ENCONTRADO` (insumo), `DATO_INVALIDO`.
 
 ### Edge Functions
 
