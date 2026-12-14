@@ -143,6 +143,9 @@ jobs:
               echo "CORREO_API_KEY=$CORREO_API_KEY"
               echo "CORREO_REMITENTE=$CORREO_REMITENTE"
             fi
+            # Enlace de resultados en el aviso por correo (M6-02): la URL pública
+            # del sistema (variable APP_URL o, si falta, la de GitHub Pages).
+            echo "RESULTADOS_URL=${APP_URL:-https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/}"
           } > "$archivo"
           supabase secrets set --env-file "$archivo" --remote="$SUPABASE_PROJECT_REF" --yes
           export NOTIFICACIONES_URL="https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/enviar-notificaciones"
@@ -154,6 +157,7 @@ jobs:
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
           CORREO_API_KEY: ${{ secrets.CORREO_API_KEY }}
           CORREO_REMITENTE: ${{ vars.CORREO_REMITENTE }}
+          APP_URL: ${{ vars.APP_URL }}
       - name: Guardar en Vault la URL y el secreto de la limpieza
         run: |
           umask 077

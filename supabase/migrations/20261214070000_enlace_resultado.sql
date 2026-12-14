@@ -94,7 +94,7 @@ create index descarga_resultado_enlace_id_idx on public.descarga_resultado (enla
 create index descarga_resultado_estudio_id_idx on public.descarga_resultado (estudio_id);
 create index descarga_resultado_archivo_id_idx on public.descarga_resultado (archivo_id) where archivo_id is not null;
 
--- Igual que acceso_expediente: solo agregar, solo el admin lee.
+-- Como acceso_expediente: solo agregar y solo el admin lee.
 alter table public.descarga_resultado enable row level security;
 revoke all on public.descarga_resultado from anon, authenticated;
 revoke insert, update, delete, truncate on public.descarga_resultado from service_role;
@@ -105,7 +105,8 @@ create policy descarga_resultado_select_admin on public.descarga_resultado
 create trigger descarga_resultado_sin_update
   before update on public.descarga_resultado
   for each statement execute function app.tg_bloquear_modificacion();
-select app.bloquear_borrado('public.descarga_resultado');
+-- Auditada como toda tabla de negocio (incluye el bloqueo de DELETE/TRUNCATE).
+select app.habilitar_auditoria('public.descarga_resultado');
 
 -- -----------------------------------------------------------------------------
 -- Clave HMAC de los enlaces de los correos (Vault). Se crea una sola vez y no se
@@ -421,7 +422,7 @@ begin
 end;
 $$;
 comment on function public.estado_enlace_resultado(text) is 'Público (anon). Estado de un enlace sin pedir la fecha: {estado: OK | NO_ENCONTRADO | VENCIDO | BLOQUEADO, bloqueado_hasta?, intentos_restantes?}. No devuelve datos del paciente.';
-revoke execute on function public.estado_enlace_resultado(text) from public;
+revoke execute on function public.estado_enlace_resultado(text) from public, authenticated;
 grant execute on function public.estado_enlace_resultado(text) to anon;
 
 create function public.abrir_enlace_resultado(p_token text, p_fecha_nacimiento date)
@@ -473,7 +474,7 @@ begin
 end;
 $$;
 comment on function public.abrir_enlace_resultado(text, date) is 'Público (anon). Con el token y la fecha de nacimiento correcta devuelve {estado: OK, paciente, orden, fecha, expira_at, estudios[{id, servicio, area, listo, informe, archivos[]}]}. Si no: {estado: NO_ENCONTRADO | VENCIDO | BLOQUEADO | FECHA_INCORRECTA, bloqueado_hasta?, intentos_restantes?}. 5 fechas incorrectas seguidas bloquean el enlace 15 minutos.';
-revoke execute on function public.abrir_enlace_resultado(text, date) from public;
+revoke execute on function public.abrir_enlace_resultado(text, date) from public, authenticated;
 grant execute on function public.abrir_enlace_resultado(text, date) to anon;
 
 create function public.descargar_resultado(
@@ -534,7 +535,7 @@ begin
 end;
 $$;
 comment on function public.descargar_resultado(text, date, bigint, bigint) is 'Público (anon). Valida token y fecha como abrir_enlace_resultado, registra la descarga en descarga_resultado y devuelve {estado: OK, tipo: ARCHIVO, ruta, nombre, tipo_mime} (p_archivo_id; la Edge Function firma la ruta) o {estado: OK, tipo: INFORME, informe} (sin p_archivo_id: informe de laboratorio vigente). Un estudio que no es de la orden o no está listo: {estado: NO_DISPONIBLE}.';
-revoke execute on function public.descargar_resultado(text, date, bigint, bigint) from public;
+revoke execute on function public.descargar_resultado(text, date, bigint, bigint) from public, authenticated;
 grant execute on function public.descargar_resultado(text, date, bigint, bigint) to anon;
 
 -- -----------------------------------------------------------------------------
