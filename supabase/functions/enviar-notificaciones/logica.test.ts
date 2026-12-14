@@ -9,6 +9,8 @@ import {
   leerSolicitud,
   manejar,
   proveedorResend,
+  validarRemitente,
+  CORREO_NO_CONFIGURADO,
   type Fetch,
   type Solicitud,
 } from './logica'
@@ -245,14 +247,31 @@ describe('manejar', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('sin proveedor configurado responde 503 (queda PENDIENTE y se reintenta)', async () => {
-    const fetch = vi.fn<Fetch>()
-    const r = await manejar(
-      peticion(TURNO, conSecreto),
-      entorno(fetch, { CORREO_API_KEY: undefined }),
-    )
+  it.each([
+    ['sin API key', { CORREO_API_KEY: undefined }],
+    ['sin remitente', { CORREO_REMITENTE: undefined }],
+    ['remitente con salto de línea', { CORREO_REMITENTE: 'a@ejemplo.test\r\nBcc: x@ejemplo.test' }],
+    ['remitente inválido', { CORREO_REMITENTE: 'no-es-un-correo' }],
+    ['API key con salto de línea', { CORREO_API_KEY: 're_abc\nX-Otra: 1' }],
+    ['proveedor desconocido', { CORREO_PROVEEDOR: 'otro' }],
+  ])(
+    '%s: responde 503 con código CORREO_NO_CONFIGURADO y no llama al proveedor',
+    async (_, env) => {
+      const fetch = vi.fn<Fetch>()
+      const r = await manejar(peticion(TURNO, conSecreto), entorno(fetch, env))
+      expect(r.status).toBe(503)
+      const cuerpo = await r.json()
+      expect(cuerpo.codigo).toBe(CORREO_NO_CONFIGURADO)
+      expect(cuerpo.message).toMatch(/no está configurado/)
+      expect(fetch).not.toHaveBeenCalled()
+    },
+  )
+
+  it('un proveedor caído responde 503 sin el código de no configurado (se reintenta)', async () => {
+    const fetch = vi.fn<Fetch>(() => Promise.resolve(respuesta(503, {})))
+    const r = await manejar(peticion(TURNO, conSecreto), entorno(fetch))
     expect(r.status).toBe(503)
-    expect(await r.json()).toEqual({ message: 'El proveedor de correo no está configurado.' })
+    expect((await r.json()).codigo).toBeUndefined()
   })
 
   it('envía y responde 200', async () => {
@@ -288,5 +307,45 @@ describe('auxiliares', () => {
     )
     expect(iguales(SECRETO, SECRETO)).toBe(true)
     expect(iguales(SECRETO, `${SECRETO}x`)).toBe(false)
+  })
+})
+
+describe('validarRemitente', () => {
+  it.each([
+    'notificaciones@ejemplo.test',
+    'Ecoimagen Rocafuerte <notificaciones@ejemplo.test>',
+    '"Ecoimagen, Rocafuerte" <notificaciones@ejemplo.test>',
+    '  Ecoimagen <n@ejemplo.test>  ',
+  ])('acepta %j', (valor) => {
+    expect(validarRemitente(valor)).toBe(valor.trim())
+  })
+
+  it.each([
+    undefined,
+    '',
+    '   ',
+    'sin-arroba',
+    'a@b',
+    'Ecoimagen <a@ejemplo.test>\r\nBcc: x@ejemplo.test',
+    'a@ejemplo.test\n',
+    'a@ejemplo.test\r',
+    'Eco\nimagen <a@ejemplo.test>',
+    'Eco\timagen <a@ejemplo.test>',
+    '<a@ejemplo.test>',
+    'Eco <a@ejemplo.test> <b@ejemplo.test>',
+    'Eco "x" <a@ejemplo.test>',
+    'a@ejemplo.test, b@ejemplo.test',
+    `${'x'.repeat(200)} <a@ejemplo.test>`,
+  ])('rechaza %j', (valor) => {
+    expect(validarRemitente(valor)).toBeNull()
+  })
+
+  it('un remitente rechazado deja el correo sin configurar', () => {
+    const entorno = {
+      variable: (n: string) =>
+        ({ CORREO_API_KEY: 're_prueba', CORREO_REMITENTE: 'Eco <a@ejemplo.test>\nBcc: x@y.z' })[n],
+      fetch: vi.fn<Fetch>(),
+    }
+    expect(elegirProveedor(entorno)).toBeNull()
   })
 })

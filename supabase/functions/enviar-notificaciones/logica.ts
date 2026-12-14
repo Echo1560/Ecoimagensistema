@@ -8,7 +8,9 @@
 //
 //   200  enviada                       → ENVIADA
 //   422  rechazo definitivo            → FALLIDA (p. ej. dirección inválida)
-//   503  proveedor caído / sin internet / correo sin configurar → reintento
+//   503  proveedor caído / sin internet → reintento
+//   503 + codigo CORREO_NO_CONFIGURADO → NO_CONFIGURADA (sin reintentos; se
+//        reanuda con app.reanudar_notificaciones_no_configuradas())
 //   401/405/500                        → reintento (configuración)
 //
 // El proveedor se elige con variables de entorno (ver docs/notificaciones.md):
@@ -331,15 +333,50 @@ export function proveedorResend(apiKey: string, remitente: string, fetch: Fetch)
   }
 }
 
-/** Proveedor según las variables de entorno, o null si falta configuración. */
+const CORREO_REMITENTE = /^[^<>@\s"]+@[^<>@\s"]+\.[^<>@\s"]+$/
+const NOMBRE_REMITENTE = /^(?:"[^"\\<>]{1,100}"|[^"\\<>@]{1,100})$/
+
+/**
+ * `CORREO_REMITENTE` válido: `correo@dominio` o `Nombre <correo@dominio>`.
+ * Rechaza saltos de línea (inyección de cabeceras) y cualquier carácter de
+ * control. Devuelve el valor limpio o null.
+ */
+export function validarRemitente(valor: string | undefined): string | null {
+  if (typeof valor !== 'string') return null
+  // deno-lint-ignore no-control-regex
+  if (/[\u0000-\u001f\u007f]/.test(valor)) return null
+  const limpio = valor.trim()
+  if (!limpio || limpio.length > 200) return null
+  if (CORREO_REMITENTE.test(limpio)) return limpio
+  const m = /^(.*?)\s*<([^<>]+)>$/.exec(limpio)
+  if (!m) return null
+  const nombre = m[1].trim()
+  if (!nombre || !NOMBRE_REMITENTE.test(nombre) || !CORREO_REMITENTE.test(m[2])) return null
+  return limpio
+}
+
+/** Clave de API utilizable en una cabecera HTTP (sin espacios ni controles). */
+function validarClave(valor: string | undefined): string | null {
+  const limpia = valor?.trim()
+  return limpia && /^[\x21-\x7e]+$/.test(limpia) ? limpia : null
+}
+
+/**
+ * Proveedor según las variables de entorno, o null si el correo no está
+ * configurado: falta la clave o el remitente, el remitente no es válido o el
+ * proveedor no existe.
+ */
 export function elegirProveedor(entorno: Entorno): ProveedorCorreo | null {
   const nombre = (entorno.variable('CORREO_PROVEEDOR') ?? 'resend').trim().toLowerCase()
-  const apiKey = entorno.variable('CORREO_API_KEY')?.trim()
-  const remitente = entorno.variable('CORREO_REMITENTE')?.trim()
+  const apiKey = validarClave(entorno.variable('CORREO_API_KEY'))
+  const remitente = validarRemitente(entorno.variable('CORREO_REMITENTE'))
   if (!apiKey || !remitente) return null
   if (nombre === 'resend') return proveedorResend(apiKey, remitente, entorno.fetch)
   return null
 }
+
+/** Código que la base reconoce para no gastar reintentos (ver migración 20261214080000). */
+export const CORREO_NO_CONFIGURADO = 'CORREO_NO_CONFIGURADO'
 
 export async function manejar(req: Request, entorno: Entorno): Promise<Response> {
   if (req.method !== 'POST') return responder({ message: 'Método no permitido.' }, 405)
@@ -363,7 +400,14 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
 
   const proveedor = elegirProveedor(entorno)
   if (!proveedor) {
-    return responder({ message: 'El proveedor de correo no está configurado.' }, 503)
+    return responder(
+      {
+        codigo: CORREO_NO_CONFIGURADO,
+        message:
+          'El correo no está configurado (CORREO_API_KEY / CORREO_REMITENTE ausentes o no válidos).',
+      },
+      503,
+    )
   }
 
   const r = await proveedor.enviar(armarCorreo(solicitud, entorno.variable('RESULTADOS_URL')))

@@ -168,7 +168,7 @@ select is(app.despachar_notificaciones() ->> 'solicitadas', '0', 'una notificaci
 -- ---------------------------------------------------------------------------
 select pg_temp.responder(pg_temp.id('resultado'), 200, '{"enviada":true,"id_proveedor":"x"}');
 select pg_temp.responder(pg_temp.id('turno'), 503, '{"message":"No se pudo conectar con el proveedor de correo."}');
-select is(app.despachar_notificaciones() - 'canceladas',
+select is(app.despachar_notificaciones() - 'canceladas' - 'no_configuradas',
   '{"enviadas":1,"reintentos":1,"fallidas":0,"solicitadas":0}'::jsonb, 'el resumen cuenta una enviada y un reintento');
 select is((select row(estado, enviada_at is not null)::text from public.notificacion where id = pg_temp.id('resultado')),
   row('ENVIADA', true)::text, 'HTTP 200 → ENVIADA con fecha de envío');
