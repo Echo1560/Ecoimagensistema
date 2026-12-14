@@ -42,6 +42,24 @@ sequenceDiagram
 
 La clave `enlaces_resultado_clave` la crea la migración en Vault (32 bytes aleatorios) y **no se rota** en cada deploy. Rotarla (borrar el secreto y crear otro) solo afecta a los reintentos de avisos ya enviados: saldrían sin enlace.
 
+## Por dónde pasa el token (exposición)
+
+El token **no** se guarda en claro en ninguna tabla del sistema (solo su hash), pero para llegar al paciente sí viaja en claro por estos lugares:
+
+| Dónde                                 | Qué queda                                                                                                                                                                                                                                                                 | Cuánto tiempo                                                                                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **pg_net** (`net.http_request_queue`) | El despachador de notificaciones manda a la Edge Function `enviar-notificaciones` un POST con `enlace.token` en el cuerpo. Mientras la petición espera en la cola de pg_net, el cuerpo (con el token) está en esa tabla. La respuesta (`net._http_response`) no lo lleva. | Hasta que el worker de pg_net procesa la petición (segundos). Lo pueden leer `postgres` / `supabase_admin` y quien acceda a un backup de la base. |
+| **Resend** (correo)                   | El enlace `<RESULTADOS_URL>#/r/<token>` va en el cuerpo del correo (texto y HTML). Resend guarda el correo enviado en su panel y sus registros; luego queda en el buzón del paciente.                                                                                     | Según la retención de Resend (días) y lo que el paciente conserve el correo.                                                                      |
+| **WhatsApp** (M6-03)                  | El enlace va en el texto del mensaje que Recepción envía con `wa.me`. Queda en el chat del teléfono o WhatsApp Web de Recepción y en el teléfono del paciente (WhatsApp lo cifra de extremo a extremo, pero no lo borra).                                                 | Mientras exista el chat.                                                                                                                          |
+
+**Qué significa**: quien obtenga el enlace por cualquiera de esas vías (alguien con acceso a la base o sus backups, a la cuenta de Resend, al buzón del paciente o a un teléfono con el chat) tiene la mitad de la llave. Por eso el enlace **no basta** para ver resultados, y su valor se acaba pronto:
+
+- **Fecha de nacimiento**: el token solo no abre nada; hay que acertar la fecha. 5 fallos seguidos bloquean 15 minutos y 20 en total lo bloquean para siempre, así que un token filtrado no permite probar fechas a la fuerza.
+- **Vencimiento a los 7 días**: un enlace viejo (correo archivado, chat antiguo, backup) ya no sirve; la base lo responde como `VENCIDO` aunque la fecha sea correcta.
+- **Revocación**: anular la orden deja sin efecto todos sus enlaces. Un enlace concreto se revoca a mano (como `postgres`): `update public.enlace_resultado set expira_at = now() where id = <id>;` (o `bloqueado_hasta` lejano). El token en sí no se puede «desenviar», pero revocado ya no abre.
+- **No es de un solo uso**: el paciente puede volver a abrirlo mientras esté vigente (para descargar de nuevo). El riesgo de reutilización lo limitan la fecha de nacimiento, el vencimiento y la revocación; cada apertura y descarga queda registrada (`descarga_resultado` y `audit_log`) para detectar usos extraños.
+- **Lo que no pasa por ahí**: el token no se guarda en `notificacion.payload` ni en `audit_log`, no va en la parte de la URL que se envía al servidor web (va después de `#`) y el correo no lleva resultados clínicos.
+
 ## Configuración
 
 | Nombre                                               | Dónde                                             | Valor                                                                                                                                                                                                                                                            |

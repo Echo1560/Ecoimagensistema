@@ -41,9 +41,9 @@ jobs:
         run: |
           missing=0
           # El correo es opcional: sin él la demo funciona y las notificaciones
-          # quedan PENDIENTE (ver docs/notificaciones.md).
+          # quedan NO_CONFIGURADA (ver docs/notificaciones.md).
           if [ -z "$CORREO_API_KEY" ] || [ -z "$CORREO_REMITENTE" ]; then
-            echo "::warning title=Correo sin configurar::Faltan CORREO_API_KEY (secret) o CORREO_REMITENTE (variable): las notificaciones por correo quedarán PENDIENTE (ver docs/notificaciones.md)."
+            echo "::warning title=Correo sin configurar::Faltan CORREO_API_KEY (secret) o CORREO_REMITENTE (variable): las notificaciones por correo quedarán NO_CONFIGURADA; al configurarlo, ejecute app.reanudar_notificaciones_no_configuradas() (ver docs/notificaciones.md)."
           fi
           for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF LIMPIEZA_ADJUNTOS_SECRETO; do
             if [ -z "${!name}" ]; then
