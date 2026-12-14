@@ -62,9 +62,7 @@ export function EstadoResultadosPage() {
     let vigente = true
     // eslint-disable-next-line react-hooks/set-state-in-effect -- indicador de carga
     setCargando(true)
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- descartar cifras de otro rango
     setEstado(null)
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- descartar cifras de otro rango
     setCosto(null)
     Promise.all([cargarEstadoResultados(desde, hasta), cargarCostoConsumo(desde, hasta)])
       .then(([e, c]) => {
