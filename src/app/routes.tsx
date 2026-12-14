@@ -15,6 +15,7 @@ import { InventarioPage } from '@/features/inventario/InventarioPage'
 import { ProveedoresPage } from '@/features/inventario/ProveedoresPage'
 import { RecetaPage } from '@/features/inventario/RecetaPage'
 import { RecepcionPage } from '@/features/pacientes/RecepcionPage'
+import { ResultadosPacientePage } from '@/features/resultados-paciente/ResultadosPacientePage'
 import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 
 function Inicio() {
@@ -25,6 +26,8 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      {/* Pública, sin sesión: enlace de resultados del paciente (M6-02). */}
+      <Route path="/r/:token" element={<ResultadosPacientePage />} />
       <Route element={<RutaProtegida />}>
         <Route element={<AppLayout />}>
           <Route index element={<Inicio />} />
