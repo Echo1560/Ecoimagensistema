@@ -5,6 +5,7 @@ import { CajaPage } from '@/features/caja/CajaPage'
 import { RutaProtegida } from '@/features/auth/RutaProtegida'
 import { CatalogoPage } from '@/features/catalogo/CatalogoPage'
 import { EgresosPage } from '@/features/egresos/EgresosPage'
+import { EstadoResultadosPage } from '@/features/contabilidad/EstadoResultadosPage'
 import { EstudiosPage } from '@/features/estudios/EstudiosPage'
 import { ResultadosLabPage } from '@/features/estudios/ResultadosLabPage'
 import { BandejaPage } from '@/features/estudios/BandejaPage'
@@ -46,6 +47,7 @@ export function AppRoutes() {
           </Route>
           <Route element={<RutaProtegida roles={['admin']} />}>
             <Route path="usuarios" element={<UsuariosPage />} />
+            <Route path="estado-resultados" element={<EstadoResultadosPage />} />
             <Route path="alertas" element={<AlertasPage />} />
             <Route path="proveedores" element={<ProveedoresPage />} />
             <Route path="recetas" element={<RecetaPage />} />
