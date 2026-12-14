@@ -429,3 +429,9 @@ verify_jwt = false
 # (M3-02). Exige el JWT del usuario.
 [functions.url-archivo-estudio]
 verify_jwt = true
+
+# La invoca pg_cron (pg_net) sin JWT de usuario, una vez por notificación: se
+# autentica con el secreto compartido NOTIFICACIONES_SECRETO y no toca la base
+# de datos (ver docs/notificaciones.md).
+[functions.enviar-notificaciones]
+verify_jwt = false

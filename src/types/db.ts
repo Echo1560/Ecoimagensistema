@@ -509,6 +509,56 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notificacion": {
+                  Row: {
+                    "canal": string,"created_at": string,"destinatario": string,"enviada_at": string | null,"estado": string,"estudio_id": number | null,"id": number,"intentos": number,"orden_id": number,"paciente_id": number,"payload": Json | null,"proximo_intento_at": string,"solicitud_id": number | null,"tipo": string,"ultimo_error": string | null,"updated_at": string,"vence_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "canal"?: string,"created_at"?: string,"destinatario": string,"enviada_at"?: string | null,"estado"?: string,"estudio_id"?: number | null,"id"?: never,"intentos"?: number,"orden_id": number,"paciente_id": number,"payload"?: Json | null,"proximo_intento_at"?: string,"solicitud_id"?: number | null,"tipo": string,"ultimo_error"?: string | null,"updated_at"?: string,"vence_at": string
+                  }
+                  Update: {
+                    "canal"?: string,"created_at"?: string,"destinatario"?: string,"enviada_at"?: string | null,"estado"?: string,"estudio_id"?: number | null,"id"?: never,"intentos"?: number,"orden_id"?: number,"paciente_id"?: number,"payload"?: Json | null,"proximo_intento_at"?: string,"solicitud_id"?: number | null,"tipo"?: string,"ultimo_error"?: string | null,"updated_at"?: string,"vence_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notificacion_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "bandeja_estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificacion_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificacion_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio_atrasado"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificacion_orden_id_fkey"
+      columns: ["orden_id"]
+isOneToOne: false
+      referencedRelation: "orden"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificacion_paciente_id_fkey"
+      columns: ["paciente_id"]
+isOneToOne: false
+      referencedRelation: "paciente"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificacion_paciente_id_fkey"
+      columns: ["paciente_id"]
+isOneToOne: false
+      referencedRelation: "paciente_basico"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"orden": {
                   Row: {
                     "adjunto_orden": string | null,"anulado_at": string | null,"anulado_por": string | null,"codigo": string,"created_at": string,"created_by": string | null,"descuento": number,"descuento_autorizado_por": string | null,"descuento_motivo": string | null,"estado_pago": string,"fecha": string,"id": number,"medico_solicitante": string | null,"motivo_anulacion": string | null,"origen": string,"paciente_id": number,"subtotal": number,"total": number | null,"updated_at": string

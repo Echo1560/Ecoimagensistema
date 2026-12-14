@@ -34,10 +34,17 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
           LIMPIEZA_ADJUNTOS_SECRETO: ${{ secrets.LIMPIEZA_ADJUNTOS_SECRETO }}
+          CORREO_API_KEY: ${{ secrets.CORREO_API_KEY }}
+          CORREO_REMITENTE: ${{ vars.CORREO_REMITENTE }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: |
           missing=0
+          # El correo es opcional: sin él la demo funciona y las notificaciones
+          # quedan PENDIENTE (ver docs/notificaciones.md).
+          if [ -z "$CORREO_API_KEY" ] || [ -z "$CORREO_REMITENTE" ]; then
+            echo "::warning title=Correo sin configurar::Faltan CORREO_API_KEY (secret) o CORREO_REMITENTE (variable): las notificaciones por correo quedarán PENDIENTE (ver docs/notificaciones.md)."
+          fi
           for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF LIMPIEZA_ADJUNTOS_SECRETO; do
             if [ -z "${!name}" ]; then
               echo "::error title=Falta el secret $name::Cargar $name en Settings > Environments > supabase-demo > Environment secrets (ver docs/despliegue.md)."
@@ -116,6 +123,37 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      - name: Configurar el envío de notificaciones
+        # NOTIFICACIONES_SECRETO no lo carga nadie: se genera en cada deploy y se
+        # guarda a la vez en la función y en Vault. Una petición en curso con el
+        # secreto anterior recibe 401 y se reintenta sola (docs/notificaciones.md).
+        # El correo (CORREO_*) solo se carga si el dueño lo configuró.
+        run: |
+          umask 077
+          archivo="$RUNNER_TEMP/notificaciones.env"
+          sql="$RUNNER_TEMP/vault-notificaciones.sql"
+          trap 'rm -f "$archivo" "$sql"' EXIT
+          NOTIFICACIONES_SECRETO="$(openssl rand -hex 32)"
+          echo "::add-mask::$NOTIFICACIONES_SECRETO"
+          export NOTIFICACIONES_SECRETO
+          {
+            echo "NOTIFICACIONES_SECRETO=$NOTIFICACIONES_SECRETO"
+            if [ -n "$CORREO_API_KEY" ] && [ -n "$CORREO_REMITENTE" ]; then
+              echo "CORREO_PROVEEDOR=resend"
+              echo "CORREO_API_KEY=$CORREO_API_KEY"
+              echo "CORREO_REMITENTE=$CORREO_REMITENTE"
+            fi
+          } > "$archivo"
+          supabase secrets set --env-file "$archivo" --remote="$SUPABASE_PROJECT_REF" --yes
+          export NOTIFICACIONES_URL="https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/enviar-notificaciones"
+          bash scripts/sql-vault-notificaciones.sh > "$sql"
+          supabase db query --file "$sql" --remote --yes > /dev/null
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          CORREO_API_KEY: ${{ secrets.CORREO_API_KEY }}
+          CORREO_REMITENTE: ${{ vars.CORREO_REMITENTE }}
       - name: Guardar en Vault la URL y el secreto de la limpieza
         run: |
           umask 077

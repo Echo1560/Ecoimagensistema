@@ -6,25 +6,29 @@ Pasos: `check-secrets` → (`migrate` → `functions`) ‖ `build` → `deploy`.
 
 - `check-secrets`: si falta algún secret o variable, falla, dice cuál y dónde cargarlo.
 - `migrate`: aplica las migraciones (`supabase db push --remote`).
-- `functions`: carga el secreto de `limpiar-adjuntos`, despliega **todas** las Edge Functions de `supabase/functions` y guarda en Vault la URL y el secreto que usa la limpieza horaria. Se puede repetir: actualiza sin duplicar.
+- `functions`: carga el secreto de `limpiar-adjuntos`, despliega **todas** las Edge Functions de `supabase/functions`, configura el envío de notificaciones (secreto generado + correo si está cargado, ver [notificaciones.md](notificaciones.md)) y guarda en Vault la URL y el secreto que usa la limpieza horaria. Se puede repetir: actualiza sin duplicar.
 - `deploy`: publica el frontend solo si todo lo anterior terminó bien.
 
 ## Secretos y variables
 
 Es la lista completa. El dueño carga las filas marcadas «Dueño»; el resto no se carga a mano.
 
-| Nombre                                      | Tipo                      | Dónde se carga                                                  | Quién                             | De dónde sale el valor                                                                     |
-| ------------------------------------------- | ------------------------- | --------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------ |
-| `SUPABASE_ACCESS_TOKEN`                     | Secret                    | GitHub > Environment `supabase-demo` > Environment secrets      | Dueño                             | https://supabase.com/dashboard/account/tokens                                              |
-| `SUPABASE_DB_PASSWORD`                      | Secret                    | GitHub > Environment `supabase-demo` > Environment secrets      | Dueño                             | La contraseña elegida al crear el proyecto                                                 |
-| `SUPABASE_PROJECT_REF`                      | Secret                    | GitHub > Environment `supabase-demo` > Environment secrets      | Dueño                             | Project Settings > General > _Project ref_                                                 |
-| `LIMPIEZA_ADJUNTOS_SECRETO`                 | Secret                    | GitHub > Environment `supabase-demo` > Environment secrets      | Dueño                             | Se inventa: `openssl rand -hex 32` (mínimo 32 caracteres; solo letras, números, `-` y `_`) |
-| `VITE_SUPABASE_URL`                         | Variable                  | GitHub > Settings > Secrets and variables > Actions > Variables | Dueño                             | Project Settings > API                                                                     |
-| `VITE_SUPABASE_ANON_KEY`                    | Variable                  | GitHub > Settings > Secrets and variables > Actions > Variables | Dueño                             | Project Settings > API (`anon`; es pública por diseño, la protege RLS)                     |
-| `LIMPIEZA_ADJUNTOS_SECRETO`                 | Secreto de Edge Function  | Supabase                                                        | Automático (job `functions`)      | Copia del secret de GitHub                                                                 |
-| `limpieza_adjuntos_url`                     | Vault                     | Base de datos                                                   | Automático (job `functions`)      | Se arma con `SUPABASE_PROJECT_REF`                                                         |
-| `limpieza_adjuntos_secreto`                 | Vault                     | Base de datos                                                   | Automático (job `functions`)      | Copia del secret de GitHub                                                                 |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Entorno de Edge Functions | Supabase                                                        | Automático (los inyecta Supabase) | —                                                                                          |
+| Nombre                                         | Tipo                      | Dónde se carga                                                  | Quién                             | De dónde sale el valor                                                                                                 |
+| ---------------------------------------------- | ------------------------- | --------------------------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `SUPABASE_ACCESS_TOKEN`                        | Secret                    | GitHub > Environment `supabase-demo` > Environment secrets      | Dueño                             | https://supabase.com/dashboard/account/tokens                                                                          |
+| `SUPABASE_DB_PASSWORD`                         | Secret                    | GitHub > Environment `supabase-demo` > Environment secrets      | Dueño                             | La contraseña elegida al crear el proyecto                                                                             |
+| `SUPABASE_PROJECT_REF`                         | Secret                    | GitHub > Environment `supabase-demo` > Environment secrets      | Dueño                             | Project Settings > General > _Project ref_                                                                             |
+| `LIMPIEZA_ADJUNTOS_SECRETO`                    | Secret                    | GitHub > Environment `supabase-demo` > Environment secrets      | Dueño                             | Se inventa: `openssl rand -hex 32` (mínimo 32 caracteres; solo letras, números, `-` y `_`)                             |
+| `CORREO_API_KEY`                               | Secret (opcional)         | GitHub > Environment `supabase-demo` > Environment secrets      | Dueño                             | API key de Resend (plan gratis). Sin ella las notificaciones quedan PENDIENTE ([notificaciones.md](notificaciones.md)) |
+| `CORREO_REMITENTE`                             | Variable (opcional)       | GitHub > Settings > Secrets and variables > Actions > Variables | Dueño                             | `Ecoimagen Rocafuerte <notificaciones@su-dominio>` (dominio verificado en Resend)                                      |
+| `VITE_SUPABASE_URL`                            | Variable                  | GitHub > Settings > Secrets and variables > Actions > Variables | Dueño                             | Project Settings > API                                                                                                 |
+| `VITE_SUPABASE_ANON_KEY`                       | Variable                  | GitHub > Settings > Secrets and variables > Actions > Variables | Dueño                             | Project Settings > API (`anon`; es pública por diseño, la protege RLS)                                                 |
+| `LIMPIEZA_ADJUNTOS_SECRETO`                    | Secreto de Edge Function  | Supabase                                                        | Automático (job `functions`)      | Copia del secret de GitHub                                                                                             |
+| `limpieza_adjuntos_url`                        | Vault                     | Base de datos                                                   | Automático (job `functions`)      | Se arma con `SUPABASE_PROJECT_REF`                                                                                     |
+| `limpieza_adjuntos_secreto`                    | Vault                     | Base de datos                                                   | Automático (job `functions`)      | Copia del secret de GitHub                                                                                             |
+| `NOTIFICACIONES_SECRETO`, `CORREO_*`           | Secretos de Edge Function | Supabase                                                        | Automático (job `functions`)      | El secreto se genera en cada deploy; `CORREO_*` copia los de GitHub                                                    |
+| `notificaciones_url`, `notificaciones_secreto` | Vault                     | Base de datos                                                   | Automático (job `functions`)      | URL armada con `SUPABASE_PROJECT_REF`; el mismo secreto generado                                                       |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`    | Entorno de Edge Functions | Supabase                                                        | Automático (los inyecta Supabase) | —                                                                                                                      |
 
 ## Preparación única (la hace el dueño del repo)
 
@@ -40,7 +44,7 @@ Es la lista completa. El dueño carga las filas marcadas «Dueño»; el resto no
 
    Los jobs `check-secrets`, `migrate` y `functions` declaran `environment: supabase-demo`; además solo corren desde `main`, así que un `workflow_dispatch` lanzado desde otra rama no aplica migraciones ni despliega funciones.
 
-3. **Variables**: crear a nivel repo las 2 variables de la tabla.
+3. **Variables**: crear a nivel repo las 2 variables obligatorias de la tabla (y `CORREO_REMITENTE` si se configura el correo).
 4. **GitHub Pages**: Settings > Pages > Source: **GitHub Actions**. En repos privados Pages exige un plan de GitHub de pago; con plan gratis el repo debe ser público (decisión del dueño).
 
 Nunca se escriben valores en el repo, issues ni comentarios.
@@ -51,7 +55,7 @@ Nunca se escriben valores en el repo, issues ni comentarios.
 
 ## Edge Functions
 
-El job `functions` despliega todas las carpetas de `supabase/functions` (hoy `admin-usuarios` y `limpiar-adjuntos`) con la opción `verify_jwt` de `supabase/config.toml`; una función nueva no requiere tocar el workflow. No borra de la nube las funciones que se eliminen del repo: hágalo con `supabase functions delete <nombre>`. Cómo comprobar la limpieza: [adjuntos-huerfanos.md](adjuntos-huerfanos.md).
+El job `functions` despliega todas las carpetas de `supabase/functions` (hoy `admin-usuarios`, `enviar-notificaciones`, `limpiar-adjuntos` y `url-archivo-estudio`) con la opción `verify_jwt` de `supabase/config.toml`; una función nueva no requiere tocar el workflow. No borra de la nube las funciones que se eliminen del repo: hágalo con `supabase functions delete <nombre>`. Cómo comprobar la limpieza: [adjuntos-huerfanos.md](adjuntos-huerfanos.md).
 
 ## Cómo desplegar
 
