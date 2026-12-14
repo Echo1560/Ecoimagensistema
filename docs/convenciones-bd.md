@@ -679,3 +679,10 @@ erDiagram
   insumo ||--o{ movimiento_inventario : "consumo valorado"
   costo_insumo { bigint id PK bigint insumo_id FK numeric costo_unitario date vigente_desde text nota timestamptz created_at uuid created_by FK }
 ```
+
+## 23. Notificaciones (outbox) (M6-01)
+
+- **`public.notificacion`** es una cola persistente: canal `EMAIL|WHATSAPP`, tipo `TURNO|RESULTADO`, estado `PENDIENTE|ENVIANDO|ENVIADA|FALLIDA|CANCELADA`, `intentos`, `proximo_intento_at`, `vence_at`, `ultimo_error`. Auditada y sin `DELETE`. Solo la leen admin y Recepción; nadie la escribe con su sesión.
+- **Se encola por trigger**, en la transacción que la origina: `orden_notificar_turno` (AFTER INSERT en `orden`) y `estudio_notificar_resultado` (al pasar a `COMPLETADO`), solo si el paciente tiene correo. Únicas por orden (TURNO) y por estudio (RESULTADO) y canal. Los triggers son `SECURITY DEFINER` porque quien firma el estudio (técnico) no ve el correo del paciente.
+- **Despacho**: `app.despachar_notificaciones()` (pg_cron cada 2 min, como sistema) envía por pg_net a la Edge Function `enviar-notificaciones` y, en la pasada siguiente, lee `net._http_response`: `200` → `ENVIADA`, `422` → `FALLIDA`, otro código o sin respuesta → `PENDIENTE` con espera 1, 2, 4… hasta 60 min, hasta `vence_at` (TURNO 2 días, RESULTADO 7). La función no escribe en la BD, así que no necesita `x-actor-id` (§9).
+- El mensaje no lleva valores clínicos: solo paciente, orden, turnos y servicio. Detalle y operación: [notificaciones.md](notificaciones.md).

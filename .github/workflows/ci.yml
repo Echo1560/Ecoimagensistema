@@ -94,6 +94,8 @@ jobs:
         run: bash supabase/tests/concurrencia.sh
       - name: Secretos de Vault de la limpieza de adjuntos (idempotente)
         run: bash supabase/tests/vault_limpieza.sh
+      - name: Secretos de Vault de las notificaciones (idempotente)
+        run: bash supabase/tests/vault_notificaciones.sh
       - name: Tipos de TypeScript al día con el esquema
         run: |
           supabase gen types typescript --schema public > src/types/db.ts

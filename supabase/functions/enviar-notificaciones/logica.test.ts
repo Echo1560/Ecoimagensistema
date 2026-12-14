@@ -1,0 +1,258 @@
+import { describe, expect, it, vi } from 'vitest'
+import {
+  armarCorreo,
+  elegirProveedor,
+  escaparHtml,
+  fechaLegible,
+  iguales,
+  leerSolicitud,
+  manejar,
+  proveedorResend,
+  type Fetch,
+  type Solicitud,
+} from './logica'
+
+const SECRETO = 'n'.repeat(40)
+
+const TURNO = {
+  id: 7,
+  tipo: 'TURNO',
+  destinatario: 'ana.prueba@ejemplo.test',
+  datos: {
+    paciente: 'Ana Prueba Ficticia',
+    orden: 'ORD-000123',
+    fecha: '2026-12-14',
+    turnos: [
+      { codigo: 'LAB-004', area: 'Laboratorio', servicios: ['Biometría hemática', 'Glucosa'] },
+      { codigo: 'ECO-002', area: 'Ecografía', servicios: ['Ecografía abdominal'] },
+    ],
+    servicio: null,
+    area: null,
+  },
+}
+
+const RESULTADO = {
+  id: 8,
+  tipo: 'RESULTADO',
+  destinatario: 'ana.prueba@ejemplo.test',
+  datos: {
+    paciente: 'Ana Prueba Ficticia',
+    orden: 'ORD-000123',
+    fecha: '2026-12-14',
+    turnos: null,
+    servicio: 'Glucosa',
+    area: 'Laboratorio',
+  },
+}
+
+function respuesta(estado: number, cuerpo: unknown = {}) {
+  return new Response(JSON.stringify(cuerpo), {
+    status: estado,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+function entorno(fetch: Fetch, extra: Record<string, string | undefined> = {}) {
+  const variables: Record<string, string | undefined> = {
+    NOTIFICACIONES_SECRETO: SECRETO,
+    CORREO_PROVEEDOR: 'resend',
+    CORREO_API_KEY: 're_prueba',
+    CORREO_REMITENTE: 'Ecoimagen Rocafuerte <notificaciones@ejemplo.test>',
+    ...extra,
+  }
+  return { variable: (n: string) => variables[n], fetch }
+}
+
+function peticion(cuerpo: unknown, cabeceras: Record<string, string> = {}, metodo = 'POST') {
+  return new Request('http://localhost/functions/v1/enviar-notificaciones', {
+    method: metodo,
+    headers: { 'Content-Type': 'application/json', ...cabeceras },
+    body: metodo === 'POST' ? JSON.stringify(cuerpo) : undefined,
+  })
+}
+
+const conSecreto = { 'x-notificaciones-secreto': SECRETO }
+
+describe('leerSolicitud', () => {
+  it('acepta un TURNO y un RESULTADO bien formados', () => {
+    expect(leerSolicitud(TURNO)?.datos.turnos).toHaveLength(2)
+    expect(leerSolicitud(RESULTADO)?.datos.servicio).toBe('Glucosa')
+  })
+
+  it.each([
+    ['sin id', { ...TURNO, id: undefined }],
+    ['id no entero', { ...TURNO, id: 1.5 }],
+    ['tipo desconocido', { ...TURNO, tipo: 'OTRO' }],
+    ['correo inválido', { ...TURNO, destinatario: 'no-es-correo' }],
+    ['fecha inválida', { ...TURNO, datos: { ...TURNO.datos, fecha: '14/12/2026' } }],
+    ['TURNO sin turnos', { ...TURNO, datos: { ...TURNO.datos, turnos: null } }],
+    ['RESULTADO sin servicio', { ...RESULTADO, datos: { ...RESULTADO.datos, servicio: null } }],
+    ['nulo', null],
+  ])('rechaza %s', (_n, cuerpo) => {
+    expect(leerSolicitud(cuerpo)).toBeNull()
+  })
+
+  it('quita saltos de línea (sin inyección de cabeceras en el asunto)', () => {
+    const s = leerSolicitud({
+      ...TURNO,
+      datos: { ...TURNO.datos, paciente: 'Ana\r\nBcc: otro@ejemplo.test' },
+    })
+    expect(s?.datos.paciente).toBe('Ana Bcc: otro@ejemplo.test')
+  })
+})
+
+describe('armarCorreo', () => {
+  it('TURNO: asunto, turnos y servicios en español', () => {
+    const c = armarCorreo(leerSolicitud(TURNO) as Solicitud)
+    expect(c.para).toBe('ana.prueba@ejemplo.test')
+    expect(c.asunto).toBe('Ecoimagen Rocafuerte: confirmación de su orden ORD-000123')
+    expect(c.texto).toContain('Registramos su orden ORD-000123 del 14/12/2026.')
+    expect(c.texto).toContain('- LAB-004 (Laboratorio): Biometría hemática, Glucosa')
+    expect(c.texto).toContain('- ECO-002 (Ecografía): Ecografía abdominal')
+    expect(c.html).toContain('<strong>LAB-004</strong>')
+    expect(c.clave).toBe('notificacion-7')
+  })
+
+  it('RESULTADO: avisa sin incluir valores clínicos', () => {
+    const c = armarCorreo(leerSolicitud(RESULTADO) as Solicitud)
+    expect(c.asunto).toBe('Ecoimagen Rocafuerte: sus resultados están listos')
+    expect(c.texto).toContain(
+      'Su resultado de Glucosa (Laboratorio) de la orden ORD-000123 ya está listo.',
+    )
+    expect(c.clave).toBe('notificacion-8')
+  })
+
+  it('escapa el HTML de los datos', () => {
+    const s = leerSolicitud({
+      ...RESULTADO,
+      datos: { ...RESULTADO.datos, paciente: '<script>x</script>' },
+    }) as Solicitud
+    const c = armarCorreo(s)
+    expect(c.html).not.toContain('<script>')
+    expect(c.html).toContain('&lt;script&gt;')
+  })
+})
+
+describe('proveedorResend', () => {
+  const correo = armarCorreo(leerSolicitud(TURNO) as Solicitud)
+
+  it('envía con la clave de idempotencia de la notificación', async () => {
+    const fetch = vi.fn<Fetch>(() => Promise.resolve(respuesta(200, { id: 'abc' })))
+    const r = await proveedorResend('re_x', 'Centro <a@ejemplo.test>', fetch).enviar(correo)
+    expect(r).toEqual({ tipo: 'enviado', idProveedor: 'abc' })
+    const [url, init] = fetch.mock.calls[0]
+    expect(url).toBe('https://api.resend.com/emails')
+    const cabeceras = init.headers as Record<string, string>
+    expect(cabeceras['Idempotency-Key']).toBe('notificacion-7')
+    expect(cabeceras.Authorization).toBe('Bearer re_x')
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      from: 'Centro <a@ejemplo.test>',
+      to: ['ana.prueba@ejemplo.test'],
+      subject: correo.asunto,
+    })
+  })
+
+  it('sin conexión es transitorio', async () => {
+    const fetch = vi.fn<Fetch>(() => Promise.reject(new TypeError('fetch failed')))
+    const r = await proveedorResend('re_x', 'c', fetch).enviar(correo)
+    expect(r.tipo).toBe('transitorio')
+  })
+
+  it.each([429, 500, 503, 401, 403])('HTTP %i es transitorio', async (estado) => {
+    const fetch = vi.fn<Fetch>(() => Promise.resolve(respuesta(estado, { message: 'x' })))
+    expect((await proveedorResend('re_x', 'c', fetch).enviar(correo)).tipo).toBe('transitorio')
+  })
+
+  it.each([400, 422])('HTTP %i es un rechazo definitivo', async (estado) => {
+    const fetch = vi.fn<Fetch>(() =>
+      Promise.resolve(respuesta(estado, { message: 'Invalid `to` field' })),
+    )
+    const r = await proveedorResend('re_x', 'c', fetch).enviar(correo)
+    expect(r).toEqual({
+      tipo: 'rechazado',
+      mensaje: `El proveedor de correo respondió ${estado}: Invalid \`to\` field.`,
+    })
+  })
+})
+
+describe('manejar', () => {
+  it('solo acepta POST', async () => {
+    const fetch = vi.fn<Fetch>()
+    const r = await manejar(peticion(null, conSecreto, 'GET'), entorno(fetch))
+    expect(r.status).toBe(405)
+  })
+
+  it('sin secreto configurado (o débil) responde 500 y no envía', async () => {
+    const fetch = vi.fn<Fetch>()
+    const r = await manejar(
+      peticion(TURNO, { 'x-notificaciones-secreto': 'corto' }),
+      entorno(fetch, { NOTIFICACIONES_SECRETO: 'corto' }),
+    )
+    expect(r.status).toBe(500)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('rechaza sin el secreto correcto y no envía', async () => {
+    const fetch = vi.fn<Fetch>()
+    const sin = await manejar(peticion(TURNO), entorno(fetch))
+    const mal = await manejar(
+      peticion(TURNO, { 'x-notificaciones-secreto': 'otro' }),
+      entorno(fetch),
+    )
+    expect(sin.status).toBe(401)
+    expect(mal.status).toBe(401)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('una notificación inválida es definitiva (422)', async () => {
+    const fetch = vi.fn<Fetch>()
+    const r = await manejar(peticion({ id: 1 }, conSecreto), entorno(fetch))
+    expect(r.status).toBe(422)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('sin proveedor configurado responde 503 (queda PENDIENTE y se reintenta)', async () => {
+    const fetch = vi.fn<Fetch>()
+    const r = await manejar(
+      peticion(TURNO, conSecreto),
+      entorno(fetch, { CORREO_API_KEY: undefined }),
+    )
+    expect(r.status).toBe(503)
+    expect(await r.json()).toEqual({ message: 'El proveedor de correo no está configurado.' })
+  })
+
+  it('envía y responde 200', async () => {
+    const fetch = vi.fn<Fetch>(() => Promise.resolve(respuesta(200, { id: 'abc' })))
+    const r = await manejar(peticion(TURNO, conSecreto), entorno(fetch))
+    expect(r.status).toBe(200)
+    expect(await r.json()).toEqual({ enviada: true, id_proveedor: 'abc' })
+  })
+
+  it('proveedor caído → 503; rechazo → 422', async () => {
+    const caido = vi.fn<Fetch>(() => Promise.resolve(respuesta(503, {})))
+    expect((await manejar(peticion(TURNO, conSecreto), entorno(caido))).status).toBe(503)
+    const sinRed = vi.fn<Fetch>(() => Promise.reject(new TypeError('fetch failed')))
+    expect((await manejar(peticion(TURNO, conSecreto), entorno(sinRed))).status).toBe(503)
+    const rechazo = vi.fn<Fetch>(() => Promise.resolve(respuesta(422, { message: 'x' })))
+    expect((await manejar(peticion(TURNO, conSecreto), entorno(rechazo))).status).toBe(422)
+  })
+})
+
+describe('auxiliares', () => {
+  it('elegirProveedor exige clave y remitente, y un proveedor conocido', () => {
+    const f = vi.fn<Fetch>()
+    expect(elegirProveedor(entorno(f))).not.toBeNull()
+    expect(elegirProveedor(entorno(f, { CORREO_PROVEEDOR: undefined }))).not.toBeNull()
+    expect(elegirProveedor(entorno(f, { CORREO_REMITENTE: '' }))).toBeNull()
+    expect(elegirProveedor(entorno(f, { CORREO_PROVEEDOR: 'otro' }))).toBeNull()
+  })
+
+  it('fechaLegible, escaparHtml e iguales', () => {
+    expect(fechaLegible('2026-01-05')).toBe('05/01/2026')
+    expect(escaparHtml(`<a href="x">'&'</a>`)).toBe(
+      '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;',
+    )
+    expect(iguales(SECRETO, SECRETO)).toBe(true)
+    expect(iguales(SECRETO, `${SECRETO}x`)).toBe(false)
+  })
+})

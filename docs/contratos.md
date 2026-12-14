@@ -237,6 +237,7 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 | `ingreso_extraordinario` | `select` | solo admin. Vigentes: `anulado_at=is.null`; por rango: `fecha` | — |
 | `egreso`, `ingreso_extraordinario` | escritura | nadie directo: `registrar_egreso`, `anular_egreso`, `registrar_ingreso_extraordinario`, `anular_ingreso_extraordinario` | `PERMISO_DENEGADO` |
 | `costo_insumo` | `select` | solo admin. Historial por insumo: `insumo_id=eq.X&order=vigente_desde.desc,id.desc`. Escritura: nadie directo (`registrar_costo_insumo`) | — |
+| `notificacion` | `select` | admin y recepción (técnicos: nada). Outbox de correos al paciente: `tipo` (`TURNO`/`RESULTADO`), `estado` (`PENDIENTE`/`ENVIANDO`/`ENVIADA`/`FALLIDA`/`CANCELADA`), `intentos`, `ultimo_error`, `enviada_at`. De una orden: `orden_id=eq.X`. Escritura: nadie directo (triggers y `app.despachar_notificaciones`). Ver [notificaciones.md](notificaciones.md) | — |
 
 `DELETE` no existe en ninguna tabla.
 
@@ -692,6 +693,10 @@ Errores: `PERMISO_DENEGADO`, `NO_ENCONTRADO` (insumo), `DATO_INVALIDO`.
 #### `url-archivo-estudio` (`POST`, JWT obligatorio)
 
 URL firmada de 60 s para un archivo de estudio, después de registrar el acceso en `acceso_expediente`. Body, respuesta y errores: ver [almacenamiento.md](almacenamiento.md). En el frontend: `urlArchivoEstudio()` de `src/lib/almacenamiento.ts`.
+
+#### `enviar-notificaciones` (`POST`, sin JWT, solo la base de datos)
+
+No la llama el frontend: la invoca `app.despachar_notificaciones()` (pg_cron + pg_net) con la cabecera `x-notificaciones-secreto`. Body: `{ "id", "tipo": "TURNO"|"RESULTADO", "destinatario", "datos": { "paciente", "orden", "fecha", "turnos"?, "servicio"?, "area"? } }`. Respuestas: `200 { enviada, id_proveedor }`, `422 { message }` (rechazo definitivo), `503 { message }` (reintentar), `401`/`405`/`500`. Ver [notificaciones.md](notificaciones.md).
 
 #### `admin-usuarios` (`POST`, JWT obligatorio, solo admin activo)
 
