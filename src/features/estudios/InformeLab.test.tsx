@@ -70,6 +70,11 @@ function datos(o: Partial<ResultadosEstudio> = {}): ResultadosEstudio {
 }
 
 describe('InformeLab', () => {
+  it('lleva la leyenda CONFIDENCIAL antes del encabezado', () => {
+    render(<InformeLab cabecera={cabecera} datos={datos()} />)
+    expect(screen.getByTestId('leyenda-confidencial')).toHaveTextContent('CONFIDENCIAL')
+  })
+
   it('marca el valor fuera de rango y muestra validador y registro', () => {
     render(<InformeLab cabecera={cabecera} datos={datos()} />)
     const fila = screen.getByText('Hemoglobina').closest('tr')!

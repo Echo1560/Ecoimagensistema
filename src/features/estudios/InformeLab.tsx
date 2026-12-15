@@ -1,3 +1,4 @@
+import { LeyendaConfidencial } from '@/lib/LeyendaConfidencial'
 import type { CabeceraEstudio } from './resultadosApi'
 import { ETIQUETA_BANDERA, fechaHora, textoRango, type ResultadosEstudio } from './resultados'
 
@@ -18,6 +19,7 @@ export function InformeLab({
   const corregido = datos.version > 1
   return (
     <article className="space-y-4 p-2 text-[12px] leading-snug text-black">
+      <LeyendaConfidencial />
       <header className="border-b-2 border-black pb-2 text-center">
         <p className="text-lg font-bold">{NEGOCIO}</p>
         <p className="font-semibold">Informe de laboratorio</p>
