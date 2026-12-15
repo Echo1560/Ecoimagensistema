@@ -92,9 +92,10 @@ En la LAN el sistema se sirve por **HTTPS** con una autoridad certificadora (CA)
 2. **Windows**: doble clic > _Instalar certificado_ > _Equipo local_ > _Colocar todos los certificados en el siguiente almacén_ > **Entidades de certificación raíz de confianza**. O, como administrador: `certutil -addstore -f Root ca.crt`.
 3. **Linux**: copiarlo a `/usr/local/share/ca-certificates/ecoimagen.crt` y `sudo update-ca-certificates`. Firefox tiene su propio almacén: _Configuración > Privacidad > Certificados > Autoridades_.
 4. **Android/iOS**: instalar el certificado desde Ajustes (en iOS, además, activarlo en _Ajustes > General > Información > Certificados de confianza_).
-5. Abra `https://<ip-del-servidor>`: debe verse el candado sin avisos.
+5. Compruebe la huella SHA-256 del archivo bajado (`certutil -hashfile ca.crt SHA256` en Windows, `sha256sum ca.crt` en Linux) contra la del servidor (`docker compose exec proxy sha256sum /data/caddy/pki/authorities/local/root.crt` no sirve: el archivo es PEM; use en el servidor `docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt .` y calcule el mismo hash). `/ca.crt` se baja por HTTP: sin esta comprobación podría ser un archivo falso.
+6. Abra `https://<ip-del-servidor>`: debe verse el candado sin avisos.
 
-La clave privada de la CA vive en el volumen `caddy-datos` del servidor. Quien la tenga puede suplantar el sistema ante los PCs que confían en ella: trate el volumen y sus respaldos como secretos. El certificado raíz dura 10 años; el del servidor se renueva solo.
+**`caddy-datos` debe estar en los respaldos (M7-03):** si se pierde, la CA cambia y, como el sistema envía HSTS, los navegadores no dejan saltar el aviso hasta reinstalar el certificado en todos los PCs. La clave privada de la CA vive en el volumen `caddy-datos` del servidor. Quien la tenga puede suplantar el sistema ante los PCs que confían en ella: trate el volumen y sus respaldos como secretos. El certificado raíz dura 10 años; el del servidor se renueva solo.
 
 **Aceptar el riesgo (alternativa).** Si el dueño decide **no** instalar el certificado, las conexiones deben seguir siendo HTTPS (el navegador mostrará una advertencia que cada usuario acepta) y debe quedar registrado en una nota de este documento. No hay modo HTTP: el sistema no sirve contenido por HTTP salvo `/ca.crt`.
 

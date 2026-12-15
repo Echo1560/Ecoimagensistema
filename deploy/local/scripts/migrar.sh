@@ -22,7 +22,7 @@ create table if not exists supabase_migrations.schema_migrations (
 SQL
 
 aplicadas=0
-for f in $(ls /migraciones/*.sql | sort); do
+for f in /migraciones/*.sql; do
   base="$(basename "$f" .sql)"
   version="${base%%_*}"
   nombre="${base#*_}"
