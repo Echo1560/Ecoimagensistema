@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { mensajeDeError } from '@/lib/errores'
+import { LeyendaConfidencial } from '@/lib/LeyendaConfidencial'
 import { ArchivosEstudio } from '@/features/estudios/ArchivosEstudio'
 import { cambiarEstado } from '@/features/estudios/api'
 import { listarArchivosEstudios, type ArchivoEstudio } from '@/lib/almacenamiento'
@@ -130,6 +131,7 @@ export function HistorialPaciente({
 
   return (
     <section aria-label="Historial clínico" className="space-y-3">
+      <LeyendaConfidencial className="hidden print:block" />
       <h3 className="text-lg font-semibold">Historial clínico</h3>
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">

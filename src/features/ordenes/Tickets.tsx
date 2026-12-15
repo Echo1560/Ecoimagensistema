@@ -1,3 +1,4 @@
+import { LeyendaConfidencial } from '@/lib/LeyendaConfidencial'
 import { comparar, formatearUSD } from '@/lib/dinero'
 import type { ImpresionOrden } from './api'
 
@@ -30,6 +31,7 @@ export function TicketRecibo({ orden }: { orden: ImpresionOrden }) {
   if (!orden.recibo) return null
   return (
     <div className="space-y-2 py-2">
+      <LeyendaConfidencial />
       <header className="text-center">
         <p className="text-[15px] font-bold">{NEGOCIO}</p>
         <p className="font-bold">Recibo {orden.recibo.numero}</p>

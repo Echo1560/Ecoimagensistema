@@ -49,6 +49,11 @@ describe('TicketRecibo', () => {
     expect(screen.getByText('Transferencia (ref. TRX-9)').parentElement).toHaveTextContent('$35,50')
   })
 
+  it('lleva la leyenda CONFIDENCIAL arriba', () => {
+    render(<TicketRecibo orden={orden()} />)
+    expect(screen.getByTestId('leyenda-confidencial')).toHaveTextContent('CONFIDENCIAL')
+  })
+
   it('no imprime nada si la orden no tiene recibo', () => {
     const { container } = render(<TicketRecibo orden={orden({ recibo: null })} />)
     expect(container).toBeEmptyDOMElement()
