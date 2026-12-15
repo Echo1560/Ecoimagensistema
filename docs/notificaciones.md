@@ -106,7 +106,7 @@ Automático en `deploy.yml` (job `functions`, paso _Configurar el envío de noti
 
 ### Despliegue local sin internet (M7-02)
 
-Igual que la limpieza de adjuntos ([adjuntos-huerfanos.md](adjuntos-huerfanos.md#despliegue-local-sin-internet-m7-02)): copiar la función, pasar `NOTIFICACIONES_SECRETO` y `CORREO_*` en `environment:` del servicio `functions`, `FUNCTIONS_VERIFY_JWT=false` (la función valida su secreto) y cargar Vault con `NOTIFICACIONES_URL=http://kong:8000/functions/v1/enviar-notificaciones`. Sin internet, el servidor del centro sigue encolando; los correos salen cuando vuelve la conexión.
+Lo hace el paquete de [instalacion-local.md](instalacion-local.md): pasa `NOTIFICACIONES_SECRETO` y `CORREO_*` a la función, carga Vault con `http://proxy:8000/functions/v1/enviar-notificaciones` y la función valida su secreto. Sin internet, el servidor del centro sigue encolando; los correos salen cuando vuelve la conexión.
 
 ## Operación
 

@@ -20,6 +20,7 @@ jobs:
       frontend: ${{ steps.filter.outputs.frontend }}
       db: ${{ steps.filter.outputs.db }}
       functions: ${{ steps.filter.outputs.functions }}
+      deploy_local: ${{ steps.filter.outputs.deploy_local }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,6 +47,10 @@ jobs:
               - 'supabase/**'
               - 'src/types/db.ts'
               - 'scripts/sql-vault-limpieza.sh'
+              - '.github/workflows/ci.yml'
+            deploy_local:
+              - 'deploy/local/**'
+              - 'scripts/sql-vault-*.sh'
               - '.github/workflows/ci.yml'
             functions:
               - 'supabase/functions/**'
@@ -127,10 +132,27 @@ jobs:
       - name: deno check de cada función
         run: deno check 'supabase/functions/*/index.ts'
 
+  # Paquete de instalación local (M7-02): validación estática, sin arrancar contenedores.
+  deploy-local:
+    needs: changes
+    if: needs.changes.outputs.deploy_local == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Sintaxis y shellcheck de los scripts
+        run: |
+          for f in deploy/local/*.sh deploy/local/scripts/*.sh; do bash -n "$f"; done
+          shellcheck -S warning deploy/local/*.sh deploy/local/scripts/*.sh
+      - name: Compose válido y sin esquemas internos expuestos (nunca `net`)
+        run: bash deploy/local/verificar.sh --estatico
+
   # Check único y estable para branch protection (pasa si los jobs omitidos no aplican).
   ci-ok:
     if: always()
-    needs: [changes, frontend, db, functions]
+    needs: [changes, frontend, db, functions, deploy-local]
     runs-on: ubuntu-latest
     steps:
       - name: Fallar si algo no terminó en success o skipped

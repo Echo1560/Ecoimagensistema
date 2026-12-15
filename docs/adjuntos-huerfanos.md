@@ -58,27 +58,12 @@ Para **cambiar el secreto**: en la nube, actualice el secret de GitHub y ejecute
 
 ## Despliegue local sin internet (M7-02)
 
-En el Supabase autoalojado (Docker Compose) no corre `deploy.yml`. El paquete de instalación de M7-02 debe hacer lo siguiente. **Todavía no está probado en un autoalojado.**
-
-1. **Migraciones**: `supabase db push --remote="postgresql://postgres:<clave>@<host>:5432/postgres" --yes`. Crean las extensiones `pg_cron` y `pg_net` y la tarea horaria; ambas vienen en la imagen `supabase/postgres`.
-2. **Funciones**: copiar las carpetas de `supabase/functions` a `volumes/functions/` del Docker Compose (sin borrar su `main/`) y reiniciar el servicio `functions`.
-3. **Secreto de la función**: agregar `LIMPIEZA_ADJUNTOS_SECRETO` al `.env` del servidor y pasarlo en `environment:` del servicio `functions`.
-4. **JWT**: el autoalojado no lee el `verify_jwt` por función de `config.toml`. Debe quedar `FUNCTIONS_VERIFY_JWT=false`, porque `pg_cron` llama sin JWT. Cada función se protege sola: `limpiar-adjuntos` exige el secreto compartido y `admin-usuarios` exige una sesión de un Admin activo. Toda función nueva debe validar también a quien la llama.
-5. **Vault**:
-
-   ```bash
-   export LIMPIEZA_ADJUNTOS_URL=http://kong:8000/functions/v1/limpiar-adjuntos
-   # LIMPIEZA_ADJUNTOS_SECRETO: el mismo valor del paso 3
-   bash scripts/sql-vault-limpieza.sh | docker exec -i supabase-db psql -U postgres -d postgres -v ON_ERROR_STOP=1
-   ```
-
-6. **Dependencias sin internet**: las funciones importan `npm:@supabase/supabase-js@2`, que el Edge Runtime descarga la primera vez. M7-02 debe precargar esa caché (o empaquetar las funciones) mientras haya internet y probar una invocación con la red desconectada.
-7. Comprobar con las dos consultas de _Comprobar que funciona_.
+Lo hace el paquete de [instalacion-local.md](instalacion-local.md): aplica las migraciones, empaqueta la función con sus dependencias (no descarga nada), carga el secreto en la función y en Vault (`http://proxy:8000/functions/v1/limpiar-adjuntos`), y deja `FUNCTIONS_VERIFY_JWT` sin verificación porque `pg_cron` llama sin JWT: la función exige su secreto compartido. Para comprobarlo: `bash deploy/local/verificar.sh`.
 
 ## Operación
 
 - **Ver las ejecuciones**: `select * from cron.job_run_details where jobid = (select jobid from cron.job where jobname = 'limpiar-adjuntos-huerfanos') order by start_time desc limit 10;`.
 - **Ver los huérfanos pendientes** (como `postgres`): `select * from public.adjuntos_orden_huerfanos();`.
-- **Permisos de pg_net** (TITA-197): Supabase da `EXECUTE` sobre `net.http_get`/`net.http_post` a `anon` y `authenticated` (lo hace `supabase_admin`, dueño de las funciones, con el event trigger `issue_pg_net_access`). El rol `postgres`, que aplica las migraciones, no puede revocarlo; la migración `20261205050000` lo revoca solo si el rol que migra es superusuario o dueño. La protección efectiva es que `anon`/`authenticated` solo ejecutan SQL por PostgREST/GraphQL, que exponen `public` y `graphql_public`, y ninguna función que puedan ejecutar llama a `net.*` (lo vigila `supabase/tests/15_purga_autorizaciones_pg_net_test.sql`). En el Supabase autoalojado del centro se puede revocar como `supabase_admin`: `revoke execute on function net.http_get(text, jsonb, jsonb, integer), net.http_post(text, jsonb, jsonb, jsonb, integer) from anon, authenticated;` (hay que repetirlo si se recrea la extensión).
+- **Permisos de pg_net** (TITA-197): Supabase da `EXECUTE` sobre `net.http_get`/`net.http_post` a `anon` y `authenticated` (lo hace `supabase_admin`, dueño de las funciones, con el event trigger `issue_pg_net_access`). El rol `postgres`, que aplica las migraciones, no puede revocarlo; la migración `20261205050000` lo revoca solo si el rol que migra es superusuario o dueño. La protección efectiva es que `anon`/`authenticated` solo ejecutan SQL por PostgREST/GraphQL, que exponen `public` y `graphql_public`, y ninguna función que puedan ejecutar llama a `net.*` (lo vigila `supabase/tests/15_purga_autorizaciones_pg_net_test.sql`). En el Supabase autoalojado del centro `deploy/local/scripts/migrar.sh` lo revoca como `supabase_admin` a `public`, `anon` y `authenticated` y otorga `EXECUTE` a `postgres` (que lo usa la limpieza horaria); se repite en cada instalación o actualización y `verificar.sh` lo comprueba.
 - **Pausar la limpieza**: `select cron.unschedule('limpiar-adjuntos-huerfanos');`. Para reactivarla, use el `cron.schedule(...)` de la migración `20261204190000_descuento_atomico_adjuntos.sql`.
 - **Respuestas de la función**: `401` si el secreto no coincide, `500` si falta configuración, y si no `200` con `{encontrados, borrados, fallidos}`. `fallidos > 0` indica que una orden empezó a usar el archivo justo antes de borrarlo: el archivo se conserva, como debe ser.
