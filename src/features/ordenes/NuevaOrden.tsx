@@ -28,6 +28,7 @@ import {
 } from './api'
 import { calcularCobro } from './cobro'
 import { ImprimirOrden } from './ImprimirOrden'
+import { Button } from '@/components/ui/button'
 
 interface Props {
   paciente: Paciente
@@ -273,9 +274,9 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
         >
           {errorCarga}
         </p>
-        <button type="button" onClick={onCerrar} className="rounded border px-3 py-2 text-sm">
+        <Button variant="contorno" type="button" onClick={onCerrar}>
           Volver a la ficha
-        </button>
+        </Button>
       </div>
     )
   }
@@ -319,14 +320,9 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
           </div>
         )}
         <ImprimirOrden ordenId={resultado.orden_id} conRecibo={resultado.recibo !== null} />
-        <button
-          type="button"
-          autoFocus
-          onClick={onCerrar}
-          className="rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-3 py-2 text-sm font-medium text-primary-foreground"
-        >
+        <Button type="button" autoFocus onClick={onCerrar}>
           Terminar
-        </button>
+        </Button>
       </article>
     )
   }
@@ -370,17 +366,13 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
         )}
         <div className="flex gap-2">
           {!cerrada && (
-            <button
-              type="submit"
-              disabled={enviando}
-              className="rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
-            >
+            <Button type="submit" disabled={enviando}>
               {enviando ? 'Abriendo…' : 'Abrir caja'}
-            </button>
+            </Button>
           )}
-          <button type="button" onClick={onCerrar} className="rounded border px-3 py-2 text-sm">
+          <Button variant="contorno" type="button" onClick={onCerrar}>
             Volver a la ficha
-          </button>
+          </Button>
         </div>
       </form>
     )
@@ -422,16 +414,17 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
             <ul aria-label="Resultados de servicios" className="divide-y rounded border">
               {sugerencias.map((s) => (
                 <li key={s.id}>
-                  <button
+                  <Button
+                    variant="fantasma"
+                    className="h-auto w-full justify-between rounded-none whitespace-normal text-left font-normal"
                     type="button"
                     onClick={() => agregar(s)}
-                    className="flex w-full justify-between gap-2 px-3 py-2 text-left hover:bg-muted"
                   >
                     <span>
                       <span className="text-sm text-muted-foreground">{s.codigo}</span> {s.nombre}
                     </span>
                     <span className="font-medium">{formatearUSD(aMonto(s.precio))}</span>
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -450,14 +443,15 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
                 </span>
                 <span className="flex items-center gap-3">
                   <span className="font-medium">{formatearUSD(aMonto(s.precio))}</span>
-                  <button
+                  <Button
+                    variant="contorno"
+                    size="sm"
                     type="button"
                     aria-label={`Quitar ${s.nombre}`}
                     onClick={() => setElegidos((l) => l.filter((x) => x.id !== s.id))}
-                    className="rounded border px-2 text-sm"
                   >
                     Quitar
-                  </button>
+                  </Button>
                 </span>
               </li>
             ))}
@@ -645,20 +639,16 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
       )}
 
       <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={enviando || elegidos.length === 0}
-          className="rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
-        >
+        <Button type="submit" disabled={enviando || elegidos.length === 0}>
           {enviando
             ? 'Procesando…'
             : comparar(cobro.saldo, '0') > 0 && comparar(cobro.saldo, total) < 0
               ? 'Registrar abono'
               : 'Cobrar'}
-        </button>
-        <button type="button" onClick={onCerrar} className="rounded border px-3 py-2 text-sm">
+        </Button>
+        <Button variant="contorno" type="button" onClick={onCerrar}>
           {orden ? 'Salir' : 'Cancelar (Esc)'}
-        </button>
+        </Button>
       </div>
     </form>
   )

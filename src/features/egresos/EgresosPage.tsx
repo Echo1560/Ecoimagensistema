@@ -22,10 +22,11 @@ import {
   type FormaPago,
   type IngresoExtraordinario,
 } from './api'
+import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
 
 const CLASE_CAMPO = 'w-full rounded border px-3 py-2'
-const CLASE_BOTON =
-  'rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60'
 const CLASE_FORM = 'grid max-w-xl gap-3 rounded-lg border bg-surface p-4'
 const CLASE_TABLA = 'overflow-x-auto rounded-lg border bg-surface'
 
@@ -64,16 +65,12 @@ function Campo({ etiqueta, children }: { etiqueta: string; children: ReactNode }
 function Botones({ guardando, alCancelar }: { guardando: boolean; alCancelar: () => void }) {
   return (
     <div className="flex gap-2">
-      <button type="submit" disabled={guardando} className={CLASE_BOTON}>
+      <Button type="submit" disabled={guardando}>
         {guardando ? 'Guardando…' : 'Guardar'}
-      </button>
-      <button
-        type="button"
-        onClick={alCancelar}
-        className="rounded border px-3 py-2 text-sm font-medium"
-      >
+      </Button>
+      <Button variant="contorno" type="button" onClick={alCancelar}>
         Cancelar
-      </button>
+      </Button>
     </div>
   )
 }
@@ -217,27 +214,25 @@ export function EgresosPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{esAdmin ? 'Egresos e ingresos' : 'Caja chica'}</h1>
         <div className="flex gap-2">
-          <button
+          <Button
             type="button"
-            className={CLASE_BOTON}
             onClick={() => {
               setFormIngreso(null)
               setFormEgreso(nuevoEgreso(esAdmin ? 'GASTOS_FIJOS' : 'CAJA_CHICA'))
             }}
           >
             {esAdmin ? 'Nuevo egreso' : 'Nuevo gasto de caja chica'}
-          </button>
+          </Button>
           {esAdmin && (
-            <button
+            <Button
               type="button"
-              className={CLASE_BOTON}
               onClick={() => {
                 setFormEgreso(null)
                 setFormIngreso(nuevoIngreso())
               }}
             >
               Nuevo ingreso extraordinario
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -459,16 +454,12 @@ export function EgresosPage() {
             />
           </Campo>
           <div className="flex gap-2">
-            <button type="submit" disabled={guardando || !motivo.trim()} className={CLASE_BOTON}>
+            <Button type="submit" disabled={guardando || !motivo.trim()}>
               {guardando ? 'Anulando…' : 'Confirmar anulación'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setAnulando(null)}
-              className="rounded border px-3 py-2 text-sm font-medium"
-            >
+            </Button>
+            <Button variant="contorno" type="button" onClick={() => setAnulando(null)}>
               Cancelar
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -527,7 +518,11 @@ export function EgresosPage() {
       </fieldset>
 
       {cargando ? (
-        <p role="status">Cargando…</p>
+        <div role="status" className="space-y-2">
+          <span className="sr-only">Cargando…</span>
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
       ) : (
         <>
           <div className="space-y-2">
@@ -552,8 +547,11 @@ export function EgresosPage() {
                 <tbody>
                   {egresos.length === 0 && (
                     <tr>
-                      <td colSpan={9} className="p-3 text-muted-foreground">
-                        No hay egresos con estos filtros.
+                      <td colSpan={9} className="p-3">
+                        <EmptyState
+                          titulo="No hay egresos con estos filtros."
+                          descripcion="Prueba con otro rango de fechas o categoría."
+                        />
                       </td>
                     </tr>
                   )}
@@ -574,9 +572,10 @@ export function EgresosPage() {
                       <EstadoFila anuladoAt={g.anulado_at} motivo={g.motivo_anulacion} />
                       <td className="p-2 text-right">
                         {!g.anulado_at && (esAdmin || g.fecha_pago === hoyEcuador()) && (
-                          <button
+                          <Button
+                            variant="contorno"
+                            size="sm"
                             type="button"
-                            className="rounded border px-2 py-1"
                             aria-label={`Anular egreso ${g.concepto}`}
                             onClick={() =>
                               pedirAnulacion({
@@ -587,7 +586,7 @@ export function EgresosPage() {
                             }
                           >
                             Anular
-                          </button>
+                          </Button>
                         )}
                       </td>
                     </tr>
@@ -618,8 +617,11 @@ export function EgresosPage() {
                   <tbody>
                     {ingresos.length === 0 && (
                       <tr>
-                        <td colSpan={7} className="p-3 text-muted-foreground">
-                          No hay ingresos extraordinarios con estos filtros.
+                        <td colSpan={7} className="p-3">
+                          <EmptyState
+                            titulo="No hay ingresos extraordinarios con estos filtros."
+                            descripcion="Prueba con otro rango de fechas."
+                          />
                         </td>
                       </tr>
                     )}
@@ -633,9 +635,10 @@ export function EgresosPage() {
                         <EstadoFila anuladoAt={i.anulado_at} motivo={i.motivo_anulacion} />
                         <td className="p-2 text-right">
                           {!i.anulado_at && (
-                            <button
+                            <Button
+                              variant="contorno"
+                              size="sm"
                               type="button"
-                              className="rounded border px-2 py-1"
                               aria-label={`Anular ingreso ${i.concepto}`}
                               onClick={() =>
                                 pedirAnulacion({
@@ -646,7 +649,7 @@ export function EgresosPage() {
                               }
                             >
                               Anular
-                            </button>
+                            </Button>
                           )}
                         </td>
                       </tr>

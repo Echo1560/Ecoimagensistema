@@ -3,8 +3,7 @@ import { mensajeDeError } from '@/lib/errores'
 import { mensajeResultados, mensajeTurno, normalizarCelularEC, urlWhatsApp } from '@/lib/whatsapp'
 import { crearEnlaceResultado, urlEnlaceResultado } from '@/features/resultados-paciente/api'
 import { datosImpresion } from './api'
-
-const CLASE_BOTON = 'rounded border px-3 py-1 text-sm font-medium hover:bg-muted'
+import { Button } from '@/components/ui/button'
 
 /**
  * Botones «Enviar turno por WhatsApp» y «Enviar resultados por WhatsApp» (M6-03).
@@ -53,23 +52,25 @@ export function EnviarWhatsApp({
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap gap-2">
-        <button
+        <Button
+          variant="contorno"
+          size="sm"
           type="button"
           onClick={() => void enviar('turno')}
           disabled={ocupado || !valido}
-          className={CLASE_BOTON}
         >
           Enviar turno por WhatsApp
-        </button>
+        </Button>
         {conResultados && (
-          <button
+          <Button
+            variant="contorno"
+            size="sm"
             type="button"
             onClick={() => void enviar('resultados')}
             disabled={ocupado || !valido}
-            className={CLASE_BOTON}
           >
             Enviar resultados por WhatsApp
-          </button>
+          </Button>
         )}
       </div>
       {!valido && (

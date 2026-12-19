@@ -12,6 +12,9 @@ import {
 import { ArchivosEstudio } from '@/features/estudios/ArchivosEstudio'
 import { ImprimirOrden } from './ImprimirOrden'
 import { EnviarWhatsApp } from './EnviarWhatsApp'
+import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
 
 const MAX_MOTIVO = 300
 
@@ -133,10 +136,17 @@ export function OrdenesPaciente({
         </p>
       )}
       {ordenes === null && !error && (
-        <p className="text-sm text-muted-foreground">Cargando órdenes…</p>
+        <div role="status" className="space-y-2">
+          <span className="sr-only">Cargando órdenes…</span>
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </div>
       )}
       {ordenes?.length === 0 && (
-        <p className="text-sm text-muted-foreground">El paciente no tiene órdenes.</p>
+        <EmptyState
+          titulo="El paciente no tiene órdenes."
+          descripcion="Crea una con «Nueva orden» desde la ficha."
+        />
       )}
       <ul className="space-y-2">
         {ordenes?.map((o) => (
@@ -204,16 +214,18 @@ export function OrdenesPaciente({
               </div>
             )}
             {o.estado_pago !== 'ANULADO' && anulando?.orden_id !== o.orden_id && (
-              <button
+              <Button
+                variant="contorno"
+                size="sm"
+                className="border-error-fg/40 text-error-fg hover:bg-error"
                 type="button"
                 onClick={() => {
                   setAviso('')
                   setAnulando(o)
                 }}
-                className="mt-2 rounded border border-error-fg/40 px-3 py-1 text-sm font-medium text-error-fg hover:bg-error"
               >
                 Anular
-              </button>
+              </Button>
             )}
             {anulando?.orden_id === o.orden_id && (
               <FormAnular orden={o} onAnulada={anulada} onCancelar={() => setAnulando(null)} />
@@ -357,13 +369,15 @@ function FormAnular({
       {hayIniciados && estadoConsumo === 'error' && (
         <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-error-fg">
           <span>No se pudieron cargar los insumos consumidos: {errorConsumo}</span>
-          <button
+          <Button
+            variant="contorno"
+            size="sm"
+            className="border-error-fg/40 text-error-fg hover:bg-error"
             type="button"
             onClick={reintentarConsumo}
-            className="rounded border border-error-fg/40 bg-surface px-2 py-0.5 font-medium hover:bg-error"
           >
             Reintentar
-          </button>
+          </Button>
         </div>
       )}
       {error && (
@@ -372,21 +386,17 @@ function FormAnular({
         </p>
       )}
       <div className="flex gap-2">
-        <button
+        <Button
+          variant="peligro"
+          size="sm"
           type="submit"
           disabled={enviando || !motivoLimpio || consumoPendiente}
-          className="rounded bg-destructive px-3 py-1 text-sm font-medium text-destructive-foreground disabled:opacity-50"
         >
           {enviando ? 'Anulando…' : 'Confirmar anulación'}
-        </button>
-        <button
-          type="button"
-          onClick={onCancelar}
-          disabled={enviando}
-          className="rounded border px-3 py-1 text-sm font-medium hover:bg-muted"
-        >
+        </Button>
+        <Button variant="contorno" size="sm" type="button" onClick={onCancelar} disabled={enviando}>
           Cancelar
-        </button>
+        </Button>
       </div>
     </form>
   )

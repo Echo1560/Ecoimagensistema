@@ -13,6 +13,8 @@ import {
   tipoSugerido,
   type TipoIdentificacion,
 } from './validaciones'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 
 type Vista =
   | { tipo: 'buscar' }
@@ -151,15 +153,19 @@ export function RecepcionPage({ pacienteInicial }: { pacienteInicial?: Paciente 
                 placeholder="Cédula o apellidos y presione Enter"
                 className="w-full rounded border px-3 py-2 text-lg"
               />
-              <button
-                type="submit"
-                disabled={buscando}
-                className="rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
-              >
+              <Button type="submit" disabled={buscando}>
                 {buscando ? 'Buscando…' : 'Buscar'}
-              </button>
+              </Button>
             </div>
           </form>
+
+          {buscando && (
+            <div role="status" className="max-w-3xl space-y-2">
+              <span className="sr-only">Buscando pacientes…</span>
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          )}
 
           {error && (
             <p
@@ -183,17 +189,18 @@ export function RecepcionPage({ pacienteInicial }: { pacienteInicial?: Paciente 
                   <ul className="divide-y rounded-lg border bg-surface">
                     {resultado.pacientes.map((p) => (
                       <li key={p.id}>
-                        <button
+                        <Button
+                          variant="fantasma"
+                          className="h-auto w-full justify-between rounded-none whitespace-normal text-left font-normal"
                           type="button"
                           onClick={() => setVista({ tipo: 'ficha', paciente: p })}
-                          className="flex w-full flex-wrap items-baseline gap-x-4 px-4 py-2 text-left hover:bg-muted"
                         >
                           <span className="font-medium">
                             {p.apellidos} {p.nombres}
                           </span>
                           <span className="text-sm text-muted-foreground">{p.identificacion}</span>
                           <span className="text-sm text-muted-foreground">{p.edad}</span>
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ul>
@@ -206,18 +213,17 @@ export function RecepcionPage({ pacienteInicial }: { pacienteInicial?: Paciente 
                       ? `No se encontró ningún paciente con «${resultado.texto}».`
                       : `¿No es ninguno de ellos? No hay un paciente con la identificación «${normalizarIdentificacion(resultado.texto)}».`}
                   </p>
-                  <button
+                  <Button
                     type="button"
                     onClick={() =>
                       abrirAlta(pareceIdentificacion(resultado.texto) ? resultado.texto : '')
                     }
-                    className="rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-3 py-2 text-sm font-medium text-primary-foreground"
                   >
                     Crear paciente
                     {pareceIdentificacion(resultado.texto)
                       ? ` con ${normalizarIdentificacion(resultado.texto)}`
                       : ''}
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
@@ -297,27 +303,19 @@ function FichaPaciente({
         <Dato etiqueta="Representante" valor={p.representante} />
       </dl>
       <div className="flex gap-2">
-        <button
+        <Button
+          className="bg-estado-completado-fg hover:bg-estado-completado-fg/90"
           type="button"
           onClick={onNuevaOrden}
-          className="rounded bg-estado-completado-fg px-3 py-2 text-sm font-medium text-primary-foreground"
         >
           Nueva orden (F5)
-        </button>
-        <button
-          type="button"
-          onClick={onEditar}
-          className="rounded border px-3 py-2 text-sm font-medium hover:bg-muted"
-        >
+        </Button>
+        <Button variant="contorno" type="button" onClick={onEditar}>
           Editar (F4)
-        </button>
-        <button
-          type="button"
-          onClick={onVolver}
-          className="rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-3 py-2 text-sm font-medium text-primary-foreground"
-        >
+        </Button>
+        <Button type="button" onClick={onVolver}>
           Nueva búsqueda (F2)
-        </button>
+        </Button>
       </div>
       <OrdenesPaciente pacienteId={p.id} telefono={p.telefono} />
       <HistorialPaciente pacienteId={p.id} puedeEntregar />

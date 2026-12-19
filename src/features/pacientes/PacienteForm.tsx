@@ -12,6 +12,7 @@ import {
   type TipoIdentificacion,
 } from './validaciones'
 import { hoyEcuador, type ValoresPaciente } from './valores'
+import { Button } from '@/components/ui/button'
 
 type Campo = keyof ValoresPaciente
 type Errores = Partial<Record<Campo | 'general', string>>
@@ -249,20 +250,12 @@ export function PacienteForm({ paciente, inicial, onGuardado, onCancelar }: Prop
       })}
 
       <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={guardando}
-          className="rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
-        >
+        <Button type="submit" disabled={guardando}>
           {guardando ? 'Guardando…' : 'Guardar'}
-        </button>
-        <button
-          type="button"
-          onClick={onCancelar}
-          className="rounded border px-3 py-2 text-sm font-medium hover:bg-muted"
-        >
+        </Button>
+        <Button variant="contorno" type="button" onClick={onCancelar}>
           Cancelar (Esc)
-        </button>
+        </Button>
       </div>
     </form>
   )
