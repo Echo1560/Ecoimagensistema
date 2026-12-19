@@ -4,7 +4,7 @@ import { mensajeResultados, mensajeTurno, normalizarCelularEC, urlWhatsApp } fro
 import { crearEnlaceResultado, urlEnlaceResultado } from '@/features/resultados-paciente/api'
 import { datosImpresion } from './api'
 
-const CLASE_BOTON = 'rounded border px-3 py-1 text-sm font-medium hover:bg-slate-100'
+const CLASE_BOTON = 'rounded border px-3 py-1 text-sm font-medium hover:bg-muted'
 
 /**
  * Botones «Enviar turno por WhatsApp» y «Enviar resultados por WhatsApp» (M6-03).
@@ -73,12 +73,12 @@ export function EnviarWhatsApp({
         )}
       </div>
       {!valido && (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           El celular del paciente no es válido para WhatsApp (debe ser 09XXXXXXXX).
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-error-fg">
           {error}
         </p>
       )}
