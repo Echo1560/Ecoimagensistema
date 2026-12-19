@@ -1,7 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '@/features/auth/auth-context'
 import { AvisoAlertas } from '@/features/inventario/AvisoAlertas'
-import { ConmutadorTema } from '@/theme/ConmutadorTema'
 import { ETIQUETA_ROL, esRol, menuParaRol } from '@/features/auth/permisos'
 
 export function AppLayout() {
@@ -28,7 +27,6 @@ export function AppLayout() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-3 text-sm">
-          <ConmutadorTema />
           <span>
             {perfil.nombre} · {ETIQUETA_ROL[perfil.rol]}
           </span>

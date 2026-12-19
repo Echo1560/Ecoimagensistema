@@ -43,7 +43,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   if (eleccion.clave !== clave) {
     setEleccion({ clave, tema: leer(clave) ?? leer(CLAVE_BASE) })
   }
-  const tema: Tema = eleccion.tema ?? 'sistema'
+  const tema: Tema = eleccion.tema ?? 'claro'
 
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return

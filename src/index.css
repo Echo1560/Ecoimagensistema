@@ -18,12 +18,13 @@
   --secondary-foreground: #1e3a8a;
   --muted: #eceff5;
   --muted-foreground: #4f5b70;
-  --accent: #d9544d;
-  --accent-foreground: #ffffff;
+  --accent: #eceff5;
+  --accent-foreground: #0f1b2d;
+  --marca: #d9544d;
   --destructive: #b42318;
   --destructive-foreground: #ffffff;
   --border: #d5dbe6;
-  --input: #c3cbd9;
+  --input: #8a94a6;
   --ring: #1e3a8a;
   /* Estados de estudio (distintos de la marca). */
   --estado-pendiente: #e5e7eb;
@@ -53,12 +54,13 @@
   --secondary-foreground: #c9d7fb;
   --muted: #1a2438;
   --muted-foreground: #9aa6bd;
-  --accent: #f08a84;
-  --accent-foreground: #0b1220;
+  --accent: #1a2438;
+  --accent-foreground: #e6eaf2;
+  --marca: #f08a84;
   --destructive: #f87171;
   --destructive-foreground: #0b1220;
   --border: #26324a;
-  --input: #33415f;
+  --input: #5b6b8c;
   --ring: #7fa2f5;
   --estado-pendiente: #2a3346;
   --estado-pendiente-fg: #cbd2e0;
@@ -91,6 +93,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-marca: var(--marca);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
