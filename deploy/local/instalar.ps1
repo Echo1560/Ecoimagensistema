@@ -60,8 +60,26 @@ Write-Host ''
 Write-Host "Listo. Abra $($cfg['ECO_ORIGEN']) desde cualquier PC de la red."
 Write-Host "1) Instale el certificado en cada PC: http://$($cfg['ECO_HOST']):$($cfg['ECO_PUERTO_HTTP'])/ca.crt (ver docs/instalacion-local.md)."
 Write-Host '2) Cree el primer Admin: .\crear-admin.ps1'
-$huella = (docker compose exec -T proxy sha256sum /data/caddy/pki/authorities/local/root.crt) -split '\s+' | Select-Object -First 1
-Write-Host ''
-Write-Host "Huella SHA-256 del certificado raíz (compárela en CADA PC con: certutil -hashfile ca.crt SHA256):"
-Write-Host "  $huella"
 Write-Host '3) Respaldos: .\programar-respaldos.ps1 (como Administrador) y anote ECO_RESPALDO_CLAVE de .env fuera del servidor (docs/respaldos.md).'
+# Caddy genera la CA unos segundos después de arrancar: esperar a root.crt (máx. 60 s).
+$caRuta = '/data/caddy/pki/authorities/local/root.crt'
+$huella = ''
+$ErrorActionPreference = 'Continue'
+for ($i = 0; $i -lt 30; $i++) {
+  $salida = docker compose exec -T proxy sha256sum $caRuta 2>$null
+  if ($LASTEXITCODE -eq 0 -and $salida) {
+    $h = ("$salida" -split '\s+' | Select-Object -First 1)
+    if ($h -match '^[0-9a-f]{64}$') { $huella = $h; break }
+  }
+  Start-Sleep -Seconds 2
+}
+$ErrorActionPreference = 'Stop'
+Write-Host ''
+if ($huella) {
+  Write-Host "Huella SHA-256 del certificado raíz (compárela en CADA PC con: certutil -hashfile ca.crt SHA256):"
+  Write-Host "  $huella"
+} else {
+  Write-Warning 'La CA aún no estaba lista tras 60 s; la instalación NO falló. Obtenga la huella en unos minutos con:'
+  Write-Host "  docker compose exec proxy sha256sum $caRuta"
+  Write-Host '  y compárela en CADA PC con: certutil -hashfile ca.crt SHA256'
+}
