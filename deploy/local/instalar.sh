@@ -44,6 +44,22 @@ fi
 
 [ "$demo" = 1 ] && export ECO_CARGAR_DEMO=1
 docker compose up -d --remove-orphans --wait --wait-timeout 300
+# Caddy genera la CA unos segundos después de arrancar: esperar a root.crt (máx. 60 s).
+CA_RUTA=/data/caddy/pki/authorities/local/root.crt
+huella=""
+for _ in $(seq 1 30); do
+  huella="$(docker compose exec -T proxy sha256sum "$CA_RUTA" 2>/dev/null | awk '{print $1}' || true)"
+  [[ "$huella" =~ ^[0-9a-f]{64}$ ]] && break
+  huella=""; sleep 2
+done
+if [ -n "$huella" ]; then
+  linea_huella="Huella SHA-256 del certificado raíz (compárela en CADA PC con: sha256sum ca.crt / certutil -hashfile ca.crt SHA256):
+  $huella"
+else
+  linea_huella="AVISO: la CA aún no estaba lista tras 60 s; la instalación NO falló. Obtenga la huella en unos minutos con:
+  docker compose exec proxy sha256sum $CA_RUTA
+y compárela en CADA PC con: sha256sum ca.crt / certutil -hashfile ca.crt SHA256"
+fi
 origen="$(grep '^ECO_ORIGEN=' .env | cut -d= -f2-)"
 cat <<MSG
 
@@ -52,6 +68,5 @@ Listo. Abra $origen desde cualquier PC de la red.
 2) Cree el primer Admin: ./crear-admin.sh
 3) Respaldos: ./programar-respaldos.sh y anote ECO_RESPALDO_CLAVE de .env fuera del servidor (docs/respaldos.md).
 
-Huella SHA-256 del certificado raíz (compárela en CADA PC con: sha256sum ca.crt / certutil -hashfile ca.crt SHA256):
-  $(docker compose exec -T proxy sha256sum /data/caddy/pki/authorities/local/root.crt | awk '{print $1}')
+$linea_huella
 MSG
