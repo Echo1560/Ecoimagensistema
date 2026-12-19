@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 import { AppLayout } from '@/app/AppLayout'
+import { AuditoriaPage } from '@/features/auditoria/AuditoriaPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { CajaPage } from '@/features/caja/CajaPage'
 import { RutaProtegida } from '@/features/auth/RutaProtegida'
@@ -50,6 +51,7 @@ export function AppRoutes() {
           </Route>
           <Route element={<RutaProtegida roles={['admin']} />}>
             <Route path="usuarios" element={<UsuariosPage />} />
+            <Route path="auditoria" element={<AuditoriaPage />} />
             <Route path="estado-resultados" element={<EstadoResultadosPage />} />
             <Route path="alertas" element={<AlertasPage />} />
             <Route path="proveedores" element={<ProveedoresPage />} />
