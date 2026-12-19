@@ -1,13 +1,21 @@
 import { HashRouter } from 'react-router-dom'
 import { AppRoutes } from '@/app/routes'
 import { AuthProvider } from '@/features/auth/AuthProvider'
+import { Toaster } from '@/components/ui/sonner'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { ThemeProvider } from '@/theme/ThemeProvider'
 
 // HashRouter: compatible con GitHub Pages y con servidor estático local.
 export function App() {
   return (
     <HashRouter>
       <AuthProvider>
-        <AppRoutes />
+        <ThemeProvider>
+          <TooltipProvider delayDuration={300}>
+            <AppRoutes />
+            <Toaster />
+          </TooltipProvider>
+        </ThemeProvider>
       </AuthProvider>
     </HashRouter>
   )
