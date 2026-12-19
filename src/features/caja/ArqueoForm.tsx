@@ -208,6 +208,9 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
           role="dialog"
           aria-modal="true"
           aria-labelledby="titulo-confirmar-cierre"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && !cerrando) setConfirmando(false)
+          }}
           className="fixed inset-0 z-10 flex items-center justify-center bg-foreground/40 p-4"
         >
           <div className="w-full max-w-md space-y-3 rounded bg-surface p-4 shadow-lg">

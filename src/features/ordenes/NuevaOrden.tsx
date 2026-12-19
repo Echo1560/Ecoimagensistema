@@ -164,6 +164,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
 
   async function confirmar(e: FormEvent) {
     e.preventDefault()
+    if (enviando) return
     const problema = validar()
     if (problema) {
       setError(problema)
