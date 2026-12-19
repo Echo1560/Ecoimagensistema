@@ -27,7 +27,7 @@ export ECO_RESPALDO_CLAVE="$clave"
 nombre="$(basename "$archivo")"
 mkdir -p respaldos/restaurar respaldos/.tmp
 chmod 700 respaldos respaldos/.tmp respaldos/restaurar 2>/dev/null || true
-[ "$(uname -s)" = Linux ] && export ECO_UID="$(id -u)" ECO_GID="$(id -g)"
+if [ "$(uname -s)" = Linux ]; then ECO_UID="$(id -u)"; ECO_GID="$(id -g)"; export ECO_UID ECO_GID; fi
 cp -f "$archivo" respaldos/restaurar/"$nombre"
 [ -f "$archivo.sha256" ] && cp -f "$archivo.sha256" respaldos/restaurar/"$nombre.sha256" || true
 trap 'rm -rf respaldos/restaurar respaldos/.tmp/* 2>/dev/null || true' EXIT

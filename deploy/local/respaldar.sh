@@ -12,7 +12,7 @@ case "$modo" in diario|semanal) ;; *) echo "Uso: ./respaldar.sh [diario|semanal]
 [ -f .env ] || { echo "No existe .env: ejecute primero ./instalar.sh" >&2; exit 1; }
 mkdir -p respaldos/.tmp
 chmod 700 respaldos respaldos/.tmp 2>/dev/null || true   # el volcado en claro pasa por aquí
-[ "$(uname -s)" = Linux ] && export ECO_UID="$(id -u)" ECO_GID="$(id -g)"
+if [ "$(uname -s)" = Linux ]; then ECO_UID="$(id -u)"; ECO_GID="$(id -g)"; export ECO_UID ECO_GID; fi
 log() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" | tee -a respaldos/respaldo.log; }
 
 if ! grep -q '^ECO_RESPALDO_CLAVE=.' .env; then
