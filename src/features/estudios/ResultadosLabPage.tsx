@@ -1,6 +1,11 @@
+import { buttonVariants } from '@/components/ui/button'
+import { BadgeEstudio } from '@/components/ui/badge-estado'
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useParams } from 'react-router-dom'
+import { Skeleton } from '@/components/ui/skeleton'
+import { campoBase, Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/features/auth/auth-context'
 import { mensajeDeError } from '@/lib/errores'
 import { cambiarEstado, validarEstudio } from './api'
@@ -25,9 +30,8 @@ import {
   type CabeceraEstudio,
 } from './resultadosApi'
 
-const BOTON = 'rounded border px-3 py-1 text-sm font-medium hover:bg-slate-100 disabled:opacity-50'
-const BOTON_PRIMARIO =
-  'rounded bg-slate-900 px-3 py-1 text-sm font-medium text-white disabled:opacity-50'
+const BOTON = buttonVariants({ variant: 'contorno', size: 'sm' })
+const BOTON_PRIMARIO = buttonVariants({ variant: 'principal', size: 'sm' })
 
 /** Ingreso de resultados de laboratorio, validación, corrección de informes firmados e impresión (M3-04). */
 export function ResultadosLabPage() {
@@ -118,33 +122,42 @@ export function ResultadosLabPage() {
       </Link>
       <h1 className="text-2xl font-semibold">Resultados de laboratorio</h1>
       {cabecera && (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-muted-foreground">
           {cabecera.servicio} · Orden {cabecera.ordenCodigo} · {cabecera.paciente.nombre} ·{' '}
           {cabecera.paciente.identificacion} · {cabecera.paciente.sexo} · {cabecera.paciente.edad}
         </p>
       )}
       {aviso && (
-        <p role="status" className="rounded border border-emerald-300 bg-emerald-50 p-2 text-sm">
+        <p
+          role="status"
+          className="rounded-md bg-estado-completado p-2 text-sm text-estado-completado-fg"
+        >
           {aviso}
         </p>
       )}
       {error && (
-        <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-800">
+        <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
           {error}
         </p>
       )}
-      {!datos && !error && <p>Cargando…</p>}
+      {!datos && !error && (
+        <div role="status" aria-label="Cargando resultados" className="space-y-2">
+          <Skeleton className="h-8" />
+          <Skeleton className="h-8" />
+          <Skeleton className="h-8" />
+        </div>
+      )}
       {datos && (
         <>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="rounded bg-slate-100 px-2 py-0.5 font-medium">{datos.estado}</span>
+            <BadgeEstudio estado={datos.estado} />
             {enBorrador && (
-              <span className="rounded bg-amber-100 px-2 py-0.5 font-medium">
+              <span className="rounded-full bg-estado-validar px-2.5 py-0.5 font-medium text-estado-validar-fg">
                 Corrección en borrador (versión {datos.version})
               </span>
             )}
             {!enBorrador && datos.version > 1 && (
-              <span className="rounded bg-amber-100 px-2 py-0.5 font-medium">
+              <span className="rounded-full bg-estado-validar px-2.5 py-0.5 font-medium text-estado-validar-fg">
                 Informe corregido — versión {datos.version}
               </span>
             )}
@@ -155,7 +168,9 @@ export function ResultadosLabPage() {
             </p>
           )}
           {!enBorrador && datos.version_borrador !== null && !puedeEditar && (
-            <p className="text-sm text-amber-800">Hay una corrección en curso de este informe.</p>
+            <p className="text-sm font-medium text-estado-validar-fg">
+              Hay una corrección en curso de este informe.
+            </p>
           )}
 
           <table className="w-full border-collapse text-sm">
@@ -177,7 +192,7 @@ export function ResultadosLabPage() {
                 return (
                   <tr
                     key={p.codigo}
-                    className={`border-b ${fuera ? 'bg-red-50' : ''}`}
+                    className={`border-b ${fuera ? 'bg-error' : ''}`}
                     data-fuera-rango={fuera ? 'true' : 'false'}
                   >
                     <td className="py-1 pr-2">
@@ -195,7 +210,7 @@ export function ResultadosLabPage() {
                             onChange={(ev) =>
                               setValores({ ...valores, [p.codigo]: ev.target.value })
                             }
-                            className={`rounded border px-2 py-1 ${fuera ? 'border-red-600 font-bold text-red-800' : ''}`}
+                            className={`${campoBase} min-h-10 w-auto ${fuera ? 'border-destructive font-bold text-error-fg' : ''}`}
                           >
                             <option value="">—</option>
                             {(p.opciones ?? []).map((o) => (
@@ -205,18 +220,18 @@ export function ResultadosLabPage() {
                             ))}
                           </select>
                         ) : (
-                          <input
+                          <Input
                             id={idCampo}
                             value={valor}
                             inputMode={p.tipo === 'NUMERICO' ? 'decimal' : 'text'}
                             onChange={(ev) =>
                               setValores({ ...valores, [p.codigo]: ev.target.value })
                             }
-                            className={`w-32 rounded border px-2 py-1 ${fuera ? 'border-red-600 font-bold text-red-800' : ''}`}
+                            className={`w-32 ${fuera ? 'border-destructive font-bold text-error-fg' : ''}`}
                           />
                         )
                       ) : (
-                        <span id={idCampo} className={fuera ? 'font-bold text-red-800' : ''}>
+                        <span id={idCampo} className={fuera ? 'font-bold text-error-fg' : ''}>
                           {valor || '—'}
                         </span>
                       )}
@@ -225,7 +240,7 @@ export function ResultadosLabPage() {
                     <td className="py-1 pr-2">{textoRango(p)}</td>
                     <td className="py-1">
                       {fuera && (
-                        <strong className="text-red-800">
+                        <strong className="text-error-fg">
                           ⚠ {ETIQUETA_BANDERA[bandera] ?? 'Fuera de rango'}
                         </strong>
                       )}
@@ -235,7 +250,7 @@ export function ResultadosLabPage() {
               })}
             </tbody>
           </table>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-muted-foreground">
             * Obligatorio. Puede ingresar límites como «&lt;0.5» o «&gt;1000». Los valores fuera de
             rango se marcan al escribir y el sistema los confirma al guardar.
           </p>
@@ -369,14 +384,14 @@ export function ResultadosLabPage() {
             )}
           </div>
           {enProceso && faltan.length > 0 && editable && (
-            <p className="text-sm text-amber-800">
+            <p className="text-sm font-medium text-estado-validar-fg">
               Faltan parámetros obligatorios: {faltan.map((p) => p.nombre).join(', ')}.
             </p>
           )}
 
           {pidiendoMotivo && (
             <form
-              className="space-y-2 rounded border p-3"
+              className="space-y-2 rounded-lg border bg-card p-3"
               onSubmit={(ev) => {
                 ev.preventDefault()
                 void ejecutar(async () => {
@@ -391,13 +406,12 @@ export function ResultadosLabPage() {
               <label htmlFor="motivo-correccion" className="block text-sm font-medium">
                 Motivo de la corrección
               </label>
-              <textarea
+              <Textarea
                 id="motivo-correccion"
                 value={motivo}
                 maxLength={300}
                 required
                 onChange={(ev) => setMotivo(ev.target.value)}
-                className="w-full rounded border px-2 py-1 text-sm"
               />
               <div className="flex gap-2">
                 <button
@@ -437,7 +451,7 @@ export function ResultadosLabPage() {
                 ))}
               </ul>
               {verVersion !== null && (
-                <p className="text-sm text-amber-800">
+                <p className="text-sm font-medium text-estado-validar-fg">
                   Está viendo la versión {verVersion}, que fue reemplazada.
                 </p>
               )}
@@ -451,7 +465,7 @@ export function ResultadosLabPage() {
         createPortal(
           <div
             aria-hidden="true"
-            className="informe-a4 a-imprimir absolute top-0 -left-[9999px] w-[190mm] bg-white print:static"
+            className="informe-a4 a-imprimir absolute top-0 -left-[9999px] w-[190mm] text-black print:static print:bg-white"
           >
             <InformeLab cabecera={cabecera} datos={datos} />
           </div>,
