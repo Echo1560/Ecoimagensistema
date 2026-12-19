@@ -1,6 +1,6 @@
 # Guía para probar la demo
 
-Esta guía es para probar el sistema sin conocimientos técnicos: recibir a un paciente, cobrarle, imprimir y cerrar la caja. El recorrido toma unos 15 minutos.
+Esta guía es para probar el sistema sin conocimientos técnicos: recibir a un paciente, cobrarle, imprimir y cerrar la caja. El recorrido toma unos 15 minutos. Para usar **todos** los módulos (laboratorio, inventario, contabilidad…) vea la [guía de usuario](guia-usuario.md).
 
 **Todos los datos son inventados.** No escriba datos de pacientes reales en la demo.
 
@@ -173,7 +173,7 @@ npm run demo
 | «Su caja de hoy está cerrada» | Reábrala con el administrador (paso 8) o empiece de cero.                                                                                                                                                                       |
 | Otro error                    | Tome una captura de la pantalla y de la ventana negra y envíela al equipo.                                                                                                                                                      |
 
-## Qué incluye esta versión
+## Qué incluye esta versión (demo 1)
 
 Usuarios y roles, catálogo de servicios con precios, pacientes, órdenes y turnos, cobro y recibo **interno** (no es factura del SRI), descuentos autorizados por el administrador, anulación con devolución, impresión de 80 mm, arqueo y cierre de caja. Los módulos de Laboratorio, Ecografía y Radiología llegan en las siguientes versiones.
 

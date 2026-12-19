@@ -10,6 +10,8 @@ export default tseslint.config(
     ignores: [
       'dist',
       'coverage',
+      'test-results',
+      'playwright-report',
       'supabase',
       'docs',
       'deploy/local/frontend',

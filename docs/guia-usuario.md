@@ -1,0 +1,202 @@
+# Guía de usuario — Ecoimagen Rocafuerte
+
+Esta guía explica cómo usar cada módulo del sistema, **por rol**. Está escrita para quien nunca lo ha usado. Para encender la demo en una PC, vea [guia-demo.md](guia-demo.md). Para instalar el sistema en el servidor del centro, vea [instalacion-local.md](instalacion-local.md).
+
+**Los datos de la demo son inventados.** No escriba datos de pacientes reales en una demo.
+
+## Cómo entrar y qué ve cada rol
+
+1. Abra la dirección del sistema en Chrome o Edge.
+2. Escriba su **Correo** y su **Contraseña** y pulse **Ingresar**.
+3. Para salir, botón **Cerrar sesión** (arriba). Hágalo siempre al dejar el puesto.
+
+El menú de arriba solo muestra lo que su rol puede usar.
+
+| Rol               | Menú                                                                                                           | Para qué                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **Recepción**     | Recepción, Caja, Egresos, Catálogo                                                                             | Recibir al paciente, cobrar, entregar resultados, cerrar caja |
+| **Técnico**       | Estudios, Bandeja, Inventario                                                                                  | Hacer los estudios, subir resultados y validarlos             |
+| **Administrador** | Todo lo anterior, más Estado de resultados, Alertas, Recetas, Proveedores, Usuarios, Auditoría y reabrir cajas | Supervisar, controlar el dinero y los insumos                 |
+
+Los técnicos solo ven los datos del paciente que necesitan para hacer su estudio (no su teléfono ni su correo).
+
+---
+
+## Recepción
+
+### 1. Abrir la caja (cada mañana)
+
+Sin caja abierta **no se puede cobrar**.
+
+1. Menú **Caja**.
+2. **Fondo inicial (USD)**: el dinero para dar vueltos con el que empieza el día (por ejemplo `50`).
+3. Botón **Abrir caja**.
+
+### 2. Buscar o registrar al paciente
+
+1. Menú **Recepción**.
+2. Escriba la **cédula** (o los apellidos) y pulse Enter.
+3. Si existe, se abre su **ficha**. Si no, botón **Crear paciente con …**: complete apellidos, nombres, sexo, fecha de nacimiento y **celular**. El **correo** es opcional pero recomendado: con él el paciente recibe el aviso del turno y de sus resultados. Botón **Guardar**.
+
+### 3. Crear la orden y cobrar
+
+1. En la ficha, botón **Nueva orden (F5)**.
+2. En **Buscar servicio**, escriba el código o el nombre (por ejemplo `LAB-BH`) y pulse Enter. Repita por cada estudio. El total se calcula solo. Para quitar uno, botón **Quitar**.
+3. **Descuento**: déjelo vacío. Si hay que dar uno, necesita la autorización del administrador.
+4. Escriba cómo paga el paciente (se pueden **combinar** las dos formas):
+   - **Efectivo recibido (USD)**: lo que entrega el paciente. El sistema muestra el **Vuelto**.
+   - **Transferencia (USD)**: el monto, y la **Referencia de la transferencia** (número del comprobante).
+5. Cuando **Saldo** sea $0,00, botón **Cobrar**.
+6. Aparece **Orden pagada** con el **número de recibo** y los **turnos** (uno por área: laboratorio, ecografía, rayos X…).
+
+Si el paciente paga solo una parte, queda un **abono** y la orden sigue pendiente de pago. Los técnicos **no pueden iniciar** un estudio hasta que se pague.
+
+El recibo es **interno**: no es una factura del SRI.
+
+### 4. Imprimir recibo y turnos
+
+Botones **Imprimir recibo** e **Imprimir turnos** (papel térmico de 80 mm; vea la sección _Impresora térmica de 80 mm_ del [README](../README.md#impresora-térmica-de-80-mm)). Sin impresora, elija **Guardar como PDF**. Al terminar, botón **Terminar**.
+
+También puede enviar los turnos o el aviso por **WhatsApp** al celular del paciente desde la misma pantalla.
+
+### 5. Entregar los resultados
+
+- **Laboratorio**: cuando el técnico valida, el estudio queda **Completado**. En la ficha del paciente, abra el estudio y use **Imprimir informe**. Después, botón **Marcar entregado**.
+- **Imágenes** (ecografía, rayos X, dental): se entregan con el archivo que subió el técnico.
+- **Enlace seguro**: si el paciente tiene correo, recibe un enlace para ver sus resultados; debe confirmar su **fecha de nacimiento**. El enlace dura 7 días. Por WhatsApp se puede reenviar desde la ficha.
+
+### 6. Anular o devolver
+
+En la ficha del paciente, en la orden, use **Anular** y escriba el motivo. Si ya se cobró, el sistema registra la **devolución** y deja constancia. No se borra nada: todo queda en la auditoría.
+
+### 7. Caja chica (gastos pequeños)
+
+Menú **Egresos** → **Nuevo egreso**: monto, categoría y descripción. Sale del efectivo de la caja y se descuenta en el cuadre.
+
+### 8. Cerrar la caja (cada noche)
+
+1. Menú **Caja**. En **Cuadre** vea el **Efectivo esperado**: fondo + cobros en efectivo − devoluciones − caja chica. La transferencia no cuenta.
+2. En **Contar el efectivo** escriba **cuántos billetes y monedas** hay de cada valor. Abajo aparece **La caja cuadra**, **Faltante de $…** o **Sobrante de $…**.
+3. Botón **Cerrar caja** y confirme con **Sí, cerrar caja**.
+4. Aparece el reporte **CIERRE DE CAJA**. Botón **Imprimir reporte (80 mm)**.
+
+Cerrada la caja, ya no se cobra con ese usuario. Si hubo un error, solo el administrador puede **Reabrir** (pide un motivo).
+
+---
+
+## Técnico (laboratorio, ecografía, radiología)
+
+### 1. Bandeja de trabajo
+
+Menú **Bandeja**: los estudios de su área, ordenados por turno. Los **atrasados** salen en rojo. Cada tarjeta muestra el turno, el estudio, el paciente y la hora de entrega.
+
+Si dice **Pago pendiente en Recepción**, no puede iniciarlo todavía.
+
+### 2. Laboratorio
+
+1. En la tarjeta, botón **Iniciar**.
+2. Botón **Ingresar resultados**. Escriba cada valor; los obligatorios llevan `*`. Puede escribir límites como `<0.5`.
+3. Los valores **fuera de rango** se marcan en rojo con una alerta. Revíselos antes de seguir.
+4. Botón **Guardar y enviar a validar**.
+5. Revise y pulse **Validar y firmar**. Queda **Completado**; si hace falta, **Devolver a en proceso**.
+6. Botón **Imprimir informe** (A4).
+
+Si debe **corregir** un informe ya firmado: **Corregir informe**, escriba el **Motivo de la corrección**, edite y firme. La versión anterior no se pierde: se ve en **Versiones del informe**.
+
+### 3. Ecografía, rayos X y dental
+
+1. Menú **Estudios**. Botón **Iniciar** en el estudio.
+2. Botón **Archivos** y suba el informe o las imágenes.
+3. **Enviar a validar** (necesita al menos un archivo) y luego **Validar y completar**.
+
+### 4. Historial del paciente
+
+En cualquier estudio, botón **Historial del paciente**: sus estudios anteriores. **Cada consulta queda registrada** en la auditoría: abra solo el historial de los pacientes que atiende.
+
+### 5. Inventario (insumos y reactivos)
+
+Menú **Inventario**: cada insumo tiene un **semáforo** (verde: bien; amarillo: por vencer o poco stock; rojo: vencido o agotado).
+
+- **Ingresar**: cuando llega mercadería (lote, vencimiento, cantidad, costo).
+- **Salida**: para mermas o usos fuera de receta, con motivo.
+- El consumo normal se descuenta **solo** al iniciar cada estudio, según su receta; se usa primero el lote que vence antes.
+
+---
+
+## Administrador
+
+### Usuarios
+
+Menú **Usuarios** → **Nuevo usuario**: nombre, correo, rol y, para técnicos, el área y el registro profesional. Para dejar de dar acceso, desactive al usuario (no se borra: su historial queda).
+
+### Catálogo de servicios
+
+Menú **Catálogo** → **Nuevo servicio**: código, nombre, área y precio. Un cambio de precio **no** altera las órdenes ya cobradas.
+
+### Alertas, proveedores y recetas
+
+- **Alertas**: lotes por vencer, insumos bajo el mínimo y la **lista de reposición** (se puede imprimir).
+- **Proveedores**: **Nuevo proveedor**.
+- **Recetas**: qué insumos gasta cada servicio. Elija el servicio, **Agregar a la receta** y **Guardar**.
+
+### Egresos e ingresos
+
+Menú **Egresos**: **Nuevo egreso** (gastos fijos, insumos, etc.) y **Nuevo ingreso extraordinario**. Se pueden **anular** con motivo.
+
+### Estado de resultados (pérdidas y ganancias)
+
+Menú **Estado de resultados**: elija el **Período** (Día, Semana, Mes o Personalizado). Muestra **Ingresos** (cobros − devoluciones + extraordinarios), **Egresos por categoría** y **Utilidad neta**, y debajo el **costo de consumo de insumos**. Es **base caja**: cuenta el dinero cuando entra o sale. Se puede imprimir.
+
+### Cajas de todos
+
+En **Caja → Sesiones de caja**: **Ver reporte** de cualquier caja, o **Reabrir** (con motivo).
+
+### Auditoría
+
+Menú **Auditoría**: quién hizo qué y cuándo (cobros, anulaciones, cambios de precio, cierres), y **quién abrió el expediente de cada paciente**. Se puede filtrar por usuario, fecha o paciente. Nadie puede borrar ni editar estos registros.
+
+---
+
+## Si algo falla
+
+| Lo que ve                                | Qué hacer                                                                                     |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------- |
+| «Su caja de hoy está cerrada»            | Recepción: abra la caja (Caja → Abrir caja). Si ya la cerró, el administrador debe reabrirla. |
+| No deja iniciar sesión                   | Revise el correo y la contraseña. Si sigue, pida al administrador que restablezca su acceso.  |
+| El navegador avisa «conexión no privada» | Falta instalar el certificado del centro en esa PC (vea el checklist de abajo).               |
+| No aparece un módulo                     | Su rol no lo usa. Pregunte al administrador.                                                  |
+| El aviso por correo no llega             | Es normal sin internet: queda en cola y sale solo cuando vuelve. Use WhatsApp si es urgente.  |
+| Otro error                               | Tome una captura de pantalla y envíela al equipo.                                             |
+
+---
+
+## Checklist manual en el servidor real del centro
+
+Estas pruebas **no se pueden hacer desde la fábrica del software**: solo en el servidor y la red reales. Hágalas una vez, al instalar, y anote fecha y resultado. (La instalación en sí, el flujo de ventanilla por HTTPS y la red interna sin salida a internet **ya se probaron** automáticamente; ver [instalacion-local.md](instalacion-local.md).)
+
+**A. Certificado y otro PC de la red**
+
+- [ ] En el servidor, `instalar` terminó sin errores y mostró la **huella SHA-256**. Si la huella salió **vacía**, repita el comando abajo cuando el sistema ya esté abierto una vez en el navegador: `docker compose exec proxy sha256sum /data/caddy/pki/authorities/local/root.crt` (en Git Bash anteponga `MSYS_NO_PATHCONV=1`).
+- [ ] Desde **otro PC de la LAN**, abrir `http://<ip-del-servidor>/ca.crt` y descargar el certificado.
+- [ ] Calcular su huella (`certutil -hashfile ca.crt SHA256`) y comprobar que **coincide carácter por carácter** con la del servidor. Si no, **no instalarlo**.
+- [ ] Instalarlo en «Entidades de certificación raíz de confianza» (`certutil -addstore -f Root ca.crt` como administrador).
+- [ ] Abrir `https://<ip-del-servidor>`: se ve el **candado sin avisos**.
+- [ ] Repetir en cada PC del centro (Recepción, Laboratorio, Ecografía, Rayos X, Dental).
+
+**B. Sin internet**
+
+- [ ] Desconectar el cable de internet del router (la LAN sigue). Desde otro PC: iniciar sesión, crear paciente, crear orden, cobrar e imprimir el recibo.
+- [ ] Reconectar internet. Si el paciente tenía correo, el aviso pasa de pendiente a enviado (solo si el correo está configurado).
+
+**C. Impresora térmica de 80 mm real**
+
+- [ ] Imprimir el **recibo**, los **turnos** y el **reporte de cierre de caja**.
+- [ ] Revisar el **ancho** (nada cortado), el **corte** del papel, las **tildes y la ñ**, y la legibilidad. Si es posible, guarde una foto y anótelo en el informe de la prueba.
+- [ ] Imprimir un **informe de laboratorio** en A4.
+
+**D. Operación**
+
+- [ ] Programar los respaldos ([respaldos.md](respaldos.md)) y hacer **una prueba de restauración**.
+- [ ] Guardar `ECO_RESPALDO_CLAVE` y el `.env` **fuera** del servidor.
+- [ ] Crear los usuarios reales desde **Usuarios** y **retirar** cualquier usuario demo (`@ejemplo.test`).
+- [ ] Comprobar en **Auditoría** que aparecen los accesos de la prueba.
