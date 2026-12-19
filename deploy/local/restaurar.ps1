@@ -23,6 +23,12 @@ $env:ECO_RESPALDO_CLAVE = $Clave
 
 $nombre = Split-Path $Archivo -Leaf
 New-Item -ItemType Directory -Force respaldos/restaurar, respaldos/.tmp | Out-Null
+# respaldos/ guarda el volcado de la base en claro mientras se cifra: solo Administradores, SYSTEM y quien lo ejecuta.
+$yo = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+icacls respaldos /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)(F)' '*S-1-5-18:(OI)(CI)(F)' "*${yo}:(OI)(CI)(F)" *> $null
+if ($LASTEXITCODE -ne 0) { Write-Warning 'No pude restringir los permisos de respaldos/; hágalo a mano (solo Administradores).' }
+$ErrorActionPreference = $prev
 Copy-Item $Archivo "respaldos/restaurar/$nombre" -Force
 if (Test-Path "$Archivo.sha256") { Copy-Item "$Archivo.sha256" "respaldos/restaurar/$nombre.sha256" -Force }
 try {
