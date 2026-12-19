@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/auth-context'
-import { esRol, ETIQUETA_ROL, type Rol } from '@/features/auth/permisos'
+import { esRol, ETIQUETA_ROL } from '@/features/auth/permisos'
 import { mensajeDeError } from '@/lib/errores'
 import {
   cargarInicioAdmin,
@@ -43,13 +43,11 @@ function Tarjeta({
   icono,
   cargando,
   children,
-  to,
 }: {
   titulo: string
   icono: ReactNode
   cargando: boolean
   children: ReactNode
-  to?: string
 }) {
   const cuerpo = (
     <Card className="h-full transition-colors duration-150 ease-[var(--easing)] hover:border-primary/40">
@@ -66,16 +64,7 @@ function Tarjeta({
       </CardContent>
     </Card>
   )
-  return to ? (
-    <Link
-      to={to}
-      className="rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    >
-      {cuerpo}
-    </Link>
-  ) : (
-    cuerpo
-  )
+  return cuerpo
 }
 
 function Rejilla({ children }: { children: ReactNode }) {
@@ -89,7 +78,7 @@ function Recepcion() {
     <>
       {error && <Aviso texto={error} />}
       <Rejilla>
-        <Tarjeta titulo="Caja" icono={<Wallet />} cargando={cargando} to="/caja">
+        <Tarjeta titulo="Caja" icono={<Wallet />} cargando={cargando}>
           {caja ? (
             <>
               <span className="text-base font-medium text-estado-completado-fg">
@@ -107,12 +96,7 @@ function Recepcion() {
         <Tarjeta titulo="Turnos de hoy" icono={<ClipboardList />} cargando={cargando}>
           <Cifra valor={datos?.turnos ?? 0} />
         </Tarjeta>
-        <Tarjeta
-          titulo="Resultados listos para entregar"
-          icono={<Inbox />}
-          cargando={cargando}
-          to="/recepcion"
-        >
+        <Tarjeta titulo="Resultados listos para entregar" icono={<Inbox />} cargando={cargando}>
           <Cifra valor={datos?.listos ?? 0} />
         </Tarjeta>
       </Rejilla>
@@ -144,7 +128,6 @@ function Tecnico() {
             titulo={titulo}
             icono={clave === 'atrasados' ? <AlertTriangle /> : <Inbox />}
             cargando={cargando}
-            to="/bandeja"
           >
             <Cifra valor={datos?.[clave] ?? 0} />
           </Tarjeta>
@@ -161,39 +144,19 @@ function Admin() {
     <>
       {error && <Aviso texto={error} />}
       <Rejilla>
-        <Tarjeta
-          titulo="Ingresos de hoy"
-          icono={<Wallet />}
-          cargando={cargando}
-          to="/estado-resultados"
-        >
+        <Tarjeta titulo="Ingresos de hoy" icono={<Wallet />} cargando={cargando}>
           <Cifra valor={datos?.ingresosDia ?? 0} usd />
         </Tarjeta>
-        <Tarjeta
-          titulo="Ingresos de la semana"
-          icono={<Wallet />}
-          cargando={cargando}
-          to="/estado-resultados"
-        >
+        <Tarjeta titulo="Ingresos de la semana" icono={<Wallet />} cargando={cargando}>
           <Cifra valor={datos?.ingresosSemana ?? 0} usd />
         </Tarjeta>
-        <Tarjeta titulo="Cajas abiertas" icono={<Wallet />} cargando={cargando} to="/caja">
+        <Tarjeta titulo="Cajas abiertas" icono={<Wallet />} cargando={cargando}>
           <Cifra valor={datos?.cajasAbiertas ?? 0} />
         </Tarjeta>
-        <Tarjeta
-          titulo="Alertas de stock"
-          icono={<AlertTriangle />}
-          cargando={cargando}
-          to="/alertas"
-        >
+        <Tarjeta titulo="Alertas de stock" icono={<AlertTriangle />} cargando={cargando}>
           <Cifra valor={(a?.lotes ?? 0) + (a?.reposicion ?? 0)} />
         </Tarjeta>
-        <Tarjeta
-          titulo="Faltantes de consumo"
-          icono={<AlertTriangle />}
-          cargando={cargando}
-          to="/alertas"
-        >
+        <Tarjeta titulo="Faltantes de consumo" icono={<AlertTriangle />} cargando={cargando}>
           <Cifra valor={a?.faltantes ?? 0} />
         </Tarjeta>
       </Rejilla>
@@ -212,23 +175,6 @@ function Aviso({ texto }: { texto: string }) {
   )
 }
 
-const ACCESOS: Record<Rol, { ruta: string; etiqueta: string }[]> = {
-  recepcion: [
-    { ruta: '/recepcion', etiqueta: 'Buscar paciente' },
-    { ruta: '/egresos', etiqueta: 'Egresos e ingresos' },
-  ],
-  tecnico: [
-    { ruta: '/estudios', etiqueta: 'Estudios' },
-    { ruta: '/inventario', etiqueta: 'Inventario' },
-  ],
-  admin: [
-    { ruta: '/recepcion', etiqueta: 'Recepción' },
-    { ruta: '/bandeja', etiqueta: 'Bandeja' },
-    { ruta: '/inventario', etiqueta: 'Inventario' },
-    { ruta: '/auditoria', etiqueta: 'Auditoría' },
-  ],
-}
-
 export function InicioPage() {
   const { perfil } = useAuth()
   if (!perfil || !esRol(perfil.rol)) return null
@@ -244,13 +190,6 @@ export function InicioPage() {
       {rol === 'recepcion' && <Recepcion />}
       {rol === 'tecnico' && <Tecnico />}
       {rol === 'admin' && <Admin />}
-      <nav aria-label="Accesos rápidos" className="flex flex-wrap gap-2">
-        {ACCESOS[rol].map((a) => (
-          <Button key={a.ruta} asChild variant="secundaria">
-            <Link to={a.ruta}>{a.etiqueta}</Link>
-          </Button>
-        ))}
-      </nav>
     </div>
   )
 }
