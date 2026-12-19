@@ -6,6 +6,8 @@ import { abrirCaja, cajaActual, type CajaActual } from './api'
 import { ArqueoForm } from './ArqueoForm'
 import { ReporteSesion } from './ReporteSesion'
 import { SesionesCaja } from './SesionesCaja'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 
 function AbrirCaja({ onAbierta }: { onAbierta: () => void }) {
   const [fondo, setFondo] = useState('')
@@ -58,13 +60,9 @@ function AbrirCaja({ onAbierta }: { onAbierta: () => void }) {
           {error}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={enviando}
-        className="w-full rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-4 py-2 font-medium text-primary-foreground disabled:opacity-50"
-      >
+      <Button className="w-full" type="submit" disabled={enviando}>
         {enviando ? 'Abriendo…' : 'Abrir caja'}
-      </button>
+      </Button>
     </form>
   )
 }
@@ -111,7 +109,13 @@ export function CajaPage() {
         </p>
       )}
       {caja === undefined ? (
-        !error && <p>Cargando caja…</p>
+        !error && (
+          <div role="status" className="space-y-2">
+            <span className="sr-only">Cargando caja…</span>
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        )
       ) : caja === null ? (
         <AbrirCaja onAbierta={recargar} />
       ) : caja.estado === 'CERRADA' ? (

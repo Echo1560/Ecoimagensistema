@@ -12,6 +12,8 @@ import {
   subtotal,
   totalContado,
 } from './conteo'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 
 const MAX_OBS = 300
 
@@ -52,7 +54,11 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
         {error}
       </p>
     ) : (
-      <p>Cargando caja…</p>
+      <div role="status" className="space-y-2">
+        <span className="sr-only">Cargando caja…</span>
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+      </div>
     )
   }
 
@@ -193,14 +199,14 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
             {error}
           </p>
         )}
-        <button
+        <Button
+          className="w-full"
           type="button"
           disabled={invalido || verificando}
           onClick={() => void pedirConfirmacion()}
-          className="w-full rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-4 py-2 font-medium text-primary-foreground disabled:opacity-50"
         >
           Cerrar caja
-        </button>
+        </Button>
       </div>
 
       {confirmando && (
@@ -226,23 +232,18 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
               administrador puede reabrirla.
             </p>
             <div className="flex justify-end gap-2">
-              <button
+              <Button
+                variant="contorno"
                 type="button"
                 autoFocus
                 disabled={cerrando}
                 onClick={() => setConfirmando(false)}
-                className="rounded border px-4 py-2 hover:bg-muted"
               >
                 Volver a contar
-              </button>
-              <button
-                type="button"
-                disabled={cerrando}
-                onClick={() => void cerrar()}
-                className="rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-4 py-2 font-medium text-primary-foreground disabled:opacity-50"
-              >
+              </Button>
+              <Button type="button" disabled={cerrando} onClick={() => void cerrar()}>
                 {cerrando ? 'Cerrando…' : 'Sí, cerrar caja'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
