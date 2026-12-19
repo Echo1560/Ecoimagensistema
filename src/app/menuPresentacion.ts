@@ -1,0 +1,45 @@
+import {
+  BarChart3,
+  BellRing,
+  BookOpen,
+  ClipboardList,
+  FlaskConical,
+  Home,
+  Inbox,
+  Package,
+  ScrollText,
+  Truck,
+  Users,
+  UserRound,
+  Wallet,
+  Receipt,
+  type LucideIcon,
+} from 'lucide-react'
+
+export type GrupoMenu = 'Atención' | 'Resultados' | 'Gestión'
+
+export const ORDEN_GRUPOS: readonly GrupoMenu[] = ['Atención', 'Resultados', 'Gestión']
+
+interface Presentacion {
+  icono: LucideIcon
+  /** Sin grupo: va suelto arriba del menú. */
+  grupo?: GrupoMenu
+}
+
+/** Solo presentación: qué icono y grupo lleva cada ruta de `MENU` (los roles viven en permisos.ts). */
+export const PRESENTACION: Record<string, Presentacion> = {
+  '/': { icono: Home },
+  '/recepcion': { icono: UserRound, grupo: 'Atención' },
+  '/caja': { icono: Wallet, grupo: 'Atención' },
+  '/egresos': { icono: Receipt, grupo: 'Atención' },
+  '/estudios': { icono: FlaskConical, grupo: 'Resultados' },
+  '/bandeja': { icono: Inbox, grupo: 'Resultados' },
+  '/catalogo': { icono: ClipboardList, grupo: 'Gestión' },
+  '/inventario': { icono: Package, grupo: 'Gestión' },
+  '/recetas': { icono: BookOpen, grupo: 'Gestión' },
+  '/proveedores': { icono: Truck, grupo: 'Gestión' },
+  '/alertas': { icono: BellRing, grupo: 'Gestión' },
+  '/estado-resultados': { icono: BarChart3, grupo: 'Gestión' },
+  '/usuarios': { icono: Users, grupo: 'Gestión' },
+  '/auditoria': { icono: ScrollText, grupo: 'Gestión' },
+}

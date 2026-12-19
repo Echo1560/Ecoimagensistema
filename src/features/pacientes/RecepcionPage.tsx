@@ -30,8 +30,11 @@ interface Resultado {
 const ATAJOS =
   'Atajos: F2 buscar · F3 nuevo paciente · F4 editar ficha · F5 nueva orden · Esc volver'
 
-export function RecepcionPage() {
-  const [vista, setVista] = useState<Vista>({ tipo: 'buscar' })
+/** `pacienteInicial`: ficha que se abre directo (viene del buscador global Ctrl+K). */
+export function RecepcionPage({ pacienteInicial }: { pacienteInicial?: Paciente }) {
+  const [vista, setVista] = useState<Vista>(
+    pacienteInicial ? { tipo: 'ficha', paciente: pacienteInicial } : { tipo: 'buscar' },
+  )
   const [texto, setTexto] = useState('')
   const [resultado, setResultado] = useState<Resultado | null>(null)
   const [buscando, setBuscando] = useState(false)

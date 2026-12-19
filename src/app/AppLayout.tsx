@@ -1,47 +1,144 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { useState } from 'react'
+import { Outlet, useLocation } from 'react-router-dom'
+import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/auth-context'
 import { AvisoAlertas } from '@/features/inventario/AvisoAlertas'
-import { ETIQUETA_ROL, esRol, menuParaRol } from '@/features/auth/permisos'
+import { esRol, menuParaRol } from '@/features/auth/permisos'
+import { cn } from '@/lib/utils'
+import { BuscadorGlobal } from './BuscadorGlobal'
+import { MenuLateral } from './MenuLateral'
+
+const CLAVE_COLAPSADO = 'menu-colapsado'
+
+function leerColapsado(): boolean {
+  try {
+    return window.localStorage.getItem(CLAVE_COLAPSADO) === '1'
+  } catch {
+    return false
+  }
+}
 
 export function AppLayout() {
   const { perfil, cerrarSesion } = useAuth()
+  const ubicacion = useLocation()
+  const [colapsado, setColapsado] = useState(leerColapsado)
+  const [cajon, setCajon] = useState(false)
   if (!perfil || !esRol(perfil.rol)) return null
-  const menu = menuParaRol(perfil.rol)
+  const rol = perfil.rol
+  const menu = menuParaRol(rol)
+
+  function alternarColapso() {
+    const nuevo = !colapsado
+    setColapsado(nuevo)
+    try {
+      window.localStorage.setItem(CLAVE_COLAPSADO, nuevo ? '1' : '0')
+    } catch {
+      // Sin almacenamiento: el estado vale solo para esta sesión.
+    }
+  }
+
+  const salir = () => void cerrarSesion()
+  const marca = (
+    <span className="flex items-center gap-2 font-semibold">
+      <span aria-hidden className="size-3 shrink-0 rounded-full bg-marca" />
+      <span className={cn('truncate', colapsado && 'md:sr-only')}>Ecoimagen Rocafuerte</span>
+    </span>
+  )
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="flex flex-wrap items-center gap-4 border-b bg-surface px-4 py-2">
-        <span className="font-semibold">Ecoimagen Rocafuerte</span>
-        <nav aria-label="Principal" className="flex gap-1">
-          {menu.map((item) => (
-            <NavLink
-              key={item.ruta}
-              to={item.ruta}
-              end={item.ruta === '/'}
-              className={({ isActive }) =>
-                `rounded px-3 py-1.5 text-sm ${isActive ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`
-              }
-            >
-              {item.etiqueta}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="ml-auto flex items-center gap-3 text-sm">
-          <span>
-            {perfil.nombre} · {ETIQUETA_ROL[perfil.rol]}
-          </span>
-          <button
-            type="button"
-            onClick={() => void cerrarSesion()}
-            className="rounded border px-3 py-1.5 font-medium hover:bg-muted"
-          >
-            Cerrar sesión
-          </button>
+    <div className="min-h-screen bg-background md:flex">
+      <aside
+        className={cn(
+          'sticky top-0 hidden h-screen shrink-0 flex-col border-r bg-surface transition-[width] duration-150 ease-[var(--easing)] md:flex',
+          colapsado ? 'w-16' : 'w-60',
+        )}
+      >
+        <div
+          className={cn('flex h-14 items-center border-b px-4', colapsado && 'justify-center px-0')}
+        >
+          {colapsado ? (
+            <span
+              aria-hidden
+              className="size-3 rounded-full bg-marca"
+              title="Ecoimagen Rocafuerte"
+            />
+          ) : (
+            marca
+          )}
         </div>
-      </header>
-      <main className="p-4">
-        <Outlet />
-      </main>
+        <div className="min-h-0 flex-1">
+          <MenuLateral
+            menu={menu}
+            nombre={perfil.nombre}
+            rol={rol}
+            colapsado={colapsado}
+            alCerrarSesion={salir}
+          />
+        </div>
+      </aside>
+
+      <DialogPrimitive.Root open={cajon} onOpenChange={setCajon}>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-150 md:hidden" />
+          <DialogPrimitive.Content
+            aria-describedby={undefined}
+            className="fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] border-r bg-surface shadow-lg data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:animate-in data-[state=open]:slide-in-from-left data-[state=open]:duration-150 md:hidden"
+          >
+            <DialogPrimitive.Title className="flex h-14 items-center border-b px-4">
+              {marca}
+            </DialogPrimitive.Title>
+            <div className="h-[calc(100%-3.5rem)]">
+              <MenuLateral
+                menu={menu}
+                nombre={perfil.nombre}
+                rol={rol}
+                alNavegar={() => setCajon(false)}
+                alCerrarSesion={salir}
+              />
+            </div>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 border-t-2 border-t-marca border-b bg-surface">
+          <div className="flex h-14 items-center gap-2 px-3">
+            <Button
+              variant="fantasma"
+              size="icon"
+              className="md:hidden"
+              onClick={() => setCajon(true)}
+              aria-label="Abrir menú"
+            >
+              <Menu aria-hidden />
+            </Button>
+            <Button
+              variant="fantasma"
+              size="icon"
+              className="hidden md:inline-flex"
+              onClick={alternarColapso}
+              aria-label={colapsado ? 'Expandir menú' : 'Contraer menú'}
+              aria-expanded={!colapsado}
+            >
+              {colapsado ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
+            </Button>
+            <BuscadorGlobal rol={rol} />
+            <div className="ml-auto flex items-center gap-1">
+              {/* Lugar del interruptor sol/luna: se monta en R7 (TITA-229), cuando todas las pantallas estén migradas. */}
+            </div>
+          </div>
+        </header>
+        <main className="min-w-0 flex-1 p-4">
+          <div
+            key={ubicacion.pathname}
+            className="animate-in fade-in-0 duration-150 motion-reduce:animate-none"
+          >
+            <Outlet />
+          </div>
+        </main>
+      </div>
       <AvisoAlertas />
     </div>
   )
