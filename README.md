@@ -105,4 +105,4 @@ Opcional, para imprimir sin diálogo: abrir Chrome con `--kiosk-printing` en un 
 
 ## Instalación local sin internet
 
-Paquete para el servidor del centro (Docker Compose con Supabase autoalojado, TLS en la LAN, frontend estático, migraciones y funciones incluidas): [`docs/instalacion-local.md`](docs/instalacion-local.md). Se prepara con `node deploy/local/preparar-paquete.mjs` y se instala con `deploy/local/instalar.ps1` (Windows) o `instalar.sh`.
+Paquete para el servidor del centro (Docker Compose con Supabase autoalojado, TLS en la LAN, frontend estático, migraciones y funciones incluidas): [`docs/instalacion-local.md`](docs/instalacion-local.md). Se prepara con `node deploy/local/preparar-paquete.mjs` y se instala con `deploy/local/instalar.ps1` (Windows) o `instalar.sh`. Respaldos cifrados y restauración: [`docs/respaldos.md`](docs/respaldos.md).

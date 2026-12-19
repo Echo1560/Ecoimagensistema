@@ -204,6 +204,54 @@ services:
       - www:/srv/www:ro
       - caddy-datos:/data
 
+  # --- Respaldos (M7-03). No arrancan con `up`: los lanzan respaldar/restaurar
+  # (profile «herramientas»). Ver docs/respaldos.md.
+  # 1) La base (necesita pg_dump/pg_restore, que trae la imagen de Postgres).
+  respaldo-bd:
+    image: *img-db
+    profiles: ['herramientas']
+    restart: 'no'
+    entrypoint: ['bash', '/scripts/respaldo-bd.sh']
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./scripts:/scripts:ro
+      - ../../supabase/migrations:/migraciones:ro
+      - ./respaldos/.tmp:/trabajo
+
+  # 2) Los archivos y el paquete cifrado (la imagen de Edge Runtime trae openssl).
+  respaldo:
+    image: *img-functions
+    profiles: ['herramientas']
+    restart: 'no'
+    entrypoint: ['sh', '/scripts/respaldo.sh']
+    environment:
+      ECO_RESPALDO_CLAVE: ${ECO_RESPALDO_CLAVE:-}
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./.env:/entorno/.env:ro
+      - ./respaldos/.tmp:/trabajo
+      - ./respaldos:/respaldos
+      - ${ECO_RESPALDO_SEMANAL:-./respaldos/semanal}:/semanal
+      - storage-datos:/datos/storage:ro
+      - caddy-datos:/datos/caddy:ro
+
+  # Igual que `respaldo`, pero con los volúmenes en escritura (solo lo usa restaurar).
+  restaurar-archivos:
+    image: *img-functions
+    profiles: ['herramientas']
+    restart: 'no'
+    entrypoint: ['sh', '/scripts/respaldo.sh']
+    environment:
+      ECO_RESPALDO_CLAVE: ${ECO_RESPALDO_CLAVE:-}
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./respaldos/.tmp:/trabajo
+      - ./respaldos:/respaldos
+      - ${ECO_RESPALDO_SEMANAL:-./respaldos/semanal}:/semanal
+      - storage-datos:/datos/storage
+      - caddy-datos:/datos/caddy
+
 volumes:
   db-datos:
   db-config:

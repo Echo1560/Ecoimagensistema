@@ -44,6 +44,11 @@ if (-not (Test-Path .env)) {
   Write-Host '.env existente: se conservan los secretos y la dirección.'
 }
 
+# .env tiene todas las claves: solo Administradores, SYSTEM (tareas de respaldo) y quien instala.
+$yo = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+icacls .env /inheritance:r /grant:r '*S-1-5-32-544:(F)' '*S-1-5-18:(F)' "*${yo}:(F)" *> $null
+if ($LASTEXITCODE -ne 0) { Write-Warning 'No pude restringir los permisos de .env; hágalo a mano (solo Administradores).' }
+
 if ($Demo) { $env:ECO_CARGAR_DEMO = '1' }
 docker compose up -d --remove-orphans --wait --wait-timeout 300
 if ($LASTEXITCODE -ne 0) { throw 'El sistema no arrancó. Revise: docker compose logs' }
@@ -54,3 +59,8 @@ Write-Host ''
 Write-Host "Listo. Abra $($cfg['ECO_ORIGEN']) desde cualquier PC de la red."
 Write-Host "1) Instale el certificado en cada PC: http://$($cfg['ECO_HOST']):$($cfg['ECO_PUERTO_HTTP'])/ca.crt (ver docs/instalacion-local.md)."
 Write-Host '2) Cree el primer Admin: .\crear-admin.ps1'
+$huella = (docker compose exec -T proxy sha256sum /data/caddy/pki/authorities/local/root.crt) -split '\s+' | Select-Object -First 1
+Write-Host ''
+Write-Host "Huella SHA-256 del certificado raíz (compárela en CADA PC con: certutil -hashfile ca.crt SHA256):"
+Write-Host "  $huella"
+Write-Host '3) Respaldos: .\programar-respaldos.ps1 (como Administrador) y anote ECO_RESPALDO_CLAVE de .env fuera del servidor (docs/respaldos.md).'

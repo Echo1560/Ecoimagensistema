@@ -31,6 +31,10 @@ ANON_KEY=$(jwt anon)
 SERVICE_ROLE_KEY=$(jwt service_role)
 LIMPIEZA_ADJUNTOS_SECRETO=$(hex 32)
 NOTIFICACIONES_SECRETO=$(hex 32)
+# Clave que cifra los respaldos (docs/respaldos.md). ANÓTELA fuera del servidor: sin ella no se abren.
+ECO_RESPALDO_CLAVE=$(hex 24)
+# Carpeta de la copia semanal (opcional, p. ej. otro disco: D:/Respaldos o /mnt/disco2/ecoimagen). Por defecto ./respaldos/semanal
+# ECO_RESPALDO_SEMANAL=
 # Correo (opcional; ver docs/notificaciones.md). Sin esto los avisos quedan NO_CONFIGURADA.
 CORREO_PROVEEDOR=resend
 CORREO_API_KEY=

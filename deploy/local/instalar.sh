@@ -50,4 +50,8 @@ cat <<MSG
 Listo. Abra $origen desde cualquier PC de la red.
 1) Instale el certificado en cada PC: http://$(grep "^ECO_HOST=" .env | cut -d= -f2-):$(grep "^ECO_PUERTO_HTTP=" .env | cut -d= -f2-)/ca.crt (ver docs/instalacion-local.md).
 2) Cree el primer Admin: ./crear-admin.sh
+3) Respaldos: ./programar-respaldos.sh y anote ECO_RESPALDO_CLAVE de .env fuera del servidor (docs/respaldos.md).
+
+Huella SHA-256 del certificado raíz (compárela en CADA PC con: sha256sum ca.crt / certutil -hashfile ca.crt SHA256):
+  $(docker compose exec -T proxy sha256sum /data/caddy/pki/authorities/local/root.crt | awk '{print $1}')
 MSG
