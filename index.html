@@ -5,6 +5,19 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ecoimagen Rocafuerte</title>
+    <script>
+      // Aplica el tema antes del primer pintado (evita el destello claro).
+      try {
+        var t = localStorage.getItem('ecoimagen.tema')
+        if (
+          t === 'noche' ||
+          (t === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches)
+        ) {
+          document.documentElement.classList.add('dark')
+          document.documentElement.style.colorScheme = 'dark'
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

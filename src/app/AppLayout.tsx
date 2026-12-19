@@ -9,8 +9,8 @@ export function AppLayout() {
   const menu = menuParaRol(perfil.rol)
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="flex flex-wrap items-center gap-4 border-b bg-white px-4 py-2">
+    <div className="min-h-screen bg-background">
+      <header className="flex flex-wrap items-center gap-4 border-b bg-surface px-4 py-2">
         <span className="font-semibold">Ecoimagen Rocafuerte</span>
         <nav aria-label="Principal" className="flex gap-1">
           {menu.map((item) => (
@@ -19,7 +19,7 @@ export function AppLayout() {
               to={item.ruta}
               end={item.ruta === '/'}
               className={({ isActive }) =>
-                `rounded px-3 py-1.5 text-sm ${isActive ? 'bg-slate-900 text-white' : 'hover:bg-slate-100'}`
+                `rounded px-3 py-1.5 text-sm ${isActive ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`
               }
             >
               {item.etiqueta}
@@ -33,7 +33,7 @@ export function AppLayout() {
           <button
             type="button"
             onClick={() => void cerrarSesion()}
-            className="rounded border px-3 py-1.5 font-medium hover:bg-slate-100"
+            className="rounded border px-3 py-1.5 font-medium hover:bg-muted"
           >
             Cerrar sesión
           </button>

@@ -17,6 +17,7 @@ import { ProveedoresPage } from '@/features/inventario/ProveedoresPage'
 import { RecetaPage } from '@/features/inventario/RecetaPage'
 import { RecepcionPage } from '@/features/pacientes/RecepcionPage'
 import { ResultadosPacientePage } from '@/features/resultados-paciente/ResultadosPacientePage'
+import { UiShowcasePage } from '@/app/UiShowcasePage'
 import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 
 function Inicio() {
@@ -50,6 +51,7 @@ export function AppRoutes() {
             <Route path="pacientes/:pacienteId/historial" element={<HistorialPacientePage />} />
           </Route>
           <Route element={<RutaProtegida roles={['admin']} />}>
+            <Route path="_ui" element={<UiShowcasePage />} />
             <Route path="usuarios" element={<UsuariosPage />} />
             <Route path="auditoria" element={<AuditoriaPage />} />
             <Route path="estado-resultados" element={<EstadoResultadosPage />} />

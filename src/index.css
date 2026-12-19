@@ -1,49 +1,90 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+/* Tipografía empaquetada (sin CDN): Inter variable. */
+@import '@fontsource-variable/inter';
 
 @custom-variant dark (&:is(.dark *));
 
+/* Paleta A · Marino clínico. Claro por defecto; .dark es el modo noche. */
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --background: #f7f8fa;
+  --foreground: #0f1b2d;
+  --surface: #ffffff;
+  --surface-foreground: #0f1b2d;
+  --primary: #1e3a8a;
+  --primary-foreground: #ffffff;
+  --secondary: #e8ecf4;
+  --secondary-foreground: #1e3a8a;
+  --muted: #eceff5;
+  --muted-foreground: #4f5b70;
+  --accent: #eceff5;
+  --accent-foreground: #0f1b2d;
+  --marca: #d9544d;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --border: #d5dbe6;
+  --input: #8a94a6;
+  --ring: #1e3a8a;
+  /* Estados de estudio (distintos de la marca). */
+  --estado-pendiente: #e5e7eb;
+  --estado-pendiente-fg: #374151;
+  --estado-proceso: #dbeafe;
+  --estado-proceso-fg: #1d4ed8;
+  --estado-validar: #fef3c7;
+  --estado-validar-fg: #92400e;
+  --estado-completado: #dcfce7;
+  --estado-completado-fg: #166534;
+  --estado-anulado: #fee2e2;
+  --estado-anulado-fg: #991b1b;
+  --error: #fee2e2;
+  --error-fg: #b42318;
+  --duracion: 150ms;
+  --easing: cubic-bezier(0.2, 0, 0, 1);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --background: #0b1220;
+  --foreground: #e6eaf2;
+  --surface: #141c2e;
+  --surface-foreground: #e6eaf2;
+  --primary: #7fa2f5;
+  --primary-foreground: #0b1220;
+  --secondary: #1f2a44;
+  --secondary-foreground: #c9d7fb;
+  --muted: #1a2438;
+  --muted-foreground: #9aa6bd;
+  --accent: #1a2438;
+  --accent-foreground: #e6eaf2;
+  --marca: #f08a84;
+  --destructive: #f87171;
+  --destructive-foreground: #0b1220;
+  --border: #26324a;
+  --input: #5b6b8c;
+  --ring: #7fa2f5;
+  --estado-pendiente: #2a3346;
+  --estado-pendiente-fg: #cbd2e0;
+  --estado-proceso: #1e3a6e;
+  --estado-proceso-fg: #bfd4ff;
+  --estado-validar: #4a3510;
+  --estado-validar-fg: #fcd98a;
+  --estado-completado: #14392a;
+  --estado-completado-fg: #9be5b8;
+  --estado-anulado: #4a1d1d;
+  --estado-anulado-fg: #fca5a5;
+  --error: #4a1d1d;
+  --error-fg: #fca5a5;
 }
 
 @theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -52,10 +93,30 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-marca: var(--marca);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-estado-pendiente: var(--estado-pendiente);
+  --color-estado-pendiente-fg: var(--estado-pendiente-fg);
+  --color-estado-proceso: var(--estado-proceso);
+  --color-estado-proceso-fg: var(--estado-proceso-fg);
+  --color-estado-validar: var(--estado-validar);
+  --color-estado-validar-fg: var(--estado-validar-fg);
+  --color-estado-completado: var(--estado-completado);
+  --color-estado-completado-fg: var(--estado-completado-fg);
+  --color-estado-anulado: var(--estado-anulado);
+  --color-estado-anulado-fg: var(--estado-anulado-fg);
+  --color-error: var(--error);
+  --color-error-fg: var(--error-fg);
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
 }
 
 /*
@@ -106,6 +167,66 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  /* Foco visible con anillo en todo elemento interactivo. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Destino táctil mínimo de 40 px en botones y campos. */
+  button,
+  [role='button'],
+  input:not([type='checkbox'], [type='radio']),
+  select {
+    min-height: 2.5rem;
+  }
+}
+
+/* Cambio de tema con transición suave (la clase la pone el proveedor un instante). */
+.theme-transition,
+.theme-transition *,
+.theme-transition *::before,
+.theme-transition *::after {
+  transition:
+    background-color 200ms var(--easing),
+    border-color 200ms var(--easing),
+    color 200ms var(--easing),
+    fill 200ms var(--easing) !important;
+}
+
+/* Reduced motion: se desactiva toda animación y transición. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Impresos: blanco y negro siempre, sea cual sea el tema. */
+@media print {
+  :root,
+  .dark {
+    --background: #fff;
+    --foreground: #000;
+    --surface: #fff;
+    --surface-foreground: #000;
+    --muted-foreground: #000;
+    --border: #000;
+    color-scheme: light;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  * {
+    animation: none !important;
+    transition: none !important;
+    box-shadow: none !important;
   }
 }
