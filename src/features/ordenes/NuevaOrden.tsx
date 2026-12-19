@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { toast } from 'sonner'
 import {
   aMonto,
   comparar,
@@ -163,6 +164,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
 
   async function confirmar(e: FormEvent) {
     e.preventDefault()
+    if (enviando) return
     const problema = validar()
     if (problema) {
       setError(problema)
@@ -229,7 +231,9 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
           referencia: referencia.trim(),
         })
       }
-      setResultado(await registrarPagos(actual.orden_id, pagos))
+      const pagado = await registrarPagos(actual.orden_id, pagos)
+      setResultado(pagado)
+      toast.success(pagado.estado_pago === 'PAGADO' ? 'Orden pagada' : 'Abono registrado')
     } catch (err) {
       // Autorización usada o vencida: el próximo intento vuelve a pedir la clave.
       if (err instanceof ErrorApp && err.codigo === 'DESCUENTO_NO_AUTORIZADO') setAutorizacion(null)
@@ -265,7 +269,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
       <div className="max-w-2xl space-y-3">
         <p
           role="alert"
-          className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          className="rounded border border-error-fg/40 bg-error p-3 text-sm text-error-fg"
         >
           {errorCarga}
         </p>
@@ -281,7 +285,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
     return (
       <article
         aria-label="Orden cobrada"
-        className="max-w-2xl space-y-4 rounded-lg border bg-white p-4"
+        className="max-w-2xl space-y-4 rounded-lg border bg-surface p-4"
       >
         <h2 className="text-xl font-semibold">
           {resultado.estado_pago === 'PAGADO' ? 'Orden pagada' : 'Abono registrado'}
@@ -298,11 +302,13 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
           </p>
         )}
         {comparar(cobro.vuelto, '0') > 0 && (
-          <p className="text-lg font-semibold">Vuelto: {formatearUSD(cobro.vuelto)}</p>
+          <p className="rounded-lg bg-estado-completado p-3 text-2xl font-bold text-estado-completado-fg tabular-nums">
+            Vuelto: {formatearUSD(cobro.vuelto)}
+          </p>
         )}
         {orden && (
           <div>
-            <h3 className="text-sm font-medium text-slate-600">Turnos</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">Turnos</h3>
             <ul className="mt-1 flex flex-wrap gap-2">
               {orden.turnos.map((t) => (
                 <li key={t.codigo} className="rounded border px-3 py-2 text-lg font-semibold">
@@ -317,7 +323,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
           type="button"
           autoFocus
           onClick={onCerrar}
-          className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white"
+          className="rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-3 py-2 text-sm font-medium text-primary-foreground"
         >
           Terminar
         </button>
@@ -331,7 +337,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
       <form
         onSubmit={(e) => void abrir(e)}
         aria-label="Abrir caja"
-        className="max-w-md space-y-3 rounded-lg border bg-white p-4"
+        className="max-w-md space-y-3 rounded-lg border bg-surface p-4"
       >
         <h2 className="text-xl font-semibold">
           {cerrada ? 'Caja cerrada' : 'Abra la caja primero'}
@@ -357,7 +363,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
         {error && (
           <p
             role="alert"
-            className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800"
+            className="rounded border border-error-fg/40 bg-error p-2 text-sm text-error-fg"
           >
             {error}
           </p>
@@ -367,7 +373,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
             <button
               type="submit"
               disabled={enviando}
-              className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
+              className="rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
             >
               {enviando ? 'Abriendo…' : 'Abrir caja'}
             </button>
@@ -391,7 +397,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
     >
       <h2 className="text-xl font-semibold">Nueva orden — {nombre}</h2>
 
-      <fieldset disabled={orden !== null} className="space-y-3 rounded-lg border bg-white p-4">
+      <fieldset disabled={orden !== null} className="space-y-3 rounded-lg border bg-surface p-4">
         <legend className="px-1 text-sm font-medium">Servicios</legend>
         <div className="space-y-1">
           <label htmlFor="buscar-servicio" className="block text-sm font-medium">
@@ -419,10 +425,10 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
                   <button
                     type="button"
                     onClick={() => agregar(s)}
-                    className="flex w-full justify-between gap-2 px-3 py-2 text-left hover:bg-slate-50"
+                    className="flex w-full justify-between gap-2 px-3 py-2 text-left hover:bg-muted"
                   >
                     <span>
-                      <span className="text-sm text-slate-600">{s.codigo}</span> {s.nombre}
+                      <span className="text-sm text-muted-foreground">{s.codigo}</span> {s.nombre}
                     </span>
                     <span className="font-medium">{formatearUSD(aMonto(s.precio))}</span>
                   </button>
@@ -431,7 +437,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
             </ul>
           )}
           {busqueda.trim() !== '' && sugerencias.length === 0 && (
-            <p className="text-sm text-slate-600">No hay servicios que coincidan.</p>
+            <p className="text-sm text-muted-foreground">No hay servicios que coincidan.</p>
           )}
         </div>
 
@@ -440,7 +446,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
             {elegidos.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-2 px-3 py-2">
                 <span>
-                  <span className="text-sm text-slate-600">{s.area}</span> {s.nombre}
+                  <span className="text-sm text-muted-foreground">{s.area}</span> {s.nombre}
                 </span>
                 <span className="flex items-center gap-3">
                   <span className="font-medium">{formatearUSD(aMonto(s.precio))}</span>
@@ -507,7 +513,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
         )}
       </fieldset>
 
-      <fieldset disabled={orden !== null} className="space-y-3 rounded-lg border bg-white p-4">
+      <fieldset disabled={orden !== null} className="space-y-3 rounded-lg border bg-surface p-4">
         <legend className="px-1 text-sm font-medium">
           Descuento (requiere autorización de Admin)
         </legend>
@@ -534,7 +540,9 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
           )}
         </div>
         {hayDescuento && autorizado && orden === null && (
-          <p className="text-sm text-slate-600">Descuento autorizado por el Administrador.</p>
+          <p className="text-sm text-muted-foreground">
+            Descuento autorizado por el Administrador.
+          </p>
         )}
         {pideAdmin && (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -561,18 +569,18 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
           </div>
         )}
         {!descuentoValido && (
-          <p className="text-sm text-red-700">El descuento no es válido o supera el subtotal.</p>
+          <p className="text-sm text-error-fg">El descuento no es válido o supera el subtotal.</p>
         )}
       </fieldset>
 
-      <section aria-label="Cobro" className="space-y-3 rounded-lg border bg-white p-4">
+      <section aria-label="Cobro" className="space-y-3 rounded-lg border bg-surface p-4">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-right sm:max-w-xs">
-          <dt className="text-left text-sm text-slate-600">Subtotal</dt>
+          <dt className="text-left text-sm text-muted-foreground">Subtotal</dt>
           <dd>{formatearUSD(subtotal)}</dd>
-          <dt className="text-left text-sm text-slate-600">Descuento</dt>
+          <dt className="text-left text-sm text-muted-foreground">Descuento</dt>
           <dd>-{formatearUSD(descuentoMonto)}</dd>
           <dt className="text-left font-semibold">Total</dt>
-          <dd className="text-lg font-semibold">{formatearUSD(total)}</dd>
+          <dd className="text-3xl font-bold tabular-nums">{formatearUSD(total)}</dd>
         </dl>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block text-sm font-medium">
@@ -612,7 +620,10 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
           {comparar(cobro.vuelto, '0') > 0 && (
             <>
               {' '}
-              · Vuelto: <strong>{formatearUSD(cobro.vuelto)}</strong>
+              · Vuelto:{' '}
+              <strong className="rounded bg-estado-completado px-2 py-0.5 text-2xl text-estado-completado-fg tabular-nums">
+                {formatearUSD(cobro.vuelto)}
+              </strong>
             </>
           )}
         </p>
@@ -621,13 +632,13 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
       {error && (
         <p
           role="alert"
-          className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          className="rounded border border-error-fg/40 bg-error p-3 text-sm text-error-fg"
         >
           {error}
         </p>
       )}
       {orden && (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           La orden {orden.codigo} ya se creó. Corrija el dato indicado y confirme de nuevo: no se
           creará otra.
         </p>
@@ -637,7 +648,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
         <button
           type="submit"
           disabled={enviando || elegidos.length === 0}
-          className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+          className="rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
         >
           {enviando
             ? 'Procesando…'

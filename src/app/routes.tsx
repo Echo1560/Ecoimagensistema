@@ -18,6 +18,7 @@ import { RecetaPage } from '@/features/inventario/RecetaPage'
 import type { Paciente } from '@/features/pacientes/api'
 import { RecepcionPage } from '@/features/pacientes/RecepcionPage'
 import { ResultadosPacientePage } from '@/features/resultados-paciente/ResultadosPacientePage'
+import { InicioPage } from '@/features/inicio/InicioPage'
 import { UiShowcasePage } from '@/app/UiShowcasePage'
 import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 
@@ -28,10 +29,6 @@ function RecepcionRuta() {
   return <RecepcionPage key={ubicacion.key} pacienteInicial={paciente} />
 }
 
-function Inicio() {
-  return <h1 className="text-2xl font-semibold">Inicio</h1>
-}
-
 export function AppRoutes() {
   return (
     <Routes>
@@ -40,7 +37,7 @@ export function AppRoutes() {
       <Route path="/r/:token" element={<ResultadosPacientePage />} />
       <Route element={<RutaProtegida />}>
         <Route element={<AppLayout />}>
-          <Route index element={<Inicio />} />
+          <Route index element={<InicioPage />} />
           <Route element={<RutaProtegida roles={['admin', 'recepcion']} />}>
             <Route path="recepcion" element={<RecepcionRuta />} />
             <Route path="catalogo" element={<CatalogoPage />} />
@@ -67,7 +64,7 @@ export function AppRoutes() {
             <Route path="proveedores" element={<ProveedoresPage />} />
             <Route path="recetas" element={<RecetaPage />} />
           </Route>
-          <Route path="*" element={<Inicio />} />
+          <Route path="*" element={<InicioPage />} />
         </Route>
       </Route>
     </Routes>

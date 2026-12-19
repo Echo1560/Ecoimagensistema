@@ -35,10 +35,10 @@ function AbrirCaja({ onAbierta }: { onAbierta: () => void }) {
     <form
       onSubmit={(ev) => void abrir(ev)}
       aria-label="Abrir caja"
-      className="mx-auto max-w-sm space-y-3 rounded border bg-white p-4"
+      className="mx-auto max-w-sm space-y-3 rounded border bg-surface p-4"
     >
       <h2 className="text-lg font-semibold">Abrir caja</h2>
-      <p className="text-sm text-slate-600">Todavía no ha abierto su caja de hoy.</p>
+      <p className="text-sm text-muted-foreground">Todavía no ha abierto su caja de hoy.</p>
       <div>
         <label htmlFor="fondo-inicial" className="block text-sm font-medium">
           Fondo inicial (USD)
@@ -54,14 +54,14 @@ function AbrirCaja({ onAbierta }: { onAbierta: () => void }) {
         />
       </div>
       {error && (
-        <p role="alert" className="rounded bg-red-50 p-3 text-red-800">
+        <p role="alert" className="rounded bg-error p-3 text-error-fg">
           {error}
         </p>
       )}
       <button
         type="submit"
         disabled={enviando}
-        className="w-full rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-50"
+        className="w-full rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-4 py-2 font-medium text-primary-foreground disabled:opacity-50"
       >
         {enviando ? 'Abriendo…' : 'Abrir caja'}
       </button>
@@ -106,7 +106,7 @@ export function CajaPage() {
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">Caja</h1>
       {error && (
-        <p role="alert" className="rounded bg-red-50 p-3 text-red-800">
+        <p role="alert" className="rounded bg-error p-3 text-error-fg">
           {error}
         </p>
       )}
@@ -116,14 +116,14 @@ export function CajaPage() {
         <AbrirCaja onAbierta={recargar} />
       ) : caja.estado === 'CERRADA' ? (
         <div className="space-y-3">
-          <p role="status" className="rounded bg-slate-100 p-3 text-center">
+          <p role="status" className="rounded bg-muted p-3 text-center">
             Su caja de hoy está cerrada. Solo el administrador puede reabrirla.
           </p>
           <ReporteSesion key={`${caja.sesion_id}-${version}`} sesionId={caja.sesion_id} />
         </div>
       ) : (
         <div className="space-y-3">
-          <p className="text-center text-sm text-slate-600">
+          <p className="text-center text-sm text-muted-foreground">
             Caja {caja.estado === 'REABIERTA' ? 'reabierta' : 'abierta'} · jornada {caja.jornada} ·
             fondo inicial {formatearUSD(caja.fondo_inicial)}
           </p>
