@@ -1,0 +1,34 @@
+import { defineConfig, devices } from '@playwright/test'
+import { entornoSupabase } from './e2e/entorno'
+
+// E2E del flujo completo (M7-07). Necesita Supabase local encendido (`supabase start`):
+// la URL y la clave salen de `supabase status` o de E2E_SUPABASE_URL / E2E_SUPABASE_ANON_KEY.
+const { url, clave } = entornoSupabase()
+const PUERTO = Number(process.env.E2E_PUERTO ?? 5199)
+
+export default defineConfig({
+  testDir: './e2e',
+  testMatch: '**/*.spec.ts',
+  // Un solo flujo largo con estado compartido en la BD: nada en paralelo.
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  timeout: 120_000,
+  expect: { timeout: 10_000 },
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
+  use: {
+    baseURL: `http://localhost:${PUERTO}`,
+    locale: 'es-EC',
+    timezoneId: 'America/Guayaquil',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: {
+    command: `npm run dev -- --port ${PUERTO} --strictPort`,
+    url: `http://localhost:${PUERTO}`,
+    reuseExistingServer: false,
+    timeout: 60_000,
+    env: { VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: clave },
+  },
+})
