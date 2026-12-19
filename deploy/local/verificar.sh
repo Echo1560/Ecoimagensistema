@@ -20,7 +20,7 @@ if docker compose config 2>/dev/null | grep -Eq '^\s+- *"?(published: )?5432|pub
 
 echo "Base de datos:"
 psqlc() { docker compose exec -T db psql -U postgres -At -c "$1" 2>/dev/null; }
-r="$(psqlc "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'net' and p.proname in ('http_get','http_post') and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('public'::name, p.oid, 'execute'))" | tr -d '[:space:]')"
+r="$(psqlc "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'net' and p.proname like 'http_%' and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('public'::name, p.oid, 'execute'))" | tr -d '[:space:]')"
 [ "$r" = "0" ] && ok "anon y authenticated no pueden ejecutar net.http_*" || mal "anon/authenticated pueden ejecutar net.http_* ($r)"
 r="$(psqlc "select count(*) from cron.job where jobname in ('limpiar-adjuntos-huerfanos','enviar-notificaciones')" | tr -d '[:space:]')"
 [ "$r" = "2" ] && ok "tareas de pg_cron programadas" || mal "faltan tareas de pg_cron"
