@@ -34,6 +34,7 @@ export const MENU: readonly ItemMenu[] = [
   { ruta: '/recetas', etiqueta: 'Recetas', roles: ['admin'] },
   { ruta: '/proveedores', etiqueta: 'Proveedores', roles: ['admin'] },
   { ruta: '/usuarios', etiqueta: 'Usuarios', roles: ['admin'] },
+  { ruta: '/auditoria', etiqueta: 'Auditoría', roles: ['admin'] },
 ]
 
 export function menuParaRol(rol: Rol): ItemMenu[] {
