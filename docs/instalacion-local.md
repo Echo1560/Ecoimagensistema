@@ -124,7 +124,7 @@ docker compose -f docker-compose.yml -f docker-compose.sin-internet.yml up -d --
 
 > Si lo enciende **sin** hacer `down` antes, Docker mantiene la red anterior y `auth`/`storage` fallan con «lookup db … server misbehaving». `down` conserva los datos (nunca use `-v`).
 
-Deja la red interna de Docker sin salida a internet. Si el sistema arranca y funciona así (también `verificar.sh`), no depende de internet. Para volver a lo normal: `docker compose up -d`.
+Deja la red interna de Docker sin salida a internet. Si el sistema arranca y funciona así (también `verificar.sh`), no depende de internet. Para volver a lo normal: `docker compose down` y `docker compose up -d` (sin `-v`). **No ejecute `respaldar`, `restaurar` ni `instalar` mientras esté en este modo**: usan la configuración normal, recrean la red y los servicios pierden el DNS de `db`. Solo `proxy` conserva salida (necesita la red `publica` para publicar puertos); la base, `auth`, `storage` y `functions` quedan sin salida.
 
 **Aceptación ejecutada (M7-07).** Con una copia temporal, puertos 55380/55443 e `instalar.ps1`: instalación completa con y sin `-Demo`, `crear-admin` e inicio de sesión del Admin, y el flujo de ventanilla de `npm run test:e2e` (con `E2E_BASE_URL=https://localhost:55443`) por la URL HTTPS de Caddy con la red interna sin salida. La huella de `/ca.crt` coincidió con la del servidor. Lo que solo se puede comprobar en el servidor real (otro PC, importar la CA, impresora térmica) está en el checklist de [guia-usuario.md](guia-usuario.md#checklist-manual-en-el-servidor-real-del-centro).
 

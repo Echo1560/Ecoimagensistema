@@ -8,6 +8,12 @@ $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 if (-not (Test-Path .env)) { Write-Error 'No existe .env: ejecute primero .\instalar.ps1'; exit 1 }
 New-Item -ItemType Directory -Force respaldos/.tmp | Out-Null
+# respaldos/ guarda el volcado de la base en claro mientras se cifra: solo Administradores, SYSTEM y quien lo ejecuta.
+$yo = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+icacls respaldos /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)(F)' '*S-1-5-18:(OI)(CI)(F)' "*${yo}:(OI)(CI)(F)" *> $null
+if ($LASTEXITCODE -ne 0) { Write-Warning 'No pude restringir los permisos de respaldos/; hágalo a mano (solo Administradores).' }
+$ErrorActionPreference = $prev
 $log = 'respaldos/respaldo.log'
 function Escribir-Log([string]$m) { $l = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $m"; Write-Host $l; Add-Content -Path $log -Value $l -Encoding utf8 }
 
