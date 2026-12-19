@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import { AppLayout } from '@/app/AppLayout'
 import { AuditoriaPage } from '@/features/auditoria/AuditoriaPage'
 import { LoginPage } from '@/features/auth/LoginPage'
@@ -15,10 +15,18 @@ import { AlertasPage } from '@/features/inventario/AlertasPage'
 import { InventarioPage } from '@/features/inventario/InventarioPage'
 import { ProveedoresPage } from '@/features/inventario/ProveedoresPage'
 import { RecetaPage } from '@/features/inventario/RecetaPage'
+import type { Paciente } from '@/features/pacientes/api'
 import { RecepcionPage } from '@/features/pacientes/RecepcionPage'
 import { ResultadosPacientePage } from '@/features/resultados-paciente/ResultadosPacientePage'
 import { UiShowcasePage } from '@/app/UiShowcasePage'
 import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
+
+/** Reabre Recepción con la ficha elegida en el buscador global; `key` la remonta en cada búsqueda. */
+function RecepcionRuta() {
+  const ubicacion = useLocation()
+  const paciente = (ubicacion.state as { paciente?: Paciente } | null)?.paciente
+  return <RecepcionPage key={ubicacion.key} pacienteInicial={paciente} />
+}
 
 function Inicio() {
   return <h1 className="text-2xl font-semibold">Inicio</h1>
@@ -34,7 +42,7 @@ export function AppRoutes() {
         <Route element={<AppLayout />}>
           <Route index element={<Inicio />} />
           <Route element={<RutaProtegida roles={['admin', 'recepcion']} />}>
-            <Route path="recepcion" element={<RecepcionPage />} />
+            <Route path="recepcion" element={<RecepcionRuta />} />
             <Route path="catalogo" element={<CatalogoPage />} />
             <Route path="caja" element={<CajaPage />} />
             <Route path="egresos" element={<EgresosPage />} />

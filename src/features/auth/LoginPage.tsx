@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { mensajeDeError } from '@/lib/errores'
 import { useAuth } from './auth-context'
 
@@ -30,54 +32,54 @@ export function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <form
-        onSubmit={(e) => void enviar(e)}
-        className="w-full max-w-sm space-y-4 rounded-lg border bg-white p-6 shadow-sm"
-      >
-        <h1 className="text-xl font-semibold">Ecoimagen Rocafuerte</h1>
-        <p className="text-sm text-slate-600">Inicie sesión para continuar.</p>
-        <div className="space-y-1">
-          <label htmlFor="correo" className="text-sm font-medium">
-            Correo
-          </label>
-          <input
-            id="correo"
-            type="email"
-            autoComplete="username"
-            required
-            value={correo}
-            onChange={(e) => setCorreo(e.target.value)}
-            className="w-full rounded border px-3 py-2"
-          />
-        </div>
-        <div className="space-y-1">
-          <label htmlFor="clave" className="text-sm font-medium">
-            Contraseña
-          </label>
-          <input
-            id="clave"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={clave}
-            onChange={(e) => setClave(e.target.value)}
-            className="w-full rounded border px-3 py-2"
-          />
-        </div>
-        {error && (
-          <p role="alert" className="text-sm text-red-700">
-            {error}
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={enviando}
-          className="w-full rounded bg-slate-900 px-3 py-2 font-medium text-white disabled:opacity-60"
-        >
-          {enviando ? 'Ingresando…' : 'Ingresar'}
-        </button>
-      </form>
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary/15 via-background to-marca/15 p-4">
+      <div className="w-full max-w-sm animate-in overflow-hidden rounded-lg border bg-surface shadow-md duration-300 fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none">
+        <div aria-hidden className="h-1.5 bg-marca" />
+        <form onSubmit={(e) => void enviar(e)} className="space-y-4 p-6">
+          <div className="flex items-center gap-2">
+            <span aria-hidden className="size-3 rounded-full bg-marca" />
+            <h1 className="text-xl font-semibold">Ecoimagen Rocafuerte</h1>
+          </div>
+          <p className="text-sm text-muted-foreground">Inicie sesión para continuar.</p>
+          <div className="space-y-1">
+            <label htmlFor="correo" className="text-sm font-medium">
+              Correo
+            </label>
+            <Input
+              id="correo"
+              type="email"
+              autoComplete="username"
+              required
+              value={correo}
+              onChange={(e) => setCorreo(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="clave" className="text-sm font-medium">
+              Contraseña
+            </label>
+            <Input
+              id="clave"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={clave}
+              onChange={(e) => setClave(e.target.value)}
+            />
+          </div>
+          {error && (
+            <p
+              role="alert"
+              className="rounded-md bg-error px-3 py-2 text-sm font-medium text-error-fg"
+            >
+              {error}
+            </p>
+          )}
+          <Button type="submit" cargando={enviando} className="w-full">
+            {enviando ? 'Ingresando…' : 'Ingresar'}
+          </Button>
+        </form>
+      </div>
     </main>
   )
 }
