@@ -94,7 +94,10 @@ export function AuditoriaPage() {
         if (vigente) setError('')
       })
       .catch((e: unknown) => {
-        if (vigente) setError(mensajeDeError(e))
+        if (!vigente) return
+        setError(mensajeDeError(e))
+        if (vista === 'cambios') setCambios([])
+        else setAccesos([])
       })
       .finally(() => {
         if (vigente) setCargando(false)

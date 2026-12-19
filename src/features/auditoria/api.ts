@@ -33,7 +33,7 @@ export function finDia(fecha: string): string {
 
 export function listarAuditoria(f: FiltroAuditoria): Promise<RegistroAuditoria[]> {
   let q = clienteSupabase().from('audit_log').select('*')
-  if (f.tabla.trim() !== '') q = q.ilike('tabla', `%${f.tabla.trim().replace(/[%_,()]/g, '')}%`)
+  if (f.tabla.trim() !== '') q = q.ilike('tabla', `%${f.tabla.trim().replace(/[%_*,()]/g, '')}%`)
   if (f.usuarioId !== '') q = q.eq('usuario_id', f.usuarioId)
   if (f.desde !== '') q = q.gte('fecha', inicioDia(f.desde))
   if (f.hasta !== '') q = q.lte('fecha', finDia(f.hasta))
