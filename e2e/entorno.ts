@@ -2,6 +2,11 @@ import { execSync } from 'node:child_process'
 
 /** URL y clave anónima del Supabase local: variables E2E_* o `supabase status`. */
 export function entornoSupabase(): { url: string; clave: string } {
+  if (process.env.E2E_BASE_URL && !process.env.E2E_SUPABASE_ANON_KEY) {
+    throw new Error(
+      'E2E_BASE_URL está definido pero falta E2E_SUPABASE_ANON_KEY: defina la clave anónima para probar la instalación local.',
+    )
+  }
   // Instalación local ya levantada: la API sale por la misma URL de la web (Caddy).
   if (process.env.E2E_BASE_URL && process.env.E2E_SUPABASE_ANON_KEY) {
     return { url: process.env.E2E_BASE_URL, clave: process.env.E2E_SUPABASE_ANON_KEY }

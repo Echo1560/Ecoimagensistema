@@ -108,9 +108,16 @@ test('paciente → orden → cobro mixto → turno → resultado → validación
     password: CLAVE,
   })
   expect(errLogin).toBeNull()
+  const { data: paciente, error: errPaciente } = await api
+    .from('paciente')
+    .select('id')
+    .eq('identificacion', CEDULA)
+    .single()
+  expect(errPaciente).toBeNull()
   const { data: avisos, error: errAvisos } = await api
     .from('notificacion')
     .select('tipo, canal, estado')
+    .eq('paciente_id', paciente!.id)
   expect(errAvisos).toBeNull()
   const tipos = (avisos ?? []).map((a) => a.tipo)
   expect(tipos).toContain('TURNO')

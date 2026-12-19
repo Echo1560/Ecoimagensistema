@@ -38,6 +38,7 @@ jobs:
               - 'package-lock.json'
               - '*.config.*'
               - 'tsconfig*.json'
+              - 'e2e/**'
               - '.prettierrc.json'
               - '.prettierignore'
               - 'components.json'
