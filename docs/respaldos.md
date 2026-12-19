@@ -40,6 +40,10 @@ Una vez, tras instalar:
 ./programar-respaldos.sh      # Linux: crontab
 ```
 
+**Seguridad de la carpeta.** La tarea corre como SYSTEM y ejecuta los scripts de `deploy/local`: si otra cuenta pudiera modificarlos, ejecutaría código como SYSTEM. `programar-respaldos.ps1` restringe la carpeta (solo Administradores, SYSTEM y quien programa pueden modificarla) y no programa nada si no lo consigue. Copie el paquete a una carpeta que solo un Administrador pueda cambiar y **no** conceda permisos de escritura a otras cuentas.
+
+**Docker Desktop y la sesión.** En Windows, Docker Desktop solo corre con una sesión de usuario iniciada. Si a las 02:00 no la hay, la tarea falla (queda en el log). Deje el servidor con inicio de sesión automático (y bloqueo de pantalla) o use Docker Engine en WSL como servicio.
+
 Para la copia semanal en otro disco, ponga en `.env` `ECO_RESPALDO_SEMANAL=D:/Respaldos` (ruta existente) y ejecute `docker compose up -d`. **Una carpeta de otro disco solo protege si ese disco existe**: un USB desconectado hace que el respaldo semanal falle (queda en el log).
 
 Para hacer un respaldo ahora: `.\respaldar.ps1` o `./respaldar.sh` (acepta `diario` o `semanal`; con `-Modo` en PowerShell).
@@ -56,14 +60,14 @@ Para hacer un respaldo ahora: `.\respaldar.ps1` o `./respaldar.sh` (acepta `diar
 2. En `deploy/local`, con el respaldo en cualquier carpeta:
 
 ```powershell
-.\restaurar.ps1 -Archivo C:\ruta\ecoimagen-diario-20261219-020000.tar.enc      # pide la clave y confirmación
+.\restaurar.ps1 -Archivo C:\ruta\ecoimagen-diario-20261219-020000.tar.enc      # pide la clave (o la toma de .env) y confirmación
 ```
 
 ```bash
 ./restaurar.sh /ruta/ecoimagen-diario-20261219-020000.tar.enc                  # Linux / Git Bash
 ```
 
-Si no hay `.env`, se recupera del respaldo (con la misma IP, nombre y puertos de antes, y los mismos secretos). El script: comprueba que la clave abre el respaldo **antes de tocar nada**, ejecuta `instalar`, detiene los servicios, restaura archivos y base, y vuelve a arrancar aplicando las migraciones que falten. Al terminar: `bash verificar.sh`.
+La clave **no** se admite como parámetro (quedaría en el historial y en la lista de procesos): se toma de `.env`, de la variable de entorno `ECO_RESPALDO_CLAVE` (bash) o se pide. Si no hay `.env`, se recupera del respaldo (con la misma IP, nombre y puertos de antes, y los mismos secretos). El script: comprueba que la clave abre el respaldo y que su `.sha256` coincide (si no, aborta) **antes de tocar nada**, ejecuta `instalar`, detiene los servicios, restaura archivos y base, y vuelve a arrancar aplicando las migraciones que falten. Al terminar: `bash verificar.sh`.
 
 Los PCs del centro **no** necesitan reinstalar el certificado: `caddy-datos` conserva la misma CA.
 

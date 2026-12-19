@@ -11,6 +11,8 @@ modo="${1:-diario}"
 case "$modo" in diario|semanal) ;; *) echo "Uso: ./respaldar.sh [diario|semanal]" >&2; exit 2 ;; esac
 [ -f .env ] || { echo "No existe .env: ejecute primero ./instalar.sh" >&2; exit 1; }
 mkdir -p respaldos/.tmp
+chmod 700 respaldos respaldos/.tmp 2>/dev/null || true   # el volcado en claro pasa por aquí
+[ "$(uname -s)" = Linux ] && export ECO_UID="$(id -u)" ECO_GID="$(id -g)"
 log() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" | tee -a respaldos/respaldo.log; }
 
 if ! grep -q '^ECO_RESPALDO_CLAVE=.' .env; then

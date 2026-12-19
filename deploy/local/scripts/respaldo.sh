@@ -6,12 +6,14 @@
 #   respaldo.sh extraer-env <archivo> descifra solo el .env (a /destino/.env si no existe)
 # Clave: variable ECO_RESPALDO_CLAVE. Cifrado AES-256-CBC + PBKDF2 (openssl enc).
 set -eu
+umask 077   # nada de lo que se escribe aquí (volcados, .env, respaldos) es legible por otras cuentas
 modo="${1:-}"
 [ -n "${ECO_RESPALDO_CLAVE:-}" ] || { echo "[respaldo] Falta ECO_RESPALDO_CLAVE." >&2; exit 1; }
 T=/trabajo
 cifrar()  { openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:ECO_RESPALDO_CLAVE; }
 descifrar() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:ECO_RESPALDO_CLAVE; }
-limpiar() { rm -rf "$T"/* 2>/dev/null || true; }   # nada en claro queda en disco
+parcial=""
+limpiar() { rm -rf "${T:?}"/* 2>/dev/null || true; [ -z "$parcial" ] || rm -f "$parcial"; }   # nada en claro ni a medias queda en disco
 trap limpiar EXIT
 
 case "$modo" in
@@ -23,12 +25,14 @@ case "$modo" in
     tar -C /datos/caddy -cf "$T/caddy.tar" .
     cp /entorno/.env "$T/env"
     nombre="ecoimagen-$modo-$(date +%Y%m%d-%H%M%S).tar.enc"
-    tar -C "$T" -cf - bd.dump migraciones.txt storage.tar caddy.tar env | cifrar > "$dir/$nombre.parcial"
+    parcial="$dir/$nombre.parcial"
+    tar -C "$T" -cf - bd.dump migraciones.txt storage.tar caddy.tar env | cifrar > "$parcial"
     # Comprobar que se puede descifrar y leer antes de darlo por bueno.
-    descifrar < "$dir/$nombre.parcial" | tar -tf - > /dev/null
-    chmod 600 "$dir/$nombre.parcial"
-    mv "$dir/$nombre.parcial" "$dir/$nombre"
+    descifrar < "$parcial" | tar -tf - > /dev/null
+    mv "$parcial" "$dir/$nombre"; parcial=""
     ( cd "$dir" && sha256sum "$nombre" > "$nombre.sha256" )
+    # En Linux el contenedor es root: dejar los archivos a nombre de quien instaló (ECO_UID/ECO_GID).
+    [ -z "${ECO_UID:-}" ] || chown "$ECO_UID:${ECO_GID:-$ECO_UID}" "$dir" "$dir/$nombre" "$dir/$nombre.sha256"
     echo "[respaldo] Creado $dir/$nombre ($(du -h "$dir/$nombre" | cut -f1))."
     # Rotación: diarios 30 días; semanales las últimas 8.
     if [ "$modo" = diario ]; then
@@ -40,8 +44,12 @@ case "$modo" in
   restaurar)
     archivo="${2:?Uso: respaldo.sh restaurar <archivo>}"
     [ -f "$archivo" ] || { echo "[restaurar] No existe $archivo." >&2; exit 1; }
-    [ -f "$archivo.sha256" ] && ( cd "$(dirname "$archivo")" && sha256sum -c "$(basename "$archivo").sha256" >/dev/null ) \
-      || echo "[restaurar] Aviso: no hay .sha256 o no coincide; se verifica solo el descifrado." >&2
+    if [ -f "$archivo.sha256" ]; then
+      ( cd "$(dirname "$archivo")" && sha256sum -c "$(basename "$archivo").sha256" >/dev/null 2>&1 ) \
+        || { echo "[restaurar] El .sha256 no coincide: el archivo está dañado o fue modificado. No se restaura." >&2; exit 1; }
+    else
+      echo "[restaurar] Aviso: no hay .sha256; solo se verifica que descifre." >&2
+    fi
     descifrar < "$archivo" | tar -C "$T" -xf - || { echo "[restaurar] No se pudo descifrar: ¿clave incorrecta o archivo dañado?" >&2; exit 1; }
     for d in storage caddy; do
       find "/datos/$d" -mindepth 1 -delete
@@ -54,6 +62,9 @@ case "$modo" in
     ;;
   comprobar)
     archivo="${2:?Uso: respaldo.sh comprobar <archivo>}"
+    if [ -f "$archivo.sha256" ]; then
+      ( cd "$(dirname "$archivo")" && sha256sum -c "$(basename "$archivo").sha256" >/dev/null 2>&1 )         || { echo "[restaurar] El .sha256 no coincide: el archivo está dañado o fue modificado. No se restaura." >&2; exit 1; }
+    fi
     descifrar < "$archivo" | tar -tf - > /dev/null 2>&1 || { echo "[restaurar] No se pudo abrir el respaldo: clave incorrecta o archivo dañado." >&2; exit 1; }
     echo "[restaurar] Respaldo legible."
     ;;
@@ -61,6 +72,7 @@ case "$modo" in
     archivo="${2:?Uso: respaldo.sh extraer-env <archivo>}"
     [ ! -e /destino/.env ] || { echo "[restaurar] Ya existe .env: no se sobrescribe." >&2; exit 1; }
     ( umask 077; descifrar < "$archivo" | tar -xOf - env > /destino/.env ) || { rm -f /destino/.env; echo "[restaurar] No se pudo descifrar: ¿clave incorrecta?" >&2; exit 1; }
+    [ -z "${ECO_UID:-}" ] || chown "$ECO_UID:${ECO_GID:-$ECO_UID}" /destino/.env
     echo "[restaurar] .env recuperado del respaldo."
     ;;
   *) echo "Uso: respaldo.sh diario|semanal|restaurar|comprobar|extraer-env <archivo>" >&2; exit 2 ;;

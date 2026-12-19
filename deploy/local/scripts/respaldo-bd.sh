@@ -5,6 +5,7 @@
 # Solo se respaldan datos: el esquema lo crean las migraciones, igual que en una instalación nueva.
 # Vault, pg_cron y pg_net no se respaldan: `migrar` los reconstruye desde .env.
 set -euo pipefail
+umask 077   # el volcado en claro no debe ser legible por otras cuentas
 export PGHOST=db PGPORT=5432 PGDATABASE=postgres
 ESQUEMAS=(public app auth storage supabase_migrations)
 filtro=(); for e in "${ESQUEMAS[@]}"; do filtro+=(-n "$e"); done

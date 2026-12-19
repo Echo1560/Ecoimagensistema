@@ -1,12 +1,11 @@
 <#
  Restaura un respaldo en esta instalación (M7-03). REEMPLAZA la base, los archivos y los certificados.
- Uso:  .\restaurar.ps1 -Archivo <ruta\ecoimagen-...tar.enc> [-Clave <clave>] [-Si]
+ Uso:  .\restaurar.ps1 -Archivo <ruta\ecoimagen-...tar.enc> [-Si]
  En un servidor nuevo: copie el paquete (deploy/local, supabase/migrations, scripts), el respaldo y ejecute esto.
- Si no hay .env se recupera del respaldo; la clave sale de -Clave, de .env o se pide. Guía: docs/respaldos.md.
+ Si no hay .env se recupera del respaldo; la clave sale de .env o se pide (no hay parámetro -Clave: quedaría en el historial). Guía: docs/respaldos.md.
 #>
 param(
   [Parameter(Mandatory = $true)][string]$Archivo,
-  [string]$Clave = '',
   [switch]$Si
 )
 $ErrorActionPreference = 'Stop'
@@ -14,7 +13,8 @@ Set-Location $PSScriptRoot
 function Ejecutar([scriptblock]$b, [string]$m) { & $b; if ($LASTEXITCODE -ne 0) { throw $m } }
 if (-not (Test-Path $Archivo)) { throw "No existe $Archivo" }
 $Archivo = (Resolve-Path $Archivo).Path
-if (-not $Clave -and (Test-Path .env)) {
+$Clave = ''
+if (Test-Path .env) {
   $l = Select-String -Path .env -Pattern '^ECO_RESPALDO_CLAVE=(.+)$' | Select-Object -First 1
   if ($l) { $Clave = $l.Matches[0].Groups[1].Value }
 }

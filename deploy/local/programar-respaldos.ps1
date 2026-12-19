@@ -4,6 +4,13 @@
 #>
 $ErrorActionPreference = 'Stop'
 $aqui = $PSScriptRoot
+# La tarea corre como SYSTEM y ejecuta los scripts de esta carpeta: si otra cuenta pudiera modificarlos,
+# escalaría a SYSTEM. Solo Administradores, SYSTEM y quien programa pueden modificar el árbol.
+$yo = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$ErrorActionPreference = 'Continue'   # PS 5.1 lanza excepción con la salida de icacls
+icacls $aqui /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' "*${yo}:(OI)(CI)F" *> $null   # sin /T: los archivos heredan de la carpeta (con /T quedarían sin permisos)
+if ($LASTEXITCODE -ne 0) { throw "No pude restringir los permisos de $aqui; no se programan los respaldos." }
+$ErrorActionPreference = 'Stop'
 function Registrar($nombre, $modo, $disparador) {
   $accion = New-ScheduledTaskAction -Execute 'powershell.exe' -WorkingDirectory $aqui `
     -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$aqui\respaldar.ps1`" -Modo $modo"

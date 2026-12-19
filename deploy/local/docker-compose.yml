@@ -227,6 +227,8 @@ services:
     entrypoint: ['sh', '/scripts/respaldo.sh']
     environment:
       ECO_RESPALDO_CLAVE: ${ECO_RESPALDO_CLAVE:-}
+      ECO_UID: ${ECO_UID:-}
+      ECO_GID: ${ECO_GID:-}
     volumes:
       - ./scripts:/scripts:ro
       - ./.env:/entorno/.env:ro

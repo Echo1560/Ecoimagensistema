@@ -46,6 +46,7 @@ if (-not (Test-Path .env)) {
 
 # .env tiene todas las claves: solo Administradores, SYSTEM (tareas de respaldo) y quien instala.
 $yo = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$ErrorActionPreference = 'Continue'   # PS 5.1 lanzaría excepción con la salida de icacls
 icacls .env /inheritance:r /grant:r '*S-1-5-32-544:(F)' '*S-1-5-18:(F)' "*${yo}:(F)" *> $null
 if ($LASTEXITCODE -ne 0) { Write-Warning 'No pude restringir los permisos de .env; hágalo a mano (solo Administradores).' }
 

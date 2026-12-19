@@ -22,6 +22,9 @@ if (-not (Select-String -Path .env -Pattern '^ECO_RESPALDO_CLAVE=.' -Quiet)) {
 
 $ok = $false
 try {
+  # Windows PowerShell 5.1 (el que usa la tarea programada) lanza excepción por cada línea de stderr de un
+  # comando nativo redirigido; docker/pg_dump escriben avisos normales ahí. Se decide solo por el código de salida.
+  $ErrorActionPreference = 'Continue'
   docker compose run --rm -T respaldo-bd respaldar *>> $log
   if ($LASTEXITCODE -eq 0) {
     docker compose run --rm -T respaldo $Modo 2>&1 | Tee-Object -FilePath $log -Append
