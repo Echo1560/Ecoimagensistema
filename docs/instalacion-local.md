@@ -1,6 +1,6 @@
 # Instalación local sin internet (M7-02)
 
-Paquete para que el centro use el sistema **dentro de su red local, sin internet**: un PC servidor con Docker y los demás PCs (Recepción, Laboratorio, Ecografía…) abren la web desde el navegador. Cubre RNF-17, RNF-18 y RNF-20. Los respaldos son el siguiente paso (M7-03).
+Paquete para que el centro use el sistema **dentro de su red local, sin internet**: un PC servidor con Docker y los demás PCs (Recepción, Laboratorio, Ecografía…) abren la web desde el navegador. Cubre RNF-17, RNF-18 y RNF-20. Los respaldos y la restauración están en [respaldos.md](respaldos.md) (M7-03).
 
 Todo está en `deploy/local/`.
 
@@ -82,7 +82,7 @@ Después, las demás cuentas se crean desde la pantalla de Usuarios del sistema.
 
 ### Archivos `.env`
 
-`deploy/local/.env` se crea una vez y **no se vuelve a generar** (cambiar los secretos dejaría inservible la base). Contiene la contraseña de Postgres y las claves: no lo envíe por correo ni lo suba al repositorio (está en `.gitignore`). Guarde una copia en un lugar seguro. Para activar el correo, complete `CORREO_API_KEY` y `CORREO_REMITENTE` y ejecute `docker compose up -d`; ver [notificaciones.md](notificaciones.md) (**envía datos de pacientes a un tercero**).
+`deploy/local/.env` se crea una vez y **no se vuelve a generar** (cambiar los secretos dejaría inservible la base). Contiene la contraseña de Postgres y las claves: no lo envíe por correo ni lo suba al repositorio (está en `.gitignore`). `instalar.ps1` restringe sus permisos con `icacls` (quita la herencia: solo Administradores, SYSTEM y la cuenta que instaló); en Linux queda en modo 600. Guarde una copia en un lugar seguro. Para activar el correo, complete `CORREO_API_KEY` y `CORREO_REMITENTE` y ejecute `docker compose up -d`; ver [notificaciones.md](notificaciones.md) (**envía datos de pacientes a un tercero**).
 
 ## 3. Certificado de la red (TLS)
 
@@ -92,10 +92,18 @@ En la LAN el sistema se sirve por **HTTPS** con una autoridad certificadora (CA)
 2. **Windows**: doble clic > _Instalar certificado_ > _Equipo local_ > _Colocar todos los certificados en el siguiente almacén_ > **Entidades de certificación raíz de confianza**. O, como administrador: `certutil -addstore -f Root ca.crt`.
 3. **Linux**: copiarlo a `/usr/local/share/ca-certificates/ecoimagen.crt` y `sudo update-ca-certificates`. Firefox tiene su propio almacén: _Configuración > Privacidad > Certificados > Autoridades_.
 4. **Android/iOS**: instalar el certificado desde Ajustes (en iOS, además, activarlo en _Ajustes > General > Información > Certificados de confianza_).
-5. Compruebe la huella SHA-256 del archivo bajado (`certutil -hashfile ca.crt SHA256` en Windows, `sha256sum ca.crt` en Linux) contra la del servidor (`docker compose exec proxy sha256sum /data/caddy/pki/authorities/local/root.crt` no sirve: el archivo es PEM; use en el servidor `docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt .` y calcule el mismo hash). `/ca.crt` se baja por HTTP: sin esta comprobación podría ser un archivo falso.
+5. **Compruebe la huella.** `/ca.crt` se baja por HTTP, así que podría ser un archivo falso. `instalar` imprime al terminar la **huella SHA-256** del certificado raíz (también: en el servidor, `docker compose exec proxy sha256sum /data/caddy/pki/authorities/local/root.crt`). En cada PC calcule la del archivo descargado (`certutil -hashfile ca.crt SHA256` en Windows, `sha256sum ca.crt` en Linux) y **no lo instale si no coincide** carácter por carácter.
 6. Abra `https://<ip-del-servidor>`: debe verse el candado sin avisos.
 
-**`caddy-datos` debe estar en los respaldos (M7-03):** si se pierde, la CA cambia y, como el sistema envía HSTS, los navegadores no dejan saltar el aviso hasta reinstalar el certificado en todos los PCs. La clave privada de la CA vive en el volumen `caddy-datos` del servidor. Quien la tenga puede suplantar el sistema ante los PCs que confían en ella: trate el volumen y sus respaldos como secretos. El certificado raíz dura 10 años; el del servidor se renueva solo.
+**`caddy-datos` está en los respaldos ([respaldos.md](respaldos.md)):** si se pierde, la CA cambia y, como el sistema envía HSTS, los navegadores no dejan saltar el aviso hasta reinstalar el certificado en todos los PCs. El certificado raíz dura 10 años; el del servidor se renueva solo.
+
+### Riesgo de la CA local: proteja `caddy-datos`
+
+La clave privada de la CA vive en el volumen `caddy-datos`. **La CA de Caddy no tiene restricciones de nombre (_name constraints_)**: quien robe ese volumen puede emitir un certificado válido para **cualquier sitio** (un banco, el correo) y suplantarlo ante **todos los PCs que confían en esa CA**, no solo ante este sistema. Por eso:
+
+- Solo los administradores del servidor deben poder entrar a él (cuenta de Windows con clave, disco cifrado con BitLocker si es posible). Los respaldos de `caddy-datos` van **cifrados** (se incluyen en el `.tar.enc`); **no copie el volumen ni los respaldos a una memoria USB sin cifrar** ni los envíe por correo.
+- La clave de cifrado de los respaldos (`ECO_RESPALDO_CLAVE`) se guarda **aparte** del servidor.
+- **Si se sospecha que se filtró** (robo del equipo o de un USB con respaldos, o alguien ajeno tuvo acceso al volumen): 1) en cada PC, quite la CA antigua (`certmgr.msc` > Entidades de certificación raíz de confianza > «Caddy Local Authority», o `certutil -delstore Root <huella>`); 2) en el servidor, `docker compose down`, `docker volume rm ecoimagen_caddy-datos` (solo este volumen: **no** toque los demás) y `.\instalar.ps1`, que genera una CA nueva; 3) instale la CA nueva en cada PC y compare su huella (paso 5). Los datos del sistema no se pierden. Luego haga un respaldo nuevo y destruya los anteriores: contienen la CA vieja.
 
 **Aceptar el riesgo (alternativa).** Si el dueño decide **no** instalar el certificado, las conexiones deben seguir siendo HTTPS (el navegador mostrará una advertencia que cada usuario acepta) y debe quedar registrado en una nota de este documento. No hay modo HTTP: el sistema no sirve contenido por HTTP salvo `/ca.crt`.
 
@@ -129,7 +137,7 @@ Prueba completa de aceptación: desconecte el cable de internet del router (la L
 
 **Nunca** use `docker compose down -v` ni `docker volume rm`: borra la base y los archivos de estudios.
 
-Datos persistentes (volúmenes Docker `ecoimagen_*`): `db-datos` (base), `db-config` (**clave de cifrado de Vault**), `storage-datos` (archivos de estudios y adjuntos), `caddy-datos` (CA y certificados). Un respaldo útil debe incluir los cuatro: sin `db-config`, los secretos de Vault no se descifran. M7-03 automatiza el respaldo y su restauración.
+Datos persistentes (volúmenes Docker `ecoimagen_*`): `db-datos` (base), `db-config` (**clave de cifrado de Vault**), `storage-datos` (archivos de estudios y adjuntos), `caddy-datos` (CA y certificados). El respaldo automático ([respaldos.md](respaldos.md)) cubre `db-datos` (como volcado de datos), `storage-datos` y `caddy-datos`; `db-config` no hace falta porque `instalar` vuelve a guardar los secretos de Vault desde `.env`.
 
 > La imagen de Postgres registra en su log de arranque las sentencias de la **primera** inicialización, que incluyen la contraseña de los roles internos. Los registros de `db` son sensibles: no los comparta sin revisarlos.
 
@@ -141,7 +149,7 @@ Datos persistentes (volúmenes Docker `ecoimagen_*`): `db-datos` (base), `db-con
 ## Volver a la versión anterior
 
 - **Frontend y funciones**: vuelva a copiar el paquete anterior (`deploy/local/frontend`, `funciones`) y ejecute `instalar` otra vez.
-- **Base de datos**: las migraciones no se deshacen solas (ver [convenciones-bd.md](convenciones-bd.md)); haga un respaldo **antes** de actualizar y restáurelo si la actualización falla. Con M7-03, `restaurar` lo automatiza.
+- **Base de datos**: las migraciones no se deshacen solas (ver [convenciones-bd.md](convenciones-bd.md)); haga un respaldo **antes** de actualizar (`.\respaldar.ps1`) y restáurelo con `.\restaurar.ps1` si la actualización falla (ver [respaldos.md](respaldos.md)).
 
 ## Qué hace Supabase autoalojado distinto de la nube
 
