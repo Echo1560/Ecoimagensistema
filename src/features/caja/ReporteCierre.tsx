@@ -36,7 +36,7 @@ export function ReporteCierre({ cuadre, cierre }: { cuadre: Cuadre; cierre: Cier
   return (
     <section
       aria-label="Reporte de cierre de caja"
-      className="ticket-80mm mx-auto w-[80mm] max-w-full rounded border bg-surface p-3 font-mono text-xs leading-5"
+      className="ticket-80mm mx-auto w-[80mm] max-w-full rounded border bg-surface p-3 font-mono print:bg-white print:text-black text-xs leading-5"
     >
       <h2 className="text-center text-sm font-bold">Ecoimagen Rocafuerte</h2>
       <p className="text-center font-bold">CIERRE DE CAJA</p>
@@ -90,7 +90,9 @@ export function ReporteCierre({ cuadre, cierre }: { cuadre: Cuadre; cierre: Cier
           <p>Observación: {cierre.observacion}</p>
         </>
       )}
-      <div className="mt-8 border-t border-black pt-1 text-center">Firma del cajero</div>
+      <div className="mt-8 border-t border-foreground pt-1 print:border-black text-center">
+        Firma del cajero
+      </div>
     </section>
   )
 }

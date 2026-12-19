@@ -49,14 +49,14 @@ export function RecetaPage() {
   return (
     <section className="space-y-6">
       <h1 className="text-2xl font-semibold">Receta de insumos por servicio</h1>
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-muted-foreground">
         Cada línea indica cuánto de un insumo se descuenta del inventario al iniciar un estudio de
         ese servicio.
       </p>
       {error && (
         <p
           role="alert"
-          className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          className="rounded border border-destructive/40 bg-error p-3 text-sm text-error-fg"
         >
           {error}
         </p>
@@ -201,7 +201,7 @@ function RecetaDeServicio(props: {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b bg-slate-100">
+                <thead className="border-b bg-muted">
                   <tr>
                     <th className="p-2">Insumo</th>
                     <th className="p-2">Cantidad por estudio</th>
@@ -216,7 +216,7 @@ function RecetaDeServicio(props: {
                 <tbody>
                   {lineas.length === 0 && (
                     <tr>
-                      <td colSpan={esAdmin ? 4 : 3} className="p-3 text-slate-600">
+                      <td colSpan={esAdmin ? 4 : 3} className="p-3 text-muted-foreground">
                         Este servicio no tiene insumos configurados.
                       </td>
                     </tr>
@@ -239,7 +239,7 @@ function RecetaDeServicio(props: {
                                 }
                                 className={`${CLASE_CAMPO} w-28`}
                               />
-                              <span className="text-slate-600">{unidad(l.insumo_id)}</span>
+                              <span className="text-muted-foreground">{unidad(l.insumo_id)}</span>
                             </span>
                           ) : (
                             `${l.cantidad} ${unidad(l.insumo_id)}`
@@ -311,7 +311,7 @@ function RecetaDeServicio(props: {
               <button
                 type="submit"
                 disabled={ocupado}
-                className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
+                className="rounded bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
               >
                 Agregar a la receta
               </button>
@@ -379,7 +379,7 @@ function UsoDeInsumo(props: {
         (cargando ? (
           <p role="status">Cargando…</p>
         ) : lineas.length === 0 ? (
-          <p className="text-sm text-slate-600">Ningún servicio usa este insumo.</p>
+          <p className="text-sm text-muted-foreground">Ningún servicio usa este insumo.</p>
         ) : (
           <ul className="space-y-1 text-sm">
             {lineas.map((l) => {

@@ -76,7 +76,7 @@ export function IngresoForm({ insumo, onListo, onCancelar }: Props) {
       {error && (
         <p
           role="alert"
-          className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800"
+          className="rounded border border-destructive/40 bg-error p-2 text-sm text-error-fg"
         >
           {error}
         </p>
@@ -121,7 +121,7 @@ export function IngresoForm({ insumo, onListo, onCancelar }: Props) {
           </label>
         </>
       ) : (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           Este insumo no controla caducidad: la mercadería se suma a su lote genérico.
         </p>
       )}
@@ -148,7 +148,7 @@ export function IngresoForm({ insumo, onListo, onCancelar }: Props) {
         <button
           type="submit"
           disabled={guardando}
-          className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
+          className="rounded bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
         >
           {guardando ? 'Guardando…' : 'Ingresar'}
         </button>

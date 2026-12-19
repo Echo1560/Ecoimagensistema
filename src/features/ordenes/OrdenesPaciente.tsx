@@ -120,25 +120,30 @@ export function OrdenesPaciente({
     <section aria-label="Órdenes del paciente" className="space-y-3">
       <h3 className="text-lg font-semibold">Órdenes</h3>
       {aviso && (
-        <p role="status" className="rounded border border-emerald-300 bg-emerald-50 p-2 text-sm">
+        <p
+          role="status"
+          className="rounded border border-estado-completado-fg/40 bg-estado-completado p-2 text-sm"
+        >
           {aviso}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-error-fg">
           {error}
         </p>
       )}
-      {ordenes === null && !error && <p className="text-sm text-slate-600">Cargando órdenes…</p>}
+      {ordenes === null && !error && (
+        <p className="text-sm text-muted-foreground">Cargando órdenes…</p>
+      )}
       {ordenes?.length === 0 && (
-        <p className="text-sm text-slate-600">El paciente no tiene órdenes.</p>
+        <p className="text-sm text-muted-foreground">El paciente no tiene órdenes.</p>
       )}
       <ul className="space-y-2">
         {ordenes?.map((o) => (
           <li
             key={o.orden_id}
             aria-label={`Orden ${o.codigo}`}
-            className={`rounded border p-3 text-sm ${o.estado_pago === 'ANULADO' ? 'bg-slate-50 text-slate-600' : ''}`}
+            className={`rounded border p-3 text-sm ${o.estado_pago === 'ANULADO' ? 'bg-muted text-muted-foreground' : ''}`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium">
@@ -147,10 +152,10 @@ export function OrdenesPaciente({
               <span
                 className={`rounded px-2 py-0.5 text-xs font-medium ${
                   o.estado_pago === 'ANULADO'
-                    ? 'bg-red-100 text-red-800'
+                    ? 'bg-error text-error-fg'
                     : o.estado_pago === 'PAGADO'
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-amber-100 text-amber-800'
+                      ? 'bg-estado-completado text-estado-completado-fg'
+                      : 'bg-estado-validar text-estado-validar-fg'
                 }`}
               >
                 {ETIQUETA_ESTADO[o.estado_pago] ?? o.estado_pago}
@@ -205,7 +210,7 @@ export function OrdenesPaciente({
                   setAviso('')
                   setAnulando(o)
                 }}
-                className="mt-2 rounded border border-red-300 px-3 py-1 text-sm font-medium text-red-700 hover:bg-red-50"
+                className="mt-2 rounded border border-error-fg/40 px-3 py-1 text-sm font-medium text-error-fg hover:bg-error"
               >
                 Anular
               </button>
@@ -300,9 +305,9 @@ function FormAnular({
     <form
       onSubmit={confirmar}
       aria-label={`Anular orden ${orden.codigo}`}
-      className="mt-2 space-y-2 rounded border border-red-300 bg-red-50 p-3"
+      className="mt-2 space-y-2 rounded border border-error-fg/40 bg-error p-3"
     >
-      <p className="font-medium text-red-800">
+      <p className="font-medium text-error-fg">
         ¿Anular la orden {orden.codigo}? Esta acción no se puede deshacer.
         {!esCero(orden.pagado) &&
           ` Se registrará la devolución de ${formatearUSD(orden.pagado)} en su caja.`}
@@ -345,24 +350,24 @@ function FormAnular({
         </fieldset>
       )}
       {hayIniciados && estadoConsumo === 'cargando' && (
-        <p role="status" className="text-sm text-slate-700">
+        <p role="status" className="text-sm text-foreground">
           Cargando los insumos consumidos…
         </p>
       )}
       {hayIniciados && estadoConsumo === 'error' && (
-        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700">
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-error-fg">
           <span>No se pudieron cargar los insumos consumidos: {errorConsumo}</span>
           <button
             type="button"
             onClick={reintentarConsumo}
-            className="rounded border border-red-300 bg-surface px-2 py-0.5 font-medium hover:bg-red-100"
+            className="rounded border border-error-fg/40 bg-surface px-2 py-0.5 font-medium hover:bg-error"
           >
             Reintentar
           </button>
         </div>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-error-fg">
           {error}
         </p>
       )}
@@ -370,7 +375,7 @@ function FormAnular({
         <button
           type="submit"
           disabled={enviando || !motivoLimpio || consumoPendiente}
-          className="rounded bg-red-700 px-3 py-1 text-sm font-medium text-white disabled:opacity-50"
+          className="rounded bg-destructive px-3 py-1 text-sm font-medium text-destructive-foreground disabled:opacity-50"
         >
           {enviando ? 'Anulando…' : 'Confirmar anulación'}
         </button>
@@ -378,7 +383,7 @@ function FormAnular({
           type="button"
           onClick={onCancelar}
           disabled={enviando}
-          className="rounded border px-3 py-1 text-sm font-medium hover:bg-slate-100"
+          className="rounded border px-3 py-1 text-sm font-medium hover:bg-muted"
         >
           Cancelar
         </button>

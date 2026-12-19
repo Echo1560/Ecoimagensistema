@@ -17,7 +17,7 @@ type Campo = keyof ValoresPaciente
 type Errores = Partial<Record<Campo | 'general', string>>
 
 const CLASE_CAMPO = 'w-full rounded border px-3 py-2'
-const CLASE_ERROR = 'text-sm font-normal text-red-700'
+const CLASE_ERROR = 'text-sm font-normal text-error-fg'
 
 function validar(v: ValoresPaciente): Errores {
   const e: Errores = {}
@@ -153,7 +153,7 @@ export function PacienteForm({ paciente, inicial, onGuardado, onCancelar }: Prop
           value={v[id]}
           onChange={(e) => cambiar(id, e.target.value)}
           onBlur={() => alSalir(id)}
-          className={`${CLASE_CAMPO} ${error ? 'border-red-500' : ''}`}
+          className={`${CLASE_CAMPO} ${error ? 'border-destructive' : ''}`}
         />
         {mensajeError(id, error)}
       </label>
@@ -174,7 +174,7 @@ export function PacienteForm({ paciente, inicial, onGuardado, onCancelar }: Prop
       {errores.general && (
         <p
           role="alert"
-          className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          className="rounded border border-error-fg/40 bg-error p-3 text-sm text-error-fg"
         >
           {errores.general}
         </p>
@@ -215,7 +215,7 @@ export function PacienteForm({ paciente, inicial, onGuardado, onCancelar }: Prop
             aria-describedby={errores.sexo ? 'paciente-sexo-error' : undefined}
             value={v.sexo}
             onChange={(e) => cambiar('sexo', e.target.value)}
-            className={`${CLASE_CAMPO} ${errores.sexo ? 'border-red-500' : ''}`}
+            className={`${CLASE_CAMPO} ${errores.sexo ? 'border-destructive' : ''}`}
           >
             <option value="">Seleccione…</option>
             <option value="F">Femenino</option>
@@ -252,14 +252,14 @@ export function PacienteForm({ paciente, inicial, onGuardado, onCancelar }: Prop
         <button
           type="submit"
           disabled={guardando}
-          className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
+          className="rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
         >
           {guardando ? 'Guardando…' : 'Guardar'}
         </button>
         <button
           type="button"
           onClick={onCancelar}
-          className="rounded border px-3 py-2 text-sm font-medium hover:bg-slate-100"
+          className="rounded border px-3 py-2 text-sm font-medium hover:bg-muted"
         >
           Cancelar (Esc)
         </button>

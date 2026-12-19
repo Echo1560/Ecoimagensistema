@@ -127,7 +127,7 @@ export function RecepcionPage({ pacienteInicial }: { pacienteInicial?: Paciente 
     <section className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-2xl font-semibold">Recepción</h1>
-        <p className="text-sm text-slate-600">{ATAJOS}</p>
+        <p className="text-sm text-muted-foreground">{ATAJOS}</p>
       </div>
 
       {vista.tipo === 'buscar' && (
@@ -154,7 +154,7 @@ export function RecepcionPage({ pacienteInicial }: { pacienteInicial?: Paciente 
               <button
                 type="submit"
                 disabled={buscando}
-                className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+                className="rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
               >
                 {buscando ? 'Buscando…' : 'Buscar'}
               </button>
@@ -164,7 +164,7 @@ export function RecepcionPage({ pacienteInicial }: { pacienteInicial?: Paciente 
           {error && (
             <p
               role="alert"
-              className="max-w-xl rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+              className="max-w-xl rounded border border-error-fg/40 bg-error p-3 text-sm text-error-fg"
             >
               {error}
             </p>
@@ -174,7 +174,7 @@ export function RecepcionPage({ pacienteInicial }: { pacienteInicial?: Paciente 
             <div aria-live="polite" className="max-w-3xl space-y-3">
               {resultado.pacientes.length > 0 && (
                 <>
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-muted-foreground">
                     {resultado.pacientes.length === 1
                       ? '1 paciente encontrado'
                       : `${resultado.pacientes.length} pacientes encontrados`}{' '}
@@ -186,13 +186,13 @@ export function RecepcionPage({ pacienteInicial }: { pacienteInicial?: Paciente 
                         <button
                           type="button"
                           onClick={() => setVista({ tipo: 'ficha', paciente: p })}
-                          className="flex w-full flex-wrap items-baseline gap-x-4 px-4 py-2 text-left hover:bg-slate-50"
+                          className="flex w-full flex-wrap items-baseline gap-x-4 px-4 py-2 text-left hover:bg-muted"
                         >
                           <span className="font-medium">
                             {p.apellidos} {p.nombres}
                           </span>
-                          <span className="text-sm text-slate-600">{p.identificacion}</span>
-                          <span className="text-sm text-slate-600">{p.edad}</span>
+                          <span className="text-sm text-muted-foreground">{p.identificacion}</span>
+                          <span className="text-sm text-muted-foreground">{p.edad}</span>
                         </button>
                       </li>
                     ))}
@@ -211,7 +211,7 @@ export function RecepcionPage({ pacienteInicial }: { pacienteInicial?: Paciente 
                     onClick={() =>
                       abrirAlta(pareceIdentificacion(resultado.texto) ? resultado.texto : '')
                     }
-                    className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white"
+                    className="rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-3 py-2 text-sm font-medium text-primary-foreground"
                   >
                     Crear paciente
                     {pareceIdentificacion(resultado.texto)
@@ -260,7 +260,7 @@ export function RecepcionPage({ pacienteInicial }: { pacienteInicial?: Paciente 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string | null }) {
   return (
     <div>
-      <dt className="text-sm text-slate-600">{etiqueta}</dt>
+      <dt className="text-sm text-muted-foreground">{etiqueta}</dt>
       <dd className="font-medium">{valor || '—'}</dd>
     </div>
   )
@@ -300,21 +300,21 @@ function FichaPaciente({
         <button
           type="button"
           onClick={onNuevaOrden}
-          className="rounded bg-emerald-700 px-3 py-2 text-sm font-medium text-white"
+          className="rounded bg-estado-completado-fg px-3 py-2 text-sm font-medium text-primary-foreground"
         >
           Nueva orden (F5)
         </button>
         <button
           type="button"
           onClick={onEditar}
-          className="rounded border px-3 py-2 text-sm font-medium hover:bg-slate-100"
+          className="rounded border px-3 py-2 text-sm font-medium hover:bg-muted"
         >
           Editar (F4)
         </button>
         <button
           type="button"
           onClick={onVolver}
-          className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white"
+          className="rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-3 py-2 text-sm font-medium text-primary-foreground"
         >
           Nueva búsqueda (F2)
         </button>

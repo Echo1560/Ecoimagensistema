@@ -26,7 +26,7 @@ function DetalleCambio({ registro }: { registro: RegistroAuditoria }) {
   return (
     <table className="w-full text-left text-xs">
       <thead>
-        <tr className="text-slate-600">
+        <tr className="text-muted-foreground">
           <th className="p-1">Campo</th>
           <th className="p-1">Antes</th>
           <th className="p-1">Después</th>
@@ -130,7 +130,7 @@ export function AuditoriaPage() {
             role="tab"
             aria-selected={vista === v}
             onClick={() => setVista(v)}
-            className={`rounded px-3 py-1.5 text-sm ${vista === v ? 'bg-slate-900 text-white' : 'border hover:bg-slate-100'}`}
+            className={`rounded px-3 py-1.5 text-sm ${vista === v ? 'bg-primary text-primary-foreground' : 'border hover:bg-accent'}`}
           >
             {etiqueta}
           </button>
@@ -197,21 +197,21 @@ export function AuditoriaPage() {
       </div>
 
       {!rangoValido && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-destructive">
           La fecha «Desde» no puede ser posterior a «Hasta».
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-      {cargando && rangoValido && <p className="text-sm text-slate-600">Cargando…</p>}
+      {cargando && rangoValido && <p className="text-sm text-muted-foreground">Cargando…</p>}
       {!cargando && !error && rangoValido && filas.length === 0 && (
-        <p className="text-sm text-slate-600">No hay registros con esos filtros.</p>
+        <p className="text-sm text-muted-foreground">No hay registros con esos filtros.</p>
       )}
       {filas.length >= LIMITE_FILAS && (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           Se muestran los {LIMITE_FILAS} más recientes. Use los filtros para acotar la búsqueda.
         </p>
       )}
@@ -219,7 +219,7 @@ export function AuditoriaPage() {
       {vista === 'cambios' && cambios.length > 0 && (
         <div className="overflow-x-auto rounded-lg border bg-surface">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-100">
+            <thead className="bg-muted">
               <tr>
                 <th className="p-2">Fecha</th>
                 <th className="p-2">Usuario</th>
@@ -242,7 +242,7 @@ export function AuditoriaPage() {
                       type="button"
                       aria-expanded={abierto === r.id}
                       onClick={() => setAbierto(abierto === r.id ? null : r.id)}
-                      className="rounded border px-2 py-1 text-xs font-medium hover:bg-slate-100"
+                      className="rounded border px-2 py-1 text-xs font-medium hover:bg-accent"
                     >
                       {abierto === r.id ? 'Ocultar' : 'Ver antes/después'}
                     </button>
@@ -262,7 +262,7 @@ export function AuditoriaPage() {
       {vista === 'accesos' && accesos.length > 0 && (
         <div className="overflow-x-auto rounded-lg border bg-surface">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-100">
+            <thead className="bg-muted">
               <tr>
                 <th className="p-2">Fecha</th>
                 <th className="p-2">Usuario</th>

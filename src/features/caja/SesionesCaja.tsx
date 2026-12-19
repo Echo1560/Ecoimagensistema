@@ -78,12 +78,12 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
     <section aria-label={titulo} className="space-y-3 rounded border bg-surface p-4">
       <h2 className="text-lg font-semibold">{titulo}</h2>
       {aviso && (
-        <p role="status" className="rounded bg-green-50 p-3 text-green-800">
+        <p role="status" className="rounded bg-estado-completado p-3 text-estado-completado-fg">
           {aviso}
         </p>
       )}
       {error && (
-        <p role="alert" className="rounded bg-red-50 p-3 text-red-800">
+        <p role="alert" className="rounded bg-error p-3 text-error-fg">
           {error}
         </p>
       )}
@@ -95,7 +95,7 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-slate-600">
+              <tr className="text-left text-muted-foreground">
                 <th className="py-1">Jornada</th>
                 <th className="py-1">Cajero</th>
                 <th className="py-1">Estado</th>
@@ -121,7 +121,7 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
                           setViendo(null)
                           setAviso('')
                         }}
-                        className="rounded border px-2 py-1 hover:bg-slate-100"
+                        className="rounded border px-2 py-1 hover:bg-muted"
                       >
                         Hacer arqueo
                       </button>
@@ -134,7 +134,7 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
                             setViendo(s)
                             setArqueando(null)
                           }}
-                          className="rounded border px-2 py-1 hover:bg-slate-100"
+                          className="rounded border px-2 py-1 hover:bg-muted"
                         >
                           Ver reporte
                         </button>
@@ -146,7 +146,7 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
                               setMotivo('')
                               setAviso('')
                             }}
-                            className="rounded border px-2 py-1 hover:bg-slate-100"
+                            className="rounded border px-2 py-1 hover:bg-muted"
                           >
                             Reabrir
                           </button>
@@ -214,7 +214,7 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
           onKeyDown={(e) => {
             if (e.key === 'Escape' && !enviando) setReabriendo(null)
           }}
-          className="fixed inset-0 z-10 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-10 flex items-center justify-center bg-foreground/40 p-4"
         >
           <form
             onSubmit={(ev) => void reabrir(ev)}
@@ -246,14 +246,14 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
                 type="button"
                 disabled={enviando}
                 onClick={() => setReabriendo(null)}
-                className="rounded border px-4 py-2 hover:bg-slate-100"
+                className="rounded border px-4 py-2 hover:bg-muted"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={enviando || !motivo.trim()}
-                className="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-50"
+                className="rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-4 py-2 font-medium text-primary-foreground disabled:opacity-50"
               >
                 {enviando ? 'Reabriendo…' : 'Reabrir caja'}
               </button>

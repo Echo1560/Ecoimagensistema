@@ -37,16 +37,24 @@ export function AtajosGlobales() {
     function alTeclear(e: KeyboardEvent) {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
         const formulario = e.target instanceof HTMLElement ? e.target.closest('form') : null
-        if (formulario) {
+        // Como un Enter normal: solo si el botón de envío existe y no está deshabilitado
+        // (así no se repite un cobro mientras el anterior sigue en curso).
+        const boton = formulario?.querySelector<HTMLButtonElement>(
+          'button[type="submit"], button:not([type])',
+        )
+        if (formulario && boton && !boton.disabled) {
           e.preventDefault()
-          formulario.requestSubmit()
+          formulario.requestSubmit(boton)
         }
       } else if (
         e.key === '?' &&
         !e.ctrlKey &&
         !e.metaKey &&
         !e.altKey &&
-        !estaEscribiendo(e.target)
+        !estaEscribiendo(e.target) &&
+        !document.querySelector(
+          '[role="dialog"][aria-modal="true"], [role="dialog"][data-state="open"]',
+        )
       ) {
         e.preventDefault()
         setAbierto(true)

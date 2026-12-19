@@ -33,7 +33,7 @@ export function ReporteSesion({ sesionId }: { sesionId: number }) {
 
   if (error)
     return (
-      <p role="alert" className="rounded bg-red-50 p-3 text-red-800">
+      <p role="alert" className="rounded bg-error p-3 text-error-fg">
         {error}
       </p>
     )
@@ -46,7 +46,7 @@ export function ReporteSesion({ sesionId }: { sesionId: number }) {
         <button
           type="button"
           onClick={imprimir}
-          className="rounded bg-slate-900 px-4 py-2 font-medium text-white"
+          className="rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-4 py-2 font-medium text-primary-foreground"
         >
           Imprimir reporte (80 mm)
         </button>

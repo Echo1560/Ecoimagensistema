@@ -79,7 +79,7 @@ export function ImprimirOrden({ ordenId, conRecibo }: { ordenId: number; conReci
         </button>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-error-fg">
           {error}
         </p>
       )}

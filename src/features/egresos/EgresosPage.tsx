@@ -25,7 +25,7 @@ import {
 
 const CLASE_CAMPO = 'w-full rounded border px-3 py-2'
 const CLASE_BOTON =
-  'rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60'
+  'rounded bg-primary transition-[background-color,transform] duration-150 active:scale-[.98] hover:bg-primary/90 px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60'
 const CLASE_FORM = 'grid max-w-xl gap-3 rounded-lg border bg-surface p-4'
 const CLASE_TABLA = 'overflow-x-auto rounded-lg border bg-surface'
 
@@ -243,7 +243,7 @@ export function EgresosPage() {
       </div>
 
       {!esAdmin && (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           Aquí registra los gastos menores pagados en efectivo desde su caja de hoy. Los demás
           egresos los registra el administrador.
         </p>
@@ -252,7 +252,7 @@ export function EgresosPage() {
       {error && (
         <p
           role="alert"
-          className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          className="rounded border border-error-fg/40 bg-error p-3 text-sm text-error-fg"
         >
           {error}
         </p>
@@ -260,7 +260,7 @@ export function EgresosPage() {
       {aviso && (
         <p
           role="status"
-          className="rounded border border-green-200 bg-green-50 p-3 text-sm text-green-800"
+          className="rounded border border-estado-completado-fg/40 bg-estado-completado p-3 text-sm text-estado-completado-fg"
         >
           {aviso}
         </p>
@@ -310,7 +310,7 @@ export function EgresosPage() {
             />
           </Campo>
           {cajaChica ? (
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted-foreground">
               Se paga en efectivo y baja el efectivo esperado de la caja de hoy.
             </p>
           ) : (
@@ -412,7 +412,7 @@ export function EgresosPage() {
             </select>
           </Campo>
           {formIngreso.formaPago === 'EFECTIVO' ? (
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted-foreground">
               Entra por su caja abierta de hoy y sube el efectivo esperado.
             </p>
           ) : (
@@ -446,7 +446,7 @@ export function EgresosPage() {
         <form
           onSubmit={(e) => void confirmarAnulacion(e)}
           aria-label="Anular registro"
-          className={`${CLASE_FORM} border-red-200`}
+          className={`${CLASE_FORM} border-error-fg/40`}
         >
           <h2 className="font-semibold">Anular: {anulando.resumen}</h2>
           <Campo etiqueta="Motivo de la anulación">
@@ -534,7 +534,7 @@ export function EgresosPage() {
             <h2 className="text-lg font-semibold">Egresos</h2>
             <div className={CLASE_TABLA}>
               <table className="w-full text-left text-sm">
-                <thead className="border-b bg-slate-100">
+                <thead className="border-b bg-muted">
                   <tr>
                     <th className="p-2">Fecha</th>
                     <th className="p-2">Categoría</th>
@@ -552,7 +552,7 @@ export function EgresosPage() {
                 <tbody>
                   {egresos.length === 0 && (
                     <tr>
-                      <td colSpan={9} className="p-3 text-slate-600">
+                      <td colSpan={9} className="p-3 text-muted-foreground">
                         No hay egresos con estos filtros.
                       </td>
                     </tr>
@@ -565,7 +565,9 @@ export function EgresosPage() {
                       <td className="p-2">{g.proveedor?.nombre ?? '—'}</td>
                       <td className="p-2">
                         {g.comprobante ?? '—'}
-                        {g.ruc && <span className="block text-xs text-slate-500">RUC {g.ruc}</span>}
+                        {g.ruc && (
+                          <span className="block text-xs text-muted-foreground">RUC {g.ruc}</span>
+                        )}
                       </td>
                       <td className="p-2">{ETIQUETA_FORMA_PAGO[g.forma_pago] ?? g.forma_pago}</td>
                       <td className="p-2 text-right">{formatearUSD(g.monto)}</td>
@@ -600,7 +602,7 @@ export function EgresosPage() {
               <h2 className="text-lg font-semibold">Ingresos extraordinarios</h2>
               <div className={CLASE_TABLA}>
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b bg-slate-100">
+                  <thead className="border-b bg-muted">
                     <tr>
                       <th className="p-2">Fecha</th>
                       <th className="p-2">Concepto</th>
@@ -616,7 +618,7 @@ export function EgresosPage() {
                   <tbody>
                     {ingresos.length === 0 && (
                       <tr>
-                        <td colSpan={7} className="p-3 text-slate-600">
+                        <td colSpan={7} className="p-3 text-muted-foreground">
                           No hay ingresos extraordinarios con estos filtros.
                         </td>
                       </tr>
