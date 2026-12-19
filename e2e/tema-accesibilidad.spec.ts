@@ -115,22 +115,26 @@ test.describe('impresión en blanco y negro con tema noche', () => {
 })
 
 test.describe('reduced motion', () => {
-  test('sin animaciones ni transiciones largas cuando el usuario lo pide', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await fijarTema(page, 'claro')
-    await entrarAdmin(page)
-    await abrir(page, '/_ui')
-    const largas = await page.evaluate(() => {
-      const aMs = (s: string) =>
-        s.split(',').map((x) => (x.trim().endsWith('ms') ? parseFloat(x) : parseFloat(x) * 1000))
-      return Array.from(document.querySelectorAll<HTMLElement>('body *'))
-        .filter((el) => {
-          const c = window.getComputedStyle(el)
-          return [...aMs(c.animationDuration), ...aMs(c.transitionDuration)].some((d) => d > 1)
-        })
-        .slice(0, 5)
-        .map((el) => el.tagName + '.' + el.className)
+  for (const ruta of ['/', '/_ui']) {
+    test(`${ruta}: sin animaciones ni transiciones largas cuando el usuario lo pide`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await fijarTema(page, 'claro')
+      await entrarAdmin(page)
+      await abrir(page, ruta)
+      const largas = await page.evaluate(() => {
+        const aMs = (s: string) =>
+          s.split(',').map((x) => (x.trim().endsWith('ms') ? parseFloat(x) : parseFloat(x) * 1000))
+        return Array.from(document.querySelectorAll<HTMLElement>('body *'))
+          .filter((el) => {
+            const c = window.getComputedStyle(el)
+            return [...aMs(c.animationDuration), ...aMs(c.transitionDuration)].some((d) => d > 1)
+          })
+          .slice(0, 5)
+          .map((el) => el.tagName + '.' + el.className)
+      })
+      expect(largas).toEqual([])
     })
-    expect(largas).toEqual([])
-  })
+  }
 })
