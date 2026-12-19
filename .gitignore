@@ -24,3 +24,4 @@ deploy/local/frontend/
 deploy/local/funciones/
 deploy/local/imagenes.tar
 deploy/local/VERSION
+deploy/local/respaldos/
