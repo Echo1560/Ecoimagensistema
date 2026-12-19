@@ -48,7 +48,7 @@ export function AvisoAlertas() {
     <div
       role="alertdialog"
       aria-labelledby="aviso-alertas-titulo"
-      className="fixed right-4 bottom-4 z-50 max-w-sm space-y-2 rounded-lg border border-orange-300 bg-white p-4 shadow-lg print:hidden"
+      className="fixed right-4 bottom-4 z-50 max-w-sm space-y-2 rounded-lg border border-orange-300 bg-surface p-4 shadow-lg print:hidden"
     >
       <h2 id="aviso-alertas-titulo" className="font-semibold">
         Alertas de inventario

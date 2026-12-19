@@ -168,7 +168,7 @@ export function PacienteForm({ paciente, inicial, onGuardado, onCancelar }: Prop
       }}
       noValidate
       aria-label={esAlta ? 'Nuevo paciente' : 'Editar paciente'}
-      className="grid max-w-2xl gap-3 rounded-lg border bg-white p-4"
+      className="grid max-w-2xl gap-3 rounded-lg border bg-surface p-4"
     >
       <h2 className="font-semibold">{esAlta ? 'Nuevo paciente' : 'Editar paciente'}</h2>
       {errores.general && (

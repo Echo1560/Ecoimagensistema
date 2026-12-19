@@ -102,7 +102,7 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
     <div className="mx-auto grid max-w-4xl gap-4 md:grid-cols-2">
       <form
         aria-label="Arqueo de caja"
-        className="space-y-3 rounded border bg-white p-4"
+        className="space-y-3 rounded border bg-surface p-4"
         onSubmit={(ev) => ev.preventDefault()}
       >
         <h2 className="text-lg font-semibold">Contar el efectivo</h2>
@@ -166,7 +166,10 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
       </form>
 
       <div className="space-y-3 md:sticky md:top-4 md:self-start">
-        <section aria-label="Resumen del cuadre" className="space-y-2 rounded border bg-white p-4">
+        <section
+          aria-label="Resumen del cuadre"
+          className="space-y-2 rounded border bg-surface p-4"
+        >
           <h2 className="text-lg font-semibold">Cuadre</h2>
           <dl className="space-y-1 text-sm">
             <Linea t="Fondo inicial" v={cuadre.fondo_inicial} />
@@ -205,9 +208,12 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
           role="dialog"
           aria-modal="true"
           aria-labelledby="titulo-confirmar-cierre"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && !cerrando) setConfirmando(false)
+          }}
           className="fixed inset-0 z-10 flex items-center justify-center bg-black/40 p-4"
         >
-          <div className="w-full max-w-md space-y-3 rounded bg-white p-4 shadow-lg">
+          <div className="w-full max-w-md space-y-3 rounded bg-surface p-4 shadow-lg">
             <h2 id="titulo-confirmar-cierre" className="text-lg font-semibold">
               ¿Cerrar la caja{cuadre.cajero ? ` de ${cuadre.cajero}` : ''}?
             </h2>

@@ -217,7 +217,7 @@ export function AuditoriaPage() {
       )}
 
       {vista === 'cambios' && cambios.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border bg-white">
+        <div className="overflow-x-auto rounded-lg border bg-surface">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-100">
               <tr>
@@ -260,7 +260,7 @@ export function AuditoriaPage() {
       )}
 
       {vista === 'accesos' && accesos.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border bg-white">
+        <div className="overflow-x-auto rounded-lg border bg-surface">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-100">
               <tr>

@@ -31,7 +31,7 @@ function Tarjeta({
   })
   return (
     <li
-      className={`rounded border p-3 ${e.atrasado ? 'border-red-400 bg-red-50' : 'bg-white'}`}
+      className={`rounded border p-3 ${e.atrasado ? 'border-red-400 bg-red-50' : 'bg-surface'}`}
       data-atrasado={e.atrasado ? 'true' : 'false'}
     >
       <p className="font-medium">

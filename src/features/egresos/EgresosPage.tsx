@@ -26,8 +26,8 @@ import {
 const CLASE_CAMPO = 'w-full rounded border px-3 py-2'
 const CLASE_BOTON =
   'rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60'
-const CLASE_FORM = 'grid max-w-xl gap-3 rounded-lg border bg-white p-4'
-const CLASE_TABLA = 'overflow-x-auto rounded-lg border bg-white'
+const CLASE_FORM = 'grid max-w-xl gap-3 rounded-lg border bg-surface p-4'
+const CLASE_TABLA = 'overflow-x-auto rounded-lg border bg-surface'
 
 type Anulando = { tipo: 'egreso' | 'ingreso'; id: number; resumen: string } | null
 
@@ -473,7 +473,7 @@ export function EgresosPage() {
         </form>
       )}
 
-      <fieldset className="flex flex-wrap items-end gap-3 rounded-lg border bg-white p-3">
+      <fieldset className="flex flex-wrap items-end gap-3 rounded-lg border bg-surface p-3">
         <legend className="px-1 text-sm font-medium">Filtros</legend>
         <label className="space-y-1 text-sm">
           Desde

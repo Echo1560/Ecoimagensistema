@@ -176,7 +176,7 @@ function RecetaDeServicio(props: {
   }
 
   return (
-    <div className="space-y-3 rounded-lg border bg-white p-4">
+    <div className="space-y-3 rounded-lg border bg-surface p-4">
       <h2 className="font-semibold">Receta de un servicio</h2>
       <label className="block space-y-1 text-sm font-medium">
         Servicio
@@ -358,7 +358,7 @@ function UsoDeInsumo(props: {
   const unidad = insumos.find((i) => String(i.id) === insumoId)?.unidad ?? ''
 
   return (
-    <div className="space-y-3 rounded-lg border bg-white p-4">
+    <div className="space-y-3 rounded-lg border bg-surface p-4">
       <h2 className="font-semibold">Servicios que usan un insumo</h2>
       <label className="block space-y-1 text-sm font-medium">
         Insumo

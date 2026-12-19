@@ -70,7 +70,7 @@ export function IngresoForm({ insumo, onListo, onCancelar }: Props) {
     <form
       onSubmit={(e) => void enviar(e)}
       aria-label="Ingreso de mercadería"
-      className="grid max-w-xl gap-3 rounded-lg border bg-white p-4"
+      className="grid max-w-xl gap-3 rounded-lg border bg-surface p-4"
     >
       <h2 className="font-semibold">Ingreso de mercadería: {insumo.nombre}</h2>
       {error && (

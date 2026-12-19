@@ -35,7 +35,7 @@ function AbrirCaja({ onAbierta }: { onAbierta: () => void }) {
     <form
       onSubmit={(ev) => void abrir(ev)}
       aria-label="Abrir caja"
-      className="mx-auto max-w-sm space-y-3 rounded border bg-white p-4"
+      className="mx-auto max-w-sm space-y-3 rounded border bg-surface p-4"
     >
       <h2 className="text-lg font-semibold">Abrir caja</h2>
       <p className="text-sm text-slate-600">Todavía no ha abierto su caja de hoy.</p>

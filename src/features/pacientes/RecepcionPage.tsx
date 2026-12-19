@@ -180,7 +180,7 @@ export function RecepcionPage({ pacienteInicial }: { pacienteInicial?: Paciente 
                       : `${resultado.pacientes.length} pacientes encontrados`}{' '}
                     ({resultado.ms} ms)
                   </p>
-                  <ul className="divide-y rounded-lg border bg-white">
+                  <ul className="divide-y rounded-lg border bg-surface">
                     {resultado.pacientes.map((p) => (
                       <li key={p.id}>
                         <button
@@ -200,7 +200,7 @@ export function RecepcionPage({ pacienteInicial }: { pacienteInicial?: Paciente 
                 </>
               )}
               {(resultado.pacientes.length === 0 || pareceIdentificacion(resultado.texto)) && (
-                <div className="space-y-2 rounded-lg border bg-white p-4">
+                <div className="space-y-2 rounded-lg border bg-surface p-4">
                   <p>
                     {resultado.pacientes.length === 0
                       ? `No se encontró ningún paciente con «${resultado.texto}».`
@@ -281,7 +281,7 @@ function FichaPaciente({
   return (
     <article
       aria-label="Ficha del paciente"
-      className="max-w-2xl space-y-4 rounded-lg border bg-white p-4"
+      className="max-w-2xl space-y-4 rounded-lg border bg-surface p-4"
     >
       <h2 className="text-xl font-semibold">
         {p.apellidos} {p.nombres}

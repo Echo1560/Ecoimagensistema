@@ -163,7 +163,7 @@ export function ResultadosPacientePage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 p-4 print:bg-white print:p-0">
+    <main className="min-h-screen bg-background p-4 print:bg-white print:p-0">
       <div className="mx-auto max-w-2xl space-y-4">
         <header className="print:hidden">
           <h1 className="text-xl font-semibold">{NEGOCIO}</h1>
@@ -181,7 +181,7 @@ export function ResultadosPacientePage() {
         {!cargando && !aviso && !orden && (
           <form
             onSubmit={confirmar}
-            className="space-y-4 rounded-lg border bg-white p-6 shadow-sm"
+            className="space-y-4 rounded-lg border bg-surface p-6 shadow-sm"
             noValidate
           >
             <p className="text-sm">
@@ -214,7 +214,7 @@ export function ResultadosPacientePage() {
         )}
 
         {orden && !informe && (
-          <section className="space-y-4 rounded-lg border bg-white p-6 shadow-sm">
+          <section className="space-y-4 rounded-lg border bg-surface p-6 shadow-sm">
             <div>
               <p className="font-semibold">{orden.paciente}</p>
               <p className="text-sm text-slate-600">
@@ -279,7 +279,7 @@ export function ResultadosPacientePage() {
                 Volver
               </button>
             </div>
-            <div className="informe-a4 a-imprimir rounded border bg-white print:border-0">
+            <div className="informe-a4 a-imprimir rounded border bg-surface print:border-0">
               <InformeLab {...paraInforme(informe)} />
             </div>
           </section>

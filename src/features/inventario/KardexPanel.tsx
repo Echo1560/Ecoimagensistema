@@ -58,7 +58,7 @@ export function KardexPanel({ insumo, onCerrar }: Props) {
   const numeroDeLote = (id: number) => lotes.find((l) => l.id === id)?.numero ?? String(id)
 
   return (
-    <section aria-label="Kardex" className="space-y-3 rounded-lg border bg-white p-4">
+    <section aria-label="Kardex" className="space-y-3 rounded-lg border bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Kardex: {insumo.nombre}</h2>
         <button type="button" onClick={onCerrar} className="rounded border px-3 py-1.5 text-sm">

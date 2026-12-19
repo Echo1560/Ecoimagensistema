@@ -220,7 +220,7 @@ export function HistorialPaciente({
               </p>
               <ul className="space-y-2">
                 {o.estudios.map((e) => (
-                  <li key={e.id} className="rounded border bg-white p-2">
+                  <li key={e.id} className="rounded border bg-surface p-2">
                     <p>
                       <span className="font-medium">{e.servicio}</span>{' '}
                       <span className="text-slate-600">({e.area})</span> ·{' '}

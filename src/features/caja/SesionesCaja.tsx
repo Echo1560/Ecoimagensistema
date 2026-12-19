@@ -75,7 +75,7 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
   const titulo = esAdmin ? 'Sesiones de caja' : 'Cajas de otros días sin cerrar'
 
   return (
-    <section aria-label={titulo} className="space-y-3 rounded border bg-white p-4">
+    <section aria-label={titulo} className="space-y-3 rounded border bg-surface p-4">
       <h2 className="text-lg font-semibold">{titulo}</h2>
       {aviso && (
         <p role="status" className="rounded bg-green-50 p-3 text-green-800">
@@ -211,11 +211,14 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="titulo-reabrir"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && !enviando) setReabriendo(null)
+          }}
           className="fixed inset-0 z-10 flex items-center justify-center bg-black/40 p-4"
         >
           <form
             onSubmit={(ev) => void reabrir(ev)}
-            className="w-full max-w-md space-y-3 rounded bg-white p-4 shadow-lg"
+            className="w-full max-w-md space-y-3 rounded bg-surface p-4 shadow-lg"
           >
             <h2 id="titulo-reabrir" className="text-lg font-semibold">
               Reabrir caja

@@ -130,7 +130,7 @@ export function InventarioPage() {
       {cargando ? (
         <p role="status">Cargando…</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border bg-white">
+        <div className="overflow-x-auto rounded-lg border bg-surface">
           <table className="w-full text-left text-sm">
             <thead className="border-b bg-slate-100">
               <tr>

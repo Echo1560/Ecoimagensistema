@@ -85,7 +85,7 @@ export function EstudiosPage() {
             <li
               key={e.id}
               aria-label={`Estudio ${e.id}`}
-              className="rounded border bg-white p-3 text-sm"
+              className="rounded border bg-surface p-3 text-sm"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-medium">

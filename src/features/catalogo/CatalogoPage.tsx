@@ -176,7 +176,7 @@ export function CatalogoPage() {
         <form
           onSubmit={(e) => void guardar(e)}
           aria-label={form.id === null ? 'Nuevo servicio' : 'Editar servicio'}
-          className="grid max-w-xl gap-3 rounded-lg border bg-white p-4"
+          className="grid max-w-xl gap-3 rounded-lg border bg-surface p-4"
         >
           <h2 className="font-semibold">
             {form.id === null ? 'Nuevo servicio' : 'Editar servicio'}
@@ -314,7 +314,7 @@ export function CatalogoPage() {
       {cargando ? (
         <p role="status">Cargando…</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border bg-white">
+        <div className="overflow-x-auto rounded-lg border bg-surface">
           <table className="w-full text-left text-sm">
             <thead className="border-b bg-slate-100">
               <tr>

@@ -316,7 +316,7 @@ function FormAnular({
           rows={2}
           required
           autoFocus
-          className="mt-1 block w-full rounded border bg-white p-2"
+          className="mt-1 block w-full rounded border bg-surface p-2"
         />
       </label>
       {consumo.length > 0 && (
@@ -355,7 +355,7 @@ function FormAnular({
           <button
             type="button"
             onClick={reintentarConsumo}
-            className="rounded border border-red-300 bg-white px-2 py-0.5 font-medium hover:bg-red-100"
+            className="rounded border border-red-300 bg-surface px-2 py-0.5 font-medium hover:bg-red-100"
           >
             Reintentar
           </button>

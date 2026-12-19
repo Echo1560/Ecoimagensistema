@@ -281,7 +281,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
     return (
       <article
         aria-label="Orden cobrada"
-        className="max-w-2xl space-y-4 rounded-lg border bg-white p-4"
+        className="max-w-2xl space-y-4 rounded-lg border bg-surface p-4"
       >
         <h2 className="text-xl font-semibold">
           {resultado.estado_pago === 'PAGADO' ? 'Orden pagada' : 'Abono registrado'}
@@ -331,7 +331,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
       <form
         onSubmit={(e) => void abrir(e)}
         aria-label="Abrir caja"
-        className="max-w-md space-y-3 rounded-lg border bg-white p-4"
+        className="max-w-md space-y-3 rounded-lg border bg-surface p-4"
       >
         <h2 className="text-xl font-semibold">
           {cerrada ? 'Caja cerrada' : 'Abra la caja primero'}
@@ -391,7 +391,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
     >
       <h2 className="text-xl font-semibold">Nueva orden — {nombre}</h2>
 
-      <fieldset disabled={orden !== null} className="space-y-3 rounded-lg border bg-white p-4">
+      <fieldset disabled={orden !== null} className="space-y-3 rounded-lg border bg-surface p-4">
         <legend className="px-1 text-sm font-medium">Servicios</legend>
         <div className="space-y-1">
           <label htmlFor="buscar-servicio" className="block text-sm font-medium">
@@ -507,7 +507,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
         )}
       </fieldset>
 
-      <fieldset disabled={orden !== null} className="space-y-3 rounded-lg border bg-white p-4">
+      <fieldset disabled={orden !== null} className="space-y-3 rounded-lg border bg-surface p-4">
         <legend className="px-1 text-sm font-medium">
           Descuento (requiere autorización de Admin)
         </legend>
@@ -565,7 +565,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
         )}
       </fieldset>
 
-      <section aria-label="Cobro" className="space-y-3 rounded-lg border bg-white p-4">
+      <section aria-label="Cobro" className="space-y-3 rounded-lg border bg-surface p-4">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-right sm:max-w-xs">
           <dt className="text-left text-sm text-slate-600">Subtotal</dt>
           <dd>{formatearUSD(subtotal)}</dd>

@@ -72,7 +72,7 @@ export function AlertasPage() {
             {alertas.lotes.length === 0 ? (
               <p className="text-sm text-slate-600">Sin lotes en alerta.</p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border bg-white">
+              <div className="overflow-x-auto rounded-lg border bg-surface">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b bg-slate-100">
                     <tr>
@@ -113,7 +113,7 @@ export function AlertasPage() {
             {alertas.faltantes.length === 0 ? (
               <p className="text-sm text-slate-600">Sin faltantes pendientes.</p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border bg-white">
+              <div className="overflow-x-auto rounded-lg border bg-surface">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b bg-slate-100">
                     <tr>
@@ -160,7 +160,7 @@ export function AlertasPage() {
               <div
                 aria-label="Lista de reposición imprimible"
                 role="region"
-                className="informe-a4 a-imprimir overflow-x-auto rounded-lg border bg-white print:overflow-visible"
+                className="informe-a4 a-imprimir overflow-x-auto rounded-lg border bg-surface print:overflow-visible"
               >
                 <p className="hidden p-2 text-lg font-semibold print:block">
                   Ecoimagen Rocafuerte — Lista de reposición ({fecha})
