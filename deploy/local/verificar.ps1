@@ -12,7 +12,7 @@ $bash = $candidatos | Where-Object { $_ -and (Test-Path $_) } | Select-Object -F
 if (-not $bash) {
   # Otro bash (p. ej. MSYS2), pero nunca el de WSL.
   $bash = Get-Command bash -All -ErrorAction SilentlyContinue |
-    Where-Object { $_.Source -notmatch '\(Windows\System32|WindowsApps)\' } | Select-Object -First 1 -ExpandProperty Source
+    Where-Object { $_.Source -notmatch '\\(Windows\\System32|WindowsApps)\\' } | Select-Object -First 1 -ExpandProperty Source
 }
 if (-not $bash) { throw 'Instale Git for Windows (trae bash) o ejecute docs/instalacion-local.md > Verificar a mano.' }
 & $bash ./verificar.sh @args
