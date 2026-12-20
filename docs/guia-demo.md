@@ -58,14 +58,15 @@ La primera vez tarda varios minutos porque descarga varios GB. **No cierre la ve
 
 La contraseña de todos es **`Demo2026!`**. Es inventada y solo sirve en su PC.
 
-| Correo                     | Rol           | Área              | Qué puede ver hoy                     |
-| -------------------------- | ------------- | ----------------- | ------------------------------------- |
-| `recepcion@ejemplo.test`   | Recepción     | —                 | Recepción, Caja y Catálogo            |
-| `admin@ejemplo.test`       | Administrador | —                 | Lo anterior y Usuarios; reabre cajas  |
-| `laboratorio@ejemplo.test` | Técnico       | Laboratorio       | Solo Inicio (su módulo llega después) |
-| `ecografia@ejemplo.test`   | Técnico       | Ecografía         | Solo Inicio                           |
-| `rx@ejemplo.test`          | Técnico       | Radiología ósea   | Solo Inicio                           |
-| `dental@ejemplo.test`      | Técnico       | Radiología dental | Solo Inicio                           |
+| Correo                     | Rol           | Área              | Qué puede ver                                                                                     |
+| -------------------------- | ------------- | ----------------- | ------------------------------------------------------------------------------------------------- |
+| `recepcion@ejemplo.test`   | Recepción     | —                 | Inicio, Recepción, Caja, Egresos y Catálogo                                                       |
+| `admin@ejemplo.test`       | Administrador | —                 | Todo, más Usuarios, Auditoría, Estado de resultados, Alertas, Recetas y Proveedores; reabre cajas |
+| `dueno@ejemplo.test`       | Dueño         | — (todas)         | Todo lo del negocio y los estudios de todas las áreas, sin Usuarios ni Auditoría; reabre cajas    |
+| `laboratorio@ejemplo.test` | Técnico       | Laboratorio       | Inicio, Estudios, Bandeja, Historial e Inventario, solo con los estudios de su área               |
+| `ecografia@ejemplo.test`   | Técnico       | Ecografía         | Igual que el anterior, con los estudios de Ecografía                                              |
+| `rx@ejemplo.test`          | Técnico       | Radiología ósea   | Igual, con los estudios de Radiología ósea                                                        |
+| `dental@ejemplo.test`      | Técnico       | Radiología dental | Igual, con los estudios de Radiología dental                                                      |
 
 ## Recorrido paso a paso
 
@@ -116,6 +117,12 @@ Por ahora se cobra en efectivo y por transferencia. No hay cobro con tarjeta.
 3. Botón **Terminar**.
 
 Para imprimir en la impresora térmica real, siga la sección _Impresora térmica de 80 mm_ del [README](../README.md#impresora-térmica-de-80-mm). Aún no se ha probado en una impresora real: díganos cómo sale.
+
+### Tema claro o noche y atajos
+
+Arriba a la derecha hay un botón con sol, luna o pantalla: cambia el tema entre **Claro**, **Noche** y **Sistema**. Lo impreso siempre sale en blanco y negro. Con **Ctrl + K** busca un paciente desde cualquier pantalla; en Recepción: **F2** buscar, **F3** nuevo paciente, **F4** editar ficha, **F5** nueva orden, **Esc** volver. Más detalle y capturas en la [guía de usuario](guia-usuario.md#tema-claro-y-noche-y-atajos-de-teclado).
+
+![Inicio en tema noche](capturas/inicio-noche.png)
 
 ### 6. Contar el dinero (arqueo)
 

@@ -142,3 +142,16 @@ test('paciente → orden → cobro mixto → turno → resultado → validación
   const pyg = page.getByRole('region', { name: /Pérdidas y ganancias/ })
   await expect(pyg.getByRole('row', { name: /^Cobros/ })).toContainText('$31,00')
 })
+
+test('dueño: ve el negocio y la clínica, sin Usuarios ni Auditoría', async ({ page }) => {
+  await entrar(page, 'dueno@ejemplo.test')
+  for (const nombre of ['Estudios', 'Bandeja', 'Caja', 'Egresos', 'Estado de resultados']) {
+    await expect(page.getByRole('link', { name: nombre, exact: true }).first()).toBeVisible()
+  }
+  await expect(page.getByRole('link', { name: 'Usuarios', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Auditoría', exact: true })).toHaveCount(0)
+  await page.goto('/usuarios')
+  await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible()
+  await page.goto('/auditoria')
+  await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible()
+})

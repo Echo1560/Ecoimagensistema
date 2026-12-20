@@ -62,6 +62,12 @@ describe('RutaProtegida', () => {
     expect(screen.getByText('pantalla de usuarios')).toBeInTheDocument()
   })
 
+  it('el dueño que abre /usuarios vuelve al inicio sin ver la pantalla', () => {
+    montar({ perfil: perfil('dueno') }, '/usuarios')
+    expect(screen.getByText('inicio')).toBeInTheDocument()
+    expect(screen.queryByText('pantalla de usuarios')).not.toBeInTheDocument()
+  })
+
   it('mientras carga muestra "Cargando…"', () => {
     montar({ cargando: true }, '/usuarios')
     expect(screen.getByRole('status')).toHaveTextContent('Cargando…')
