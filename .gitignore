@@ -27,3 +27,9 @@ deploy/local/funciones/
 deploy/local/imagenes.tar
 deploy/local/VERSION
 deploy/local/respaldos/
+
+# artefactos locales de agentes
+wt-*/
+tmp-*/
+.pr*.diff
+.*.json
