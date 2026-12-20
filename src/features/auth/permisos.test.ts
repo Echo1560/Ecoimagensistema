@@ -25,7 +25,14 @@ describe('permisos', () => {
     ]) {
       expect(rutas).toContain(r)
     }
-    for (const r of ['/estado-resultados', '/alertas', '/catalogo', '/recetas', '/proveedores']) {
+    for (const r of [
+      '/panel',
+      '/estado-resultados',
+      '/alertas',
+      '/catalogo',
+      '/recetas',
+      '/proveedores',
+    ]) {
       expect(rutas).toContain(r)
     }
     expect(rutas).not.toContain('/usuarios')

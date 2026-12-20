@@ -1,6 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, ClipboardList, FilePlus2, Inbox, Wallet } from 'lucide-react'
+import {
+  AlertTriangle,
+  ClipboardList,
+  FilePlus2,
+  Inbox,
+  LayoutDashboard,
+  Wallet,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -14,6 +21,7 @@ import {
   type InicioAdmin,
   type InicioRecepcion,
 } from './api'
+import { PanelNegocioContenido } from '@/features/panel/PanelNegocioPage'
 import { Cifra } from './Cifra'
 import type { ResumenBandeja } from './resumen'
 
@@ -143,6 +151,11 @@ function Admin() {
   return (
     <>
       {error && <Aviso texto={error} />}
+      <Button asChild variant="contorno" className="w-fit">
+        <Link to="/panel">
+          <LayoutDashboard aria-hidden /> Panel del negocio
+        </Link>
+      </Button>
       <Rejilla>
         <Tarjeta titulo="Ingresos de hoy" icono={<Wallet />} cargando={cargando}>
           <Cifra valor={datos?.ingresosDia ?? 0} usd />
@@ -189,7 +202,8 @@ export function InicioPage() {
       </header>
       {rol === 'recepcion' && <Recepcion />}
       {rol === 'tecnico' && <Tecnico />}
-      {(rol === 'admin' || rol === 'dueno') && <Admin />}
+      {rol === 'admin' && <Admin />}
+      {rol === 'dueno' && <PanelNegocioContenido />}
     </div>
   )
 }

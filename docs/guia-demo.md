@@ -58,15 +58,15 @@ La primera vez tarda varios minutos porque descarga varios GB. **No cierre la ve
 
 La contraseña de todos es **`Demo2026!`**. Es inventada y solo sirve en su PC.
 
-| Correo                     | Rol           | Área              | Qué puede ver                                                                                     |
-| -------------------------- | ------------- | ----------------- | ------------------------------------------------------------------------------------------------- |
-| `recepcion@ejemplo.test`   | Recepción     | —                 | Inicio, Recepción, Caja, Egresos y Catálogo                                                       |
-| `admin@ejemplo.test`       | Administrador | —                 | Todo, más Usuarios, Auditoría, Estado de resultados, Alertas, Recetas y Proveedores; reabre cajas |
-| `dueno@ejemplo.test`       | Dueño         | — (todas)         | Todo lo del negocio y los estudios de todas las áreas, sin Usuarios ni Auditoría; reabre cajas    |
-| `laboratorio@ejemplo.test` | Técnico       | Laboratorio       | Inicio, Estudios, Bandeja, Historial e Inventario, solo con los estudios de su área               |
-| `ecografia@ejemplo.test`   | Técnico       | Ecografía         | Igual que el anterior, con los estudios de Ecografía                                              |
-| `rx@ejemplo.test`          | Técnico       | Radiología ósea   | Igual, con los estudios de Radiología ósea                                                        |
-| `dental@ejemplo.test`      | Técnico       | Radiología dental | Igual, con los estudios de Radiología dental                                                      |
+| Correo                     | Rol           | Área              | Qué puede ver                                                                                                              |
+| -------------------------- | ------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `recepcion@ejemplo.test`   | Recepción     | —                 | Inicio, Recepción, Caja, Egresos y Catálogo                                                                                |
+| `admin@ejemplo.test`       | Administrador | —                 | Todo, más Usuarios, Auditoría, Estado de resultados, Alertas, Recetas y Proveedores; reabre cajas                          |
+| `dueno@ejemplo.test`       | Dueño         | — (todas)         | Todo lo del negocio y los estudios de todas las áreas, sin Usuarios ni Auditoría; reabre cajas; entra al Panel del negocio |
+| `laboratorio@ejemplo.test` | Técnico       | Laboratorio       | Inicio, Estudios, Bandeja, Historial e Inventario, solo con los estudios de su área                                        |
+| `ecografia@ejemplo.test`   | Técnico       | Ecografía         | Igual que el anterior, con los estudios de Ecografía                                                                       |
+| `rx@ejemplo.test`          | Técnico       | Radiología ósea   | Igual, con los estudios de Radiología ósea                                                                                 |
+| `dental@ejemplo.test`      | Técnico       | Radiología dental | Igual, con los estudios de Radiología dental                                                                               |
 
 ## Recorrido paso a paso
 

@@ -148,6 +148,8 @@ test('dueño: ve el negocio y la clínica, sin Usuarios ni Auditoría', async ({
   for (const nombre of ['Estudios', 'Bandeja', 'Caja', 'Egresos', 'Estado de resultados']) {
     await expect(page.getByRole('link', { name: nombre, exact: true }).first()).toBeVisible()
   }
+  await expect(page.getByRole('heading', { name: 'Ingresos por área' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Panel del negocio', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Usuarios', exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Auditoría', exact: true })).toHaveCount(0)
   await page.goto('/usuarios')
