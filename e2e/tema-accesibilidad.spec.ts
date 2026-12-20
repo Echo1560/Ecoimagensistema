@@ -11,9 +11,9 @@ type Tema = (typeof TEMAS)[number]
 // Pantallas principales del administrador (ven todo el menú). Con `esperar` se espera a que cargue.
 const PANTALLAS = [
   { ruta: '/', nombre: 'inicio', titulo: 'Inicio' },
-  { ruta: '/catalogo', nombre: 'catalogo', titulo: /Cat[aá]logo/ },
-  { ruta: '/inventario', nombre: 'inventario', titulo: /Inventario/ },
-  { ruta: '/_ui', nombre: 'componentes', titulo: /./ },
+  { ruta: '/catalogo', nombre: 'catalogo', titulo: 'Catálogo de servicios' },
+  { ruta: '/inventario', nombre: 'inventario', titulo: 'Inventario' },
+  { ruta: '/_ui', nombre: 'componentes', titulo: 'Componentes base' },
 ] as const
 
 async function fijarTema(page: Page, tema: Tema) {
@@ -21,16 +21,17 @@ async function fijarTema(page: Page, tema: Tema) {
 }
 
 async function entrarAdmin(page: Page) {
-  await page.goto('/login')
+  await page.goto('/#/login')
   await page.getByLabel('Correo').fill('admin@ejemplo.test')
   await page.getByLabel('Contraseña').fill(CLAVE)
   await page.getByRole('button', { name: 'Ingresar' }).click()
   await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible()
 }
 
-async function abrir(page: Page, ruta: string) {
-  if (ruta !== '/') await page.goto(ruta)
-  await expect(page.locator('main, [role="main"]').first()).toBeVisible()
+// La app usa HashRouter: la ruta va después de `#`. `page.goto('/catalogo')` abriría Inicio.
+async function abrir(page: Page, ruta: string, titulo: string) {
+  if (ruta !== '/') await page.goto(`/#${ruta}`)
+  await expect(page.getByRole('heading', { name: titulo, exact: true, level: 1 })).toBeVisible()
   await page.waitForLoadState('networkidle')
 }
 
@@ -43,21 +44,21 @@ for (const tema of TEMAS) {
     })
 
     test(`el tema ${tema} se aplica a la raíz`, async ({ page }) => {
-      await page.goto('/login')
+      await page.goto('/#/login')
       const html = page.locator('html')
       if (tema === 'noche') await expect(html).toHaveClass(/dark/)
       else await expect(html).not.toHaveClass(/dark/)
     })
 
     test(`login sin violaciones de accesibilidad (${tema})`, async ({ page }) => {
-      await page.goto('/login')
+      await page.goto('/#/login')
       await expect(page.getByRole('button', { name: 'Ingresar' })).toBeVisible()
       const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
       expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
     })
 
     test(`captura del login (${tema})`, async ({ page }) => {
-      await page.goto('/login')
+      await page.goto('/#/login')
       await expect(page.getByRole('button', { name: 'Ingresar' })).toBeVisible()
       await expect(page).toHaveScreenshot(`login-${tema}.png`, { maxDiffPixelRatio: 0.02 })
     })
@@ -65,17 +66,19 @@ for (const tema of TEMAS) {
     for (const p of PANTALLAS) {
       test(`${p.nombre}: accesibilidad AA (${tema})`, async ({ page }) => {
         await entrarAdmin(page)
-        await abrir(page, p.ruta)
+        await abrir(page, p.ruta, p.titulo)
         const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
         expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
       })
 
       test(`${p.nombre}: captura (${tema})`, async ({ page }) => {
         await entrarAdmin(page)
-        await abrir(page, p.ruta)
+        await abrir(page, p.ruta, p.titulo)
         await expect(page).toHaveScreenshot(`${p.nombre}-${tema}.png`, {
-          maxDiffPixelRatio: 0.03,
+          maxDiffPixelRatio: 0.02,
           animations: 'disabled',
+          // El aviso de alertas aparece de forma asíncrona: taparlo evita capturas inestables.
+          mask: [page.getByRole('alertdialog')],
           caret: 'hide',
         })
       })
@@ -87,7 +90,7 @@ test.describe('impresión en blanco y negro con tema noche', () => {
   test('con el tema noche activo, el papel sale blanco con texto negro', async ({ page }) => {
     await fijarTema(page, 'noche')
     await entrarAdmin(page)
-    await abrir(page, '/catalogo')
+    await abrir(page, '/catalogo', 'Catálogo de servicios')
     // En pantalla es oscuro...
     const enPantalla = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
     expect(enPantalla).not.toBe('rgb(255, 255, 255)')
@@ -102,7 +105,7 @@ test.describe('impresión en blanco y negro con tema noche', () => {
 
   test('las variables de color se fuerzan a blanco y negro al imprimir', async ({ page }) => {
     await fijarTema(page, 'noche')
-    await page.goto('/login')
+    await page.goto('/#/login')
     await page.emulateMedia({ media: 'print' })
     const v = await page.evaluate(() => {
       const s = getComputedStyle(document.documentElement)
@@ -122,7 +125,7 @@ test.describe('reduced motion', () => {
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await fijarTema(page, 'claro')
       await entrarAdmin(page)
-      await abrir(page, ruta)
+      await abrir(page, ruta, ruta === '/' ? 'Inicio' : 'Componentes base')
       const largas = await page.evaluate(() => {
         const aMs = (s: string) =>
           s.split(',').map((x) => (x.trim().endsWith('ms') ? parseFloat(x) : parseFloat(x) * 1000))
