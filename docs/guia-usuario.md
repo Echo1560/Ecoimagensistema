@@ -22,6 +22,24 @@ Los técnicos solo ven los datos del paciente que necesitan para hacer su estudi
 
 ---
 
+## Tema claro y noche, y atajos de teclado
+
+El sistema se ve en **tema claro** (fondo blanco, para el día) o en **tema noche** (fondo oscuro, para ambientes con poca luz).
+
+![Inicio en tema claro](capturas/inicio-claro.png)
+![Inicio en tema noche](capturas/inicio-noche.png)
+
+- **Interruptor de tema:** botón con sol, luna o pantalla, arriba a la derecha. Cada clic pasa a la siguiente opción: **Claro → Noche → Sistema** (sigue el modo de Windows). Se recuerda por usuario en cada PC.
+- **Impresión:** recibos, informes y el reporte de cierre salen siempre **en blanco y negro sobre papel blanco**, aunque la pantalla esté en tema noche.
+- **Animaciones:** si Windows tiene activado _Mostrar animaciones_ en apagado (Accesibilidad → Efectos visuales), el sistema no anima nada.
+- **Buscador global:** **Ctrl + K** desde cualquier pantalla busca un paciente por cédula o nombre.
+- **Ventanilla (Recepción):** **F2** buscar · **F3** nuevo paciente · **F4** editar ficha · **F5** nueva orden · **Esc** volver.
+
+![Pantalla de ingreso en tema claro](capturas/login-claro.png)
+![Pantalla de ingreso en tema noche](capturas/login-noche.png)
+
+---
+
 ## Recepción
 
 ### 1. Abrir la caja (cada mañana)

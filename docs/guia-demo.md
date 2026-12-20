@@ -117,6 +117,12 @@ Por ahora se cobra en efectivo y por transferencia. No hay cobro con tarjeta.
 
 Para imprimir en la impresora térmica real, siga la sección _Impresora térmica de 80 mm_ del [README](../README.md#impresora-térmica-de-80-mm). Aún no se ha probado en una impresora real: díganos cómo sale.
 
+### Tema claro o noche y atajos
+
+Arriba a la derecha hay un botón con sol, luna o pantalla: cambia el tema entre **Claro**, **Noche** y **Sistema**. Lo impreso siempre sale en blanco y negro. Con **Ctrl + K** busca un paciente desde cualquier pantalla; en Recepción: **F2** buscar, **F3** nuevo paciente, **F4** editar ficha, **F5** nueva orden, **Esc** volver. Más detalle y capturas en la [guía de usuario](guia-usuario.md#tema-claro-y-noche-y-atajos-de-teclado).
+
+![Inicio en tema noche](capturas/inicio-noche.png)
+
 ### 6. Contar el dinero (arqueo)
 
 1. Menú **Caja**. En el recuadro **Cuadre** el **Efectivo esperado** debe ser **$70,00** ($50 de fondo + $20 cobrados en efectivo). Los $11 de la transferencia no se cuentan.
