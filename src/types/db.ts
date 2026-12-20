@@ -1326,6 +1326,9 @@ isOneToOne: false
 "ordenes_paciente":
 { Args: { "p_limite"?: number,"p_paciente_id": number }; Returns: Json
                            },
+"panel_negocio":
+{ Args: { "p_desde": string,"p_hasta": string }; Returns: Json
+                           },
 "reabrir_caja":
 { Args: { "p_motivo": string,"p_sesion_id": number }; Returns: Json
                            },
