@@ -12,13 +12,32 @@ Esta guía explica cómo usar cada módulo del sistema, **por rol**. Está escri
 
 El menú de arriba solo muestra lo que su rol puede usar.
 
-| Rol               | Menú                                                                                                           | Para qué                                                      |
-| ----------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| **Recepción**     | Recepción, Caja, Egresos, Catálogo                                                                             | Recibir al paciente, cobrar, entregar resultados, cerrar caja |
-| **Técnico**       | Estudios, Bandeja, Inventario                                                                                  | Hacer los estudios, subir resultados y validarlos             |
-| **Administrador** | Todo lo anterior, más Estado de resultados, Alertas, Recetas, Proveedores, Usuarios, Auditoría y reabrir cajas | Supervisar, controlar el dinero y los insumos                 |
+| Rol               | Menú                                                                                                                                                                                                         | Para qué                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| **Recepción**     | Recepción, Caja, Egresos, Catálogo                                                                                                                                                                           | Recibir al paciente, cobrar, entregar resultados, cerrar caja |
+| **Técnico**       | Estudios, Bandeja, Inventario                                                                                                                                                                                | Hacer los estudios, subir resultados y validarlos             |
+| **Dueño**         | Todo lo anterior (Estudios y Bandeja de todas las áreas), más el Panel del negocio (su pantalla de inicio), Estado de resultados, Alertas, Recetas, Proveedores y reabrir cajas. No ve Usuarios ni Auditoría | Trabajar sus estudios y vigilar el negocio                    |
+| **Administrador** | Todo lo anterior, más Estado de resultados, Alertas, Recetas, Proveedores, Usuarios, Auditoría y reabrir cajas                                                                                               | Supervisar, controlar el dinero y los insumos                 |
 
 Los técnicos solo ven los datos del paciente que necesitan para hacer su estudio (no su teléfono ni su correo).
+
+---
+
+## Tema claro y noche, y atajos de teclado
+
+El sistema se ve en **tema claro** (fondo blanco, para el día) o en **tema noche** (fondo oscuro, para ambientes con poca luz).
+
+![Inicio en tema claro](capturas/inicio-claro.png)
+![Inicio en tema noche](capturas/inicio-noche.png)
+
+- **Interruptor de tema:** botón con sol, luna o pantalla, arriba a la derecha. Cada clic pasa a la siguiente opción: **Claro → Noche → Sistema** (sigue el modo de Windows). Se recuerda por usuario en cada PC.
+- **Impresión:** recibos, informes y el reporte de cierre salen siempre **en blanco y negro sobre papel blanco**, aunque la pantalla esté en tema noche.
+- **Animaciones:** si Windows tiene activado _Mostrar animaciones_ en apagado (Accesibilidad → Efectos visuales), el sistema no anima nada.
+- **Buscador global:** **Ctrl + K** desde cualquier pantalla busca un paciente por cédula o nombre.
+- **Ventanilla (Recepción):** **F2** buscar · **F3** nuevo paciente · **F4** editar ficha · **F5** nueva orden · **Esc** volver.
+
+![Pantalla de ingreso en tema claro](capturas/login-claro.png)
+![Pantalla de ingreso en tema noche](capturas/login-noche.png)
 
 ---
 
@@ -142,6 +161,17 @@ Menú **Catálogo** → **Nuevo servicio**: código, nombre, área y precio. Un 
 ### Egresos e ingresos
 
 Menú **Egresos**: **Nuevo egreso** (gastos fijos, insumos, etc.) y **Nuevo ingreso extraordinario**. Se pueden **anular** con motivo.
+
+### Panel del negocio
+
+Es la pantalla de inicio del **Dueño** y está en el menú **Gestión** para el Dueño y el Administrador. Elija el periodo (Hoy, Semana, Mes, Año o un rango libre) y verá, comparado con el periodo anterior:
+
+- **Cifras clave:** ingresos cobrados, egresos, utilidad, estudios atendidos y ticket promedio. La flecha y el porcentaje muestran la diferencia.
+- **Ingresos por área**, **tendencia** de ingresos y estudios, **servicios más vendidos**, **formas de pago** y **egresos por categoría**.
+- **Control:** descuentos, anulaciones, devoluciones, diferencias de arqueo y cajas abiertas ahora.
+- **Pacientes** nuevos y recurrentes, y **operación**: estudios pendientes, por validar y listos por área, y alertas de inventario.
+
+Los ingresos, egresos y utilidad coinciden con el Estado de resultados del mismo periodo. Cada bloque tiene un enlace a su pantalla. Con la demo recién reiniciada no hay órdenes ni cobros, así que las secciones de ventas salen en cero hasta que cobre algo.
 
 ### Estado de resultados (pérdidas y ganancias)
 
