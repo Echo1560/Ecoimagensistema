@@ -15,8 +15,9 @@ const ESTILO: Record<EstadoEstudio, { etiqueta: string; clase: string }> = {
 export function BadgeEstado({
   estado,
   className,
+  etiqueta: etiquetaPropia,
   ...props
-}: { estado: EstadoEstudio } & ComponentProps<'span'>) {
+}: { estado: EstadoEstudio; etiqueta?: string } & ComponentProps<'span'>) {
   const { etiqueta, clase } = ESTILO[estado]
   return (
     <span
@@ -27,7 +28,26 @@ export function BadgeEstado({
       )}
       {...props}
     >
-      {etiqueta}
+      {etiquetaPropia ?? etiqueta}
     </span>
   )
+}
+
+const DESDE_DB: Record<string, { estado: EstadoEstudio; etiqueta: string }> = {
+  PENDIENTE: { estado: 'pendiente', etiqueta: 'Pendiente' },
+  EN_PROCESO: { estado: 'en_proceso', etiqueta: 'En proceso' },
+  POR_VALIDAR: { estado: 'por_validar', etiqueta: 'Por validar' },
+  COMPLETADO: { estado: 'completado', etiqueta: 'Completado' },
+  ENTREGADO: { estado: 'completado', etiqueta: 'Entregado' },
+  ANULADO: { estado: 'anulado', etiqueta: 'Anulado' },
+}
+
+/** Insignia a partir del estado tal como viene de la BD (PENDIENTE, EN_PROCESO…). */
+export function BadgeEstudio({
+  estado,
+  ...props
+}: { estado: string } & Omit<ComponentProps<typeof BadgeEstado>, 'estado' | 'etiqueta'>) {
+  const d = DESDE_DB[estado]
+  if (!d) return <span {...props}>{estado}</span>
+  return <BadgeEstado estado={d.estado} etiqueta={d.etiqueta} {...props} />
 }
