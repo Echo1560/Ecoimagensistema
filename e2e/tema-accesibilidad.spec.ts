@@ -8,14 +8,47 @@ const CLAVE = 'Demo2026!'
 const TEMAS = ['claro', 'noche'] as const
 type Tema = (typeof TEMAS)[number]
 
-// Pantallas principales del administrador (ven todo el menú). Con `esperar` se espera a que cargue.
-const PANTALLAS = [
+// Las líneas base de `inicio` y `panel` suponen que `flujo-completo.spec.ts` corrió antes en la
+// misma BD (orden alfabético, `workers: 1`). Solo con este archivo, el panel sale «Sin ventas».
+// `preparar` deja la pantalla en un estado que no depende del día en que corre el CI.
+type Pantalla = {
+  ruta: string
+  nombre: string
+  titulo: string
+  preparar?: (page: Page) => Promise<void>
+}
+
+// Panel: rango libre de los últimos 30 días. Los datos demo son relativos a hoy, así que la
+// ventana se mueve con ellos; el mes en curso, en cambio, cambia las cifras a inicio de mes.
+async function rangoUltimos30Dias(page: Page) {
+  await page.getByRole('button', { name: 'Rango libre' }).click()
+  const [desde, hasta] = await page.evaluate(() => {
+    const iso = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    const hoy = new Date()
+    const antes = new Date(hoy)
+    antes.setDate(hoy.getDate() - 30)
+    return [iso(antes), iso(hoy)]
+  })
+  await page.getByLabel('Desde').fill(desde)
+  await page.getByLabel('Hasta').fill(hasta)
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByText(`${desde} al ${hasta}`)).toBeVisible()
+}
+
+// Pantallas principales del administrador (ven todo el menú).
+const PANTALLAS: Pantalla[] = [
   { ruta: '/', nombre: 'inicio', titulo: 'Inicio' },
   { ruta: '/catalogo', nombre: 'catalogo', titulo: 'Catálogo de servicios' },
   { ruta: '/inventario', nombre: 'inventario', titulo: 'Inventario' },
-  { ruta: '/panel', nombre: 'panel', titulo: 'Panel del negocio' },
+  {
+    ruta: '/panel',
+    nombre: 'panel',
+    titulo: 'Panel del negocio',
+    preparar: rangoUltimos30Dias,
+  },
   { ruta: '/_ui', nombre: 'componentes', titulo: 'Componentes base' },
-] as const
+]
 
 async function fijarTema(page: Page, tema: Tema) {
   await page.addInitScript((t) => window.localStorage.setItem('ecoimagen.tema', t), tema)
@@ -68,6 +101,7 @@ for (const tema of TEMAS) {
       test(`${p.nombre}: accesibilidad AA (${tema})`, async ({ page }) => {
         await entrarAdmin(page)
         await abrir(page, p.ruta, p.titulo)
+        await p.preparar?.(page)
         const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
         expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
       })
@@ -75,6 +109,7 @@ for (const tema of TEMAS) {
       test(`${p.nombre}: captura (${tema})`, async ({ page }) => {
         await entrarAdmin(page)
         await abrir(page, p.ruta, p.titulo)
+        await p.preparar?.(page)
         await expect(page).toHaveScreenshot(`${p.nombre}-${tema}.png`, {
           maxDiffPixelRatio: 0.02,
           animations: 'disabled',
