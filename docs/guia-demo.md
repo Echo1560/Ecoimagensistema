@@ -17,11 +17,15 @@ Dirección: **https://echo1560.github.io/Ecoimagensistema/**
 
 > **Está activa.** Cada vez que se fusiona un cambio en `main`, el Deploy lo publica en GitHub Pages y actualiza la base de Supabase Cloud. Basta abrir la dirección en Chrome o Edge.
 
-Los usuarios `@ejemplo.test` y la contraseña `Demo2026!` de más abajo **no existen en la demo en línea**, a propósito: esa contraseña es pública y no debe usarse en internet. Para entrar hay que usar cuentas con contraseña propia:
+En línea existen las **mismas 7 cuentas** `@ejemplo.test` de la tabla de más abajo (admin, dueño, recepción y un técnico por área), pero con **otra contraseña**: `Demo2026!` es pública y no sirve en internet. La contraseña en línea es el secret `DEMO_USUARIOS_CLAVE` (Settings → Environments → `supabase-demo`), y solo la conoce quien la cargó.
 
-1. Una persona de confianza crea la primera cuenta **Administrador** desde el panel de Supabase (pasos en [convenciones-bd.md](convenciones-bd.md#cuentas-de-usuario-y-primer-admin)).
-2. Esa persona entra, va a **Usuarios** → **Nuevo usuario** y crea una cuenta con rol **Dueño** (y las de Recepción o Técnico que quiera probar), cada una con una contraseña propia que solo conozca quien la va a usar.
-3. Con la cuenta de **Dueño** se prueba el **Panel del negocio** (paso 9 del recorrido). No hace falta área: el Dueño trabaja en todas.
+Para crearlas o cambiarles la contraseña:
+
+1. Cargue o cambie el secret `DEMO_USUARIOS_CLAVE`: de 16 a 72 caracteres, solo letras, números, `-` y `_`.
+2. En GitHub, **Actions** → **Usuarios demo en la nube** → **Run workflow** (rama `main`).
+3. Al terminar en verde, las 7 cuentas entran con esa contraseña. Se puede repetir sin miedo: no duplica nada, vuelve a poner la contraseña y reactiva las cuentas.
+
+Con la cuenta `dueno@ejemplo.test` se prueba el **Panel del negocio** (paso 9 del recorrido). Las cuentas reales del centro se crean aparte, en **Usuarios** → **Nuevo usuario**, cada una con su propia contraseña.
 
 No escriba contraseñas reales en mensajes ni en el repositorio.
 
@@ -84,7 +88,7 @@ La pantalla **Inicio** cambia según el rol: Recepción ve el estado de su caja,
 
 ### 1. Entrar
 
-Camino B: correo `recepcion@ejemplo.test`, contraseña `Demo2026!`, botón **Ingresar**. En línea, use la cuenta de Recepción que creó el administrador.
+Camino B: correo `recepcion@ejemplo.test`, contraseña `Demo2026!`, botón **Ingresar**. En línea, el mismo correo con la contraseña en línea (sección A).
 
 ### 2. Abrir la caja
 
@@ -165,7 +169,7 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 
 ### 9. Recorrido del dueño: Panel del negocio
 
-1. Cierre sesión y entre como **Dueño** (en el camino B, `dueno@ejemplo.test`; en línea, la cuenta que creó el administrador).
+1. Cierre sesión y entre como **Dueño** con `dueno@ejemplo.test`.
 2. Su **Inicio** es el **Panel del negocio**. No ve **Usuarios** ni **Auditoría** en el menú.
 3. Cambie el **periodo** (por ejemplo de **Hoy** a **Mes**) y vea cómo cambian las cifras y la comparación con el periodo anterior.
 4. Anote **Ingresos**, **Egresos** y **Utilidad**. Abra **Estado de resultados** en **Gestión**, elija el mismo periodo y compruebe que las tres cifras **coinciden**.
