@@ -58,14 +58,14 @@ La primera vez tarda varios minutos porque descarga varios GB. **No cierre la ve
 
 La contraseña de todos es **`Demo2026!`**. Es inventada y solo sirve en su PC.
 
-| Correo                     | Rol           | Área              | Qué puede ver hoy                     |
-| -------------------------- | ------------- | ----------------- | ------------------------------------- |
-| `recepcion@ejemplo.test`   | Recepción     | —                 | Recepción, Caja y Catálogo            |
-| `admin@ejemplo.test`       | Administrador | —                 | Lo anterior y Usuarios; reabre cajas  |
-| `laboratorio@ejemplo.test` | Técnico       | Laboratorio       | Solo Inicio (su módulo llega después) |
-| `ecografia@ejemplo.test`   | Técnico       | Ecografía         | Solo Inicio                           |
-| `rx@ejemplo.test`          | Técnico       | Radiología ósea   | Solo Inicio                           |
-| `dental@ejemplo.test`      | Técnico       | Radiología dental | Solo Inicio                           |
+| Correo                     | Rol           | Área              | Qué puede ver                                                                                     |
+| -------------------------- | ------------- | ----------------- | ------------------------------------------------------------------------------------------------- |
+| `recepcion@ejemplo.test`   | Recepción     | —                 | Inicio, Recepción, Caja, Egresos y Catálogo                                                       |
+| `admin@ejemplo.test`       | Administrador | —                 | Todo, más Usuarios, Auditoría, Estado de resultados, Alertas, Recetas y Proveedores; reabre cajas |
+| `laboratorio@ejemplo.test` | Técnico       | Laboratorio       | Inicio, Estudios, Bandeja, Historial e Inventario, solo con los estudios de su área               |
+| `ecografia@ejemplo.test`   | Técnico       | Ecografía         | Igual que el anterior, con los estudios de Ecografía                                              |
+| `rx@ejemplo.test`          | Técnico       | Radiología ósea   | Igual, con los estudios de Radiología ósea                                                        |
+| `dental@ejemplo.test`      | Técnico       | Radiología dental | Igual, con los estudios de Radiología dental                                                      |
 
 ## Recorrido paso a paso
 
