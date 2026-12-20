@@ -17,6 +17,7 @@ alter policy perfil_usuario_update_admin on public.perfil_usuario
   using ((select app.es_admin())) with check ((select app.es_admin()));
 alter policy audit_log_select_admin on public.audit_log using ((select app.es_admin()));
 alter policy acceso_expediente_select_admin on public.acceso_expediente using ((select app.es_admin()));
+alter policy descarga_resultado_select_admin on public.descarga_resultado using ((select app.es_admin()));
 
 drop function app.es_admin_sistema();
 

@@ -9,7 +9,7 @@
 --     las reglas de área solo restringen a rol_actual() = 'tecnico').
 --   * app.es_admin(): pasa a significar «gestiona el negocio» = admin o dueño.
 --   * app.es_admin_sistema() (nuevo): SOLO admin. Lo usan Usuarios
---     (perfil_usuario insert/update), Auditoría (audit_log, acceso_expediente) y
+--     (perfil_usuario insert/update), Auditoría (audit_log, acceso_expediente, descarga_resultado) y
 --     el catálogo de áreas. La Edge Function admin-usuarios ya exige rol = 'admin'.
 --   * Comparaciones sueltas de rol que no pasan por los helpers se corrigen aquí
 --     (archivos de estudio, autorización de descuentos).
@@ -83,6 +83,9 @@ alter policy perfil_usuario_update_admin on public.perfil_usuario
 alter policy audit_log_select_admin on public.audit_log
   using ((select app.es_admin_sistema()));
 alter policy acceso_expediente_select_admin on public.acceso_expediente
+  using ((select app.es_admin_sistema()));
+-- Bitácora de descargas por enlace (incluye IP y user-agent): es auditoría.
+alter policy descarga_resultado_select_admin on public.descarga_resultado
   using ((select app.es_admin_sistema()));
 
 -- -----------------------------------------------------------------------------

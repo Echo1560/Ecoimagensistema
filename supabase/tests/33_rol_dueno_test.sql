@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(47);
+select plan(49);
 
 -- ---------------------------------------------------------------------------
 -- Estructura
@@ -133,6 +133,15 @@ select is(
   'COMPLETADO/Dueño T234 Prueba,COMPLETADO/Dueño T234 Prueba',
   'ECO y RX quedan completados con la firma del dueño'
 );
+-- Una descarga por enlace del paciente, para que la prueba de lectura de
+-- descarga_resultado no pase solo por estar vacía.
+with enlace as (
+  insert into public.enlace_resultado (orden_id, token_hash, expira_at)
+  values (pg_temp.v('orden', 'orden_id')::bigint, extensions.digest('t234-enlace', 'sha256'), now() + interval '1 day')
+  returning id
+)
+insert into public.descarga_resultado (enlace_id, estudio_id, recurso)
+select id, pg_temp.est('RX'), 'prueba-t234' from enlace;
 set local role authenticated;
 select pg_temp.como('00000000-0000-4000-d234-000000000002');
 
@@ -194,6 +203,7 @@ select is_empty(
 );
 select is_empty($$ select 1 from public.audit_log limit 1 $$, 'dueño: no lee audit_log');
 select is_empty($$ select 1 from public.acceso_expediente limit 1 $$, 'dueño: no lee acceso_expediente');
+select is_empty($$ select 1 from public.descarga_resultado limit 1 $$, 'dueño: no lee descarga_resultado');
 select is_empty(
   $$ update public.area set nombre = nombre where codigo = 'LAB' returning 1 $$,
   'dueño: no edita las áreas'
@@ -202,6 +212,7 @@ select is_empty(
 select pg_temp.como('00000000-0000-4000-d234-000000000001');
 select isnt_empty($$ select 1 from public.audit_log limit 1 $$, 'admin: sigue leyendo audit_log');
 select isnt_empty($$ select 1 from public.acceso_expediente limit 1 $$, 'admin: sigue leyendo acceso_expediente');
+select isnt_empty($$ select 1 from public.descarga_resultado limit 1 $$, 'admin: sigue leyendo descarga_resultado');
 select isnt_empty(
   $$ update public.perfil_usuario set nombre = 'Recepción T234 Editada' where id = '00000000-0000-4000-d234-000000000003' returning 1 $$,
   'admin: sigue editando usuarios'
