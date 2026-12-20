@@ -685,6 +685,8 @@ erDiagram
   costo_insumo { bigint id PK bigint insumo_id FK numeric costo_unitario date vigente_desde text nota timestamptz created_at uuid created_by FK }
 ```
 
+- **Panel del negocio** (TITA-235): `public.panel_negocio(desde, hasta)` (admin y dueño, solo lectura) reutiliza `estado_resultados` para ingresos, egresos y utilidad, así cuadra siempre. Los ingresos por área y por forma de pago reparten los mismos movimientos (`app.panel_movimientos`): cada pago o devolución se prorratea por precio de estudio con el método del mayor resto, sin perder centavos. Contrato en `docs/contratos.md`.
+
 ## 23. Notificaciones (outbox) (M6-01)
 
 - **`public.notificacion`** es una cola persistente: canal `EMAIL|WHATSAPP`, tipo `TURNO|RESULTADO`, estado `PENDIENTE|ENVIANDO|ENVIADA|FALLIDA|CANCELADA`, `intentos`, `proximo_intento_at`, `vence_at`, `ultimo_error`. Auditada y sin `DELETE`. Solo la leen admin y Recepción; nadie la escribe con su sesión.
