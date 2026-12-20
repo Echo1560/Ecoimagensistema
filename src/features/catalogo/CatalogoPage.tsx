@@ -1,3 +1,4 @@
+import { esAdminONegocio } from '@/features/auth/permisos'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { mensajeDeError } from '@/lib/errores'
 import { aMonto, esMontoValido, formatearUSD } from '@/lib/dinero'
@@ -39,7 +40,7 @@ const ETIQUETA_ENTREGA: Record<string, string> = { RUTINA: 'Rutina', ESPECIAL: '
 
 export function CatalogoPage() {
   const { perfil } = useAuth()
-  const esAdmin = perfil?.rol === 'admin'
+  const esAdmin = esAdminONegocio(perfil?.rol)
   const [servicios, setServicios] = useState<Servicio[]>([])
   const [areas, setAreas] = useState<Area[]>([])
   const [cargando, setCargando] = useState(true)

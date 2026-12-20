@@ -12,11 +12,12 @@ Esta guía explica cómo usar cada módulo del sistema, **por rol**. Está escri
 
 El menú de arriba solo muestra lo que su rol puede usar.
 
-| Rol               | Menú                                                                                                           | Para qué                                                      |
-| ----------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| **Recepción**     | Recepción, Caja, Egresos, Catálogo                                                                             | Recibir al paciente, cobrar, entregar resultados, cerrar caja |
-| **Técnico**       | Estudios, Bandeja, Inventario                                                                                  | Hacer los estudios, subir resultados y validarlos             |
-| **Administrador** | Todo lo anterior, más Estado de resultados, Alertas, Recetas, Proveedores, Usuarios, Auditoría y reabrir cajas | Supervisar, controlar el dinero y los insumos                 |
+| Rol               | Menú                                                                                                                                                           | Para qué                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **Recepción**     | Recepción, Caja, Egresos, Catálogo                                                                                                                             | Recibir al paciente, cobrar, entregar resultados, cerrar caja |
+| **Técnico**       | Estudios, Bandeja, Inventario                                                                                                                                  | Hacer los estudios, subir resultados y validarlos             |
+| **Dueño**         | Todo lo anterior (Estudios y Bandeja de todas las áreas), más Estado de resultados, Alertas, Recetas, Proveedores y reabrir cajas. No ve Usuarios ni Auditoría | Trabajar sus estudios y vigilar el negocio                    |
+| **Administrador** | Todo lo anterior, más Estado de resultados, Alertas, Recetas, Proveedores, Usuarios, Auditoría y reabrir cajas                                                 | Supervisar, controlar el dinero y los insumos                 |
 
 Los técnicos solo ven los datos del paciente que necesitan para hacer su estudio (no su teléfono ni su correo).
 

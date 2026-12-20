@@ -1,3 +1,4 @@
+import { esAdminONegocio } from '@/features/auth/permisos'
 import { useEffect, useMemo, useState } from 'react'
 import { mensajeDeError } from '@/lib/errores'
 import { useAuth } from '@/features/auth/auth-context'
@@ -13,7 +14,7 @@ type Accion = { tipo: 'ingreso' | 'salida' | 'kardex'; insumo: StockInsumo }
 
 export function InventarioPage() {
   const { perfil } = useAuth()
-  const esAdmin = perfil?.rol === 'admin'
+  const esAdmin = esAdminONegocio(perfil?.rol)
   const [stock, setStock] = useState<StockInsumo[]>([])
   const [areas, setAreas] = useState<Area[]>([])
   const [cargando, setCargando] = useState(true)

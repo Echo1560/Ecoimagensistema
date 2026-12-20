@@ -1,3 +1,4 @@
+import { esAdminONegocio } from '@/features/auth/permisos'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/features/auth/auth-context'
@@ -17,7 +18,7 @@ function leerVistas(clave: string): Set<string> {
 /** Aviso emergente para el Admin al iniciar sesión si hay alertas de inventario nuevas. */
 export function AvisoAlertas() {
   const { perfil } = useAuth()
-  const esAdmin = perfil?.rol === 'admin'
+  const esAdmin = esAdminONegocio(perfil?.rol)
   const perfilId = perfil?.id
   const [total, setTotal] = useState(0)
 

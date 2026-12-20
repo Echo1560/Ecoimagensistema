@@ -1,3 +1,4 @@
+import { esAdminONegocio } from '@/features/auth/permisos'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { mensajeDeError } from '@/lib/errores'
 import { useAuth } from '@/features/auth/auth-context'
@@ -17,7 +18,7 @@ const CLASE_CAMPO = 'rounded border px-3 py-2'
 
 export function RecetaPage() {
   const { perfil } = useAuth()
-  const esAdmin = perfil?.rol === 'admin'
+  const esAdmin = esAdminONegocio(perfil?.rol)
   const [servicios, setServicios] = useState<Servicio[]>([])
   const [insumos, setInsumos] = useState<Insumo[]>([])
   const [error, setError] = useState('')
