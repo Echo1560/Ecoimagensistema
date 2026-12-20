@@ -18,6 +18,7 @@ import { RecetaPage } from '@/features/inventario/RecetaPage'
 import type { Paciente } from '@/features/pacientes/api'
 import { RecepcionPage } from '@/features/pacientes/RecepcionPage'
 import { ResultadosPacientePage } from '@/features/resultados-paciente/ResultadosPacientePage'
+import { InicioPage } from '@/features/inicio/InicioPage'
 import { UiShowcasePage } from '@/app/UiShowcasePage'
 import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 
@@ -28,10 +29,6 @@ function RecepcionRuta() {
   return <RecepcionPage key={ubicacion.key} pacienteInicial={paciente} />
 }
 
-function Inicio() {
-  return <h1 className="text-2xl font-semibold">Inicio</h1>
-}
-
 export function AppRoutes() {
   return (
     <Routes>
@@ -40,34 +37,36 @@ export function AppRoutes() {
       <Route path="/r/:token" element={<ResultadosPacientePage />} />
       <Route element={<RutaProtegida />}>
         <Route element={<AppLayout />}>
-          <Route index element={<Inicio />} />
-          <Route element={<RutaProtegida roles={['admin', 'recepcion']} />}>
+          <Route index element={<InicioPage />} />
+          <Route element={<RutaProtegida roles={['admin', 'dueno', 'recepcion']} />}>
             <Route path="recepcion" element={<RecepcionRuta />} />
             <Route path="catalogo" element={<CatalogoPage />} />
             <Route path="caja" element={<CajaPage />} />
             <Route path="egresos" element={<EgresosPage />} />
           </Route>
-          <Route element={<RutaProtegida roles={['admin', 'tecnico']} />}>
+          <Route element={<RutaProtegida roles={['admin', 'dueno', 'tecnico']} />}>
             <Route path="estudios" element={<EstudiosPage />} />
             <Route path="bandeja" element={<BandejaPage />} />
             <Route path="inventario" element={<InventarioPage />} />
           </Route>
-          <Route element={<RutaProtegida roles={['admin', 'recepcion', 'tecnico']} />}>
+          <Route element={<RutaProtegida roles={['admin', 'dueno', 'recepcion', 'tecnico']} />}>
             <Route path="laboratorio/:estudioId" element={<ResultadosLabPage />} />
           </Route>
-          <Route element={<RutaProtegida roles={['admin', 'tecnico']} />}>
+          <Route element={<RutaProtegida roles={['admin', 'dueno', 'tecnico']} />}>
             <Route path="pacientes/:pacienteId/historial" element={<HistorialPacientePage />} />
           </Route>
           <Route element={<RutaProtegida roles={['admin']} />}>
             <Route path="_ui" element={<UiShowcasePage />} />
             <Route path="usuarios" element={<UsuariosPage />} />
             <Route path="auditoria" element={<AuditoriaPage />} />
+          </Route>
+          <Route element={<RutaProtegida roles={['admin', 'dueno']} />}>
             <Route path="estado-resultados" element={<EstadoResultadosPage />} />
             <Route path="alertas" element={<AlertasPage />} />
             <Route path="proveedores" element={<ProveedoresPage />} />
             <Route path="recetas" element={<RecetaPage />} />
           </Route>
-          <Route path="*" element={<Inicio />} />
+          <Route path="*" element={<InicioPage />} />
         </Route>
       </Route>
     </Routes>
