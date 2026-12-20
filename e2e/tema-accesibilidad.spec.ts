@@ -79,7 +79,8 @@ for (const tema of TEMAS) {
           maxDiffPixelRatio: 0.02,
           animations: 'disabled',
           // El aviso de alertas aparece de forma asíncrona: taparlo evita capturas inestables.
-          mask: [page.getByRole('alertdialog')],
+          // En /panel el rango de fechas cambia con el calendario: también se tapa.
+          mask: [page.getByRole('alertdialog'), page.getByText(/ al .* comparado con /)],
           caret: 'hide',
         })
       })
