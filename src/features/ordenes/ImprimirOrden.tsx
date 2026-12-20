@@ -3,10 +3,10 @@ import { createPortal, flushSync } from 'react-dom'
 import { mensajeDeError } from '@/lib/errores'
 import { datosImpresion, type ImpresionOrden } from './api'
 import { TicketRecibo, TicketsTurno } from './Tickets'
+import { Button } from '@/components/ui/button'
 
 type Que = 'recibo' | 'turnos'
 
-const CLASE_BOTON = 'rounded border px-3 py-1 text-sm font-medium hover:bg-slate-100'
 const PX_POR_MM = 96 / 25.4
 
 /**
@@ -60,26 +60,28 @@ export function ImprimirOrden({ ordenId, conRecibo }: { ordenId: number; conReci
     <div className="space-y-1">
       <div className="flex flex-wrap gap-2">
         {conRecibo && (
-          <button
+          <Button
+            variant="contorno"
+            size="sm"
             type="button"
             onClick={() => void imprimir('recibo')}
             disabled={cargando}
-            className={CLASE_BOTON}
           >
             Imprimir recibo
-          </button>
+          </Button>
         )}
-        <button
+        <Button
+          variant="contorno"
+          size="sm"
           type="button"
           onClick={() => void imprimir('turnos')}
           disabled={cargando}
-          className={CLASE_BOTON}
         >
           Imprimir turnos
-        </button>
+        </Button>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-error-fg">
           {error}
         </p>
       )}

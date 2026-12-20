@@ -12,6 +12,37 @@ describe('permisos', () => {
     expect(menuParaRol('admin').map((i) => i.ruta)).toContain('/usuarios')
   })
 
+  it('el dueño ve el negocio y la clínica, pero no Usuarios ni Auditoría', () => {
+    const rutas = menuParaRol('dueno').map((i) => i.ruta)
+    for (const r of [
+      '/',
+      '/recepcion',
+      '/estudios',
+      '/caja',
+      '/egresos',
+      '/bandeja',
+      '/inventario',
+    ]) {
+      expect(rutas).toContain(r)
+    }
+    for (const r of [
+      '/panel',
+      '/estado-resultados',
+      '/alertas',
+      '/catalogo',
+      '/recetas',
+      '/proveedores',
+    ]) {
+      expect(rutas).toContain(r)
+    }
+    expect(rutas).not.toContain('/usuarios')
+    expect(rutas).not.toContain('/auditoria')
+  })
+
+  it('esRol acepta dueno', () => {
+    expect(esRol('dueno')).toBe(true)
+  })
+
   it('esRol rechaza valores desconocidos', () => {
     expect(esRol('admin')).toBe(true)
     expect(esRol('superusuario')).toBe(false)
