@@ -45,14 +45,19 @@ Valores enumerados como `text` + `CHECK` (más fácil de migrar que `enum`). Có
 
 ## 5. Roles y seguridad
 
-Roles de aplicación (columna `perfil_usuario.rol`): `admin`, `recepcion`, `tecnico` (con `area` obligatoria: `LAB`, `ECO`, `RX`, `DEN`).
+Roles de aplicación (columna `perfil_usuario.rol`): `admin`, `dueno`, `recepcion`, `tecnico` (con `area` obligatoria: `LAB`, `ECO`, `RX`, `DEN`).
+
+- **`dueno`** («Dueño», TITA-234): trabaja en **todas** las áreas y en todo el negocio, sin la administración técnica. Para no repetir el rol en cada RPC, los helpers lo resuelven: `app.tiene_rol`/`app.exigir_rol`/`app.tg_exigir_rol` lo aceptan en toda lista que incluya `'admin'` o `'tecnico'`, y `app.es_admin()` es true para admin **y** dueño. Las reglas de área solo restringen a `rol_actual() = 'tecnico'`, así que el dueño no queda atado a un área.
+- **Solo admin** (`app.es_admin_sistema()`): crear y editar usuarios (`perfil_usuario` insert/update), leer la auditoría (`audit_log`, `acceso_expediente`) y editar `area`. La Edge Function `admin-usuarios` exige `rol = 'admin'`. Al escribir una RPC o política de administración técnica, use `app.es_admin_sistema()`, **no** `app.es_admin()`.
+- Al comparar `rol` a mano (`rol_actual() = 'admin'`, `u.rol in (...)`), incluya `'dueno'` donde corresponda al negocio o a la clínica.
 
 Helpers (`SECURITY DEFINER`; un usuario inactivo o sin perfil obtiene `NULL`/`false`). Los que solo consultan son `STABLE`; `app.exigir_rol` es `VOLATILE` porque su efecto es lanzar una excepción y el planificador podría omitir una función `STABLE` dentro de un `WHERE` o un `CASE`. **Toda función que valida y lanza errores debe ser `VOLATILE`.**
 
 | Función                           | Devuelve                                                                   |
 | --------------------------------- | -------------------------------------------------------------------------- |
 | `app.rol_actual()`                | `text` — rol del usuario activo                                            |
-| `app.es_admin()`                  | `boolean`                                                                  |
+| `app.es_admin()`                  | `boolean` — admin o dueño (gestión del negocio)                            |
+| `app.es_admin_sistema()`          | `boolean` — solo admin (usuarios, auditoría, áreas)                        |
 | `app.area_actual()`               | `text` — área del usuario activo                                           |
 | `app.tiene_rol(variadic text[])`  | `boolean` — p. ej. `app.tiene_rol('admin','recepcion')`                    |
 | `app.exigir_rol(variadic text[])` | `void` — lanza `42501` _"No tiene permisos para realizar esta operación."_ |
@@ -149,7 +154,7 @@ erDiagram
   perfil_usuario {
     uuid id PK "FK auth.users"
     text nombre
-    text rol "admin|recepcion|tecnico"
+    text rol "admin|dueno|recepcion|tecnico"
     text area FK "obligatoria si tecnico"
     text registro_profesional
     bool activo
@@ -414,10 +419,10 @@ erDiagram
 | Tabla                 | Lectura                                                             | Escritura                                                                                    |
 | --------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `area`                | todos los autenticados                                              | admin (insert/update)                                                                        |
-| `perfil_usuario`      | el propio perfil; admin todos                                       | admin (insert/update). Nadie puede cambiar su propio rol ni desactivarse (trigger)           |
+| `perfil_usuario`      | el propio perfil; admin y dueño todos                               | admin (insert/update). Nadie puede cambiar su propio rol ni desactivarse (trigger)           |
 | `servicio`            | todos los autenticados                                              | admin (insert/update). Otro rol se **rechaza** con `42501` (trigger `servicio_solo_admin`)   |
-| `audit_log`           | admin                                                               | nadie directo (trigger `app.tg_auditar`). Inmutable                                          |
-| `acceso_expediente`   | admin                                                               | nadie directo (`app.registrar_acceso`). Inmutable                                            |
+| `audit_log`           | solo admin (no el dueño)                                            | nadie directo (trigger `app.tg_auditar`). Inmutable                                          |
+| `acceso_expediente`   | solo admin (no el dueño)                                            | nadie directo (`app.registrar_acceso`). Inmutable                                            |
 | `paciente`            | admin, recepción (técnicos: vista `paciente_basico`, §10)           | admin, recepción (insert/update; trigger `app.tg_exigir_rol`). Sin DELETE                    |
 | `orden`               | admin, recepción; técnico: las órdenes con algún estudio de su área | nadie directo: `public.crear_orden` (y las RPC de M1-04, M1-09)                              |
 | `estudio`             | admin, recepción; técnico: los de su área                           | nadie directo: RPC                                                                           |
