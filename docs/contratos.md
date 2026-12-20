@@ -661,46 +661,107 @@ Panel del negocio (TITA-235). **Solo lectura.** Admin y dueño (recepción y té
 
 ```json
 {
-  "desde": "2020-05-10", "hasta": "2020-05-10",
+  "desde": "2020-05-10",
+  "hasta": "2020-05-10",
   "anterior": { "desde": "2020-05-09", "hasta": "2020-05-09" },
   "generado_at": "…",
   "cifras": {
-    "ingresos":        { "actual": 74.0, "anterior": 30.0, "diferencia": 44.0, "porcentaje": 146.7 },
-    "egresos":         { "actual": 20.0, "anterior": 7.0, "diferencia": 13.0, "porcentaje": 185.7 },
-    "utilidad":        { "…": "…" },
-    "estudios":        { "…": "…" },
-    "ordenes":         { "…": "…" },
+    "ingresos": { "actual": 74.0, "anterior": 30.0, "diferencia": 44.0, "porcentaje": 146.7 },
+    "egresos": { "actual": 20.0, "anterior": 7.0, "diferencia": 13.0, "porcentaje": 185.7 },
+    "utilidad": { "…": "…" },
+    "estudios": { "…": "…" },
+    "ordenes": { "…": "…" },
     "ticket_promedio": { "…": "…" }
   },
   "estado_resultados": { "…": "igual a estado_resultados(p_desde, p_hasta)" },
   "ingresos_por_area": [
     { "area": "LAB", "nombre": "Laboratorio", "monto": 10.0, "porcentaje": 13.5 },
-    { "area": "ECO", "…": "…" }, { "area": "RX", "…": "…" }, { "area": "DEN", "…": "…" },
+    { "area": "ECO", "…": "…" },
+    { "area": "RX", "…": "…" },
+    { "area": "DEN", "…": "…" },
     { "area": "OTROS", "nombre": "Otros ingresos", "monto": 5.0, "porcentaje": 6.8 }
   ],
-  "tendencia": { "granularidad": "dia", "puntos": [ { "fecha": "2020-05-10", "hasta": "2020-05-10", "ingresos": 74.0, "estudios": 4 } ] },
+  "tendencia": {
+    "granularidad": "dia",
+    "puntos": [{ "fecha": "2020-05-10", "hasta": "2020-05-10", "ingresos": 74.0, "estudios": 4 }]
+  },
   "top_servicios": {
-    "por_monto":    [ { "servicio_id": 1, "codigo": "ECO-ABD", "nombre": "…", "area": "ECO", "cantidad": 1, "monto": 30.0 } ],
-    "por_cantidad": [ "…" ]
+    "por_monto": [
+      {
+        "servicio_id": 1,
+        "codigo": "ECO-ABD",
+        "nombre": "…",
+        "area": "ECO",
+        "cantidad": 1,
+        "monto": 30.0
+      }
+    ],
+    "por_cantidad": ["…"]
   },
   "formas_pago": [
-    { "metodo": "EFECTIVO", "cobros": 54.0, "cantidad_cobros": 3, "devoluciones": 10.0, "extraordinarios": 0.0, "neto": 44.0, "porcentaje": 59.5 },
+    {
+      "metodo": "EFECTIVO",
+      "cobros": 54.0,
+      "cantidad_cobros": 3,
+      "devoluciones": 10.0,
+      "extraordinarios": 0.0,
+      "neto": 44.0,
+      "porcentaje": 59.5
+    },
     { "metodo": "TRANSFERENCIA", "…": "…" }
   ],
-  "egresos_por_categoria": [ { "categoria": "GASTOS_FIJOS", "monto": 20.0, "cantidad": 1, "porcentaje": 100.0 }, "…" ],
+  "egresos_por_categoria": [
+    { "categoria": "GASTOS_FIJOS", "monto": 20.0, "cantidad": 1, "porcentaje": 100.0 },
+    "…"
+  ],
   "control": {
-    "descuentos":     { "monto": 6.0, "cantidad": 1 },
-    "anulaciones":    { "monto": 10.0, "cantidad": 1 },
-    "devoluciones":   { "monto": 10.0, "cantidad": 1 },
+    "descuentos": { "monto": 6.0, "cantidad": 1 },
+    "anulaciones": { "monto": 10.0, "cantidad": 1 },
+    "devoluciones": { "monto": 10.0, "cantidad": 1 },
     "pagos_anulados": { "monto": 0.0, "cantidad": 0 },
-    "arqueos": { "cierres": 1, "con_diferencia": 1, "faltante": 84.0, "sobrante": 0.0, "neto": -84.0,
-                 "detalle": [ { "sesion_id": 1, "jornada": "…", "cajero": "…", "diferencia": -84.0, "cerrado_at": "…" } ] },
-    "cajas_abiertas": [ { "sesion_id": 2, "cajero": "…", "jornada": "…", "estado": "ABIERTA", "abierta_at": "…", "de_dias_anteriores": false } ]
+    "arqueos": {
+      "cierres": 1,
+      "con_diferencia": 1,
+      "faltante": 84.0,
+      "sobrante": 0.0,
+      "neto": -84.0,
+      "detalle": [
+        { "sesion_id": 1, "jornada": "…", "cajero": "…", "diferencia": -84.0, "cerrado_at": "…" }
+      ]
+    },
+    "cajas_abiertas": [
+      {
+        "sesion_id": 2,
+        "cajero": "…",
+        "jornada": "…",
+        "estado": "ABIERTA",
+        "abierta_at": "…",
+        "de_dias_anteriores": false
+      }
+    ]
   },
   "pacientes": { "atendidos": 2, "nuevos": 1, "recurrentes": 1 },
   "operacion": {
-    "estudios_por_area": [ { "area": "LAB", "nombre": "Laboratorio", "pendientes": 0, "en_proceso": 0, "por_validar": 0, "listos_entrega": 0, "atrasados": 0 }, "…" ],
-    "inventario": { "lotes_vencidos": 1, "lotes_por_vencer": 4, "reposicion_pendiente": 2, "reposicion_pedida": 1, "bajo_minimo": 3, "faltantes": 0 }
+    "estudios_por_area": [
+      {
+        "area": "LAB",
+        "nombre": "Laboratorio",
+        "pendientes": 0,
+        "en_proceso": 0,
+        "por_validar": 0,
+        "listos_entrega": 0,
+        "atrasados": 0
+      },
+      "…"
+    ],
+    "inventario": {
+      "lotes_vencidos": 1,
+      "lotes_por_vencer": 4,
+      "reposicion_pendiente": 2,
+      "reposicion_pedida": 1,
+      "bajo_minimo": 3,
+      "faltantes": 0
+    }
   }
 }
 ```
