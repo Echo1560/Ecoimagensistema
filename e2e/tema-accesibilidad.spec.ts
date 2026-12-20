@@ -34,6 +34,8 @@ async function rangoUltimos30Dias(page: Page) {
   await page.getByLabel('Hasta').fill(hasta)
   await page.waitForLoadState('networkidle')
   await expect(page.getByText(`${desde} al ${hasta}`)).toBeVisible()
+  // Sin foco en los campos de fecha: el anillo de foco ensucia la captura.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
 }
 
 // Pantallas principales del administrador (ven todo el menú).
@@ -115,7 +117,12 @@ for (const tema of TEMAS) {
           animations: 'disabled',
           // El aviso de alertas aparece de forma asíncrona: taparlo evita capturas inestables.
           // En /panel el rango de fechas cambia con el calendario: también se tapa.
-          mask: [page.getByRole('alertdialog'), page.getByText(/ al .* comparado con /)],
+          mask: [
+            page.getByRole('alertdialog'),
+            page.getByText(/ al .* comparado con /),
+            // Los campos de fecha del rango libre muestran la fecha de hoy.
+            page.locator('input[type="date"]'),
+          ],
           caret: 'hide',
         })
       })
