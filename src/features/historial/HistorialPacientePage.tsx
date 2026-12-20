@@ -19,13 +19,13 @@ export function HistorialPacientePage() {
   const origen = state?.origen && Object.hasOwn(ORIGENES, state.origen) ? state.origen : '/bandeja'
   return (
     <div className="mx-auto max-w-3xl space-y-3">
-      <Link to={origen} className="text-sm font-medium text-emerald-800 underline">
+      <Link to={origen} className="text-sm font-medium text-primary underline">
         {ORIGENES[origen]}
       </Link>
       {valido ? (
         <HistorialPaciente pacienteId={id} />
       ) : (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
           Paciente no válido.
         </p>
       )}

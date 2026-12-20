@@ -181,6 +181,19 @@
   select {
     min-height: 2.5rem;
   }
+  /*
+   * Desplegables nativos: sin fondo propio heredan texto claro sobre una lista blanca en noche.
+   * Se les da la superficie del tema (las clases utilitarias siguen pudiendo cambiarla).
+   */
+  select {
+    background-color: var(--surface);
+    color: var(--surface-foreground);
+  }
+  option,
+  optgroup {
+    background-color: var(--surface);
+    color: var(--surface-foreground);
+  }
 }
 
 /* Cambio de tema con transición suave (la clase la pone el proveedor un instante). */

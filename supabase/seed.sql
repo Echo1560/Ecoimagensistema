@@ -29,7 +29,8 @@ insert into seed_usuario (id, email, nombre, rol, area, registro_profesional) va
   ('00000000-0000-4000-8000-000000000003', 'laboratorio@ejemplo.test', 'Lucía Demo Laboratorista',   'tecnico',   'LAB', 'DEMO-LAB-0001'),
   ('00000000-0000-4000-8000-000000000004', 'ecografia@ejemplo.test',   'Esteban Demo Ecografista',   'tecnico',   'ECO', 'DEMO-ECO-0001'),
   ('00000000-0000-4000-8000-000000000005', 'rx@ejemplo.test',          'Ramiro Demo Radiólogo',      'tecnico',   'RX',  'DEMO-RX-0001'),
-  ('00000000-0000-4000-8000-000000000006', 'dental@ejemplo.test',      'Diana Demo Radiología Dental','tecnico',  'DEN', 'DEMO-DEN-0001');
+  ('00000000-0000-4000-8000-000000000006', 'dental@ejemplo.test',      'Diana Demo Radiología Dental','tecnico',  'DEN', 'DEMO-DEN-0001'),
+  ('00000000-0000-4000-8000-000000000007', 'dueno@ejemplo.test',       'Daniel Demo Dueño',          'dueno',     null,  'DEMO-DUE-0001');
 
 -- Supabase Auth exige las columnas de token como '' (no NULL) para poder
 -- iniciar sesión, y una identidad 'email' por usuario.
