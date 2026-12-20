@@ -173,7 +173,16 @@ jobs:
       - name: Navegador de Playwright
         run: npx playwright install --with-deps chromium
       - name: Flujo completo (paciente a P&G)
-        run: npm run test:e2e
+        run: npm run test:e2e -- --update-snapshots=missing
+      # Líneas base visuales (R8): si falta alguna para Linux, se genera y se sube para commitearla.
+      - name: Líneas base visuales generadas (Linux)
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: lineas-base-visuales
+          path: e2e/lineas-base/linux/
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Informe de Playwright (solo si falla)
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
