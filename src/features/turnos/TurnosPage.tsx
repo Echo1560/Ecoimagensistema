@@ -1,17 +1,22 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ListChecks } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
 import { BadgeEstado } from '@/components/ui/badge-estado'
 import { EmptyState } from '@/components/ui/empty-state'
 import { campoBase, Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { mensajeDeError } from '@/lib/errores'
 import { cn } from '@/lib/utils'
+import { CodigoTurno } from './AreaChip'
 import { listarTurnosDia, type TurnoDia } from './api'
 import {
   armarCola,
+  CLASE_AREA,
   AREAS_TURNO,
   contarTurnos,
   ESTADOS_TURNO,
+  esperaDe,
   ESTILO_ESTADO_TURNO,
   ETIQUETA_ESTADO_TURNO,
   filtrarTurnos,
@@ -31,6 +36,49 @@ function InsigniaTurno({ estado }: { estado: string | null }) {
   )
 }
 
+/** Minutos de espera; ámbar y rojo llevan además la palabra (el color no es la única señal). */
+function EsperaTurno({ t, ahora }: { t: TurnoDia; ahora: number }) {
+  const e = esperaDe(t, ahora)
+  if (!e) return null
+  const texto = e.nivel === 'rojo' ? 'Muy demorado' : e.nivel === 'ambar' ? 'Demorado' : ''
+  return (
+    <span
+      data-espera={e.nivel}
+      className={cn(
+        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums',
+        e.nivel === 'rojo' && 'bg-error text-error-fg',
+        e.nivel === 'ambar' && 'bg-estado-validar text-estado-validar-fg',
+        e.nivel === 'normal' && 'bg-estado-pendiente text-estado-pendiente-fg',
+      )}
+    >
+      {e.minutos} min{texto && ` · ${texto}`}
+    </span>
+  )
+}
+
+/** Acciones que llevan a la ficha del paciente en Recepción (cobro, impresión y entrega). */
+function AccionesTurno({ t }: { t: TurnoDia }) {
+  if (t.estado === 'ANULADO') return null
+  const abrir = (etiqueta: string, visible: boolean, variante: 'principal' | 'contorno') =>
+    visible && (
+      <Link
+        to="/recepcion"
+        state={{ pacienteId: t.paciente_id }}
+        aria-label={`${etiqueta} · ${t.turno}`}
+        className={buttonVariants({ variant: variante, size: 'sm' })}
+      >
+        {etiqueta}
+      </Link>
+    )
+  return (
+    <span className="flex flex-wrap gap-1">
+      {abrir('Cobrar', t.estado === 'POR_PAGAR', 'principal')}
+      {abrir('Entregar resultado', t.estado === 'LISTO', 'principal')}
+      {abrir('Reimprimir ticket', true, 'contorno')}
+    </span>
+  )
+}
+
 function nombrePaciente(t: TurnoDia) {
   return `${t.paciente_apellidos} ${t.paciente_nombres}`
 }
@@ -44,7 +92,7 @@ function Contador({ etiqueta, valor }: { etiqueta: string; valor: number }) {
   )
 }
 
-function Lista({ turnos }: { turnos: TurnoDia[] }) {
+function Lista({ turnos, ahora }: { turnos: TurnoDia[]; ahora: number }) {
   if (turnos.length === 0) {
     return (
       <EmptyState
@@ -78,22 +126,38 @@ function Lista({ turnos }: { turnos: TurnoDia[] }) {
             <th scope="col" className="px-3 py-2">
               Estado
             </th>
+            <th scope="col" className="px-3 py-2">
+              Espera
+            </th>
+            <th scope="col" className="px-3 py-2">
+              Acciones
+            </th>
           </tr>
         </thead>
         <tbody>
           {turnos.map((t) => (
             <tr key={t.id} className="border-t align-top">
-              <th scope="row" className="px-3 py-2 text-left font-semibold">
-                {t.turno}
+              <th scope="row" className="px-3 py-2 text-left">
+                <CodigoTurno turno={t.turno} area={t.area} />
               </th>
               <td className="px-3 py-2 tabular-nums">{horaTurno(t.hora)}</td>
               <td className="px-3 py-2">{nombrePaciente(t)}</td>
               <td className="px-3 py-2">
-                {AREAS_TURNO.find((a) => a.codigo === t.area)?.nombre ?? t.area}
+                <span
+                  className={cn('rounded px-1.5 py-0.5 text-xs font-medium', CLASE_AREA[t.area])}
+                >
+                  {AREAS_TURNO.find((a) => a.codigo === t.area)?.nombre ?? t.area}
+                </span>
               </td>
               <td className="px-3 py-2">{(t.servicios ?? []).join(', ')}</td>
               <td className="px-3 py-2">
                 <InsigniaTurno estado={t.estado} />
+              </td>
+              <td className="px-3 py-2">
+                <EsperaTurno t={t} ahora={ahora} />
+              </td>
+              <td className="px-3 py-2">
+                <AccionesTurno t={t} />
               </td>
             </tr>
           ))}
@@ -103,14 +167,14 @@ function Lista({ turnos }: { turnos: TurnoDia[] }) {
   )
 }
 
-function TarjetaCola({ t, siguiente }: { t: TurnoDia; siguiente?: boolean }) {
+function TarjetaCola({ t, ahora, siguiente }: { t: TurnoDia; ahora: number; siguiente?: boolean }) {
   return (
     <li
       className={cn('rounded-lg border bg-card p-3 shadow-xs', siguiente && 'border-primary')}
       data-siguiente={siguiente ? 'true' : undefined}
     >
       <p className="flex flex-wrap items-center gap-2 font-semibold">
-        {t.turno}
+        <CodigoTurno turno={t.turno} area={t.area} />
         {siguiente && <span className="text-xs font-medium text-primary">Siguiente</span>}
         <span className="ml-auto text-xs font-normal text-muted-foreground tabular-nums">
           {horaTurno(t.hora)}
@@ -118,6 +182,10 @@ function TarjetaCola({ t, siguiente }: { t: TurnoDia; siguiente?: boolean }) {
       </p>
       <p className="text-sm">{nombrePaciente(t)}</p>
       <p className="text-xs text-muted-foreground">{(t.servicios ?? []).join(', ')}</p>
+      <p className="mt-1 flex flex-wrap items-center gap-2">
+        <EsperaTurno t={t} ahora={ahora} />
+        <AccionesTurno t={t} />
+      </p>
       {(t.estado === 'LISTO' || t.estado === 'ENTREGADO' || t.estado === 'ANULADO') && (
         <p className="mt-1">
           <InsigniaTurno estado={t.estado} />
@@ -127,7 +195,7 @@ function TarjetaCola({ t, siguiente }: { t: TurnoDia; siguiente?: boolean }) {
   )
 }
 
-function Cola({ turnos }: { turnos: TurnoDia[] }) {
+function Cola({ turnos, ahora }: { turnos: TurnoDia[]; ahora: number }) {
   const columnas = armarCola(turnos)
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -143,7 +211,7 @@ function Cola({ turnos }: { turnos: TurnoDia[] }) {
             ) : (
               <ul className="space-y-2">
                 {c.enAtencion.map((t) => (
-                  <TarjetaCola key={t.id} t={t} />
+                  <TarjetaCola key={t.id} t={t} ahora={ahora} />
                 ))}
               </ul>
             )}
@@ -155,7 +223,7 @@ function Cola({ turnos }: { turnos: TurnoDia[] }) {
             ) : (
               <ul className="space-y-2">
                 {c.enEspera.map((t, i) => (
-                  <TarjetaCola key={t.id} t={t} siguiente={i === 0} />
+                  <TarjetaCola key={t.id} t={t} ahora={ahora} siguiente={i === 0} />
                 ))}
               </ul>
             )}
@@ -168,7 +236,7 @@ function Cola({ turnos }: { turnos: TurnoDia[] }) {
               </p>
               <ul className="space-y-2">
                 {c.porPagar.map((t) => (
-                  <TarjetaCola key={t.id} t={t} />
+                  <TarjetaCola key={t.id} t={t} ahora={ahora} />
                 ))}
               </ul>
             </div>
@@ -180,7 +248,7 @@ function Cola({ turnos }: { turnos: TurnoDia[] }) {
               </summary>
               <ul className="mt-2 space-y-2">
                 {c.atendidos.map((t) => (
-                  <TarjetaCola key={t.id} t={t} />
+                  <TarjetaCola key={t.id} t={t} ahora={ahora} />
                 ))}
               </ul>
             </details>
@@ -201,10 +269,12 @@ export function TurnosPage() {
   const [area, setArea] = useState('')
   const [estado, setEstado] = useState('')
   const [texto, setTexto] = useState('')
+  const [ahora, setAhora] = useState(() => Date.now())
 
   const cargar = useCallback(async () => {
     try {
       setTurnos(await listarTurnosDia())
+      setAhora(Date.now())
       setError('')
     } catch (e) {
       setError(mensajeDeError(e))
@@ -217,9 +287,12 @@ export function TurnosPage() {
     const id = setInterval(() => {
       if (!document.hidden) void cargar()
     }, INTERVALO_SONDEO_MS)
+    // Los minutos de espera avanzan aunque no haya datos nuevos.
+    const reloj = setInterval(() => setAhora(Date.now()), 30_000)
     return () => {
       clearTimeout(primera)
       clearInterval(id)
+      clearInterval(reloj)
     }
   }, [cargar])
 
@@ -311,6 +384,23 @@ export function TurnosPage() {
             </select>
           </div>
         )}
+        {vista === 'lista' && (
+          <div className="self-end">
+            <button
+              type="button"
+              aria-pressed={estado === 'LISTO'}
+              onClick={() => setEstado(estado === 'LISTO' ? '' : 'LISTO')}
+              className={cn(
+                'min-h-10 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
+                estado === 'LISTO'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-surface hover:bg-muted',
+              )}
+            >
+              Listos para entregar ({c.listos})
+            </button>
+          </div>
+        )}
       </div>
       {error && (
         <p role="alert" className="rounded-md bg-error p-3 text-error-fg">
@@ -325,9 +415,9 @@ export function TurnosPage() {
             ))}
           </div>
         ) : turnos === null ? null : vista === 'lista' ? (
-          <Lista turnos={visibles} />
+          <Lista turnos={visibles} ahora={ahora} />
         ) : (
-          <Cola turnos={filtrarTurnos(turnos, { area, estado: '', texto })} />
+          <Cola turnos={filtrarTurnos(turnos, { area, estado: '', texto })} ahora={ahora} />
         )}
       </div>
       <p className="text-xs text-muted-foreground">Se actualiza solo cada pocos segundos.</p>

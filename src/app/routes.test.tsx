@@ -20,11 +20,19 @@ vi.mock('@/features/resultados-paciente/ResultadosPacientePage', () => ({
 vi.mock('@/features/turnos/TurnosPage', () => ({
   TurnosPage: () => <p>Pantalla de turnos</p>,
 }))
+vi.mock('@/features/pacientes/api', () => ({
+  obtenerPaciente: vi.fn().mockResolvedValue({ id: 7, nombres: 'Ana', apellidos: 'Ficticia' }),
+}))
+vi.mock('@/features/pacientes/RecepcionPage', () => ({
+  RecepcionPage: ({ pacienteInicial }: { pacienteInicial?: { nombres: string } }) => (
+    <p>Recepción · {pacienteInicial?.nombres ?? 'sin ficha'}</p>
+  ),
+}))
 vi.mock('@/features/estudios/BandejaPage', () => ({
   BandejaPage: () => <p>Pantalla de bandeja</p>,
 }))
 
-function montar(rol: Perfil['rol'], ruta: string) {
+function montar(rol: Perfil['rol'], ruta: string | { pathname: string; state: unknown }) {
   const auth: EstadoAuth = {
     cargando: false,
     perfil: {
@@ -71,6 +79,18 @@ describe('AppRoutes · turnos del día', () => {
   it('no deja al técnico entrar', () => {
     montar('tecnico', '/turnos')
     expect(screen.queryByText('Pantalla de turnos')).toBeNull()
+  })
+})
+
+describe('AppRoutes · Recepción desde Turnos del día', () => {
+  it('abre la ficha del paciente que llega por el estado de la ruta', async () => {
+    montar('recepcion', { pathname: '/recepcion', state: { pacienteId: 7 } })
+    expect(await screen.findByText('Recepción · Ana')).toBeInTheDocument()
+  })
+
+  it('sin paciente precargado abre la búsqueda', () => {
+    montar('recepcion', '/recepcion')
+    expect(screen.getByText('Recepción · sin ficha')).toBeInTheDocument()
   })
 })
 

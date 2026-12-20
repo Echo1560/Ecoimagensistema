@@ -108,3 +108,44 @@ export function horaTurno(iso: string): string {
     minute: '2-digit',
   })
 }
+
+/** Minutos de espera desde los que el turno se pone ámbar y rojo. */
+export const ESPERA_AMBAR_MIN = 20
+export const ESPERA_ROJO_MIN = 40
+
+/** Colores por área (tokens `--area-*` de index.css; en impresión salen en blanco y negro). */
+export const CLASE_AREA: Record<string, string> = {
+  LAB: 'bg-area-lab text-area-lab-fg',
+  ECO: 'bg-area-eco text-area-eco-fg',
+  RX: 'bg-area-rx text-area-rx-fg',
+  DEN: 'bg-area-den text-area-den-fg',
+}
+
+const SIN_ESPERA = ['ENTREGADO', 'ANULADO']
+
+export type NivelEspera = 'normal' | 'ambar' | 'rojo'
+
+export interface Espera {
+  minutos: number
+  nivel: NivelEspera
+}
+
+/** Minutos desde que se creó el turno; `null` si ya no corre (entregado o anulado). */
+export function esperaDe(t: Pick<TurnoDia, 'hora' | 'estado'>, ahora: number): Espera | null {
+  if (SIN_ESPERA.includes(t.estado ?? '')) return null
+  const minutos = Math.max(0, Math.floor((ahora - new Date(t.hora).getTime()) / 60_000))
+  const nivel =
+    minutos >= ESPERA_ROJO_MIN ? 'rojo' : minutos >= ESPERA_AMBAR_MIN ? 'ambar' : 'normal'
+  return { minutos, nivel }
+}
+
+export function listosParaEntregar(turnos: TurnoDia[]): TurnoDia[] {
+  return turnos.filter((t) => t.estado === 'LISTO')
+}
+
+/** «En espera» (solo pagados) por área, para la tarjeta del Inicio. */
+export function esperaPorArea(turnos: Pick<TurnoDia, 'area' | 'estado'>[]): Record<string, number> {
+  const r: Record<string, number> = { LAB: 0, ECO: 0, RX: 0, DEN: 0 }
+  for (const t of turnos) if (t.estado === 'EN_ESPERA') r[t.area] = (r[t.area] ?? 0) + 1
+  return r
+}

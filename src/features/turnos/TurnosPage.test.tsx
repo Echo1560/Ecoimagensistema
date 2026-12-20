@@ -1,7 +1,23 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { INTERVALO_SONDEO_MS, TurnosPage } from './TurnosPage'
 import type { TurnoDia } from './api'
-import { armarCola, contarTurnos, filtrarTurnos } from './turnos'
+import {
+  armarCola,
+  contarTurnos,
+  esperaDe,
+  esperaPorArea,
+  filtrarTurnos,
+  listosParaEntregar,
+} from './turnos'
+
+function dibujar() {
+  return render(
+    <MemoryRouter>
+      <TurnosPage />
+    </MemoryRouter>,
+  )
+}
 
 const api = vi.hoisted(() => ({ listarTurnosDia: vi.fn() }))
 vi.mock('./api', () => api)
@@ -71,6 +87,29 @@ describe('lógica de turnos', () => {
   })
 })
 
+describe('espera y resumen', () => {
+  const t0 = new Date('2026-12-20T14:00:00Z').getTime()
+  const min = (m: number) => t0 + m * 60_000
+
+  it('pasa a ámbar a los 20 min y a rojo a los 40', () => {
+    const t = { hora: '2026-12-20T14:00:00Z', estado: 'EN_ESPERA' }
+    expect(esperaDe(t, min(19))).toEqual({ minutos: 19, nivel: 'normal' })
+    expect(esperaDe(t, min(20))?.nivel).toBe('ambar')
+    expect(esperaDe(t, min(39))?.nivel).toBe('ambar')
+    expect(esperaDe(t, min(40))?.nivel).toBe('rojo')
+  })
+
+  it('no corre para entregados ni anulados', () => {
+    expect(esperaDe({ hora: '2026-12-20T14:00:00Z', estado: 'ENTREGADO' }, min(90))).toBeNull()
+    expect(esperaDe({ hora: '2026-12-20T14:00:00Z', estado: 'ANULADO' }, min(90))).toBeNull()
+  })
+
+  it('cuenta la espera por área y los listos', () => {
+    expect(esperaPorArea(DIA)).toEqual({ LAB: 2, ECO: 0, RX: 0, DEN: 0 })
+    expect(listosParaEntregar(DIA).map((t) => t.turno)).toEqual(['ECO-002'])
+  })
+})
+
 describe('TurnosPage', () => {
   beforeEach(() => {
     api.listarTurnosDia.mockReset()
@@ -78,7 +117,7 @@ describe('TurnosPage', () => {
   })
 
   it('muestra la lista con todos los turnos, entregados y anulados incluidos, y los contadores', async () => {
-    render(<TurnosPage />)
+    dibujar()
     expect(await screen.findByRole('row', { name: /LAB-001/ })).toHaveTextContent('Entregado')
     expect(screen.getByRole('row', { name: /RX-001/ })).toHaveTextContent('Anulado')
     expect(screen.getAllByRole('row')).toHaveLength(8)
@@ -88,7 +127,7 @@ describe('TurnosPage', () => {
   })
 
   it('filtra la lista por estado y por búsqueda', async () => {
-    render(<TurnosPage />)
+    dibujar()
     await screen.findByRole('row', { name: /LAB-001/ })
     fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'ANULADO' } })
     expect(screen.getAllByRole('row')).toHaveLength(2)
@@ -98,7 +137,7 @@ describe('TurnosPage', () => {
   })
 
   it('la cola marca el siguiente y separa por pagar', async () => {
-    render(<TurnosPage />)
+    dibujar()
     await screen.findByRole('row', { name: /LAB-001/ })
     fireEvent.click(screen.getByRole('tab', { name: 'Cola' }))
     const lab = screen.getByRole('region', { name: 'Laboratorio' })
@@ -116,7 +155,7 @@ describe('TurnosPage', () => {
   it('se actualiza solo por sondeo', async () => {
     vi.useFakeTimers()
     try {
-      render(<TurnosPage />)
+      dibujar()
       await act(async () => {
         await vi.advanceTimersByTimeAsync(1)
       })
@@ -132,7 +171,42 @@ describe('TurnosPage', () => {
 
   it('muestra el error si la consulta falla', async () => {
     api.listarTurnosDia.mockRejectedValue(new Error('x'))
-    render(<TurnosPage />)
+    dibujar()
     expect(await screen.findByRole('alert')).toBeInTheDocument()
+  })
+
+  it('el filtro «Listos para entregar» muestra solo los listos y se quita al repetir', async () => {
+    dibujar()
+    await screen.findByRole('row', { name: /LAB-001/ })
+    const boton = screen.getByRole('button', { name: 'Listos para entregar (1)' })
+    fireEvent.click(boton)
+    expect(boton).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getAllByRole('row')).toHaveLength(2)
+    expect(screen.getByRole('row', { name: /ECO-002/ })).toBeInTheDocument()
+    fireEvent.click(boton)
+    expect(screen.getAllByRole('row')).toHaveLength(8)
+  })
+
+  it('ofrece Cobrar, Entregar resultado y Reimprimir según el estado, con el paciente precargado', async () => {
+    dibujar()
+    const porPagar = await screen.findByRole('row', { name: /ECO-001/ })
+    expect(within(porPagar).getByRole('link', { name: /Cobrar/ })).toHaveAttribute(
+      'href',
+      '/recepcion',
+    )
+    expect(within(porPagar).queryByRole('link', { name: /Entregar resultado/ })).toBeNull()
+    const listo = screen.getByRole('row', { name: /ECO-002/ })
+    expect(within(listo).getByRole('link', { name: /Entregar resultado/ })).toBeInTheDocument()
+    expect(within(listo).getByRole('link', { name: /Reimprimir ticket/ })).toBeInTheDocument()
+    expect(within(listo).queryByRole('link', { name: /Cobrar/ })).toBeNull()
+    const anulado = screen.getByRole('row', { name: /RX-001/ })
+    expect(within(anulado).queryAllByRole('link')).toHaveLength(0)
+  })
+
+  it('el código lleva el área como texto y como color', async () => {
+    dibujar()
+    const fila = await screen.findByRole('row', { name: /ECO-001/ })
+    expect(within(fila).getByText('ECO-001')).toHaveAttribute('data-area', 'ECO')
+    expect(within(fila).getByText('Ecografía')).toBeInTheDocument()
   })
 })
