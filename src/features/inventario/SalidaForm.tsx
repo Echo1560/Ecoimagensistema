@@ -107,13 +107,13 @@ export function SalidaForm({ insumo, onListo, onCancelar }: Props) {
     <form
       onSubmit={(e) => void enviar(e)}
       aria-label="Salida manual"
-      className="grid max-w-xl gap-3 rounded-lg border bg-white p-4"
+      className="grid max-w-xl gap-3 rounded-lg border bg-surface p-4"
     >
       <h2 className="font-semibold">Salida manual: {insumo.nombre}</h2>
       {error && (
         <p
           role="alert"
-          className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800"
+          className="rounded border border-destructive/40 bg-error p-2 text-sm text-error-fg"
         >
           {error}
         </p>
@@ -121,7 +121,7 @@ export function SalidaForm({ insumo, onListo, onCancelar }: Props) {
       {cargando ? (
         <p role="status">Cargando lotes…</p>
       ) : lotes.length === 0 ? (
-        <p className="text-sm text-slate-600">Este insumo no tiene lotes con stock.</p>
+        <p className="text-sm text-muted-foreground">Este insumo no tiene lotes con stock.</p>
       ) : (
         <label className="space-y-1 text-sm font-medium">
           Lote
@@ -182,7 +182,7 @@ export function SalidaForm({ insumo, onListo, onCancelar }: Props) {
         <button
           type="submit"
           disabled={guardando || lotes.length === 0}
-          className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
+          className="rounded bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
         >
           {guardando ? 'Guardando…' : 'Registrar salida'}
         </button>
