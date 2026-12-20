@@ -12,12 +12,13 @@ import {
   type TipoIdentificacion,
 } from './validaciones'
 import { hoyEcuador, type ValoresPaciente } from './valores'
+import { Button } from '@/components/ui/button'
 
 type Campo = keyof ValoresPaciente
 type Errores = Partial<Record<Campo | 'general', string>>
 
 const CLASE_CAMPO = 'w-full rounded border px-3 py-2'
-const CLASE_ERROR = 'text-sm font-normal text-red-700'
+const CLASE_ERROR = 'text-sm font-normal text-error-fg'
 
 function validar(v: ValoresPaciente): Errores {
   const e: Errores = {}
@@ -153,7 +154,7 @@ export function PacienteForm({ paciente, inicial, onGuardado, onCancelar }: Prop
           value={v[id]}
           onChange={(e) => cambiar(id, e.target.value)}
           onBlur={() => alSalir(id)}
-          className={`${CLASE_CAMPO} ${error ? 'border-red-500' : ''}`}
+          className={`${CLASE_CAMPO} ${error ? 'border-destructive' : ''}`}
         />
         {mensajeError(id, error)}
       </label>
@@ -168,13 +169,13 @@ export function PacienteForm({ paciente, inicial, onGuardado, onCancelar }: Prop
       }}
       noValidate
       aria-label={esAlta ? 'Nuevo paciente' : 'Editar paciente'}
-      className="grid max-w-2xl gap-3 rounded-lg border bg-white p-4"
+      className="grid max-w-2xl gap-3 rounded-lg border bg-surface p-4"
     >
       <h2 className="font-semibold">{esAlta ? 'Nuevo paciente' : 'Editar paciente'}</h2>
       {errores.general && (
         <p
           role="alert"
-          className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          className="rounded border border-error-fg/40 bg-error p-3 text-sm text-error-fg"
         >
           {errores.general}
         </p>
@@ -215,7 +216,7 @@ export function PacienteForm({ paciente, inicial, onGuardado, onCancelar }: Prop
             aria-describedby={errores.sexo ? 'paciente-sexo-error' : undefined}
             value={v.sexo}
             onChange={(e) => cambiar('sexo', e.target.value)}
-            className={`${CLASE_CAMPO} ${errores.sexo ? 'border-red-500' : ''}`}
+            className={`${CLASE_CAMPO} ${errores.sexo ? 'border-destructive' : ''}`}
           >
             <option value="">Seleccione…</option>
             <option value="F">Femenino</option>
@@ -249,20 +250,12 @@ export function PacienteForm({ paciente, inicial, onGuardado, onCancelar }: Prop
       })}
 
       <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={guardando}
-          className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
-        >
+        <Button type="submit" disabled={guardando}>
           {guardando ? 'Guardando…' : 'Guardar'}
-        </button>
-        <button
-          type="button"
-          onClick={onCancelar}
-          className="rounded border px-3 py-2 text-sm font-medium hover:bg-slate-100"
-        >
+        </Button>
+        <Button variant="contorno" type="button" onClick={onCancelar}>
           Cancelar (Esc)
-        </button>
+        </Button>
       </div>
     </form>
   )
