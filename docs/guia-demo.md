@@ -8,16 +8,22 @@ Hay dos formas de abrirla:
 
 | Camino                           | ¿Funciona hoy? | Dónde se usa                |
 | -------------------------------- | -------------- | --------------------------- |
-| **A. En línea** (una página web) | Todavía no     | Cualquier PC con internet   |
+| **A. En línea** (una página web) | Sí             | Cualquier PC con internet   |
 | **B. En su PC**                  | Sí             | Solo la PC donde se instala |
 
 ## A. Demo en línea
 
 Dirección: **https://echo1560.github.io/Ecoimagensistema/**
 
-> **Todavía no está activa.** Se activa cuando el dueño del repositorio cargue las claves de Supabase y habilite GitHub Pages (pasos en [despliegue.md](despliegue.md)). Mientras tanto, use el camino B.
+> **Está activa.** Cada vez que se fusiona un cambio en `main`, el Deploy lo publica en GitHub Pages y actualiza la base de Supabase Cloud. Basta abrir la dirección en Chrome o Edge.
 
-Los usuarios y la contraseña de más abajo **no existen en la demo en línea**: esa contraseña es pública y no debe usarse en internet. Al activarla habrá que crear las cuentas con otras contraseñas.
+Los usuarios `@ejemplo.test` y la contraseña `Demo2026!` de más abajo **no existen en la demo en línea**, a propósito: esa contraseña es pública y no debe usarse en internet. Para entrar hay que usar cuentas con contraseña propia:
+
+1. Una persona de confianza crea la primera cuenta **Administrador** desde el panel de Supabase (pasos en [convenciones-bd.md](convenciones-bd.md#cuentas-de-usuario-y-primer-admin)).
+2. Esa persona entra, va a **Usuarios** → **Nuevo usuario** y crea una cuenta con rol **Dueño** (y las de Recepción o Técnico que quiera probar), cada una con una contraseña propia que solo conozca quien la va a usar.
+3. Con la cuenta de **Dueño** se prueba el **Panel del negocio** (paso 9 del recorrido). No hace falta área: el Dueño trabaja en todas.
+
+No escriba contraseñas reales en mensajes ni en el repositorio.
 
 ## B. Demo en su PC
 
@@ -70,21 +76,25 @@ La contraseña de todos es **`Demo2026!`**. Es inventada y solo sirve en su PC.
 
 ## Recorrido paso a paso
 
-La pantalla **Inicio** está casi vacía: es normal. Use el menú de arriba.
+El menú está a la **izquierda**, agrupado en **Atención** (Recepción, Caja, Egresos), **Resultados** (Estudios, Bandeja) y **Gestión** (Catálogo, Inventario, Panel del negocio, etc.). **Inicio** va suelto arriba. Cada rol solo ve lo que le toca. El botón de la esquina superior izquierda contrae el menú, y **Cerrar sesión** está al pie.
+
+La pantalla **Inicio** cambia según el rol: Recepción ve el estado de su caja, los turnos de hoy y los resultados listos; el Técnico, sus estudios pendientes; el Administrador, cifras del día y alertas; el Dueño, el **Panel del negocio** completo. Con la demo recién iniciada hay pocos datos: es normal.
+
+**Atajo útil:** pulse **Ctrl + K** (o **F2**) en cualquier pantalla para buscar un paciente por cédula o nombre y abrir su ficha. Con **?** se ve la lista de atajos.
 
 ### 1. Entrar
 
-Correo `recepcion@ejemplo.test`, contraseña `Demo2026!`, botón **Ingresar**.
+Camino B: correo `recepcion@ejemplo.test`, contraseña `Demo2026!`, botón **Ingresar**. En línea, use la cuenta de Recepción que creó el administrador.
 
 ### 2. Abrir la caja
 
-1. Menú **Caja**.
+1. Menú lateral **Atención** → **Caja**.
 2. En **Fondo inicial (USD)** escriba `50`. Es el dinero para dar vueltos con el que empieza el día.
 3. Botón **Abrir caja**.
 
 ### 3. Registrar un paciente
 
-1. Menú **Recepción**.
+1. Menú **Recepción**. (También puede usar **Ctrl + K** desde cualquier pantalla.)
 2. En el buscador escriba `1300000005` y pulse Enter. No lo encontrará: es nuevo.
 3. Botón **Crear paciente con 1300000005**.
 4. Complete:
@@ -149,9 +159,17 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 
 ### 8. Opcional: lo que hace el administrador
 
-1. Botón **Cerrar sesión** y entre con `admin@ejemplo.test`.
+1. Botón **Cerrar sesión** (al pie del menú) y entre con `admin@ejemplo.test`.
 2. Menú **Caja**, sección **Sesiones de caja**. La pantalla también le ofrece abrir su propia caja: no hace falta.
 3. En la caja de Recepción: **Ver reporte**, o **Reabrir** (pide un motivo, que queda registrado).
+
+### 9. Recorrido del dueño: Panel del negocio
+
+1. Cierre sesión y entre como **Dueño** (en el camino B, `dueno@ejemplo.test`; en línea, la cuenta que creó el administrador).
+2. Su **Inicio** es el **Panel del negocio**. No ve **Usuarios** ni **Auditoría** en el menú.
+3. Cambie el **periodo** (por ejemplo de **Hoy** a **Mes**) y vea cómo cambian las cifras y la comparación con el periodo anterior.
+4. Anote **Ingresos**, **Egresos** y **Utilidad**. Abra **Estado de resultados** en **Gestión**, elija el mismo periodo y compruebe que las tres cifras **coinciden**.
+5. Si acaba de hacer el recorrido de arriba, verá en el panel el cobro de $31,00 y el faltante de $1,00 de la caja.
 
 ## Apagar la demo y volver a empezar
 
@@ -182,6 +200,6 @@ npm run demo
 
 ## Qué incluye esta versión (demo 1)
 
-Usuarios y roles, catálogo de servicios con precios, pacientes, órdenes y turnos, cobro y recibo **interno** (no es factura del SRI), descuentos autorizados por el administrador, anulación con devolución, impresión de 80 mm, arqueo y cierre de caja. Los módulos de Laboratorio, Ecografía y Radiología llegan en las siguientes versiones.
+Usuarios y roles, catálogo de servicios con precios, pacientes, órdenes y turnos, cobro y recibo **interno** (no es factura del SRI), descuentos autorizados por el administrador, anulación con devolución, impresión de 80 mm, arqueo y cierre de caja. Las pantallas de Laboratorio, Ecografía y Radiología, el inventario, el estado de resultados y el Panel del negocio también están disponibles: vea la [guía de usuario](guia-usuario.md).
 
 La demo del camino B se abre solo en la PC donde está instalada: todavía no se puede usar desde otras PC de la red.

@@ -8,9 +8,11 @@ Esta guía explica cómo usar cada módulo del sistema, **por rol**. Está escri
 
 1. Abra la dirección del sistema en Chrome o Edge.
 2. Escriba su **Correo** y su **Contraseña** y pulse **Ingresar**.
-3. Para salir, botón **Cerrar sesión** (arriba). Hágalo siempre al dejar el puesto.
+3. Para salir, botón **Cerrar sesión** (al pie del menú lateral). Hágalo siempre al dejar el puesto.
 
-El menú de arriba solo muestra lo que su rol puede usar.
+El menú está a la izquierda, agrupado en **Atención**, **Resultados** y **Gestión**, con **Inicio** suelto arriba. Solo muestra lo que su rol puede usar. El botón de arriba lo contrae. En una pantalla pequeña se abre con el botón de menú.
+
+Desde cualquier pantalla, **Ctrl + K** (o **F2**) abre el buscador de pacientes por cédula o nombre. **?** muestra todos los atajos.
 
 | Rol               | Menú                                                                                                                                                                                                         | Para qué                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
@@ -146,7 +148,7 @@ Menú **Inventario**: cada insumo tiene un **semáforo** (verde: bien; amarillo:
 
 ### Usuarios
 
-Menú **Usuarios** → **Nuevo usuario**: nombre, correo, rol y, para técnicos, el área y el registro profesional. Para dejar de dar acceso, desactive al usuario (no se borra: su historial queda).
+Menú **Usuarios** → **Nuevo usuario**: nombre, correo, **contraseña inicial** (propia, mínimo 8 caracteres), rol (Recepción, Técnico, **Dueño** o Administrador) y, para técnicos, el área y el registro profesional. Para dejar de dar acceso, desactive al usuario (no se borra: su historial queda).
 
 ### Catálogo de servicios
 
