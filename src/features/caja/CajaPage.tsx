@@ -1,3 +1,4 @@
+import { esAdminONegocio } from '@/features/auth/permisos'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '@/features/auth/auth-context'
 import { aMonto, comparar, esMontoValido, formatearUSD } from '@/lib/dinero'
@@ -141,7 +142,7 @@ export function CajaPage() {
       {caja !== undefined && (
         <SesionesCaja
           key={version}
-          esAdmin={perfil?.rol === 'admin'}
+          esAdmin={esAdminONegocio(perfil?.rol)}
           sesionActualId={caja?.sesion_id ?? null}
           onCambio={() => void cargar()}
         />

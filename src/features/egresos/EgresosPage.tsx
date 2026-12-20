@@ -1,3 +1,4 @@
+import { esAdminONegocio } from '@/features/auth/permisos'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '@/features/auth/auth-context'
 import { esMontoValido, formatearUSD } from '@/lib/dinero'
@@ -81,7 +82,7 @@ function EstadoFila({ anuladoAt, motivo }: { anuladoAt: string | null; motivo: s
 
 export function EgresosPage() {
   const { perfil } = useAuth()
-  const esAdmin = perfil?.rol === 'admin'
+  const esAdmin = esAdminONegocio(perfil?.rol)
   const [filtro, setFiltro] = useState<FiltroMovimientos>({
     desde: '',
     hasta: '',

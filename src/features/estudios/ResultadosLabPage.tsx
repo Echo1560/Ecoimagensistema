@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { campoBase, Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/features/auth/auth-context'
+import { esAdminONegocio } from '@/features/auth/permisos'
 import { mensajeDeError } from '@/lib/errores'
 import { cambiarEstado, validarEstudio } from './api'
 import { InformeLab } from './InformeLab'
@@ -38,10 +39,10 @@ export function ResultadosLabPage() {
   const { estudioId } = useParams()
   const id = Number(estudioId)
   const { perfil } = useAuth()
-  const esTecnico = perfil?.rol === 'tecnico'
+  const esTecnico = perfil?.rol === 'tecnico' || perfil?.rol === 'dueno'
   const esRecepcion = perfil?.rol === 'recepcion'
-  const puedeEntregar = esRecepcion || perfil?.rol === 'admin'
-  const puedeEditar = perfil?.rol === 'tecnico' || perfil?.rol === 'admin'
+  const puedeEntregar = esRecepcion || esAdminONegocio(perfil?.rol)
+  const puedeEditar = esTecnico || perfil?.rol === 'admin'
 
   const [cabecera, setCabecera] = useState<CabeceraEstudio | null>(null)
   const [datos, setDatos] = useState<ResultadosEstudio | null>(null)

@@ -150,16 +150,17 @@ export function EstudiosPage() {
                     Enviar a validar
                   </button>
                 )}
-                {e.estado === 'POR_VALIDAR' && perfil?.rol === 'tecnico' && (
-                  <button
-                    type="button"
-                    disabled={ocupado || sinArchivos}
-                    onClick={() => void avanzar(e, 'validar')}
-                    className={buttonVariants({ variant: 'principal', size: 'sm' })}
-                  >
-                    Validar y completar
-                  </button>
-                )}
+                {e.estado === 'POR_VALIDAR' &&
+                  (perfil?.rol === 'tecnico' || perfil?.rol === 'dueno') && (
+                    <button
+                      type="button"
+                      disabled={ocupado || sinArchivos}
+                      onClick={() => void avanzar(e, 'validar')}
+                      className={buttonVariants({ variant: 'principal', size: 'sm' })}
+                    >
+                      Validar y completar
+                    </button>
+                  )}
               </div>
               {sinArchivos && (e.estado === 'EN_PROCESO' || e.estado === 'POR_VALIDAR') && (
                 <p className="mt-2 font-medium text-estado-validar-fg">

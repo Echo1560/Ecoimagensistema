@@ -189,7 +189,7 @@ export function InicioPage() {
       </header>
       {rol === 'recepcion' && <Recepcion />}
       {rol === 'tecnico' && <Tecnico />}
-      {rol === 'admin' && <Admin />}
+      {(rol === 'admin' || rol === 'dueno') && <Admin />}
     </div>
   )
 }

@@ -38,27 +38,29 @@ export function AppRoutes() {
       <Route element={<RutaProtegida />}>
         <Route element={<AppLayout />}>
           <Route index element={<InicioPage />} />
-          <Route element={<RutaProtegida roles={['admin', 'recepcion']} />}>
+          <Route element={<RutaProtegida roles={['admin', 'dueno', 'recepcion']} />}>
             <Route path="recepcion" element={<RecepcionRuta />} />
             <Route path="catalogo" element={<CatalogoPage />} />
             <Route path="caja" element={<CajaPage />} />
             <Route path="egresos" element={<EgresosPage />} />
           </Route>
-          <Route element={<RutaProtegida roles={['admin', 'tecnico']} />}>
+          <Route element={<RutaProtegida roles={['admin', 'dueno', 'tecnico']} />}>
             <Route path="estudios" element={<EstudiosPage />} />
             <Route path="bandeja" element={<BandejaPage />} />
             <Route path="inventario" element={<InventarioPage />} />
           </Route>
-          <Route element={<RutaProtegida roles={['admin', 'recepcion', 'tecnico']} />}>
+          <Route element={<RutaProtegida roles={['admin', 'dueno', 'recepcion', 'tecnico']} />}>
             <Route path="laboratorio/:estudioId" element={<ResultadosLabPage />} />
           </Route>
-          <Route element={<RutaProtegida roles={['admin', 'tecnico']} />}>
+          <Route element={<RutaProtegida roles={['admin', 'dueno', 'tecnico']} />}>
             <Route path="pacientes/:pacienteId/historial" element={<HistorialPacientePage />} />
           </Route>
           <Route element={<RutaProtegida roles={['admin']} />}>
             <Route path="_ui" element={<UiShowcasePage />} />
             <Route path="usuarios" element={<UsuariosPage />} />
             <Route path="auditoria" element={<AuditoriaPage />} />
+          </Route>
+          <Route element={<RutaProtegida roles={['admin', 'dueno']} />}>
             <Route path="estado-resultados" element={<EstadoResultadosPage />} />
             <Route path="alertas" element={<AlertasPage />} />
             <Route path="proveedores" element={<ProveedoresPage />} />
