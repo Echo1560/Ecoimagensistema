@@ -13,6 +13,7 @@ const PANTALLAS = [
   { ruta: '/', nombre: 'inicio', titulo: 'Inicio' },
   { ruta: '/catalogo', nombre: 'catalogo', titulo: 'Catálogo de servicios' },
   { ruta: '/inventario', nombre: 'inventario', titulo: 'Inventario' },
+  { ruta: '/panel', nombre: 'panel', titulo: 'Panel del negocio' },
   { ruta: '/_ui', nombre: 'componentes', titulo: 'Componentes base' },
 ] as const
 
