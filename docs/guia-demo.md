@@ -132,6 +132,12 @@ Por ahora se cobra en efectivo y por transferencia. No hay cobro con tarjeta.
 
 Para imprimir en la impresora térmica real, siga la sección _Impresora térmica de 80 mm_ del [README](../README.md#impresora-térmica-de-80-mm). Aún no se ha probado en una impresora real: díganos cómo sale.
 
+### Ver los turnos del día
+
+1. Menú **Turnos del día**. En **Lista** debe verse el turno de Laboratorio y el de Ecografía recién creados, en **En espera**, y los contadores arriba.
+2. Pestaña **Cola**: cada área tiene su columna y el primer turno en espera lleva la marca **Siguiente**.
+3. Entre como técnico, inicie un estudio y vuelva a esta pantalla: el turno pasa a **En atención** sin recargar.
+
 ### Tema claro o noche y atajos
 
 Arriba a la derecha hay un botón con sol, luna o pantalla: cambia el tema entre **Claro**, **Noche** y **Sistema**. Lo impreso siempre sale en blanco y negro. Con **Ctrl + K** busca un paciente desde cualquier pantalla; en Recepción: **F2** buscar, **F3** nuevo paciente, **F4** editar ficha, **F5** nueva orden, **Esc** volver. Más detalle y capturas en la [guía de usuario](guia-usuario.md#tema-claro-y-noche-y-atajos-de-teclado).

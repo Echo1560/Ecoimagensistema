@@ -21,6 +21,7 @@ import { ResultadosPacientePage } from '@/features/resultados-paciente/Resultado
 import { PanelNegocioPage } from '@/features/panel/PanelNegocioPage'
 import { InicioPage } from '@/features/inicio/InicioPage'
 import { UiShowcasePage } from '@/app/UiShowcasePage'
+import { TurnosPage } from '@/features/turnos/TurnosPage'
 import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 
 /** Reabre Recepción con la ficha elegida en el buscador global; `key` la remonta en cada búsqueda. */
@@ -41,6 +42,7 @@ export function AppRoutes() {
           <Route index element={<InicioPage />} />
           <Route element={<RutaProtegida roles={['admin', 'dueno', 'recepcion']} />}>
             <Route path="recepcion" element={<RecepcionRuta />} />
+            <Route path="turnos" element={<TurnosPage />} />
             <Route path="catalogo" element={<CatalogoPage />} />
             <Route path="caja" element={<CajaPage />} />
             <Route path="egresos" element={<EgresosPage />} />

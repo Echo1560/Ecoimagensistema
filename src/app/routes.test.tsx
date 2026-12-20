@@ -17,6 +17,9 @@ vi.mock('@/features/historial/HistorialPacientePage', () => ({
 vi.mock('@/features/resultados-paciente/ResultadosPacientePage', () => ({
   ResultadosPacientePage: () => <p>Página pública de resultados</p>,
 }))
+vi.mock('@/features/turnos/TurnosPage', () => ({
+  TurnosPage: () => <p>Pantalla de turnos</p>,
+}))
 vi.mock('@/features/estudios/BandejaPage', () => ({
   BandejaPage: () => <p>Pantalla de bandeja</p>,
 }))
@@ -56,6 +59,18 @@ describe('AppRoutes · resultados de laboratorio', () => {
   it('no deja a Recepción entrar a la bandeja', () => {
     montar('recepcion', '/bandeja')
     expect(screen.queryByText('Pantalla de bandeja')).toBeNull()
+  })
+})
+
+describe('AppRoutes · turnos del día', () => {
+  it.each(['recepcion', 'dueno', 'admin'] as const)('permite a %s abrir /turnos', (rol) => {
+    montar(rol, '/turnos')
+    expect(screen.getByText('Pantalla de turnos')).toBeInTheDocument()
+  })
+
+  it('no deja al técnico entrar', () => {
+    montar('tecnico', '/turnos')
+    expect(screen.queryByText('Pantalla de turnos')).toBeNull()
   })
 })
 

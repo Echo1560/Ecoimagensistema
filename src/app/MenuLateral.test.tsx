@@ -32,6 +32,11 @@ describe('MenuLateral', () => {
   it('muestra a recepción solo Atención y Catálogo', () => {
     dibujar('recepcion')
     expect(screen.getByRole('link', { name: 'Caja' })).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('group', { name: 'Atención' })).getByRole('link', {
+        name: 'Turnos del día',
+      }),
+    ).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Usuarios' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Bandeja' })).not.toBeInTheDocument()
   })
@@ -41,5 +46,6 @@ describe('MenuLateral', () => {
     expect(screen.getByRole('link', { name: 'Bandeja' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Recepción' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Caja' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Turnos del día' })).not.toBeInTheDocument()
   })
 })
