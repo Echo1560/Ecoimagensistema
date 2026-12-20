@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { Loader2, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -19,6 +19,7 @@ function rutaDePaciente(rol: Rol, p: Paciente): { to: string; state?: unknown } 
 /** Buscador global de pacientes (cédula o nombre), con Ctrl+K desde cualquier pantalla. */
 export function BuscadorGlobal({ rol }: { rol: Rol }) {
   const navegar = useNavigate()
+  const { pathname } = useLocation()
   const [abierto, setAbierto] = useState(false)
   const [texto, setTexto] = useState('')
   const [resultados, setResultados] = useState<Paciente[]>([])
@@ -29,14 +30,17 @@ export function BuscadorGlobal({ rol }: { rol: Rol }) {
 
   useEffect(() => {
     function alTeclear(e: KeyboardEvent) {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      const ctrlK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'
+      // En Recepción F2 ya vuelve a su propia búsqueda; en el resto abre el buscador global.
+      const f2 = e.key === 'F2' && !pathname.startsWith('/recepcion')
+      if (ctrlK || f2) {
         e.preventDefault()
         setAbierto(true)
       }
     }
     window.addEventListener('keydown', alTeclear)
     return () => window.removeEventListener('keydown', alTeclear)
-  }, [])
+  }, [pathname])
 
   // Búsqueda con espera corta; ignora respuestas de consultas ya superadas.
   useEffect(() => {
@@ -76,11 +80,11 @@ export function BuscadorGlobal({ rol }: { rol: Rol }) {
 
   function escribir(valor: string) {
     setTexto(valor)
-    if (valor.trim().length < 2) {
-      peticion.current++
-      setResultados([])
-      setBuscando(false)
-    }
+    // Los resultados de la consulta anterior ya no valen: Enter no debe abrirlos.
+    peticion.current++
+    setResultados([])
+    setActivo(0)
+    if (valor.trim().length < 2) setBuscando(false)
   }
 
   function abrir(p: Paciente) {
@@ -124,6 +128,8 @@ export function BuscadorGlobal({ rol }: { rol: Rol }) {
           <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-150" />
           <DialogPrimitive.Content
             aria-describedby={undefined}
+            // Las teclas del diálogo no deben llegar a los atajos de la página de abajo.
+            onKeyDown={(e) => e.stopPropagation()}
             className="fixed top-[15%] left-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-lg border bg-surface text-surface-foreground shadow-lg data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-150"
           >
             <DialogPrimitive.Title className="sr-only">Buscar paciente</DialogPrimitive.Title>

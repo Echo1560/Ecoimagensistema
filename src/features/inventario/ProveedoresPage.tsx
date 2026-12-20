@@ -97,7 +97,7 @@ export function ProveedoresPage() {
         <button
           type="button"
           onClick={() => setForm({ ...VACIO })}
-          className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white"
+          className="rounded bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
         >
           Nuevo proveedor
         </button>
@@ -106,7 +106,7 @@ export function ProveedoresPage() {
       {error && (
         <p
           role="alert"
-          className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          className="rounded border border-destructive/40 bg-error p-3 text-sm text-error-fg"
         >
           {error}
         </p>
@@ -116,7 +116,7 @@ export function ProveedoresPage() {
         <form
           onSubmit={(e) => void guardar(e)}
           aria-label={form.id ? 'Editar proveedor' : 'Nuevo proveedor'}
-          className="grid max-w-xl gap-3 rounded-lg border bg-white p-4"
+          className="grid max-w-xl gap-3 rounded-lg border bg-surface p-4"
         >
           <h2 className="font-semibold">{form.id ? 'Editar proveedor' : 'Nuevo proveedor'}</h2>
           <label className="space-y-1 text-sm font-medium">
@@ -173,7 +173,7 @@ export function ProveedoresPage() {
             <button
               type="submit"
               disabled={guardando}
-              className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
+              className="rounded bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
             >
               {guardando ? 'Guardando…' : 'Guardar'}
             </button>
@@ -191,9 +191,9 @@ export function ProveedoresPage() {
       {cargando ? (
         <p role="status">Cargando…</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border bg-white">
+        <div className="overflow-x-auto rounded-lg border bg-surface">
           <table className="w-full text-left text-sm">
-            <thead className="border-b bg-slate-100">
+            <thead className="border-b bg-muted">
               <tr>
                 <th className="p-2">Nombre</th>
                 <th className="p-2">RUC</th>
