@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
+import { BotonExportarExcel } from '@/components/BotonExportarExcel'
 import { mensajeDeError } from '@/lib/errores'
 import { useAuth } from '@/features/auth/auth-context'
 import { listarAreas, type Area } from '@/features/usuarios/api'
 import { listarStock, type StockInsumo } from './api'
 import { IngresoForm } from './IngresoForm'
+import { hojaInventario } from './exportar'
 import { KardexPanel } from './KardexPanel'
 import { SalidaForm } from './SalidaForm'
 import { Semaforo } from './Semaforo'
@@ -63,7 +65,22 @@ export function InventarioPage() {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-semibold">Inventario</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold">Inventario</h1>
+        <BotonExportarExcel
+          reporte="KARDEX"
+          archivo="inventario"
+          detalle="Existencias de inventario"
+          disabled={cargando}
+          obtenerHojas={() =>
+            hojaInventario(visibles, [
+              'Ecoimagen Rocafuerte — Inventario',
+              busqueda.trim() ? `Búsqueda: ${busqueda.trim()}` : 'Todos los insumos activos',
+              ...(soloBajoMinimo ? ['Solo insumos bajo el mínimo'] : []),
+            ])
+          }
+        />
+      </div>
 
       {aviso && (
         <p

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { BotonExportarExcel } from '@/components/BotonExportarExcel'
 import { formatearUSD } from '@/lib/dinero'
 import { mensajeDeError } from '@/lib/errores'
-import { listarSesiones, reabrirCaja, type SesionCaja } from './api'
+import { datosCajaRango, listarSesiones, reabrirCaja, type SesionCaja } from './api'
+import { hojasCaja } from './exportar'
 import { ReporteSesion } from './ReporteSesion'
 import { ArqueoForm } from './ArqueoForm'
 
@@ -29,6 +31,8 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
   const [reabriendo, setReabriendo] = useState<SesionCaja | null>(null)
   const [motivo, setMotivo] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [desdeExp, setDesdeExp] = useState('')
+  const [hastaExp, setHastaExp] = useState('')
 
   const cargar = useCallback(async () => {
     try {
@@ -87,6 +91,43 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
           {error}
         </p>
       )}
+      {esAdmin && (
+        <fieldset className="flex flex-wrap items-end gap-3 rounded border p-3">
+          <legend className="px-1 text-sm font-medium">Exportar sesiones y movimientos</legend>
+          <label className="space-y-1 text-sm">
+            Desde
+            <input
+              type="date"
+              value={desdeExp}
+              onChange={(e) => setDesdeExp(e.target.value)}
+              className="block rounded border px-2 py-1"
+            />
+          </label>
+          <label className="space-y-1 text-sm">
+            Hasta
+            <input
+              type="date"
+              value={hastaExp}
+              onChange={(e) => setHastaExp(e.target.value)}
+              className="block rounded border px-2 py-1"
+            />
+          </label>
+          <BotonExportarExcel
+            reporte="CAJA"
+            archivo="caja"
+            desde={desdeExp}
+            hasta={hastaExp}
+            disabled={!desdeExp || !hastaExp || desdeExp > hastaExp}
+            obtenerHojas={async () =>
+              hojasCaja(await datosCajaRango(desdeExp, hastaExp), [
+                'Ecoimagen Rocafuerte — Caja',
+                `Jornadas del ${desdeExp} al ${hastaExp}`,
+              ])
+            }
+          />
+        </fieldset>
+      )}
+
       {!visibles ? (
         <p>Cargando sesiones…</p>
       ) : visibles.length === 0 ? (

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { BotonExportarExcel } from '@/components/BotonExportarExcel'
 import { useAuth } from '@/features/auth/auth-context'
 import { esMontoValido, formatearUSD } from '@/lib/dinero'
 import { mensajeDeError } from '@/lib/errores'
@@ -22,6 +23,7 @@ import {
   type FormaPago,
   type IngresoExtraordinario,
 } from './api'
+import { hojasEgresos } from './exportar'
 
 const CLASE_CAMPO = 'w-full rounded border px-3 py-2'
 const CLASE_BOTON =
@@ -524,6 +526,25 @@ export function EgresosPage() {
             <option value="TODOS">Todos</option>
           </select>
         </label>
+        <BotonExportarExcel
+          reporte="EGRESOS"
+          archivo="egresos"
+          desde={filtro.desde || undefined}
+          hasta={filtro.hasta || undefined}
+          detalle={[
+            `Estado: ${filtro.estado}`,
+            categoriaFiltro ? `Categoría: ${categoriaFiltro}` : '',
+          ]
+            .filter(Boolean)
+            .join('; ')}
+          disabled={cargando}
+          obtenerHojas={() =>
+            hojasEgresos(egresos, esAdmin ? ingresos : null, [
+              'Ecoimagen Rocafuerte — Egresos',
+              `Rango: ${filtro.desde || 'inicio'} al ${filtro.hasta || 'hoy'}; estado: ${filtro.estado}${categoriaFiltro ? `; categoría: ${ETIQUETA_CATEGORIA[categoriaFiltro] ?? categoriaFiltro}` : ''}`,
+            ])
+          }
+        />
       </fieldset>
 
       {cargando ? (
