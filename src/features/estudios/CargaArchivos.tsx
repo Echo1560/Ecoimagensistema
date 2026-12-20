@@ -1,3 +1,5 @@
+import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { mensajeDeError } from '@/lib/errores'
 import {
@@ -108,15 +110,15 @@ export function CargaArchivos({
         }}
         onDragLeave={() => setEncima(false)}
         onDrop={soltar}
-        className={`rounded border-2 border-dashed p-4 text-center text-sm ${
-          encima ? 'border-slate-900 bg-slate-100' : 'border-slate-300'
+        className={`rounded-lg border-2 border-dashed p-4 text-center text-sm transition-[transform,background-color,border-color] duration-150 ${
+          encima ? 'scale-[1.01] border-primary bg-secondary' : 'border-input'
         }`}
       >
         <p>Arrastre aquí los archivos (PDF, JPG o PNG, hasta 20 MB) o</p>
         <button
           type="button"
           onClick={() => entrada.current?.click()}
-          className="mt-1 rounded border px-3 py-1 font-medium hover:bg-slate-100"
+          className={cn(buttonVariants({ variant: 'contorno', size: 'sm' }), 'mt-1')}
         >
           Elegir archivos
         </button>
@@ -134,7 +136,7 @@ export function CargaArchivos({
         />
       </div>
       {rechazos.length > 0 && (
-        <ul role="alert" className="space-y-0.5 text-sm text-red-700">
+        <ul role="alert" className="space-y-0.5 text-sm text-error-fg">
           {rechazos.map((r) => (
             <li key={r}>{r}</li>
           ))}
@@ -143,7 +145,10 @@ export function CargaArchivos({
       {items.length > 0 && (
         <ul className="space-y-2" aria-label="Archivos por subir">
           {items.map((i) => (
-            <li key={i.clave} className="flex items-center gap-3 rounded border p-2 text-sm">
+            <li
+              key={i.clave}
+              className="flex items-center gap-3 rounded-md border bg-card p-2 text-sm"
+            >
               {i.vista ? (
                 <img
                   src={i.vista}
@@ -151,17 +156,17 @@ export function CargaArchivos({
                   className="h-12 w-12 rounded object-cover"
                 />
               ) : (
-                <span className="flex h-12 w-12 items-center justify-center rounded bg-slate-100 text-xs font-medium">
+                <span className="flex h-12 w-12 items-center justify-center rounded bg-muted text-xs font-medium">
                   PDF
                 </span>
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{i.archivo.name}</span>
-                <span className="block text-xs text-slate-600">
+                <span className="block text-xs text-muted-foreground">
                   {i.estado === 'subiendo' && 'Subiendo…'}
                   {i.estado === 'subido' && 'Subido'}
                   {i.estado === 'lista' && 'Lista para subir'}
-                  {i.estado === 'error' && <span className="text-red-700">{i.error}</span>}
+                  {i.estado === 'error' && <span className="text-error-fg">{i.error}</span>}
                 </span>
               </span>
               {i.estado !== 'subiendo' && i.estado !== 'subido' && (
@@ -169,7 +174,7 @@ export function CargaArchivos({
                   type="button"
                   onClick={() => quitar(i.clave)}
                   aria-label={`Quitar ${i.archivo.name}`}
-                  className="rounded border px-2 py-0.5 hover:bg-slate-100"
+                  className={buttonVariants({ variant: 'contorno', size: 'sm' })}
                 >
                   Quitar
                 </button>
@@ -183,7 +188,7 @@ export function CargaArchivos({
           type="button"
           onClick={() => void subirTodos()}
           disabled={subiendo}
-          className="rounded bg-slate-900 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+          className={buttonVariants({ variant: 'principal', size: 'sm' })}
         >
           {subiendo ? 'Subiendo…' : `Subir ${porSubir} archivo${porSubir === 1 ? '' : 's'}`}
         </button>

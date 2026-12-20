@@ -7,6 +7,8 @@ import { useAuth } from '@/features/auth/auth-context'
 import { AvisoAlertas } from '@/features/inventario/AvisoAlertas'
 import { esRol, menuParaRol } from '@/features/auth/permisos'
 import { cn } from '@/lib/utils'
+import { ConmutadorTema } from '@/theme/ConmutadorTema'
+import { AtajosGlobales } from './AtajosGlobales'
 import { BuscadorGlobal } from './BuscadorGlobal'
 import { MenuLateral } from './MenuLateral'
 
@@ -126,7 +128,8 @@ export function AppLayout() {
             </Button>
             <BuscadorGlobal rol={rol} />
             <div className="ml-auto flex items-center gap-1">
-              {/* Lugar del interruptor sol/luna: se monta en R7 (TITA-229), cuando todas las pantallas estén migradas. */}
+              <AtajosGlobales />
+              <ConmutadorTema />
             </div>
           </div>
         </header>
