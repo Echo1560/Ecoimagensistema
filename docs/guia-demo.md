@@ -228,6 +228,10 @@ Usuarios y roles, catálogo de servicios con precios, pacientes, órdenes y turn
 
 La demo del camino B se abre solo en la PC donde está instalada: todavía no se puede usar desde otras PC de la red.
 
+## Cargar sus propios precios e insumos (Excel)
+
+Entre como administrador o dueño → **Configuración → Importar desde Excel**. Descargue la plantilla de **Servicios y precios**, cambie un precio, súbala y revise la vista previa antes de **Aplicar importación**. Si una fila tiene error, no se aplica nada y se indica la fila. Detalles en la [guía de usuario](guia-usuario.md#importar-desde-excel-administrador-y-dueño).
+
 ## Probar en el celular
 
 Abra la dirección de la demo en el teléfono, entre como dueño y vea el **Panel**. Para instalarla como app: Android (Chrome) → menú ⋮ → **Instalar app**; iPhone (Safari) → **Compartir** → **Agregar a inicio**. Detalles en la [guía de usuario](guia-usuario.md#usar-el-panel-desde-el-celular-app-instalable).

@@ -173,17 +173,34 @@ export function construirFilas<T>(hoja: HojaExcel<T>): Celda[][] {
   return filas
 }
 
-/** Genera el archivo .xlsx (una pestaña por hoja). */
+/** Genera el archivo .xlsx (una pestaña por hoja) con `exceljs`, cargado solo al exportar. */
 export async function generarXlsx(hojas: HojaExcel<never>[]): Promise<Blob> {
-  // Sin Web Workers: no depende de blobs ni de servicios externos.
-  const { default: escribir } = await import('write-excel-file/universal-single-thread')
-  const sheets = hojas.map((h) => ({
-    sheet: nombreHoja(h.nombre),
-    data: construirFilas(h),
-    columns: h.columnas.map((c) => ({ width: c.ancho ?? (c.tipo === 'texto' ? 28 : 16) })),
-  }))
-  const salida = escribir(sheets as never)
-  return (await (salida as unknown as { toBlob: () => Promise<Blob> }).toBlob()) as Blob
+  const { default: ExcelJS } = await import('exceljs')
+  const libro = new ExcelJS.Workbook()
+  for (const h of hojas) {
+    const ws = libro.addWorksheet(nombreHoja(h.nombre))
+    ws.columns = h.columnas.map((c) => ({ width: c.ancho ?? (c.tipo === 'texto' ? 28 : 16) }))
+    for (const fila of construirFilas(h)) {
+      const row = ws.addRow(fila.map((c) => c.value))
+      fila.forEach((c, i) => {
+        const cell = row.getCell(i + 1)
+        if (typeof c.format === 'string') cell.numFmt = c.format
+        if (c.fontWeight === 'bold') cell.font = { bold: true }
+        if (typeof c.backgroundColor === 'string') {
+          cell.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FF' + c.backgroundColor.replace('#', '') },
+          }
+        }
+        if (c.align === 'right') cell.alignment = { horizontal: 'right' }
+      })
+    }
+  }
+  const datos = await libro.xlsx.writeBuffer()
+  return new Blob([datos], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  })
 }
 
 /** Nombre de archivo: `caja_2026-12-01_a_2026-12-15.xlsx`. */
