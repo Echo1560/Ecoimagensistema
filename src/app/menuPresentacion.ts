@@ -18,6 +18,8 @@ import {
   UserRound,
   Wallet,
   Receipt,
+  Stethoscope,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -52,6 +54,8 @@ export const PRESENTACION: Record<string, Presentacion> = {
   '/plantillas-informe': { icono: FileText, grupo: 'Gestión' },
   '/alertas': { icono: BellRing, grupo: 'Gestión' },
   '/panel': { icono: LayoutDashboard, grupo: 'Gestión' },
+  '/medicos': { icono: Stethoscope, grupo: 'Gestión' },
+  '/reporte-medicos': { icono: UsersRound, grupo: 'Gestión' },
   '/estado-resultados': { icono: BarChart3, grupo: 'Gestión' },
   '/usuarios': { icono: Users, grupo: 'Gestión' },
   '/auditoria': { icono: ScrollText, grupo: 'Gestión' },

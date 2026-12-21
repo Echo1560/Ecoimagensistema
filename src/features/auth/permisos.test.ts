@@ -1,6 +1,19 @@
 import { esRol, menuParaRol } from './permisos'
 
 describe('permisos', () => {
+  it('los médicos y su reporte son solo de admin y dueño', () => {
+    for (const rol of ['admin', 'dueno'] as const) {
+      const rutas = menuParaRol(rol).map((i) => i.ruta)
+      expect(rutas).toContain('/medicos')
+      expect(rutas).toContain('/reporte-medicos')
+    }
+    for (const rol of ['recepcion', 'tecnico'] as const) {
+      const rutas = menuParaRol(rol).map((i) => i.ruta)
+      expect(rutas).not.toContain('/medicos')
+      expect(rutas).not.toContain('/reporte-medicos')
+    }
+  })
+
   it('recepción no ve el menú de usuarios', () => {
     const rutas = menuParaRol('recepcion').map((i) => i.ruta)
     expect(rutas).toContain('/')

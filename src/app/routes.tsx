@@ -23,6 +23,8 @@ import { RecetaPage } from '@/features/inventario/RecetaPage'
 import { obtenerPaciente, type Paciente } from '@/features/pacientes/api'
 import { RecepcionPage } from '@/features/pacientes/RecepcionPage'
 import { ResultadosPacientePage } from '@/features/resultados-paciente/ResultadosPacientePage'
+import { MedicosPage } from '@/features/medicos/MedicosPage'
+import { ReporteMedicosPage } from '@/features/medicos/ReporteMedicosPage'
 import { PanelNegocioPage } from '@/features/panel/PanelNegocioPage'
 import { InicioPage } from '@/features/inicio/InicioPage'
 import { UiShowcasePage } from '@/app/UiShowcasePage'
@@ -99,6 +101,8 @@ export function AppRoutes() {
           <Route element={<RutaProtegida roles={['admin', 'dueno']} />}>
             <Route path="configuracion/importar" element={<ImportarPage />} />
             <Route path="panel" element={<PanelNegocioPage />} />
+            <Route path="medicos" element={<MedicosPage />} />
+            <Route path="reporte-medicos" element={<ReporteMedicosPage />} />
             <Route path="estado-resultados" element={<EstadoResultadosPage />} />
             <Route path="alertas" element={<AlertasPage />} />
             <Route path="proveedores" element={<ProveedoresPage />} />
