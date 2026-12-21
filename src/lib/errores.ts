@@ -32,6 +32,8 @@ export const MENSAJES_POR_CODIGO = {
   // Órdenes (M1-03)
   SERVICIO_NO_DISPONIBLE:
     'Uno o más servicios ya no están disponibles. Actualice la lista de servicios e intente de nuevo.',
+  // Perfiles de exámenes (TITA-245)
+  PERFIL_NO_DISPONIBLE: 'El perfil no existe o está desactivado. Actualice la lista de servicios.',
   // Caja y cobro (M1-04)
   CAJA_NO_ABIERTA: 'Abra la caja primero.',
   CAJA_YA_ABIERTA: 'Ya tiene la caja abierta hoy.',

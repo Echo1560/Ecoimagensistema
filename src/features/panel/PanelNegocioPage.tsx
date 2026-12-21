@@ -91,7 +91,7 @@ function CifraClave({
           </>
         ) : (
           <>
-            <div className="text-3xl font-semibold">
+            <div className="break-words text-3xl font-semibold">
               <Cifra valor={c.actual} usd={usdValor} />
             </div>
             <Delta c={c} usdValor={usdValor} masEsMalo={masEsMalo} />
@@ -341,44 +341,48 @@ function Cuerpo({ p }: { p: PanelNegocio }) {
       </Bloque>
 
       <Bloque titulo="Operación: estudios por área" enlace="/bandeja">
-        <table className="w-full text-sm">
-          <thead className="text-left text-muted-foreground">
-            <tr>
-              <th scope="col" className="py-1 font-normal">
-                Área
-              </th>
-              <th scope="col" className="py-1 text-right font-normal">
-                Pendientes
-              </th>
-              <th scope="col" className="py-1 text-right font-normal">
-                Por validar
-              </th>
-              <th scope="col" className="py-1 text-right font-normal">
-                Listos
-              </th>
-              <th scope="col" className="py-1 text-right font-normal">
-                Atrasados
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {p.operacion.estudios_por_area.map((a) => (
-              <tr key={a.area} className="border-t">
-                <th scope="row" className="py-1 text-left font-medium">
-                  {a.nombre}
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-muted-foreground">
+              <tr>
+                <th scope="col" className="py-1 font-normal">
+                  Área
                 </th>
-                <td className="py-1 text-right tabular-nums">{num(a.pendientes + a.en_proceso)}</td>
-                <td className="py-1 text-right tabular-nums">{num(a.por_validar)}</td>
-                <td className="py-1 text-right tabular-nums">{num(a.listos_entrega)}</td>
-                <td
-                  className={`py-1 text-right tabular-nums ${a.atrasados > 0 ? 'font-semibold text-estado-anulado-fg' : ''}`}
-                >
-                  {num(a.atrasados)}
-                </td>
+                <th scope="col" className="py-1 text-right font-normal">
+                  Pendientes
+                </th>
+                <th scope="col" className="py-1 text-right font-normal">
+                  Por validar
+                </th>
+                <th scope="col" className="py-1 text-right font-normal">
+                  Listos
+                </th>
+                <th scope="col" className="py-1 text-right font-normal">
+                  Atrasados
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {p.operacion.estudios_por_area.map((a) => (
+                <tr key={a.area} className="border-t">
+                  <th scope="row" className="py-1 text-left font-medium">
+                    {a.nombre}
+                  </th>
+                  <td className="py-1 text-right tabular-nums">
+                    {num(a.pendientes + a.en_proceso)}
+                  </td>
+                  <td className="py-1 text-right tabular-nums">{num(a.por_validar)}</td>
+                  <td className="py-1 text-right tabular-nums">{num(a.listos_entrega)}</td>
+                  <td
+                    className={`py-1 text-right tabular-nums ${a.atrasados > 0 ? 'font-semibold text-estado-anulado-fg' : ''}`}
+                  >
+                    {num(a.atrasados)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Bloque>
 
       <Bloque titulo="Operación: alertas de inventario" enlace="/alertas">

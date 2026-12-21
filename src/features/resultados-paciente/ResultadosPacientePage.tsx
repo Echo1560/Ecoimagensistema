@@ -3,6 +3,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
+import { useDatosCentro } from '@/features/centro/useDatosCentro'
 import { InformeLab } from '@/features/estudios/InformeLab'
 import type { ResultadosEstudio } from '@/features/estudios/resultados'
 import type { CabeceraEstudio } from '@/features/estudios/resultadosApi'
@@ -20,7 +21,6 @@ import {
   type RespuestaNoValida,
 } from './api'
 
-const NEGOCIO = 'Ecoimagen Rocafuerte'
 const BOTON = cn(buttonVariants({ variant: 'principal', size: 'sm' }), 'print:hidden')
 const BOTON_SECUNDARIO = buttonVariants({ variant: 'contorno', size: 'sm' })
 
@@ -73,6 +73,7 @@ function paraInforme(i: InformePublico): { cabecera: CabeceraEstudio; datos: Res
  * registrada; 5 fechas incorrectas bloquean el enlace temporalmente.
  */
 export function ResultadosPacientePage() {
+  const centro = useDatosCentro()
   const { token } = useParams()
   const valido = tokenValido(token)
   const [aviso, setAviso] = useState<RespuestaNoValida | null>(
@@ -167,7 +168,7 @@ export function ResultadosPacientePage() {
     <main className="min-h-screen bg-background p-4 print:bg-white print:p-0">
       <div className="mx-auto max-w-2xl space-y-4">
         <header className="print:hidden">
-          <h1 className="text-xl font-semibold">{NEGOCIO}</h1>
+          <h1 className="text-xl font-semibold">{centro.nombre_comercial}</h1>
           <p className="text-sm text-muted-foreground">Resultados de sus exámenes</p>
         </header>
 
@@ -284,7 +285,7 @@ export function ResultadosPacientePage() {
               </button>
             </div>
             <div className="informe-a4 a-imprimir rounded border bg-white text-black print:border-0">
-              <InformeLab {...paraInforme(informe)} />
+              <InformeLab {...paraInforme(informe)} centro={centro} />
             </div>
           </section>
         )}

@@ -82,7 +82,7 @@ La contraseña de todos es **`Demo2026!`**. Es inventada y solo sirve en su PC.
 
 El menú está a la **izquierda**, agrupado en **Atención** (Recepción, Caja, Egresos), **Resultados** (Estudios, Bandeja) y **Gestión** (Catálogo, Inventario, Panel del negocio, etc.). **Inicio** va suelto arriba. Cada rol solo ve lo que le toca. El botón de la esquina superior izquierda contrae el menú, y **Cerrar sesión** está al pie.
 
-La pantalla **Inicio** cambia según el rol: Recepción ve el estado de su caja, los turnos de hoy y los resultados listos; el Técnico, sus estudios pendientes; el Administrador, cifras del día y alertas; el Dueño, el **Panel del negocio** completo. Con la demo recién iniciada hay pocos datos: es normal.
+La pantalla **Inicio** cambia según el rol: Recepción ve el estado de su caja, los turnos de hoy y los resultados listos; el Técnico, sus estudios pendientes; el Administrador, cifras del día y alertas; el Dueño, el **Panel del negocio** completo. En la demo, Administrador y Dueño ven además «Respaldos locales: No aplica (demo en la nube)». Con la demo recién iniciada hay pocos datos: es normal.
 
 **Atajo útil:** pulse **Ctrl + K** (o **F2**) en cualquier pantalla para buscar un paciente por cédula o nombre y abrir su ficha. Con **?** se ve la lista de atajos.
 
@@ -116,6 +116,7 @@ Si ese paciente ya existe porque hizo el recorrido antes, se abre su ficha: siga
 1. En la ficha, botón **Nueva orden (F5)**.
 2. En **Buscar servicio** escriba `ECO-ABD` y pulse Enter.
 3. Escriba `LAB-BH` y pulse Enter. El total debe ser **$31,00**.
+   - _Opcional:_ en vez de uno por uno, escriba `prenatal` y elija el resultado marcado **Perfil**: se agregan todos sus servicios de una vez y se pueden quitar uno a uno. Los perfiles se ven y editan en **Catálogo → Perfiles de laboratorio** (administrador o dueño).
 4. Deje **Descuento** vacío.
 5. En **Transferencia (USD)** escriba `11`.
 6. En **Referencia de la transferencia** escriba `DEMO-001`.
@@ -131,6 +132,13 @@ Por ahora se cobra en efectivo y por transferencia. No hay cobro con tarjeta.
 3. Botón **Terminar**.
 
 Para imprimir en la impresora térmica real, siga la sección _Impresora térmica de 80 mm_ del [README](../README.md#impresora-térmica-de-80-mm). Aún no se ha probado en una impresora real: díganos cómo sale.
+
+### Ver los turnos del día
+
+1. Menú **Turnos del día**. En **Lista** debe verse el turno de Laboratorio y el de Ecografía recién creados, en **En espera**, y los contadores arriba.
+2. Pestaña **Cola**: cada área tiene su columna y el primer turno en espera lleva la marca **Siguiente**.
+3. Entre como técnico, inicie un estudio y vuelva a esta pantalla: el turno pasa a **En atención** sin recargar.
+4. Pruebe el botón **Listos para entregar**, las acciones de cada turno, el atajo **F8** y la tarjeta **En espera** del Inicio de Recepción.
 
 ### Tema claro o noche y atajos
 
@@ -166,6 +174,7 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 1. Botón **Cerrar sesión** (al pie del menú) y entre con `admin@ejemplo.test`.
 2. Menú **Caja**, sección **Sesiones de caja**. La pantalla también le ofrece abrir su propia caja: no hace falta.
 3. En la caja de Recepción: **Ver reporte**, o **Reabrir** (pide un motivo, que queda registrado).
+4. Menú **Configuración** → **Datos del centro**: escriba un teléfono o la dirección, suba un logo y pulse **Guardar**. Vuelva a la orden del paso 4 e imprima el recibo: ya sale con esos datos (el logo, en blanco y negro). El Dueño también puede cambiarlos; Recepción y los técnicos solo los ven.
 
 ### 9. Recorrido del dueño: Panel del negocio
 
@@ -207,3 +216,7 @@ npm run demo
 Usuarios y roles, catálogo de servicios con precios, pacientes, órdenes y turnos, cobro y recibo **interno** (no es factura del SRI), descuentos autorizados por el administrador, anulación con devolución, impresión de 80 mm, arqueo y cierre de caja. Las pantallas de Laboratorio, Ecografía y Radiología, el inventario, el estado de resultados y el Panel del negocio también están disponibles: vea la [guía de usuario](guia-usuario.md).
 
 La demo del camino B se abre solo en la PC donde está instalada: todavía no se puede usar desde otras PC de la red.
+
+## Probar en el celular
+
+Abra la dirección de la demo en el teléfono, entre como dueño y vea el **Panel**. Para instalarla como app: Android (Chrome) → menú ⋮ → **Instalar app**; iPhone (Safari) → **Compartir** → **Agregar a inicio**. Detalles en la [guía de usuario](guia-usuario.md#usar-el-panel-desde-el-celular-app-instalable).

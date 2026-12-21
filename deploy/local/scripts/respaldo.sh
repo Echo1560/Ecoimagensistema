@@ -34,6 +34,7 @@ case "$modo" in
     # En Linux el contenedor es root: dejar los archivos a nombre de quien instaló (ECO_UID/ECO_GID).
     [ -z "${ECO_UID:-}" ] || chown "$ECO_UID:${ECO_GID:-$ECO_UID}" "$dir" "$dir/$nombre" "$dir/$nombre.sha256"
     echo "[respaldo] Creado $dir/$nombre ($(du -h "$dir/$nombre" | cut -f1))."
+    echo "[respaldo] bytes=$(wc -c < "$dir/$nombre" | tr -d ' ')"   # lo lee respaldar para el registro (TITA-251)
     # Rotación: diarios 30 días; semanales las últimas 8.
     if [ "$modo" = diario ]; then
       find "$dir" -name 'ecoimagen-diario-*' -mtime +30 -exec rm -f {} +
