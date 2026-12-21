@@ -208,3 +208,7 @@ npm run demo
 Usuarios y roles, catálogo de servicios con precios, pacientes, órdenes y turnos, cobro y recibo **interno** (no es factura del SRI), descuentos autorizados por el administrador, anulación con devolución, impresión de 80 mm, arqueo y cierre de caja. Las pantallas de Laboratorio, Ecografía y Radiología, el inventario, el estado de resultados y el Panel del negocio también están disponibles: vea la [guía de usuario](guia-usuario.md).
 
 La demo del camino B se abre solo en la PC donde está instalada: todavía no se puede usar desde otras PC de la red.
+
+## Probar en el celular
+
+Abra la dirección de la demo en el teléfono, entre como dueño y vea el **Panel**. Para instalarla como app: Android (Chrome) → menú ⋮ → **Instalar app**; iPhone (Safari) → **Compartir** → **Agregar a inicio**. Detalles en la [guía de usuario](guia-usuario.md#usar-el-panel-desde-el-celular-app-instalable).
