@@ -389,6 +389,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"exportacion_reporte": {
+                  Row: {
+                    "desde": string | null,"detalle": string | null,"fecha": string,"hasta": string | null,"id": number,"reporte": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "desde"?: string | null,"detalle"?: string | null,"fecha"?: string,"hasta"?: string | null,"id"?: never,"reporte": string,"usuario_id": string
+                  }
+                  Update: {
+                    "desde"?: string | null,"detalle"?: string | null,"fecha"?: string,"hasta"?: string | null,"id"?: never,"reporte"?: string,"usuario_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"faltante_consumo": {
                   Row: {
                     "cantidad": number,"cantidad_requerida": number,"causa": string,"created_at": string,"estudio_id": number,"id": number,"insumo_id": number,"nota_resolucion": string | null,"resuelto": boolean,"resuelto_at": string | null,"resuelto_por": string | null
@@ -1592,6 +1606,9 @@ isOneToOne: false
                            },
 "registrar_egreso":
 { Args: { "p_categoria": string,"p_comprobante"?: string,"p_concepto": string,"p_fecha_pago"?: string,"p_forma_pago"?: string,"p_monto": number,"p_proveedor_id"?: number,"p_ruc"?: string }; Returns: Json
+                           },
+"registrar_exportacion":
+{ Args: { "p_desde"?: string,"p_detalle"?: string,"p_hasta"?: string,"p_reporte": string }; Returns: number
                            },
 "registrar_ingreso_extraordinario":
 { Args: { "p_concepto": string,"p_fecha"?: string,"p_forma_pago"?: string,"p_monto": number,"p_referencia"?: string }; Returns: Json

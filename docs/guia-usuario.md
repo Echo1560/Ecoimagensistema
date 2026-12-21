@@ -219,6 +219,10 @@ Menú **Catálogo** → **Nuevo servicio**: código, nombre, área y precio. Un 
 
 Menú **Egresos**: **Nuevo egreso** (gastos fijos, insumos, etc.) y **Nuevo ingreso extraordinario**. Se pueden **anular** con motivo.
 
+### Exportar a Excel
+
+Los botones **Exportar a Excel** están en **Caja** (sesiones de caja, con rango de fechas), **Egresos**, **Estado de resultados**, **Inventario** y su **Kardex**, y **Panel del negocio**. El archivo trae exactamente lo que usted ve en pantalla (mismos filtros y mismos permisos), con encabezados en español, montos en dólares, fechas dd/mm/aaaa y una fila de totales. Se genera en su computadora, así que funciona sin internet. Cada exportación queda registrada en la auditoría (quién, qué reporte y qué rango). Quien no tiene acceso a un reporte no ve el botón.
+
 ### Panel del negocio
 
 Es la pantalla de inicio del **Dueño** y está en el menú **Gestión** para el Dueño y el Administrador. Elija el periodo (Hoy, Semana, Mes, Año o un rango libre) y verá, comparado con el periodo anterior:
