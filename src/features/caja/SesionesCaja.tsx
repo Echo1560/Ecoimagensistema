@@ -4,6 +4,9 @@ import { mensajeDeError } from '@/lib/errores'
 import { listarSesiones, reabrirCaja, type SesionCaja } from './api'
 import { ReporteSesion } from './ReporteSesion'
 import { ArqueoForm } from './ArqueoForm'
+import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
 
 const MAX_MOTIVO = 300
 const ETIQUETA_ESTADO = { ABIERTA: 'Abierta', CERRADA: 'Cerrada', REABIERTA: 'Reabierta' } as const
@@ -75,27 +78,34 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
   const titulo = esAdmin ? 'Sesiones de caja' : 'Cajas de otros días sin cerrar'
 
   return (
-    <section aria-label={titulo} className="space-y-3 rounded border bg-white p-4">
+    <section aria-label={titulo} className="space-y-3 rounded border bg-surface p-4">
       <h2 className="text-lg font-semibold">{titulo}</h2>
       {aviso && (
-        <p role="status" className="rounded bg-green-50 p-3 text-green-800">
+        <p role="status" className="rounded bg-estado-completado p-3 text-estado-completado-fg">
           {aviso}
         </p>
       )}
       {error && (
-        <p role="alert" className="rounded bg-red-50 p-3 text-red-800">
+        <p role="alert" className="rounded bg-error p-3 text-error-fg">
           {error}
         </p>
       )}
       {!visibles ? (
-        <p>Cargando sesiones…</p>
+        <div role="status" className="space-y-2">
+          <span className="sr-only">Cargando sesiones…</span>
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+        </div>
       ) : visibles.length === 0 ? (
-        <p>Todavía no hay sesiones de caja.</p>
+        <EmptyState
+          titulo="Todavía no hay sesiones de caja."
+          descripcion="Cuando se abra una caja, aparecerá aquí."
+        />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-slate-600">
+              <tr className="text-left text-muted-foreground">
                 <th className="py-1">Jornada</th>
                 <th className="py-1">Cajero</th>
                 <th className="py-1">Estado</th>
@@ -114,42 +124,45 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
                   <td className="py-1 text-right tabular-nums">{formatearUSD(s.fondo_inicial)}</td>
                   <td className="space-x-2 py-1 text-right">
                     {s.estado !== 'CERRADA' && s.id !== sesionActualId && (
-                      <button
+                      <Button
+                        variant="contorno"
+                        size="sm"
                         type="button"
                         onClick={() => {
                           setArqueando(s)
                           setViendo(null)
                           setAviso('')
                         }}
-                        className="rounded border px-2 py-1 hover:bg-slate-100"
                       >
                         Hacer arqueo
-                      </button>
+                      </Button>
                     )}
                     {s.estado === 'CERRADA' && (
                       <>
-                        <button
+                        <Button
+                          variant="contorno"
+                          size="sm"
                           type="button"
                           onClick={() => {
                             setViendo(s)
                             setArqueando(null)
                           }}
-                          className="rounded border px-2 py-1 hover:bg-slate-100"
                         >
                           Ver reporte
-                        </button>
+                        </Button>
                         {esAdmin && (
-                          <button
+                          <Button
+                            variant="contorno"
+                            size="sm"
                             type="button"
                             onClick={() => {
                               setReabriendo(s)
                               setMotivo('')
                               setAviso('')
                             }}
-                            className="rounded border px-2 py-1 hover:bg-slate-100"
                           >
                             Reabrir
-                          </button>
+                          </Button>
                         )}
                       </>
                     )}
@@ -167,13 +180,9 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
             <h3 className="font-semibold">
               Reporte de {viendo.cajero ?? 'cajero'} · {viendo.jornada}
             </h3>
-            <button
-              type="button"
-              onClick={() => setViendo(null)}
-              className="rounded border px-2 py-1"
-            >
+            <Button variant="contorno" size="sm" type="button" onClick={() => setViendo(null)}>
               Ocultar
-            </button>
+            </Button>
           </div>
           <ReporteSesion key={viendo.id} sesionId={viendo.id} />
         </div>
@@ -185,13 +194,9 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
             <h3 className="font-semibold">
               Arqueo de {arqueando.cajero ?? 'cajero'} · {arqueando.jornada}
             </h3>
-            <button
-              type="button"
-              onClick={() => setArqueando(null)}
-              className="rounded border px-2 py-1"
-            >
+            <Button variant="contorno" size="sm" type="button" onClick={() => setArqueando(null)}>
               Cancelar arqueo
-            </button>
+            </Button>
           </div>
           <ArqueoForm
             key={arqueando.id}
@@ -211,11 +216,14 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="titulo-reabrir"
-          className="fixed inset-0 z-10 flex items-center justify-center bg-black/40 p-4"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && !enviando) setReabriendo(null)
+          }}
+          className="fixed inset-0 z-10 flex items-center justify-center bg-foreground/40 p-4"
         >
           <form
             onSubmit={(ev) => void reabrir(ev)}
-            className="w-full max-w-md space-y-3 rounded bg-white p-4 shadow-lg"
+            className="w-full max-w-md space-y-3 rounded bg-surface p-4 shadow-lg"
           >
             <h2 id="titulo-reabrir" className="text-lg font-semibold">
               Reabrir caja
@@ -239,21 +247,17 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
               />
             </div>
             <div className="flex justify-end gap-2">
-              <button
+              <Button
+                variant="contorno"
                 type="button"
                 disabled={enviando}
                 onClick={() => setReabriendo(null)}
-                className="rounded border px-4 py-2 hover:bg-slate-100"
               >
                 Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={enviando || !motivo.trim()}
-                className="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-50"
-              >
+              </Button>
+              <Button type="submit" disabled={enviando || !motivo.trim()}>
                 {enviando ? 'Reabriendo…' : 'Reabrir caja'}
-              </button>
+              </Button>
             </div>
           </form>
         </div>

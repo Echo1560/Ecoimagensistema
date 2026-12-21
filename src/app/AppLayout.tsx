@@ -7,6 +7,9 @@ import { useAuth } from '@/features/auth/auth-context'
 import { AvisoAlertas } from '@/features/inventario/AvisoAlertas'
 import { esRol, menuParaRol } from '@/features/auth/permisos'
 import { cn } from '@/lib/utils'
+import { ConmutadorTema } from '@/theme/ConmutadorTema'
+import { AtajosGlobales } from './AtajosGlobales'
+import { AvisoSinConexion } from './AvisoSinConexion'
 import { BuscadorGlobal } from './BuscadorGlobal'
 import { MenuLateral } from './MenuLateral'
 
@@ -103,6 +106,7 @@ export function AppLayout() {
       </DialogPrimitive.Root>
 
       <div className="flex min-w-0 flex-1 flex-col">
+        <AvisoSinConexion />
         <header className="sticky top-0 z-30 border-t-2 border-t-marca border-b bg-surface">
           <div className="flex h-14 items-center gap-2 px-3">
             <Button
@@ -126,7 +130,8 @@ export function AppLayout() {
             </Button>
             <BuscadorGlobal rol={rol} />
             <div className="ml-auto flex items-center gap-1">
-              {/* Lugar del interruptor sol/luna: se monta en R7 (TITA-229), cuando todas las pantallas estén migradas. */}
+              <AtajosGlobales />
+              <ConmutadorTema />
             </div>
           </div>
         </header>
