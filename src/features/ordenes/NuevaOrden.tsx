@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { toast } from 'sonner'
 import {
   aMonto,
   comparar,
@@ -9,7 +10,13 @@ import {
   type Monto,
 } from '@/lib/dinero'
 import { ErrorApp, mensajeDeError } from '@/lib/errores'
-import { listarServicios, type Servicio } from '@/features/catalogo/api'
+import {
+  expandirPerfil,
+  listarPerfiles,
+  listarServicios,
+  type PerfilExamen,
+  type Servicio,
+} from '@/features/catalogo/api'
 import type { Paciente } from '@/features/pacientes/api'
 import { ACCEPT_ADJUNTO, errorAdjunto } from './adjunto'
 import {
@@ -27,11 +34,15 @@ import {
 } from './api'
 import { calcularCobro } from './cobro'
 import { ImprimirOrden } from './ImprimirOrden'
+import { Button } from '@/components/ui/button'
 
 interface Props {
   paciente: Paciente
   onCerrar: () => void
 }
+
+/** Lo que la orden necesita de un servicio (el catálogo o un perfil expandido). */
+type ServicioOrden = Pick<Servicio, 'id' | 'codigo' | 'nombre' | 'area' | 'precio'>
 
 const CLASE_CAMPO = 'w-full rounded border px-3 py-2'
 
@@ -49,7 +60,10 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
   const [errorCarga, setErrorCarga] = useState('')
 
   const [busqueda, setBusqueda] = useState('')
-  const [elegidos, setElegidos] = useState<Servicio[]>([])
+  const [elegidos, setElegidos] = useState<ServicioOrden[]>([])
+  const [perfiles, setPerfiles] = useState<PerfilExamen[]>([])
+  const [aviso, setAviso] = useState('')
+  const [cargandoPerfil, setCargandoPerfil] = useState(false)
   const [origen, setOrigen] = useState<'VENTANILLA' | 'EXTERNA'>('VENTANILLA')
   const [medico, setMedico] = useState('')
   const [archivo, setArchivo] = useState<File | null>(null)
@@ -84,11 +98,14 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
 
   useEffect(() => {
     let vivo = true
-    Promise.all([cajaActual(), listarServicios()])
-      .then(([c, s]) => {
+    // Los perfiles son una ayuda: si no cargan, la orden se arma servicio por servicio.
+    const cargarPerfiles = listarPerfiles().catch((): PerfilExamen[] => [])
+    Promise.all([cajaActual(), listarServicios(), cargarPerfiles])
+      .then(([c, s, p]) => {
         if (!vivo) return
         setCaja(c)
         setServicios(s.filter((x) => x.activo))
+        setPerfiles(p.filter((x) => x.activo && x.servicios.some((v) => v.activo)))
       })
       .catch((e: unknown) => {
         if (vivo) setErrorCarga(mensajeDeError(e))
@@ -111,6 +128,12 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
       .slice(0, 8)
   }, [busqueda, servicios, elegidos])
 
+  const sugerenciasPerfil = useMemo(() => {
+    const q = normalizar(busqueda.trim())
+    if (q === '') return []
+    return perfiles.filter((p) => normalizar(p.nombre).includes(q)).slice(0, 3)
+  }, [busqueda, perfiles])
+
   const subtotal: Monto = sumar(...elegidos.map((s) => aMonto(s.precio)))
   const descuentoTxt = montoTexto(descuento)
   const descuentoValido =
@@ -132,6 +155,37 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
     setElegidos((l) => [...l, s])
     setBusqueda('')
     entrada.current?.focus()
+  }
+
+  async function agregarPerfil(p: PerfilExamen) {
+    if (cargandoPerfil) return
+    setCargandoPerfil(true)
+    setError('')
+    setAviso('')
+    try {
+      const r = await expandirPerfil(p.id)
+      const ids = new Set(elegidos.map((s) => s.id))
+      const candidatos = r.servicios.filter((s) => !ids.has(s.id))
+      const nuevos = candidatos.slice(0, Math.max(0, 50 - elegidos.length))
+      const sinLugar = candidatos.length - nuevos.length
+      setElegidos((l) => [...l, ...nuevos])
+      const partes = [
+        nuevos.length === 0
+          ? `El perfil ${r.nombre} no agregó servicios nuevos.`
+          : `Perfil ${r.nombre}: se agregó ${nuevos.length} ${nuevos.length === 1 ? 'servicio' : 'servicios'}.`,
+        ...(sinLugar > 0
+          ? [`La orden admite hasta 50 servicios: ${sinLugar} del perfil no se agregó.`]
+          : []),
+        ...r.omitidos.map((o) => `${o.nombre} no se agregó porque está desactivado.`),
+      ]
+      setAviso(partes.join(' '))
+      setBusqueda('')
+      entrada.current?.focus()
+    } catch (err) {
+      setError(mensajeDeError(err))
+    } finally {
+      setCargandoPerfil(false)
+    }
   }
 
   function validar(): string {
@@ -163,6 +217,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
 
   async function confirmar(e: FormEvent) {
     e.preventDefault()
+    if (enviando) return
     const problema = validar()
     if (problema) {
       setError(problema)
@@ -229,7 +284,9 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
           referencia: referencia.trim(),
         })
       }
-      setResultado(await registrarPagos(actual.orden_id, pagos))
+      const pagado = await registrarPagos(actual.orden_id, pagos)
+      setResultado(pagado)
+      toast.success(pagado.estado_pago === 'PAGADO' ? 'Orden pagada' : 'Abono registrado')
     } catch (err) {
       // Autorización usada o vencida: el próximo intento vuelve a pedir la clave.
       if (err instanceof ErrorApp && err.codigo === 'DESCUENTO_NO_AUTORIZADO') setAutorizacion(null)
@@ -265,13 +322,13 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
       <div className="max-w-2xl space-y-3">
         <p
           role="alert"
-          className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          className="rounded border border-error-fg/40 bg-error p-3 text-sm text-error-fg"
         >
           {errorCarga}
         </p>
-        <button type="button" onClick={onCerrar} className="rounded border px-3 py-2 text-sm">
+        <Button variant="contorno" type="button" onClick={onCerrar}>
           Volver a la ficha
-        </button>
+        </Button>
       </div>
     )
   }
@@ -281,7 +338,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
     return (
       <article
         aria-label="Orden cobrada"
-        className="max-w-2xl space-y-4 rounded-lg border bg-white p-4"
+        className="max-w-2xl space-y-4 rounded-lg border bg-surface p-4"
       >
         <h2 className="text-xl font-semibold">
           {resultado.estado_pago === 'PAGADO' ? 'Orden pagada' : 'Abono registrado'}
@@ -298,11 +355,13 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
           </p>
         )}
         {comparar(cobro.vuelto, '0') > 0 && (
-          <p className="text-lg font-semibold">Vuelto: {formatearUSD(cobro.vuelto)}</p>
+          <p className="rounded-lg bg-estado-completado p-3 text-2xl font-bold text-estado-completado-fg tabular-nums">
+            Vuelto: {formatearUSD(cobro.vuelto)}
+          </p>
         )}
         {orden && (
           <div>
-            <h3 className="text-sm font-medium text-slate-600">Turnos</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">Turnos</h3>
             <ul className="mt-1 flex flex-wrap gap-2">
               {orden.turnos.map((t) => (
                 <li key={t.codigo} className="rounded border px-3 py-2 text-lg font-semibold">
@@ -313,14 +372,9 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
           </div>
         )}
         <ImprimirOrden ordenId={resultado.orden_id} conRecibo={resultado.recibo !== null} />
-        <button
-          type="button"
-          autoFocus
-          onClick={onCerrar}
-          className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white"
-        >
+        <Button type="button" autoFocus onClick={onCerrar}>
           Terminar
-        </button>
+        </Button>
       </article>
     )
   }
@@ -331,7 +385,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
       <form
         onSubmit={(e) => void abrir(e)}
         aria-label="Abrir caja"
-        className="max-w-md space-y-3 rounded-lg border bg-white p-4"
+        className="max-w-md space-y-3 rounded-lg border bg-surface p-4"
       >
         <h2 className="text-xl font-semibold">
           {cerrada ? 'Caja cerrada' : 'Abra la caja primero'}
@@ -357,24 +411,20 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
         {error && (
           <p
             role="alert"
-            className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800"
+            className="rounded border border-error-fg/40 bg-error p-2 text-sm text-error-fg"
           >
             {error}
           </p>
         )}
         <div className="flex gap-2">
           {!cerrada && (
-            <button
-              type="submit"
-              disabled={enviando}
-              className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
-            >
+            <Button type="submit" disabled={enviando}>
               {enviando ? 'Abriendo…' : 'Abrir caja'}
-            </button>
+            </Button>
           )}
-          <button type="button" onClick={onCerrar} className="rounded border px-3 py-2 text-sm">
+          <Button variant="contorno" type="button" onClick={onCerrar}>
             Volver a la ficha
-          </button>
+          </Button>
         </div>
       </form>
     )
@@ -391,7 +441,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
     >
       <h2 className="text-xl font-semibold">Nueva orden — {nombre}</h2>
 
-      <fieldset disabled={orden !== null} className="space-y-3 rounded-lg border bg-white p-4">
+      <fieldset disabled={orden !== null} className="space-y-3 rounded-lg border bg-surface p-4">
         <legend className="px-1 text-sm font-medium">Servicios</legend>
         <div className="space-y-1">
           <label htmlFor="buscar-servicio" className="block text-sm font-medium">
@@ -406,52 +456,90 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault()
+                // Enter agrega primero un servicio; el perfil solo si nada más coincide.
                 const primero = sugerencias[0]
+                const perfil = sugerenciasPerfil[0]
                 if (primero) agregar(primero)
+                else if (perfil) void agregarPerfil(perfil)
               }
             }}
             className={CLASE_CAMPO}
           />
-          {sugerencias.length > 0 && (
+          {(sugerencias.length > 0 || sugerenciasPerfil.length > 0) && (
             <ul aria-label="Resultados de servicios" className="divide-y rounded border">
+              {sugerenciasPerfil.map((p) => {
+                const activos = p.servicios.filter((v) => v.activo)
+                return (
+                  <li key={`perfil-${p.id}`}>
+                    <Button
+                      variant="fantasma"
+                      className="h-auto w-full justify-between rounded-none whitespace-normal text-left font-normal"
+                      type="button"
+                      aria-label={`Perfil ${p.nombre}`}
+                      onClick={() => void agregarPerfil(p)}
+                    >
+                      <span>
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium">
+                          Perfil
+                        </span>{' '}
+                        {p.nombre}{' '}
+                        <span className="text-sm text-muted-foreground">
+                          ({activos.length} {activos.length === 1 ? 'servicio' : 'servicios'})
+                        </span>
+                      </span>
+                      <span className="font-medium">
+                        {formatearUSD(sumar(...activos.map((v) => aMonto(v.precio))))}
+                      </span>
+                    </Button>
+                  </li>
+                )
+              })}
               {sugerencias.map((s) => (
                 <li key={s.id}>
-                  <button
+                  <Button
+                    variant="fantasma"
+                    className="h-auto w-full justify-between rounded-none whitespace-normal text-left font-normal"
                     type="button"
                     onClick={() => agregar(s)}
-                    className="flex w-full justify-between gap-2 px-3 py-2 text-left hover:bg-slate-50"
                   >
                     <span>
-                      <span className="text-sm text-slate-600">{s.codigo}</span> {s.nombre}
+                      <span className="text-sm text-muted-foreground">{s.codigo}</span> {s.nombre}
                     </span>
                     <span className="font-medium">{formatearUSD(aMonto(s.precio))}</span>
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
           )}
-          {busqueda.trim() !== '' && sugerencias.length === 0 && (
-            <p className="text-sm text-slate-600">No hay servicios que coincidan.</p>
+          {busqueda.trim() !== '' && sugerencias.length === 0 && sugerenciasPerfil.length === 0 && (
+            <p className="text-sm text-muted-foreground">No hay servicios que coincidan.</p>
           )}
         </div>
+
+        {aviso && (
+          <p role="status" className="rounded border bg-muted p-2 text-sm">
+            {aviso}
+          </p>
+        )}
 
         {elegidos.length > 0 && (
           <ul aria-label="Servicios de la orden" className="divide-y rounded border">
             {elegidos.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-2 px-3 py-2">
                 <span>
-                  <span className="text-sm text-slate-600">{s.area}</span> {s.nombre}
+                  <span className="text-sm text-muted-foreground">{s.area}</span> {s.nombre}
                 </span>
                 <span className="flex items-center gap-3">
                   <span className="font-medium">{formatearUSD(aMonto(s.precio))}</span>
-                  <button
+                  <Button
+                    variant="contorno"
+                    size="sm"
                     type="button"
                     aria-label={`Quitar ${s.nombre}`}
                     onClick={() => setElegidos((l) => l.filter((x) => x.id !== s.id))}
-                    className="rounded border px-2 text-sm"
                   >
                     Quitar
-                  </button>
+                  </Button>
                 </span>
               </li>
             ))}
@@ -507,7 +595,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
         )}
       </fieldset>
 
-      <fieldset disabled={orden !== null} className="space-y-3 rounded-lg border bg-white p-4">
+      <fieldset disabled={orden !== null} className="space-y-3 rounded-lg border bg-surface p-4">
         <legend className="px-1 text-sm font-medium">
           Descuento (requiere autorización de Admin)
         </legend>
@@ -534,7 +622,9 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
           )}
         </div>
         {hayDescuento && autorizado && orden === null && (
-          <p className="text-sm text-slate-600">Descuento autorizado por el Administrador.</p>
+          <p className="text-sm text-muted-foreground">
+            Descuento autorizado por el Administrador.
+          </p>
         )}
         {pideAdmin && (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -561,18 +651,18 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
           </div>
         )}
         {!descuentoValido && (
-          <p className="text-sm text-red-700">El descuento no es válido o supera el subtotal.</p>
+          <p className="text-sm text-error-fg">El descuento no es válido o supera el subtotal.</p>
         )}
       </fieldset>
 
-      <section aria-label="Cobro" className="space-y-3 rounded-lg border bg-white p-4">
+      <section aria-label="Cobro" className="space-y-3 rounded-lg border bg-surface p-4">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-right sm:max-w-xs">
-          <dt className="text-left text-sm text-slate-600">Subtotal</dt>
+          <dt className="text-left text-sm text-muted-foreground">Subtotal</dt>
           <dd>{formatearUSD(subtotal)}</dd>
-          <dt className="text-left text-sm text-slate-600">Descuento</dt>
+          <dt className="text-left text-sm text-muted-foreground">Descuento</dt>
           <dd>-{formatearUSD(descuentoMonto)}</dd>
           <dt className="text-left font-semibold">Total</dt>
-          <dd className="text-lg font-semibold">{formatearUSD(total)}</dd>
+          <dd className="text-3xl font-bold tabular-nums">{formatearUSD(total)}</dd>
         </dl>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block text-sm font-medium">
@@ -612,7 +702,10 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
           {comparar(cobro.vuelto, '0') > 0 && (
             <>
               {' '}
-              · Vuelto: <strong>{formatearUSD(cobro.vuelto)}</strong>
+              · Vuelto:{' '}
+              <strong className="rounded bg-estado-completado px-2 py-0.5 text-2xl text-estado-completado-fg tabular-nums">
+                {formatearUSD(cobro.vuelto)}
+              </strong>
             </>
           )}
         </p>
@@ -621,33 +714,29 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
       {error && (
         <p
           role="alert"
-          className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          className="rounded border border-error-fg/40 bg-error p-3 text-sm text-error-fg"
         >
           {error}
         </p>
       )}
       {orden && (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           La orden {orden.codigo} ya se creó. Corrija el dato indicado y confirme de nuevo: no se
           creará otra.
         </p>
       )}
 
       <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={enviando || elegidos.length === 0}
-          className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-        >
+        <Button type="submit" disabled={enviando || elegidos.length === 0}>
           {enviando
             ? 'Procesando…'
             : comparar(cobro.saldo, '0') > 0 && comparar(cobro.saldo, total) < 0
               ? 'Registrar abono'
               : 'Cobrar'}
-        </button>
-        <button type="button" onClick={onCerrar} className="rounded border px-3 py-2 text-sm">
+        </Button>
+        <Button variant="contorno" type="button" onClick={onCerrar}>
           {orden ? 'Salir' : 'Cancelar (Esc)'}
-        </button>
+        </Button>
       </div>
     </form>
   )
