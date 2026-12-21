@@ -176,6 +176,13 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 3. En la caja de Recepción: **Ver reporte**, o **Reabrir** (pide un motivo, que queda registrado).
 4. Menú **Configuración** → **Datos del centro**: escriba un teléfono o la dirección, suba un logo y pulse **Guardar**. Vuelva a la orden del paso 4 e imprima el recibo: ya sale con esos datos (el logo, en blanco y negro). El Dueño también puede cambiarlos; Recepción y los técnicos solo los ven.
 
+### Opcional: valores críticos de laboratorio
+
+1. Como administrador, menú **Configuración** → **Límites críticos**: elija un parámetro numérico (por ejemplo, glucosa), ponga **Crítico alto** `400` y **Guardar límite**.
+2. Como técnico, ingrese un resultado de glucosa de `450`: la fila sale con franja roja y **CRÍTICO alto**. Envíe a validar.
+3. Pulse **Validar y firmar**: pide **a quién avisó** (nombre, medio y hora). Sin esos datos no deja validar.
+4. Como administrador o dueño, **Inicio** muestra el aviso de críticos y **Resultados** → **Valores críticos** lista el caso con el aviso registrado. El informe impreso lo marca con `**`.
+
 ### 9. Recorrido del dueño: Panel del negocio
 
 1. Cierre sesión y entre como **Dueño** con `dueno@ejemplo.test`.
