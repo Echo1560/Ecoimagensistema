@@ -15,6 +15,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { campoBase, Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/auth-context'
+import type { OrdenCreada } from '@/features/ordenes/api'
 import { listarServicios, type Servicio } from '@/features/catalogo/api'
 import { PacienteForm } from '@/features/pacientes/PacienteForm'
 import { hoyEcuador, valoresVacios } from '@/features/pacientes/valores'
@@ -140,9 +141,14 @@ export function AgendaPage() {
 
   async function crearOrden(c: Cita, pacienteId?: number) {
     try {
-      await crearOrdenDeCita(c.id, pacienteId)
-      toast.success('Orden creada. Siga con el cobro en Recepción.')
-      navegar('/recepcion', { state: { pacienteId: pacienteId ?? c.paciente_id } })
+      const orden = (await crearOrdenDeCita(c.id, pacienteId)) as unknown as OrdenCreada
+      toast.success('Orden creada. Siga con el cobro.')
+      navegar('/recepcion', {
+        state: {
+          pacienteId: pacienteId ?? c.paciente_id,
+          ordenDeCita: { orden, servicioId: c.servicio_id },
+        },
+      })
     } catch (e) {
       toast.error(mensajeDeError(e))
       await cargar()

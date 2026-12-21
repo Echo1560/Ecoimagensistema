@@ -108,11 +108,13 @@ describe('AgendaPage', () => {
   })
 
   it('Llegó → Crear orden con paciente registrado lleva a Recepción', async () => {
-    api.crearOrdenDeCita.mockResolvedValue({ orden_id: 3 })
+    api.crearOrdenDeCita.mockResolvedValue({ orden_id: 3, codigo: 'ORD-3' })
     montar('recepcion')
     fireEvent.click(await screen.findByRole('button', { name: /Llegó, crear orden/ }))
     await waitFor(() => expect(api.crearOrdenDeCita).toHaveBeenCalledWith(1, undefined))
-    expect(await screen.findByText(/recepcion.*"pacienteId":10/)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/recepcion.*"pacienteId":10.*"servicioId":7/),
+    ).toBeInTheDocument()
   })
 
   it('en una cita de registro rápido pide completar la ficha antes de crear la orden', async () => {

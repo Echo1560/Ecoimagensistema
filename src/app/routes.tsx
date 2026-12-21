@@ -21,6 +21,7 @@ import { AlertasPage } from '@/features/inventario/AlertasPage'
 import { InventarioPage } from '@/features/inventario/InventarioPage'
 import { ProveedoresPage } from '@/features/inventario/ProveedoresPage'
 import { RecetaPage } from '@/features/inventario/RecetaPage'
+import type { OrdenDeCita } from '@/features/ordenes/NuevaOrden'
 import { obtenerPaciente, type Paciente } from '@/features/pacientes/api'
 import { RecepcionPage } from '@/features/pacientes/RecepcionPage'
 import { ResultadosPacientePage } from '@/features/resultados-paciente/ResultadosPacientePage'
@@ -34,7 +35,11 @@ import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 /** Reabre Recepción con la ficha elegida en el buscador global; `key` la remonta en cada búsqueda. */
 function RecepcionRuta() {
   const ubicacion = useLocation()
-  const estado = ubicacion.state as { paciente?: Paciente; pacienteId?: number } | null
+  const estado = ubicacion.state as {
+    paciente?: Paciente
+    pacienteId?: number
+    ordenDeCita?: OrdenDeCita
+  } | null
   const [cargado, setCargado] = useState<{ clave: string; paciente: Paciente | null } | null>(null)
   const id = estado?.paciente ? undefined : estado?.pacienteId
   useEffect(() => {
@@ -56,7 +61,13 @@ function RecepcionRuta() {
     )
   }
   const paciente = estado?.paciente ?? cargado?.paciente ?? undefined
-  return <RecepcionPage key={ubicacion.key} pacienteInicial={paciente} />
+  return (
+    <RecepcionPage
+      key={ubicacion.key}
+      pacienteInicial={paciente}
+      ordenDeCita={estado?.ordenDeCita}
+    />
+  )
 }
 
 export function AppRoutes() {
