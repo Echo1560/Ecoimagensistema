@@ -821,6 +821,22 @@ Devuelve `{ id, insumo_id, costo_unitario, vigente_desde, nota, created_at }`.
 
 Errores: `PERMISO_DENEGADO`, `NO_ENCONTRADO` (insumo), `DATO_INVALIDO`.
 
+#### Datos del centro (TITA-241)
+
+Una sola fila (`public.datos_centro`, `id = 1`) con el membrete de los impresos. La leen los cuatro roles (RLS: usuario activo); solo admin y dueño la cambian, y solo con la RPC. Arranca con el nombre «Ecoimagen Rocafuerte» y el resto vacío.
+
+##### `datos_centro() → jsonb`
+
+Pública: también `anon` (el inicio de sesión y la página del enlace de resultados la usan; es lo que va impreso en cada recibo). Devuelve `{ nombre_comercial, razon_social, ruc, direccion, telefonos, correo, logo_ruta, logo_mono_ruta, updated_at }`; los opcionales sin dato son `null`.
+
+##### `actualizar_datos_centro(p_nombre_comercial text, p_razon_social text = null, p_ruc text = null, p_direccion text = null, p_telefonos text = null, p_correo text = null, p_logo_ruta text = null) → jsonb`
+
+Solo admin y dueño. Reemplaza todos los datos: un opcional vacío o `null` queda sin dato (y `p_logo_ruta = null` quita el logo). Recorta espacios y guarda el correo en minúsculas. Límites: nombre 1–80, razón social 120, RUC 13 dígitos, dirección 160, teléfonos 60, correo 120. `p_logo_ruta` es `logo/<uuid>.png`, ya subido al bucket `centro` junto con `logo/<uuid>-mono.png`. Queda en auditoría. Devuelve lo mismo que `datos_centro()`.
+
+Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO` (el mensaje dice qué campo; también si falta alguno de los dos PNG del logo).
+
+**Logo.** Bucket **público** `centro`: solo `image/png`, hasta 512 KB, rutas `logo/<uuid>.png` y `logo/<uuid>-mono.png`. Suben admin y dueño (política INSERT); sin UPDATE ni DELETE. El navegador convierte el PNG, JPG o SVG elegido (hasta 2 MB) a esos dos PNG de hasta 600 px, a color (A4) y en blanco y negro (80 mm): un SVG nunca se guarda ni se sirve tal cual. En la instalación local el logo lo sirve el Storage del centro, sin internet (`src/features/centro/api.ts`).
+
 ### Edge Functions
 
 #### `url-archivo-estudio` (`POST`, JWT obligatorio)

@@ -166,6 +166,7 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 1. Botón **Cerrar sesión** (al pie del menú) y entre con `admin@ejemplo.test`.
 2. Menú **Caja**, sección **Sesiones de caja**. La pantalla también le ofrece abrir su propia caja: no hace falta.
 3. En la caja de Recepción: **Ver reporte**, o **Reabrir** (pide un motivo, que queda registrado).
+4. Menú **Configuración** → **Datos del centro**: escriba un teléfono o la dirección, suba un logo y pulse **Guardar**. Vuelva a la orden del paso 4 e imprima el recibo: ya sale con esos datos (el logo, en blanco y negro). El Dueño también puede cambiarlos; Recepción y los técnicos solo los ven.
 
 ### 9. Recorrido del dueño: Panel del negocio
 
