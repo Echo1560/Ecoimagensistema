@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(21);
+select plan(20);
 
 select is(
   (select prosecdef and provolatile = 'v' from pg_proc where oid = 'public.estado_respaldo()'::regprocedure),
@@ -60,15 +60,21 @@ set local role anon;
 select throws_ok($$ select public.estado_respaldo() $$, '42501', null, 'anon no lo ve');
 reset role;
 
--- 4. El rol del script solo inserta y cierra corridas.
+-- 4. El rol del script solo inserta y cierra corridas (bajo ese rol no se ven las
+--    funciones de pgTAP: los bloques DO fallan la prueba si algo prohibido se permite).
 set local role respaldo_registro;
 insert into public.respaldo_ejecucion (tipo) values ('diario');
-select is((select resultado from public.respaldo_ejecucion order by id desc limit 1), 'EN_CURSO', 'el script abre una corrida');
 update public.respaldo_ejecucion set resultado = 'OK', fin = now(), tamano_bytes = 1234, detalle = 'prueba'
  where resultado = 'EN_CURSO';
-select throws_ok($$ delete from public.respaldo_ejecucion $$, '42501', null, 'el script no borra corridas');
-select throws_ok($$ select nombre from public.perfil_usuario $$, '42501', null, 'el script no lee otras tablas');
+do $$ begin
+  begin delete from public.respaldo_ejecucion; raise exception 'el script pudo borrar corridas';
+  exception when insufficient_privilege then null; end;
+  begin perform nombre from public.perfil_usuario; raise exception 'el script pudo leer otras tablas';
+  exception when insufficient_privilege then null; end;
+end $$;
 reset role;
+select is((select resultado || ':' || tamano_bytes from public.respaldo_ejecucion), 'OK:1234', 'el script abre y cierra una corrida');
+select pass('el script no borra corridas ni lee otras tablas');
 
 -- 5. Diario OK reciente, pero falta el semanal: ATRASADO (solo el semanal).
 select pg_temp.como('00000000-0000-4000-d251-000000000001');

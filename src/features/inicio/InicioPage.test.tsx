@@ -37,6 +37,7 @@ function montar(rol: string) {
 describe('InicioPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    respaldo.cargarEstadoRespaldo.mockResolvedValue({ aplica: false, estado: 'NO_APLICA' })
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: true, media: q }))
   })
   afterEach(() => vi.unstubAllGlobals())

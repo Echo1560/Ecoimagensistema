@@ -36,8 +36,12 @@ create table public.respaldo_ejecucion (
 );
 create index respaldo_ejecucion_tipo_inicio_idx on public.respaldo_ejecucion (tipo, inicio desc);
 
+-- Auditoría y bloqueo de borrado, como el resto de las tablas de public.
+select app.habilitar_auditoria('public.respaldo_ejecucion');
+
 alter table public.respaldo_ejecucion enable row level security;
 revoke all on public.respaldo_ejecucion from public, anon, authenticated;
+revoke all on sequence public.respaldo_ejecucion_id_seq from public, anon, authenticated;
 
 -- Permiso mínimo del script. Sin DELETE ni lectura de otras tablas.
 revoke all on public.respaldo_ejecucion from respaldo_registro;
@@ -45,6 +49,9 @@ grant usage on schema public to respaldo_registro;
 grant insert (tipo) on public.respaldo_ejecucion to respaldo_registro;
 grant select (id, resultado) on public.respaldo_ejecucion to respaldo_registro;
 grant update (fin, resultado, tamano_bytes, detalle) on public.respaldo_ejecucion to respaldo_registro;
+-- Quien migra (postgres) puede asumir el rol: lo usan las pruebas pgTAP. Los scripts
+-- de deploy/local entran como supabase_admin (superusuario) y no lo necesitan.
+grant respaldo_registro to postgres;
 create policy respaldo_ejecucion_script on public.respaldo_ejecucion
   for all to respaldo_registro using (true) with check (true);
 

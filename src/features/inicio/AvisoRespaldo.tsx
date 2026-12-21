@@ -47,7 +47,9 @@ export function AvisoRespaldo() {
     >
       <DatabaseBackup aria-hidden className="mt-0.5 size-5 shrink-0" />
       <div className="flex flex-col gap-1">
-        <p className="font-semibold">{fallo ? 'El respaldo falló' : 'Falta un respaldo reciente'}</p>
+        <p className="font-semibold">
+          {fallo ? 'El respaldo falló' : 'Falta un respaldo reciente'}
+        </p>
         <p>{detalleAviso(resumen)}</p>
         <a href={GUIA} className="w-fit font-medium underline underline-offset-2">
           Guía de respaldos (docs/respaldos.md)

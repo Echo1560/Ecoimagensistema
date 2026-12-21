@@ -43,7 +43,11 @@ describe('AvisoRespaldo', () => {
 
   it('ámbar si falta un respaldo reciente (semanal sin corridas)', async () => {
     api.cargarEstadoRespaldo.mockResolvedValue(
-      local('ATRASADO', tipo(), tipo({ estado: 'ATRASADO', ultimo_ok: null, ultima_corrida: null })),
+      local(
+        'ATRASADO',
+        tipo(),
+        tipo({ estado: 'ATRASADO', ultimo_ok: null, ultima_corrida: null }),
+      ),
     )
     render(<AvisoRespaldo />)
     const aviso = await screen.findByRole('status')
