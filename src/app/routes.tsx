@@ -28,6 +28,7 @@ import { ResultadosPacientePage } from '@/features/resultados-paciente/Resultado
 import { MedicosPage } from '@/features/medicos/MedicosPage'
 import { ReporteMedicosPage } from '@/features/medicos/ReporteMedicosPage'
 import { PanelNegocioPage } from '@/features/panel/PanelNegocioPage'
+import { MiCuentaPage } from '@/features/cuenta/MiCuentaPage'
 import { InicioPage } from '@/features/inicio/InicioPage'
 import { UiShowcasePage } from '@/app/UiShowcasePage'
 import { SalaPage } from '@/features/sala/SalaPage'
@@ -103,6 +104,7 @@ export function AppRoutes() {
           </Route>
           <Route element={<RutaProtegida roles={['admin', 'dueno']} />}>
             <Route path="configuracion/importar" element={<ImportarPage />} />
+            <Route path="cuenta" element={<MiCuentaPage />} />
             <Route path="panel" element={<PanelNegocioPage />} />
             <Route path="medicos" element={<MedicosPage />} />
             <Route path="reporte-medicos" element={<ReporteMedicosPage />} />
