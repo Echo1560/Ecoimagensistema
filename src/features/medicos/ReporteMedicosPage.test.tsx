@@ -1,8 +1,16 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ReporteMedicosPage } from './ReporteMedicosPage'
 
 const api = vi.hoisted(() => ({ reporteMedicos: vi.fn() }))
 vi.mock('./api', () => api)
+const exportacion = vi.hoisted(() => ({ registrarExportacion: vi.fn() }))
+vi.mock('@/lib/exportacion', () => exportacion)
+const excel = vi.hoisted(() => ({
+  generarXlsx: vi.fn(),
+  descargarBlob: vi.fn(),
+  nombreArchivo: vi.fn(() => 'reporte_por_medico.xlsx'),
+}))
+vi.mock('@/lib/excel', () => excel)
 
 const fila = (o: object) => ({
   especialidad: null,
@@ -59,6 +67,34 @@ beforeEach(() => {
 })
 
 describe('ReporteMedicosPage', () => {
+  it('exporta a Excel: registra la bitácora y descarga el archivo con las filas en pantalla', async () => {
+    exportacion.registrarExportacion.mockResolvedValue(undefined)
+    excel.generarXlsx.mockResolvedValue(new Blob(['x']))
+    render(<ReporteMedicosPage />)
+    await screen.findByText('Dr. Pérez')
+    fireEvent.click(screen.getByRole('button', { name: /Exportar a Excel/ }))
+    await waitFor(() => expect(excel.descargarBlob).toHaveBeenCalled())
+    expect(exportacion.registrarExportacion).toHaveBeenCalledWith(
+      'MEDICOS',
+      expect.objectContaining({ desde: expect.any(String), hasta: expect.any(String) }),
+    )
+    const hojas = excel.generarXlsx.mock.calls[0]![0]
+    expect(hojas[0].filas.map((f: { nombres: string }) => f.nombres)).toEqual([
+      'Dra. Mora',
+      'Dr. Pérez',
+      'Sin médico',
+    ])
+  })
+
+  it('no exporta si la bitácora rechaza el rol', async () => {
+    exportacion.registrarExportacion.mockRejectedValue(new Error('PERMISO_DENEGADO'))
+    render(<ReporteMedicosPage />)
+    await screen.findByText('Dr. Pérez')
+    fireEvent.click(screen.getByRole('button', { name: /Exportar a Excel/ }))
+    await screen.findByRole('alert')
+    expect(excel.descargarBlob).not.toHaveBeenCalled()
+  })
+
   it('muestra cada médico, «Sin médico» y los totales exactos', async () => {
     render(<ReporteMedicosPage />)
     expect(await screen.findByText('Dr. Pérez')).toBeInTheDocument()

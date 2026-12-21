@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { BotonExportarExcel } from '@/components/BotonExportarExcel'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -15,6 +16,7 @@ import { rangoPanel } from '@/features/panel/api'
 import { aCentavos, desdeCentavos, formatearUSD } from '@/lib/dinero'
 import { mensajeDeError } from '@/lib/errores'
 import { reporteMedicos, type FilaReporteMedico } from './api'
+import { hojasReporteMedicos } from './exportar'
 
 type Columna = 'nombres' | 'ordenes' | 'estudios' | 'ingresos'
 const ETIQUETA_COLUMNA: Record<Columna, string> = {
@@ -134,6 +136,16 @@ export function ReporteMedicosPage() {
             className="block rounded border px-3 py-2"
           />
         </label>
+        <BotonExportarExcel
+          reporte="MEDICOS"
+          archivo="reporte_por_medico"
+          desde={desde}
+          hasta={hasta}
+          disabled={!rangoValido || !filas || filas.length === 0}
+          obtenerHojas={() =>
+            hojasReporteMedicos(ordenadas, [`Reporte por médico — ${desde} a ${hasta}`])
+          }
+        />
       </div>
 
       {!rangoValido && (
