@@ -2,6 +2,8 @@
 # Parte «base de datos» de respaldar/restaurar (M7-03). Corre en la imagen de Postgres.
 #   respaldar : vuelca los DATOS de los esquemas de la aplicación a /trabajo/bd.dump
 #   restaurar : vacía esos esquemas y carga /trabajo/bd.dump (los servicios deben estar detenidos)
+#   registrar-inicio <diario|semanal>           : abre una corrida en public.respaldo_ejecucion e imprime su id
+#   registrar-fin <id> <OK|FALLO> [bytes] [msg] : la cierra (TITA-251: alimenta el aviso de Inicio)
 # Solo se respaldan datos: el esquema lo crean las migraciones, igual que en una instalación nueva.
 # Vault, pg_cron y pg_net no se respaldan: `migrar` los reconstruye desde .env.
 set -euo pipefail
@@ -11,6 +13,8 @@ ESQUEMAS=(public app auth storage supabase_migrations)
 filtro=(); for e in "${ESQUEMAS[@]}"; do filtro+=(-n "$e"); done
 lista="'public','app','auth','storage','supabase_migrations'"
 pg() { psql -X -q -v ON_ERROR_STOP=1 -U supabase_admin "$@"; }
+# El registro de corridas usa el rol de permiso mínimo `respaldo_registro` (solo esa tabla).
+reg() { { echo "set role respaldo_registro;"; cat; } | psql -X -q -At -v ON_ERROR_STOP=1 -U supabase_admin; }
 
 case "${1:-}" in
   respaldar)
@@ -44,5 +48,19 @@ SQL
     pg_restore -U supabase_admin -d postgres --data-only --disable-triggers --no-owner --exit-on-error /trabajo/bd.dump
     echo "[restaurar-bd] Listo."
     ;;
-  *) echo "Uso: respaldo-bd.sh respaldar|restaurar" >&2; exit 2 ;;
+  registrar-inicio)
+    tipo="${2:-}"
+    case "$tipo" in diario|semanal) ;; *) echo "Uso: respaldo-bd.sh registrar-inicio diario|semanal" >&2; exit 2 ;; esac
+    # `set role` no imprime nada con -At; el id es la última línea.
+    echo "insert into public.respaldo_ejecucion (tipo) values ('$tipo') returning id;" | reg | tail -n 1
+    ;;
+  registrar-fin)
+    id="${2:-}"; res="${3:-}"; bytes="${4:-}"; msg="${5:-}"
+    case "$id" in ''|*[!0-9]*) echo "Uso: respaldo-bd.sh registrar-fin <id> OK|FALLO [bytes] [mensaje]" >&2; exit 2 ;; esac
+    case "$res" in OK|FALLO) ;; *) echo "Uso: respaldo-bd.sh registrar-fin <id> OK|FALLO [bytes] [mensaje]" >&2; exit 2 ;; esac
+    case "$bytes" in ''|*[!0-9]*) bytes=null ;; esac
+    msg="${msg//[^[:alnum:] .:,\/_-]/}"; msg="${msg:0:300}"   # solo caracteres seguros: va dentro de un literal SQL
+    echo "update public.respaldo_ejecucion set resultado = '$res', fin = now(), tamano_bytes = $bytes, detalle = nullif('$msg', '') where id = $id and resultado = 'EN_CURSO';" | reg
+    ;;
+  *) echo "Uso: respaldo-bd.sh respaldar|restaurar|registrar-inicio|registrar-fin" >&2; exit 2 ;;
 esac
