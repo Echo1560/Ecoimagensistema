@@ -127,7 +127,7 @@ export function EstadoResultadosPage() {
             </label>
           </>
         ) : (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             {desde === hasta ? desde : `${desde} al ${hasta}`}
           </p>
         )}
@@ -152,16 +152,16 @@ export function EstadoResultadosPage() {
       </div>
 
       {!rangoValido && (
-        <p role="alert" className="text-sm text-red-700 print:hidden">
+        <p role="alert" className="text-sm text-destructive print:hidden">
           La fecha «Desde» no puede ser posterior a «Hasta».
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700 print:hidden">
+        <p role="alert" className="text-sm text-destructive print:hidden">
           {error}
         </p>
       )}
-      {cargando && rangoValido && <p className="text-sm text-slate-600">Cargando…</p>}
+      {cargando && rangoValido && <p className="text-sm text-muted-foreground">Cargando…</p>}
 
       {estado && costo && rangoValido && (
         <div
@@ -175,10 +175,10 @@ export function EstadoResultadosPage() {
             <h2 id="er-pyg" className="text-lg font-semibold">
               Pérdidas y ganancias (base caja)
             </h2>
-            <div className="overflow-x-auto rounded-lg border bg-white print:overflow-visible">
+            <div className="overflow-x-auto rounded-lg border bg-surface print:overflow-visible">
               <table className="w-full text-left text-sm">
                 <tbody>
-                  <tr className="bg-slate-100 font-semibold">
+                  <tr className="bg-muted font-semibold">
                     <td className="p-2" colSpan={2}>
                       Ingresos
                     </td>
@@ -190,7 +190,7 @@ export function EstadoResultadosPage() {
                     monto={estado.ingresos.extraordinarios}
                   />
                   <Fila etiqueta="Total ingresos" monto={estado.ingresos.total} fuerte />
-                  <tr className="bg-slate-100 font-semibold">
+                  <tr className="bg-muted font-semibold">
                     <td className="p-2" colSpan={2}>
                       Egresos por categoría
                     </td>
@@ -209,16 +209,16 @@ export function EstadoResultadosPage() {
             <h2 id="er-costo" className="text-lg font-semibold">
               Costo de consumo de insumos (informativo)
             </h2>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted-foreground">
               No forma parte de la utilidad neta: el inventario se registra como egreso al
               comprarlo.
             </p>
             {costo.lineas.length === 0 ? (
-              <p className="text-sm text-slate-600">Sin consumo de insumos en el período.</p>
+              <p className="text-sm text-muted-foreground">Sin consumo de insumos en el período.</p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border bg-white print:overflow-visible">
+              <div className="overflow-x-auto rounded-lg border bg-surface print:overflow-visible">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b bg-slate-100">
+                  <thead className="border-b bg-muted">
                     <tr>
                       <th className="p-2">Insumo</th>
                       <th className="p-2 text-right">Consumo</th>
@@ -232,7 +232,9 @@ export function EstadoResultadosPage() {
                       <tr key={l.insumo_id} className="border-b">
                         <td className="p-2">
                           {l.nombre} ({l.unidad})
-                          {l.sin_costo && <span className="ml-1 text-orange-700">· sin costo</span>}
+                          {l.sin_costo && (
+                            <span className="ml-1 text-estado-validar-fg">· sin costo</span>
+                          )}
                         </td>
                         <td className="p-2 text-right tabular-nums">{l.cantidad_consumo}</td>
                         <td className="p-2 text-right tabular-nums">{l.cantidad_merma}</td>
@@ -257,7 +259,7 @@ export function EstadoResultadosPage() {
               </div>
             )}
             {costo.insumos_sin_costo > 0 && (
-              <p className="text-sm text-orange-700">
+              <p className="text-sm text-estado-validar-fg">
                 {costo.insumos_sin_costo} insumo(s) sin costo registrado: se cuentan en 0.
               </p>
             )}

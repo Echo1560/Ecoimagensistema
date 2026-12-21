@@ -8,7 +8,7 @@ create table public.exportacion_reporte (
   id         bigint generated always as identity primary key,
   reporte    text not null
              constraint exportacion_reporte_reporte_valido
-             check (reporte in ('CAJA', 'EGRESOS', 'ESTADO_RESULTADOS', 'KARDEX')),
+             check (reporte in ('CAJA', 'EGRESOS', 'ESTADO_RESULTADOS', 'KARDEX', 'PANEL')),
   desde      date,
   hasta      date,
   detalle    text
@@ -34,7 +34,8 @@ create trigger exportacion_reporte_sin_update
   for each statement execute function app.tg_bloquear_modificacion();
 select app.habilitar_auditoria('public.exportacion_reporte');
 
--- Registra una exportación. Cada reporte exige los mismos roles que la pantalla.
+-- Registra una exportación. Cada reporte exige los mismos roles que la pantalla
+-- (el dueño entra donde se pide 'admin' o 'tecnico', ver docs/convenciones-bd.md §5).
 create function public.registrar_exportacion(
   p_reporte text,
   p_desde   date default null,
@@ -54,6 +55,7 @@ begin
     when 'CAJA' then perform app.exigir_rol('admin', 'recepcion');
     when 'EGRESOS' then perform app.exigir_rol('admin', 'recepcion');
     when 'ESTADO_RESULTADOS' then perform app.exigir_rol('admin');
+    when 'PANEL' then perform app.exigir_rol('admin');
     when 'KARDEX' then perform app.exigir_rol('admin', 'tecnico');
     else
       raise exception using
@@ -76,7 +78,7 @@ begin
   return v_id;
 end;
 $$;
-comment on function public.registrar_exportacion(text, date, date, text) is 'Registra en la bitácora que el usuario exportó un reporte a Excel (CAJA, EGRESOS, ESTADO_RESULTADOS, KARDEX). Exige el mismo rol que la pantalla del reporte. Devuelve el id.';
+comment on function public.registrar_exportacion(text, date, date, text) is 'Registra en la bitácora que el usuario exportó un reporte a Excel (CAJA, EGRESOS, ESTADO_RESULTADOS, KARDEX, PANEL). Exige el mismo rol que la pantalla del reporte. Devuelve el id.';
 
 revoke execute on function public.registrar_exportacion(text, date, date, text) from public, anon;
 grant execute on function public.registrar_exportacion(text, date, date, text) to authenticated;

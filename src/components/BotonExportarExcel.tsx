@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { FileSpreadsheet } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { mensajeDeError } from '@/lib/errores'
 import { descargarBlob, generarXlsx, nombreArchivo, type HojaExcel } from '@/lib/excel'
 import { registrarExportacion, type ReporteExportable } from '@/lib/exportacion'
@@ -17,9 +18,6 @@ interface Props {
   obtenerHojas: () => HojaExcel<never>[] | Promise<HojaExcel<never>[]>
   className?: string
 }
-
-const CLASE =
-  'inline-flex items-center gap-2 rounded border px-3 py-2 text-sm font-medium disabled:opacity-50'
 
 /**
  * Botón «Exportar a Excel». Primero registra la exportación en la auditoría (la
@@ -55,15 +53,16 @@ export function BotonExportarExcel({
 
   return (
     <span className="inline-flex flex-col gap-1">
-      <button
-        type="button"
+      <Button
+        variant="contorno"
         onClick={() => void exportar()}
-        disabled={disabled || exportando}
-        className={className ?? CLASE}
+        disabled={disabled}
+        cargando={exportando}
+        className={className}
       >
-        <FileSpreadsheet aria-hidden="true" className="size-4" />
+        <FileSpreadsheet aria-hidden="true" />
         {exportando ? 'Exportando…' : 'Exportar a Excel'}
-      </button>
+      </Button>
       {error && (
         <span role="alert" className="text-sm text-red-700">
           {error}

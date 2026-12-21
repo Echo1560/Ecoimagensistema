@@ -1,3 +1,4 @@
+import { esAdminONegocio } from '@/features/auth/permisos'
 import { useEffect, useMemo, useState } from 'react'
 import { BotonExportarExcel } from '@/components/BotonExportarExcel'
 import { mensajeDeError } from '@/lib/errores'
@@ -15,7 +16,7 @@ type Accion = { tipo: 'ingreso' | 'salida' | 'kardex'; insumo: StockInsumo }
 
 export function InventarioPage() {
   const { perfil } = useAuth()
-  const esAdmin = perfil?.rol === 'admin'
+  const esAdmin = esAdminONegocio(perfil?.rol)
   const [stock, setStock] = useState<StockInsumo[]>([])
   const [areas, setAreas] = useState<Area[]>([])
   const [cargando, setCargando] = useState(true)
@@ -85,7 +86,7 @@ export function InventarioPage() {
       {aviso && (
         <p
           role="status"
-          className="rounded border border-green-200 bg-green-50 p-3 text-sm text-green-900"
+          className="rounded border border-estado-completado-fg/30 bg-estado-completado p-3 text-sm text-estado-completado-fg"
         >
           {aviso}
         </p>
@@ -93,7 +94,7 @@ export function InventarioPage() {
       {error && (
         <p
           role="alert"
-          className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          className="rounded border border-destructive/40 bg-error p-3 text-sm text-error-fg"
         >
           {error}
         </p>
@@ -147,9 +148,9 @@ export function InventarioPage() {
       {cargando ? (
         <p role="status">Cargando…</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border bg-white">
+        <div className="overflow-x-auto rounded-lg border bg-surface">
           <table className="w-full text-left text-sm">
-            <thead className="border-b bg-slate-100">
+            <thead className="border-b bg-muted">
               <tr>
                 <th className="p-2">Código</th>
                 <th className="p-2">Insumo</th>
@@ -165,7 +166,7 @@ export function InventarioPage() {
             <tbody>
               {visibles.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="p-3 text-slate-600">
+                  <td colSpan={7} className="p-3 text-muted-foreground">
                     No hay insumos que mostrar.
                   </td>
                 </tr>
@@ -182,7 +183,7 @@ export function InventarioPage() {
                   <td className="p-2 text-right">
                     {formatearCantidad(i.stock_total)} {i.unidad}
                     {i.bajo_minimo && (
-                      <span className="ml-2 rounded bg-orange-100 px-1.5 py-0.5 text-xs text-orange-900">
+                      <span className="ml-2 rounded bg-estado-validar px-1.5 py-0.5 text-xs text-estado-validar-fg">
                         Bajo mínimo
                       </span>
                     )}
@@ -195,7 +196,7 @@ export function InventarioPage() {
                         <span>{formatearFecha(i.proxima_caducidad)}</span>
                       </>
                     ) : (
-                      <span className="text-slate-500">No aplica</span>
+                      <span className="text-muted-foreground">No aplica</span>
                     )}
                   </td>
                   <td className="space-x-2 p-2 text-right whitespace-nowrap">

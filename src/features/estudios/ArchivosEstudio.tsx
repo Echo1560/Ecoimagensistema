@@ -1,3 +1,4 @@
+import { buttonVariants } from '@/components/ui/button'
 import { useCallback, useEffect, useState } from 'react'
 import { mensajeDeError } from '@/lib/errores'
 import { listarArchivosEstudio, urlArchivoEstudio, type ArchivoEstudio } from '@/lib/almacenamiento'
@@ -69,12 +70,12 @@ export function ArchivosEstudio({
   return (
     <div className="text-sm">
       {error && (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="text-error-fg">
           {error}
         </p>
       )}
-      {archivos === null && !error && <p className="text-slate-600">Cargando archivos…</p>}
-      {archivos?.length === 0 && <p className="text-slate-600">Sin archivos.</p>}
+      {archivos === null && !error && <p className="text-muted-foreground">Cargando archivos…</p>}
+      {archivos?.length === 0 && <p className="text-muted-foreground">Sin archivos.</p>}
       <ul className="space-y-1">
         {archivos?.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center gap-2">
@@ -85,7 +86,7 @@ export function ArchivosEstudio({
               type="button"
               onClick={() => void abrir(a)}
               aria-label={`Ver ${a.nombre_original}`}
-              className="rounded border px-2 py-0.5 hover:bg-slate-100"
+              className={buttonVariants({ variant: 'contorno', size: 'sm' })}
             >
               Ver
             </button>

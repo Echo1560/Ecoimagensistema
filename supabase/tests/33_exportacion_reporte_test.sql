@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(16);
+select plan(17);
 
 select has_table('public', 'exportacion_reporte', 'existe exportacion_reporte');
 select ok((select relrowsecurity from pg_class where oid = 'public.exportacion_reporte'::regclass), 'tiene RLS');
@@ -34,11 +34,13 @@ select ok(
 insert into auth.users (id, email) values
   ('00000000-0000-4000-f248-000000000001', 'admin.t248@ejemplo.test'),
   ('00000000-0000-4000-f248-000000000002', 'recepcion.t248@ejemplo.test'),
-  ('00000000-0000-4000-f248-000000000003', 'tecnico.t248@ejemplo.test');
+  ('00000000-0000-4000-f248-000000000003', 'tecnico.t248@ejemplo.test'),
+  ('00000000-0000-4000-f248-000000000004', 'dueno.t248@ejemplo.test');
 insert into public.perfil_usuario (id, nombre, rol, area) values
   ('00000000-0000-4000-f248-000000000001', 'Admin T248 Prueba', 'admin', null),
   ('00000000-0000-4000-f248-000000000002', 'Recepción T248 Prueba', 'recepcion', null),
-  ('00000000-0000-4000-f248-000000000003', 'Técnico T248 Prueba', 'tecnico', 'LAB');
+  ('00000000-0000-4000-f248-000000000003', 'Técnico T248 Prueba', 'tecnico', 'LAB'),
+  ('00000000-0000-4000-f248-000000000004', 'Dueño T248 Prueba', 'dueno', null);
 
 create function pg_temp.como(p_uid text) returns void language sql
 as $$ select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', p_uid), true) $$;
@@ -62,6 +64,10 @@ select throws_ok($$ select public.registrar_exportacion('CAJA') $$,
   '42501', null, 'técnico no exporta caja');
 select is((select count(*) from public.exportacion_reporte), 0::bigint, 'el técnico no lee la bitácora');
 
+select pg_temp.como('00000000-0000-4000-f248-000000000004');
+select lives_ok($$ select public.registrar_exportacion('PANEL', date '2026-12-01', date '2026-12-15') $$,
+  'el dueño exporta el panel');
+
 select pg_temp.como('00000000-0000-4000-f248-000000000001');
 select throws_ok($$ select public.registrar_exportacion('OTRO') $$, '22023', null, 'reporte desconocido');
 select throws_ok($$ select public.registrar_exportacion('CAJA', date '2026-12-10', date '2026-12-01') $$,
@@ -69,7 +75,7 @@ select throws_ok($$ select public.registrar_exportacion('CAJA', date '2026-12-10
 select is(
   (select array_agg(reporte || ':' || usuario_id::text order by id) from public.exportacion_reporte),
   array['CAJA:00000000-0000-4000-f248-000000000002', 'EGRESOS:00000000-0000-4000-f248-000000000002',
-        'KARDEX:00000000-0000-4000-f248-000000000003'],
+        'KARDEX:00000000-0000-4000-f248-000000000003', 'PANEL:00000000-0000-4000-f248-000000000004'],
   'el admin ve quién exportó qué'
 );
 

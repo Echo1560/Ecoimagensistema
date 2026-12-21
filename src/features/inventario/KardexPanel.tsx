@@ -60,7 +60,7 @@ export function KardexPanel({ insumo, onCerrar }: Props) {
   const numeroDeLote = (id: number) => lotes.find((l) => l.id === id)?.numero ?? String(id)
 
   return (
-    <section aria-label="Kardex" className="space-y-3 rounded-lg border bg-white p-4">
+    <section aria-label="Kardex" className="space-y-3 rounded-lg border bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Kardex: {insumo.nombre}</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -69,7 +69,6 @@ export function KardexPanel({ insumo, onCerrar }: Props) {
             archivo={`kardex_${insumo.codigo}`}
             detalle={`Kardex: ${insumo.codigo}`}
             disabled={cargando || movimientos.length === 0}
-            className="inline-flex items-center gap-2 rounded border px-3 py-1.5 text-sm disabled:opacity-50"
             obtenerHojas={() =>
               hojaKardex(movimientos, numeroDeLote, [
                 `Ecoimagen Rocafuerte — Kardex: ${insumo.nombre} (${insumo.codigo})`,
@@ -103,7 +102,7 @@ export function KardexPanel({ insumo, onCerrar }: Props) {
       {error && (
         <p
           role="alert"
-          className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800"
+          className="rounded border border-destructive/40 bg-error p-2 text-sm text-error-fg"
         >
           {error}
         </p>
@@ -111,11 +110,11 @@ export function KardexPanel({ insumo, onCerrar }: Props) {
       {cargando ? (
         <p role="status">Cargando…</p>
       ) : movimientos.length === 0 ? (
-        <p className="text-sm text-slate-600">Sin movimientos.</p>
+        <p className="text-sm text-muted-foreground">Sin movimientos.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b bg-slate-100">
+            <thead className="border-b bg-muted">
               <tr>
                 <th className="p-2">Fecha</th>
                 <th className="p-2">Tipo</th>
