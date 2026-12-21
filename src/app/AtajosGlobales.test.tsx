@@ -1,5 +1,15 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render as renderBase, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { AtajosGlobales } from './AtajosGlobales'
+
+function render(ui: ReactElement) {
+  return renderBase(<MemoryRouter>{ui}</MemoryRouter>)
+}
+
+function Ruta() {
+  return <p data-testid="ruta">{useLocation().pathname}</p>
+}
 
 describe('AtajosGlobales', () => {
   it('Ctrl+Enter envía el formulario con el foco', () => {
@@ -60,5 +70,28 @@ describe('AtajosGlobales', () => {
     )
     fireEvent.keyDown(document.body, { key: '?' })
     expect(screen.queryByRole('dialog', { name: 'Atajos de teclado' })).not.toBeInTheDocument()
+  })
+
+  it('F8 abre Turnos del día solo si el rol lo tiene', () => {
+    render(
+      <>
+        <AtajosGlobales conTurnos />
+        <Ruta />
+      </>,
+    )
+    fireEvent.keyDown(document.body, { key: 'F8' })
+    expect(screen.getByTestId('ruta')).toHaveTextContent('/turnos')
+  })
+
+  it('F8 no hace nada sin permiso de Turnos', () => {
+    render(
+      <>
+        <AtajosGlobales />
+        <Ruta />
+      </>,
+    )
+    fireEvent.keyDown(document.body, { key: 'F8' })
+    expect(screen.getByTestId('ruta')).toHaveTextContent('/')
+    expect(screen.getByTestId('ruta')).not.toHaveTextContent('/turnos')
   })
 })

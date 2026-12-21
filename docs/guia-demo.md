@@ -82,7 +82,7 @@ La contraseña de todos es **`Demo2026!`**. Es inventada y solo sirve en su PC.
 
 El menú está a la **izquierda**, agrupado en **Atención** (Recepción, Caja, Egresos), **Resultados** (Estudios, Bandeja) y **Gestión** (Catálogo, Inventario, Panel del negocio, etc.). **Inicio** va suelto arriba. Cada rol solo ve lo que le toca. El botón de la esquina superior izquierda contrae el menú, y **Cerrar sesión** está al pie.
 
-La pantalla **Inicio** cambia según el rol: Recepción ve el estado de su caja, los turnos de hoy y los resultados listos; el Técnico, sus estudios pendientes; el Administrador, cifras del día y alertas; el Dueño, el **Panel del negocio** completo. Con la demo recién iniciada hay pocos datos: es normal.
+La pantalla **Inicio** cambia según el rol: Recepción ve el estado de su caja, los turnos de hoy y los resultados listos; el Técnico, sus estudios pendientes; el Administrador, cifras del día y alertas; el Dueño, el **Panel del negocio** completo. En la demo, Administrador y Dueño ven además «Respaldos locales: No aplica (demo en la nube)». Con la demo recién iniciada hay pocos datos: es normal.
 
 **Atajo útil:** pulse **Ctrl + K** (o **F2**) en cualquier pantalla para buscar un paciente por cédula o nombre y abrir su ficha. Con **?** se ve la lista de atajos.
 
@@ -131,6 +131,13 @@ Por ahora se cobra en efectivo y por transferencia. No hay cobro con tarjeta.
 3. Botón **Terminar**.
 
 Para imprimir en la impresora térmica real, siga la sección _Impresora térmica de 80 mm_ del [README](../README.md#impresora-térmica-de-80-mm). Aún no se ha probado en una impresora real: díganos cómo sale.
+
+### Ver los turnos del día
+
+1. Menú **Turnos del día**. En **Lista** debe verse el turno de Laboratorio y el de Ecografía recién creados, en **En espera**, y los contadores arriba.
+2. Pestaña **Cola**: cada área tiene su columna y el primer turno en espera lleva la marca **Siguiente**.
+3. Entre como técnico, inicie un estudio y vuelva a esta pantalla: el turno pasa a **En atención** sin recargar.
+4. Pruebe el botón **Listos para entregar**, las acciones de cada turno, el atajo **F8** y la tarjeta **En espera** del Inicio de Recepción.
 
 ### Tema claro o noche y atajos
 

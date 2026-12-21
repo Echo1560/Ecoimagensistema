@@ -29,6 +29,7 @@ export interface ItemMenu {
 export const MENU: readonly ItemMenu[] = [
   { ruta: '/', etiqueta: 'Inicio', roles: ['admin', 'dueno', 'recepcion', 'tecnico'] },
   { ruta: '/recepcion', etiqueta: 'Recepción', roles: ['admin', 'dueno', 'recepcion'] },
+  { ruta: '/turnos', etiqueta: 'Turnos del día', roles: ['admin', 'dueno', 'recepcion'] },
   { ruta: '/estudios', etiqueta: 'Estudios', roles: ['admin', 'dueno', 'tecnico'] },
   { ruta: '/caja', etiqueta: 'Caja', roles: ['admin', 'dueno', 'recepcion'] },
   { ruta: '/egresos', etiqueta: 'Egresos', roles: ['admin', 'dueno', 'recepcion'] },

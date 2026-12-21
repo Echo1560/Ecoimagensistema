@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { AppLayout } from '@/app/AppLayout'
 import { AuditoriaPage } from '@/features/auditoria/AuditoriaPage'
@@ -16,18 +17,40 @@ import { AlertasPage } from '@/features/inventario/AlertasPage'
 import { InventarioPage } from '@/features/inventario/InventarioPage'
 import { ProveedoresPage } from '@/features/inventario/ProveedoresPage'
 import { RecetaPage } from '@/features/inventario/RecetaPage'
-import type { Paciente } from '@/features/pacientes/api'
+import { obtenerPaciente, type Paciente } from '@/features/pacientes/api'
 import { RecepcionPage } from '@/features/pacientes/RecepcionPage'
 import { ResultadosPacientePage } from '@/features/resultados-paciente/ResultadosPacientePage'
 import { PanelNegocioPage } from '@/features/panel/PanelNegocioPage'
 import { InicioPage } from '@/features/inicio/InicioPage'
 import { UiShowcasePage } from '@/app/UiShowcasePage'
+import { TurnosPage } from '@/features/turnos/TurnosPage'
 import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 
 /** Reabre Recepción con la ficha elegida en el buscador global; `key` la remonta en cada búsqueda. */
 function RecepcionRuta() {
   const ubicacion = useLocation()
-  const paciente = (ubicacion.state as { paciente?: Paciente } | null)?.paciente
+  const estado = ubicacion.state as { paciente?: Paciente; pacienteId?: number } | null
+  const [cargado, setCargado] = useState<{ clave: string; paciente: Paciente | null } | null>(null)
+  const id = estado?.paciente ? undefined : estado?.pacienteId
+  useEffect(() => {
+    if (id === undefined) return
+    let vigente = true
+    obtenerPaciente(id)
+      .catch(() => null)
+      .then((p) => vigente && setCargado({ clave: ubicacion.key, paciente: p }))
+    return () => {
+      vigente = false
+    }
+  }, [id, ubicacion.key])
+  // Viene de Turnos del día: se espera a la ficha para abrirla directo.
+  if (id !== undefined && cargado?.clave !== ubicacion.key) {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        Abriendo la ficha del paciente…
+      </p>
+    )
+  }
+  const paciente = estado?.paciente ?? cargado?.paciente ?? undefined
   return <RecepcionPage key={ubicacion.key} pacienteInicial={paciente} />
 }
 
@@ -42,6 +65,7 @@ export function AppRoutes() {
           <Route index element={<InicioPage />} />
           <Route element={<RutaProtegida roles={['admin', 'dueno', 'recepcion']} />}>
             <Route path="recepcion" element={<RecepcionRuta />} />
+            <Route path="turnos" element={<TurnosPage />} />
             <Route path="catalogo" element={<CatalogoPage />} />
             <Route path="caja" element={<CajaPage />} />
             <Route path="egresos" element={<EgresosPage />} />

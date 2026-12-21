@@ -8,6 +8,7 @@ import {
   FlaskConical,
   Home,
   Inbox,
+  ListOrdered,
   Package,
   ScrollText,
   Truck,
@@ -37,6 +38,7 @@ interface Presentacion {
 export const PRESENTACION: Record<string, Presentacion> = {
   '/': { icono: Home },
   '/recepcion': { icono: UserRound, grupo: 'Atención' },
+  '/turnos': { icono: ListOrdered, grupo: 'Atención' },
   '/caja': { icono: Wallet, grupo: 'Atención' },
   '/egresos': { icono: Receipt, grupo: 'Atención' },
   '/estudios': { icono: FlaskConical, grupo: 'Resultados' },
