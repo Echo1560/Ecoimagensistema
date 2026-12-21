@@ -71,12 +71,13 @@ for (const tema of ['claro', 'noche'] as const) {
     await page.getByRole('button', { name: 'Guardar' }).click()
 
     // 4. Cobro de esa orden (caja abierta por el usuario) y turno con la marca «Con cita».
-    await expect(page.getByText(/nació de la cita/)).toBeVisible()
     const abrir = page.getByLabel('Fondo inicial (USD)')
-    if (await abrir.isVisible().catch(() => false)) {
+    await expect(abrir.or(page.getByLabel('Efectivo recibido (USD)'))).toBeVisible()
+    if (await abrir.isVisible()) {
       await abrir.fill('50')
       await page.getByRole('button', { name: 'Abrir caja' }).last().click()
     }
+    await expect(page.getByText(/nació de la cita/)).toBeVisible()
     await page.getByLabel('Efectivo recibido (USD)').fill('100')
     await page.getByRole('button', { name: 'Cobrar' }).click()
     await expect(page.getByLabel('Orden cobrada').getByText('Orden pagada')).toBeVisible()
