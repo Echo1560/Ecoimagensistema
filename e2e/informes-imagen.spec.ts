@@ -35,9 +35,16 @@ test('Eco: redactar con plantilla → firmar → corregir → Recepción imprime
   // 1. Recepción: caja, paciente y orden de ecografía pagada por transferencia
   await entrar(page, 'recepcion@ejemplo.test')
   await page.getByRole('link', { name: 'Caja' }).click()
-  await page.getByLabel('Fondo inicial (USD)').fill('50')
-  await page.getByRole('button', { name: 'Abrir caja' }).last().click()
-  await expect(page.getByRole('heading', { name: 'Cuadre' })).toBeVisible()
+  // Otro recorrido pudo dejar la caja abierta: solo se abre (y luego se cierra) si estaba cerrada.
+  const fondo = page.getByLabel('Fondo inicial (USD)')
+  const cuadre = page.getByRole('heading', { name: 'Cuadre' })
+  await expect(fondo.or(cuadre)).toBeVisible()
+  const abriCaja = await fondo.isVisible()
+  if (abriCaja) {
+    await fondo.fill('50')
+    await page.getByRole('button', { name: 'Abrir caja' }).last().click()
+    await expect(cuadre).toBeVisible()
+  }
   await page.getByRole('link', { name: 'Recepción' }).click()
   await page.locator('#busqueda-paciente').fill(CEDULA)
   await page.keyboard.press('Enter')
@@ -129,15 +136,17 @@ test('Eco: redactar con plantilla → firmar → corregir → Recepción imprime
   await expect(hoja.locator('[data-membrete="a4"]')).toBeVisible()
   await page.emulateMedia({ media: 'screen' })
 
-  // 6. Se deja la caja cerrada
-  await page.getByRole('link', { name: 'Caja' }).click()
-  await page.getByLabel('Billete de $50').fill('1')
-  await expect(page.getByText('La caja cuadra')).toBeVisible()
-  await page.getByRole('button', { name: 'Cerrar caja' }).click()
-  await page.getByRole('button', { name: 'Sí, cerrar caja' }).click()
-  await expect(
-    page.getByLabel('Reporte de cierre de caja').getByText('CIERRE DE CAJA'),
-  ).toBeVisible()
+  // 6. Se deja la caja como estaba
+  if (abriCaja) {
+    await page.getByRole('link', { name: 'Caja' }).click()
+    await page.getByLabel('Billete de $50').fill('1')
+    await expect(page.getByText('La caja cuadra')).toBeVisible()
+    await page.getByRole('button', { name: 'Cerrar caja' }).click()
+    await page.getByRole('button', { name: 'Sí, cerrar caja' }).click()
+    await expect(
+      page.getByLabel('Reporte de cierre de caja').getByText('CIERRE DE CAJA'),
+    ).toBeVisible()
+  }
 })
 
 for (const tema of ['claro', 'noche'] as const) {
