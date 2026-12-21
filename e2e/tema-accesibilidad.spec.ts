@@ -16,6 +16,8 @@ type Pantalla = {
   nombre: string
   titulo: string
   preparar?: (page: Page) => Promise<void>
+  /** Solo antes de la captura: oculta lo que depende del día y no estaba en la línea base. */
+  prepararCaptura?: (page: Page) => Promise<void>
 }
 
 // Panel: rango libre de los últimos 30 días. Los datos demo son relativos a hoy, así que la
@@ -40,7 +42,15 @@ async function rangoUltimos30Dias(page: Page) {
 
 // Pantallas principales del administrador (ven todo el menú).
 const PANTALLAS: Pantalla[] = [
-  { ruta: '/', nombre: 'inicio', titulo: 'Inicio' },
+  {
+    ruta: '/',
+    nombre: 'inicio',
+    titulo: 'Inicio',
+    // «Resumen de ayer» (TITA-250) cambia con el día: se oculta para no mover la línea base.
+    prepararCaptura: async (page) => {
+      await page.addStyleTag({ content: '[data-testid="resumen-ayer"]{display:none!important}' })
+    },
+  },
   { ruta: '/catalogo', nombre: 'catalogo', titulo: 'Catálogo de servicios' },
   { ruta: '/inventario', nombre: 'inventario', titulo: 'Inventario' },
   {
@@ -50,6 +60,11 @@ const PANTALLAS: Pantalla[] = [
     preparar: rangoUltimos30Dias,
   },
   { ruta: '/_ui', nombre: 'componentes', titulo: 'Componentes base' },
+]
+
+// Pantallas nuevas sin línea base visual: solo accesibilidad.
+const PANTALLAS_SOLO_AXE: Pantalla[] = [
+  { ruta: '/cuenta', nombre: 'mi-cuenta', titulo: 'Mi cuenta' },
 ]
 
 async function fijarTema(page: Page, tema: Tema) {
@@ -99,7 +114,7 @@ for (const tema of TEMAS) {
       await expect(page).toHaveScreenshot(`login-${tema}.png`, { maxDiffPixelRatio: 0.02 })
     })
 
-    for (const p of PANTALLAS) {
+    for (const p of [...PANTALLAS, ...PANTALLAS_SOLO_AXE]) {
       test(`${p.nombre}: accesibilidad AA (${tema})`, async ({ page }) => {
         await entrarAdmin(page)
         await abrir(page, p.ruta, p.titulo)
@@ -107,11 +122,14 @@ for (const tema of TEMAS) {
         const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
         expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
       })
+    }
 
+    for (const p of PANTALLAS) {
       test(`${p.nombre}: captura (${tema})`, async ({ page }) => {
         await entrarAdmin(page)
         await abrir(page, p.ruta, p.titulo)
         await p.preparar?.(page)
+        await p.prepararCaptura?.(page)
         await expect(page).toHaveScreenshot(`${p.nombre}-${tema}.png`, {
           maxDiffPixelRatio: 0.02,
           animations: 'disabled',

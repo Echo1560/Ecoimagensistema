@@ -221,6 +221,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"config_resumen_diario": {
+                  Row: {
+                    "hora": string,"id": boolean,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "hora"?: string,"id"?: boolean,"updated_at"?: string
+                  }
+                  Update: {
+                    "hora"?: string,"id"?: boolean,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"conteo_denominacion": {
                   Row: {
                     "cantidad": number,"cierre_id": number,"created_at": string,"created_by": string | null,"denominacion": number,"id": number,"subtotal": number | null,"tipo": string,"updated_at": string
@@ -713,6 +727,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"medico": {
+                  Row: {
+                    "activo": boolean,"clave": string | null,"created_at": string,"created_by": string | null,"especialidad": string | null,"fusionado_at": string | null,"fusionado_en_id": number | null,"fusionado_por": string | null,"id": number,"institucion": string | null,"motivo_fusion": string | null,"nombres": string,"telefono": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"clave"?: never,"created_at"?: string,"created_by"?: string | null,"especialidad"?: string | null,"fusionado_at"?: string | null,"fusionado_en_id"?: number | null,"fusionado_por"?: string | null,"id"?: never,"institucion"?: string | null,"motivo_fusion"?: string | null,"nombres": string,"telefono"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "activo"?: boolean,"clave"?: never,"created_at"?: string,"created_by"?: string | null,"especialidad"?: string | null,"fusionado_at"?: string | null,"fusionado_en_id"?: number | null,"fusionado_por"?: string | null,"id"?: never,"institucion"?: string | null,"motivo_fusion"?: string | null,"nombres"?: string,"telefono"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "medico_fusionado_en_id_fkey"
+      columns: ["fusionado_en_id"]
+isOneToOne: false
+      referencedRelation: "medico"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"movimiento_inventario": {
                   Row: {
                     "cantidad": number,"created_at": string,"estudio_id": number | null,"id": number,"insumo_id": number,"lote_id": number,"motivo": string | null,"proveedor_id": number | null,"saldo_lote": number,"tipo": string,"usuario_id": string | null
@@ -765,14 +799,14 @@ isOneToOne: false
                   ]
                 },"notificacion": {
                   Row: {
-                    "canal": string,"created_at": string,"destinatario": string,"enviada_at": string | null,"estado": string,"estudio_id": number | null,"id": number,"intentos": number,"orden_id": number,"paciente_id": number,"payload": Json | null,"proximo_intento_at": string,"solicitud_id": number | null,"tipo": string,"ultimo_error": string | null,"updated_at": string,"vence_at": string
+                    "canal": string,"created_at": string,"destinatario": string,"enviada_at": string | null,"estado": string,"estudio_id": number | null,"id": number,"intentos": number,"orden_id": number | null,"paciente_id": number | null,"payload": Json | null,"proximo_intento_at": string,"resumen_fecha": string | null,"resumen_version": number | null,"solicitud_id": number | null,"tipo": string,"ultimo_error": string | null,"updated_at": string,"usuario_id": string | null,"vence_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "canal"?: string,"created_at"?: string,"destinatario": string,"enviada_at"?: string | null,"estado"?: string,"estudio_id"?: number | null,"id"?: never,"intentos"?: number,"orden_id": number,"paciente_id": number,"payload"?: Json | null,"proximo_intento_at"?: string,"solicitud_id"?: number | null,"tipo": string,"ultimo_error"?: string | null,"updated_at"?: string,"vence_at": string
+                    "canal"?: string,"created_at"?: string,"destinatario": string,"enviada_at"?: string | null,"estado"?: string,"estudio_id"?: number | null,"id"?: never,"intentos"?: number,"orden_id"?: number | null,"paciente_id"?: number | null,"payload"?: Json | null,"proximo_intento_at"?: string,"resumen_fecha"?: string | null,"resumen_version"?: number | null,"solicitud_id"?: number | null,"tipo": string,"ultimo_error"?: string | null,"updated_at"?: string,"usuario_id"?: string | null,"vence_at": string
                   }
                   Update: {
-                    "canal"?: string,"created_at"?: string,"destinatario"?: string,"enviada_at"?: string | null,"estado"?: string,"estudio_id"?: number | null,"id"?: never,"intentos"?: number,"orden_id"?: number,"paciente_id"?: number,"payload"?: Json | null,"proximo_intento_at"?: string,"solicitud_id"?: number | null,"tipo"?: string,"ultimo_error"?: string | null,"updated_at"?: string,"vence_at"?: string
+                    "canal"?: string,"created_at"?: string,"destinatario"?: string,"enviada_at"?: string | null,"estado"?: string,"estudio_id"?: number | null,"id"?: never,"intentos"?: number,"orden_id"?: number | null,"paciente_id"?: number | null,"payload"?: Json | null,"proximo_intento_at"?: string,"resumen_fecha"?: string | null,"resumen_version"?: number | null,"solicitud_id"?: number | null,"tipo"?: string,"ultimo_error"?: string | null,"updated_at"?: string,"usuario_id"?: string | null,"vence_at"?: string
                   }
                   Relationships: [
                     {
@@ -810,6 +844,18 @@ isOneToOne: false
       columns: ["paciente_id"]
 isOneToOne: false
       referencedRelation: "paciente_basico"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificacion_resumen_fecha_fkey"
+      columns: ["resumen_fecha"]
+isOneToOne: false
+      referencedRelation: "resumen_diario"
+      referencedColumns: ["fecha"]
+    },{
+      foreignKeyName: "notificacion_usuario_id_fkey"
+      columns: ["usuario_id"]
+isOneToOne: false
+      referencedRelation: "perfil_usuario"
       referencedColumns: ["id"]
     }
                   ]
@@ -853,17 +899,23 @@ isOneToOne: false
                   ]
                 },"orden": {
                   Row: {
-                    "adjunto_orden": string | null,"anulado_at": string | null,"anulado_por": string | null,"codigo": string,"created_at": string,"created_by": string | null,"descuento": number,"descuento_autorizado_por": string | null,"descuento_motivo": string | null,"estado_pago": string,"fecha": string,"id": number,"medico_solicitante": string | null,"motivo_anulacion": string | null,"origen": string,"paciente_id": number,"subtotal": number,"total": number | null,"updated_at": string
+                    "adjunto_orden": string | null,"anulado_at": string | null,"anulado_por": string | null,"codigo": string,"created_at": string,"created_by": string | null,"descuento": number,"descuento_autorizado_por": string | null,"descuento_motivo": string | null,"estado_pago": string,"fecha": string,"id": number,"medico_id": number | null,"medico_solicitante": string | null,"motivo_anulacion": string | null,"origen": string,"paciente_id": number,"subtotal": number,"total": number | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "adjunto_orden"?: string | null,"anulado_at"?: string | null,"anulado_por"?: string | null,"codigo": string,"created_at"?: string,"created_by"?: string | null,"descuento"?: number,"descuento_autorizado_por"?: string | null,"descuento_motivo"?: string | null,"estado_pago"?: string,"fecha": string,"id"?: never,"medico_solicitante"?: string | null,"motivo_anulacion"?: string | null,"origen": string,"paciente_id": number,"subtotal": number,"total"?: never,"updated_at"?: string
+                    "adjunto_orden"?: string | null,"anulado_at"?: string | null,"anulado_por"?: string | null,"codigo": string,"created_at"?: string,"created_by"?: string | null,"descuento"?: number,"descuento_autorizado_por"?: string | null,"descuento_motivo"?: string | null,"estado_pago"?: string,"fecha": string,"id"?: never,"medico_id"?: number | null,"medico_solicitante"?: string | null,"motivo_anulacion"?: string | null,"origen": string,"paciente_id": number,"subtotal": number,"total"?: never,"updated_at"?: string
                   }
                   Update: {
-                    "adjunto_orden"?: string | null,"anulado_at"?: string | null,"anulado_por"?: string | null,"codigo"?: string,"created_at"?: string,"created_by"?: string | null,"descuento"?: number,"descuento_autorizado_por"?: string | null,"descuento_motivo"?: string | null,"estado_pago"?: string,"fecha"?: string,"id"?: never,"medico_solicitante"?: string | null,"motivo_anulacion"?: string | null,"origen"?: string,"paciente_id"?: number,"subtotal"?: number,"total"?: never,"updated_at"?: string
+                    "adjunto_orden"?: string | null,"anulado_at"?: string | null,"anulado_por"?: string | null,"codigo"?: string,"created_at"?: string,"created_by"?: string | null,"descuento"?: number,"descuento_autorizado_por"?: string | null,"descuento_motivo"?: string | null,"estado_pago"?: string,"fecha"?: string,"id"?: never,"medico_id"?: number | null,"medico_solicitante"?: string | null,"motivo_anulacion"?: string | null,"origen"?: string,"paciente_id"?: number,"subtotal"?: number,"total"?: never,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "orden_medico_id_fkey"
+      columns: ["medico_id"]
+isOneToOne: false
+      referencedRelation: "medico"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "orden_paciente_id_fkey"
       columns: ["paciente_id"]
 isOneToOne: false
@@ -1199,6 +1251,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"resumen_diario": {
+                  Row: {
+                    "created_at": string,"datos": NonNullable<Json>,"fecha": string,"generado_at": string,"huella": string,"origen": string,"programado_at": string | null,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"datos": NonNullable<Json>,"fecha": string,"generado_at"?: string,"huella": string,"origen": string,"programado_at"?: string | null,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"datos"?: NonNullable<Json>,"fecha"?: string,"generado_at"?: string,"huella"?: string,"origen"?: string,"programado_at"?: string | null,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"servicio": {
                   Row: {
                     "activo": boolean,"area": string,"codigo": string,"created_at": string,"horas_estimadas": number,"id": number,"nombre": string,"precio": number,"tiempo_entrega": string,"updated_at": string
@@ -1235,6 +1301,26 @@ isOneToOne: false
       foreignKeyName: "sesion_caja_cajero_id_fkey"
       columns: ["cajero_id"]
 isOneToOne: false
+      referencedRelation: "perfil_usuario"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"suscripcion_resumen_diario": {
+                  Row: {
+                    "activo": boolean,"created_at": string,"updated_at": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"created_at"?: string,"updated_at"?: string,"usuario_id": string
+                  }
+                  Update: {
+                    "activo"?: boolean,"created_at"?: string,"updated_at"?: string,"usuario_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "suscripcion_resumen_diario_usuario_id_fkey"
+      columns: ["usuario_id"]
+isOneToOne: true
       referencedRelation: "perfil_usuario"
       referencedColumns: ["id"]
     }
@@ -1591,6 +1677,9 @@ isOneToOne: false
 "actualizar_datos_centro":
 { Args: { "p_correo"?: string,"p_direccion"?: string,"p_logo_ruta"?: string,"p_nombre_comercial": string,"p_razon_social"?: string,"p_ruc"?: string,"p_telefonos"?: string }; Returns: Json
                            },
+"actualizar_medico":
+{ Args: { "p_activo"?: boolean,"p_especialidad"?: string,"p_id": number,"p_institucion"?: string,"p_nombres": string,"p_telefono"?: string }; Returns: Json
+                           },
 "adjuntos_orden_huerfanos":
 { Args: { "p_limite"?: number,"p_umbral"?: string }; Returns: string[]
                            },
@@ -1616,6 +1705,11 @@ isOneToOne: false
                            },
 "autorizar_lote_rojo":
 { Args: { "p_lote_id": number,"p_motivo": string }; Returns: Json
+                           },
+"buscar_medicos":
+{ Args: { "p_incluir_inactivos"?: boolean,"p_limite"?: number,"p_texto"?: string }; Returns: {
+              "activo": boolean,"especialidad": string,"id": number,"institucion": string,"nombres": string,"ordenes": number,"telefono": string
+            }[]
                            },
 "buscar_pacientes":
 { Args: { "p_limite"?: number,"p_texto": string }; Returns: {
@@ -1653,14 +1747,20 @@ isOneToOne: false
 "cerrar_caja":
 { Args: { "p_conteo": Json,"p_observacion"?: string,"p_sesion_id": number }; Returns: Json
                            },
+"configurar_hora_resumen_diario":
+{ Args: { "p_hora": string }; Returns: Json
+                           },
 "costo_consumo":
 { Args: { "p_desde": string,"p_hasta": string }; Returns: Json
                            },
 "crear_enlace_resultado":
 { Args: { "p_orden_id": number }; Returns: Json
                            },
+"crear_medico":
+{ Args: { "p_especialidad"?: string,"p_institucion"?: string,"p_nombres": string,"p_telefono"?: string }; Returns: Json
+                           },
 "crear_orden":
-{ Args: { "p_adjunto_orden"?: string,"p_autorizacion_descuento"?: string,"p_medico_solicitante"?: string,"p_origen"?: string,"p_paciente_id": number,"p_servicios": (number)[] }; Returns: Json
+{ Args: { "p_adjunto_orden"?: string,"p_autorizacion_descuento"?: string,"p_medico_id"?: number,"p_medico_solicitante"?: string,"p_origen"?: string,"p_paciente_id": number,"p_servicios": (number)[] }; Returns: Json
                            },
 "crear_orden_de_cita":
 { Args: { "p_cita_id": number,"p_paciente_id"?: number }; Returns: Json
@@ -1709,6 +1809,12 @@ isOneToOne: false
 "firmar_correccion_informe":
 { Args: { "p_estudio_id": number }; Returns: Json
                            },
+"fusionar_medicos":
+{ Args: { "p_destino_id": number,"p_motivo": string,"p_origen_id": number }; Returns: Json
+                           },
+"generar_resumen_diario":
+{ Args: { "p_fecha"?: string }; Returns: Json
+                           },
 "guardar_bloqueo_agenda":
 { Args: { "p_activo"?: boolean,"p_area": string,"p_fecha": string,"p_hora_fin": string,"p_hora_inicio": string,"p_id": number,"p_motivo": string }; Returns: number
                            },
@@ -1751,6 +1857,9 @@ isOneToOne: false
 "marcar_reposicion_pedida":
 { Args: { "p_id": number }; Returns: Json
                            },
+"mi_resumen_diario":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "ordenes_paciente":
 { Args: { "p_limite"?: number,"p_paciente_id": number }; Returns: Json
                            },
@@ -1778,11 +1887,19 @@ isOneToOne: false
 "registrar_pagos":
 { Args: { "p_orden_id": number,"p_pagos": Json }; Returns: Json
                            },
+"reporte_medicos":
+{ Args: { "p_desde": string,"p_hasta": string }; Returns: {
+              "especialidad": string,"estudios": number,"estudios_den": number,"estudios_eco": number,"estudios_lab": number,"estudios_rx": number,"ingresos": number,"ingresos_den": number,"ingresos_eco": number,"ingresos_lab": number,"ingresos_rx": number,"institucion": string,"medico_id": number,"nombres": string,"ordenes": number
+            }[]
+                           },
 "resolver_faltante":
 { Args: { "p_faltante_id": number,"p_nota": string }; Returns: Json
                            },
 "resultados_estudio":
 { Args: { "p_estudio_id": number,"p_version"?: number }; Returns: Json
+                           },
+"resumen_diario":
+{ Args: { "p_fecha"?: string }; Returns: Json
                            },
 "resumen_valores_criticos_hoy":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -1797,6 +1914,9 @@ isOneToOne: false
                            },
 "salida_manual":
 { Args: { "p_cantidad": number,"p_lote_id": number,"p_motivo": string,"p_tipo"?: string }; Returns: Json
+                           },
+"suscribir_resumen_diario":
+{ Args: { "p_activo": boolean }; Returns: Json
                            },
 "validar_estudio":
 { Args: { "p_estudio_id": number,"p_medio"?: string,"p_notificado_a"?: string,"p_notificado_at"?: string }; Returns: Json

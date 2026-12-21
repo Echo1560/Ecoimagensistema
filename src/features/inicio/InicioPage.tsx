@@ -25,6 +25,7 @@ import {
 import { PanelNegocioContenido } from '@/features/panel/PanelNegocioPage'
 import { AvisoCriticos } from '@/features/criticos/AvisoCriticos'
 import { AvisoRespaldo } from './AvisoRespaldo'
+import { ResumenAyer } from './ResumenAyer'
 import { Cifra } from './Cifra'
 import type { ResumenBandeja } from './resumen'
 
@@ -222,6 +223,7 @@ export function InicioPage() {
       {(rol === 'admin' || rol === 'dueno') && <AvisoRespaldo />}
       {rol === 'recepcion' && <Recepcion />}
       {rol === 'tecnico' && <Tecnico />}
+      {(rol === 'admin' || rol === 'dueno') && <ResumenAyer />}
       {rol === 'admin' && <Admin />}
       {rol === 'dueno' && <PanelNegocioContenido />}
     </div>

@@ -34,6 +34,7 @@ import {
 } from './api'
 import { calcularCobro } from './cobro'
 import { ImprimirOrden } from './ImprimirOrden'
+import { SelectorMedico, type MedicoElegido } from '@/features/medicos/SelectorMedico'
 import { Button } from '@/components/ui/button'
 
 /** Orden que ya creó «Llegó → Crear orden» desde la agenda (TITA-254): solo falta cobrarla. */
@@ -72,7 +73,7 @@ export function NuevaOrden({ paciente, onCerrar, ordenDeCita }: Props) {
   const [aviso, setAviso] = useState('')
   const [cargandoPerfil, setCargandoPerfil] = useState(false)
   const [origen, setOrigen] = useState<'VENTANILLA' | 'EXTERNA'>('VENTANILLA')
-  const [medico, setMedico] = useState('')
+  const [medico, setMedico] = useState<MedicoElegido>({ id: null, texto: '' })
   const [archivo, setArchivo] = useState<File | null>(null)
   // Ruta del adjunto ya subido (archivo + ruta), para no volver a subirlo en un reintento.
   const subido = useRef<{ archivo: File; ruta: string } | null>(null)
@@ -277,7 +278,8 @@ export function NuevaOrden({ paciente, onCerrar, ordenDeCita }: Props) {
           pacienteId: paciente.id,
           servicios: elegidos.map((s) => s.id),
           origen,
-          medico,
+          medico: medico.texto,
+          medicoId: medico.id,
           adjunto,
           autorizacionDescuento: token,
         })
@@ -571,15 +573,10 @@ export function NuevaOrden({ paciente, onCerrar, ordenDeCita }: Props) {
               <option value="EXTERNA">Externa (orden de otro médico)</option>
             </select>
           </label>
-          <label className="block text-sm font-medium">
+          <div className="block text-sm font-medium">
             Médico solicitante (opcional)
-            <input
-              value={medico}
-              onChange={(e) => setMedico(e.target.value)}
-              maxLength={150}
-              className={CLASE_CAMPO}
-            />
-          </label>
+            <SelectorMedico value={medico} onChange={setMedico} className={CLASE_CAMPO} />
+          </div>
         </div>
         {origen === 'EXTERNA' && (
           <label className="block text-sm font-medium">

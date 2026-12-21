@@ -117,6 +117,7 @@ Si ese paciente ya existe porque hizo el recorrido antes, se abre su ficha: siga
 2. En **Buscar servicio** escriba `ECO-ABD` y pulse Enter.
 3. Escriba `LAB-BH` y pulse Enter. El total debe ser **$31,00**.
    - _Opcional:_ en vez de uno por uno, escriba `prenatal` y elija el resultado marcado **Perfil**: se agregan todos sus servicios de una vez y se pueden quitar uno a uno. Los perfiles se ven y editan en **Catálogo → Perfiles de laboratorio** (administrador o dueño).
+   - _Opcional:_ en **Médico solicitante** escriba `Dr. Demo`; como no existe, elija **+ Agregar Dr. Demo** (un clic) y queda seleccionado.
 4. Deje **Descuento** vacío.
 5. En **Transferencia (USD)** escriba `11`.
 6. En **Referencia de la transferencia** escriba `DEMO-001`.
@@ -209,6 +210,9 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 4. Anote **Ingresos**, **Egresos** y **Utilidad**. Abra **Estado de resultados** en **Gestión**, elija el mismo periodo y compruebe que las tres cifras **coinciden**.
 5. Si acaba de hacer el recorrido de arriba, verá en el panel el cobro de $31,00 y el faltante de $1,00 de la caja.
 6. Pulse **Exportar a Excel** en el panel: se descarga un archivo con las mismas cifras. Ábralo y compruebe que los totales coinciden con la pantalla.
+7. Abra **Médicos** (Gestión) y compruebe que «Dr. Demo» está en el catálogo; si lo escribe otra vez distinto («Dr Demo»), **Fusionar** une los duplicados. Luego abra **Reporte por médico**, elija el mes y vea las órdenes y los ingresos de cada médico.
+8. Mire la tarjeta **Resumen de ayer** en Inicio: son las cifras de la jornada anterior (si ayer no hubo movimiento, sale en cero).
+9. Abra **Mi cuenta** (enlace bajo su nombre en el menú) y active **Recibir el resumen diario por correo**. Sin correo configurado queda en cola, que es lo esperado en la demo.
 
 ## Apagar la demo y volver a empezar
 

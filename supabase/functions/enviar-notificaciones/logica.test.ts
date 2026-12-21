@@ -349,3 +349,50 @@ describe('validarRemitente', () => {
     expect(elegirProveedor(entorno)).toBeNull()
   })
 })
+
+describe('RESUMEN_DIARIO (TITA-250)', () => {
+  const RESUMEN = {
+    id: 9,
+    tipo: 'RESUMEN_DIARIO',
+    destinatario: 'dueno@ejemplo.test',
+    datos: {
+      fecha: '2020-05-10',
+      usuario: 'Dueño Prueba',
+      version: 2,
+      ingresos: '80.00',
+      egresos: '20.00',
+      utilidad: '60.00',
+      ordenes: 2,
+      estudios: 4,
+      otros_ingresos: '5.00',
+      formas_pago: [
+        { metodo: 'EFECTIVO', monto: '50.00' },
+        { metodo: 'TRANSFERENCIA', monto: '30.00' },
+      ],
+      areas: [{ area: 'LAB', nombre: 'Laboratorio', ingresos: '10.00', ordenes: 1, estudios: 1 }],
+      alertas: { atrasados: 3, cajas_abiertas: 0, inventario: { lotes_vencidos: 1, faltantes: 0 } },
+    },
+  }
+
+  it('lee el resumen y arma el correo con cifras y alertas', () => {
+    const s = leerSolicitud(RESUMEN)
+    expect(s?.resumen?.ingresos).toBe(80)
+    const c = armarCorreo(s as Solicitud)
+    expect(c.asunto).toContain('10/05/2020')
+    expect(c.asunto).toContain('versión 2')
+    expect(c.texto).toContain('Utilidad del día: $60.00')
+    expect(c.texto).toContain('3 estudio(s) atrasado(s)')
+    expect(c.texto).toContain('1 lote(s) vencido(s)')
+    expect(c.html).toContain('<li>Laboratorio:')
+  })
+
+  it('rechaza un resumen con cifras inválidas', () => {
+    expect(leerSolicitud({ ...RESUMEN, datos: { ...RESUMEN.datos, ingresos: 'x' } })).toBeNull()
+    expect(leerSolicitud({ ...RESUMEN, datos: { ...RESUMEN.datos, areas: null } })).toBeNull()
+  })
+
+  it('escapa el HTML del nombre', () => {
+    const s = leerSolicitud({ ...RESUMEN, datos: { ...RESUMEN.datos, usuario: '<b>x</b>' } })
+    expect(armarCorreo(s as Solicitud).html).not.toContain('<b>x</b>')
+  })
+})

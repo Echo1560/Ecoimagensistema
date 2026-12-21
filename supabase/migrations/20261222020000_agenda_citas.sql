@@ -14,7 +14,7 @@
 --     cita y orden (orden_id único: una orden no se crea dos veces desde la
 --     misma cita; el cobro sigue siendo el de la orden).
 --   * turno_dia gana la columna con_cita.
--- Reversión: supabase/rollbacks/20261221090000_agenda_citas.down.sql
+-- Reversión: supabase/rollbacks/20261222020000_agenda_citas.down.sql
 -- =============================================================================
 
 -- ---------------------------------------------------------------------------

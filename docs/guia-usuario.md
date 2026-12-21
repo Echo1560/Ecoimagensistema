@@ -68,6 +68,7 @@ Sin caja abierta **no se puede cobrar**.
 1. En la ficha, botón **Nueva orden (F5)**.
 2. En **Buscar servicio**, escriba el código o el nombre (por ejemplo `LAB-BH`) y pulse Enter. Repita por cada estudio. El total se calcula solo. Para quitar uno, botón **Quitar**.
    - **Perfiles:** el buscador también muestra los perfiles (por ejemplo «Prenatal», marcados como **Perfil**). Al elegir uno se agregan todos sus servicios con el precio de hoy; luego puede quitar los que no necesite. Si algún servicio del perfil está desactivado, no se agrega y se le avisa.
+   - **Médico solicitante (opcional):** escriba el nombre y elija de la lista («Dr. Pérez» y «Dr Perez» son el mismo médico). Si no está, pulse **+ Agregar …** al final de la lista: se crea en el momento y queda elegido (un clic).
 3. **Descuento**: déjelo vacío. Si hay que dar uno, necesita la autorización del administrador.
 4. Escriba cómo paga el paciente (se pueden **combinar** las dos formas):
    - **Efectivo recibido (USD)**: lo que entrega el paciente. El sistema muestra el **Vuelto**.
@@ -190,6 +191,12 @@ Menú **Inventario**: cada insumo tiene un **semáforo** (verde: bien; amarillo:
 
 ## Administrador
 
+### Médicos solicitantes y reporte por médico
+
+Menú **Médicos** (grupo Gestión; Administrador y Dueño): lista del catálogo con buscador, **Nuevo médico**, **Editar** y **Desactivar** (no se borra: sus órdenes se conservan). Si dos médicos son la misma persona, pulse **Fusionar** en el duplicado, elija el médico que se conserva y escriba el motivo: las órdenes pasan al elegido y queda en la auditoría.
+
+Menú **Reporte por médico**: elija el rango de fechas y verá, por médico, las órdenes, los estudios por área y los ingresos cobrados (misma regla de reparto del Panel; las órdenes anuladas no cuentan). Las órdenes sin médico salen en **Sin médico**. Pulse el título de una columna para ordenar.
+
 ### Usuarios
 
 Menú **Usuarios** → **Nuevo usuario**: nombre, correo, **contraseña inicial** (propia, mínimo 8 caracteres), rol (Recepción, Técnico, **Dueño** o Administrador) y, para técnicos, el área y el registro profesional. Para dejar de dar acceso, desactive al usuario (no se borra: su historial queda).
@@ -252,6 +259,12 @@ Es la pantalla de inicio del **Dueño** y está en el menú **Gestión** para el
 - **Pacientes** nuevos y recurrentes, y **operación**: estudios pendientes, por validar y listos por área, y alertas de inventario.
 
 Los ingresos, egresos y utilidad coinciden con el Estado de resultados del mismo periodo. Cada bloque tiene un enlace a su pantalla. Con la demo recién reiniciada no hay órdenes ni cobros, así que las secciones de ventas salen en cero hasta que cobre algo.
+
+### Resumen diario (Administrador y Dueño)
+
+- **En Inicio:** la tarjeta **Resumen de ayer** muestra ingresos, egresos, utilidad, órdenes y estudios de la jornada anterior, los ingresos por forma de pago y por área, y lo que hay que revisar (estudios atrasados, lotes vencidos o por vencer, insumos bajo el mínimo, faltantes de consumo y cajas abiertas). Las cifras coinciden con el Panel del negocio.
+- **Por correo:** en **Mi cuenta** (enlace bajo su nombre, al final del menú) active **Recibir el resumen diario por correo**. Llega al cerrar la última caja del día o, como respaldo, a la hora configurada (por defecto 21:00). Si se reabre una caja y las cifras cambian, llega una versión actualizada; si no cambian, no se repite.
+- **Sin internet o sin correo configurado:** el aviso queda en cola y sale cuando vuelva la conexión (ver `docs/notificaciones.md`). La tarjeta de Inicio funciona igual.
 
 ### Estado de resultados (pérdidas y ganancias)
 
