@@ -165,12 +165,17 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
     try {
       const r = await expandirPerfil(p.id)
       const ids = new Set(elegidos.map((s) => s.id))
-      const nuevos = r.servicios.filter((s) => !ids.has(s.id)).slice(0, 50 - elegidos.length)
+      const candidatos = r.servicios.filter((s) => !ids.has(s.id))
+      const nuevos = candidatos.slice(0, Math.max(0, 50 - elegidos.length))
+      const sinLugar = candidatos.length - nuevos.length
       setElegidos((l) => [...l, ...nuevos])
       const partes = [
         nuevos.length === 0
           ? `El perfil ${r.nombre} no agregó servicios nuevos.`
           : `Perfil ${r.nombre}: se agregó ${nuevos.length} ${nuevos.length === 1 ? 'servicio' : 'servicios'}.`,
+        ...(sinLugar > 0
+          ? [`La orden admite hasta 50 servicios: ${sinLugar} del perfil no se agregó.`]
+          : []),
         ...r.omitidos.map((o) => `${o.nombre} no se agregó porque está desactivado.`),
       ]
       setAviso(partes.join(' '))
@@ -451,10 +456,11 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault()
-                const perfil = sugerenciasPerfil[0]
+                // Enter agrega primero un servicio; el perfil solo si nada más coincide.
                 const primero = sugerencias[0]
-                if (perfil) void agregarPerfil(perfil)
-                else if (primero) agregar(primero)
+                const perfil = sugerenciasPerfil[0]
+                if (primero) agregar(primero)
+                else if (perfil) void agregarPerfil(perfil)
               }
             }}
             className={CLASE_CAMPO}
