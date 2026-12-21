@@ -274,12 +274,13 @@ Datos del paciente (validados en SQL, con el mensaje en español del código cor
 | `fecha_nacimiento`    | Entre 1900-01-01 y hoy (Ecuador)                                                                                                                                                                                                                          |
 | `edad`                | No se guarda. Campo calculado `edad` → `"35 años 2 meses"`, `"8 meses"`, `"12 días"`. En SQL: `app.edad(fecha_nacimiento)` → `(anios, meses)`                                                                                                             |
 
-#### `crear_orden(p_paciente_id bigint, p_servicios bigint[], p_origen text = 'VENTANILLA', p_medico_solicitante text = null, p_adjunto_orden text = null, p_autorizacion_descuento uuid = null) → jsonb`
+#### `crear_orden(p_paciente_id bigint, p_servicios bigint[], p_origen text = 'VENTANILLA', p_medico_solicitante text = null, p_adjunto_orden text = null, p_autorizacion_descuento uuid = null, p_medico_id bigint = null) → jsonb`
 
 Crea en **una transacción** la orden, sus estudios (precio vigente congelado) y un turno por área del día (RF-06, RF-07, RF-08, RNF-04). Roles: admin, recepción. La orden nace con `estado_pago = 'PENDIENTE'`; el cobro es de M1-04.
 
 - `p_servicios`: ids de `servicio` activos, de 1 a 50, sin repetir. El orden de la lista es el orden de los estudios.
 - `p_origen`: `VENTANILLA` | `EXTERNA` (sin distinguir mayúsculas). `p_medico_solicitante` y `p_adjunto_orden` (ruta en Storage) son opcionales.
+- `p_medico_id` (opcional, TITA-242): médico del catálogo (`medico`). Si se fusionó con otro se usa el vigente; si está desactivado falla `ESTADO_INVALIDO`. Sin id, `p_medico_solicitante` en texto se enlaza al médico de la misma clave (sin tildes, mayúsculas ni «Dr.») o lo crea. `orden.medico_solicitante` conserva el texto. La respuesta incluye `medico_id`.
 - `p_autorizacion_descuento` (opcional, TITA-194): token de `autorizar_descuento`. La orden nace con ese descuento, su motivo y el Admin como autorizador, **en la misma transacción**. El token se valida antes de consumir el número de orden y los turnos: si no sirve (no existe, está vencido o ya usado, o es de otro cajero), no se crea nada ni avanza ningún contador.
 - Devuelve:
 
@@ -968,3 +969,15 @@ Anula una orden con motivo en **una transacción** (RF-17, P-11, RNF-07). Nada s
 ```
 
 `recibo` es el vigente o, si se anuló, el último anulado. `anulacion` es `null` en las órdenes vigentes. `anulado_por` es el nombre (recepción no puede leer perfiles ajenos). Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO`.
+
+### Médicos solicitantes (TITA-242)
+
+Tabla `medico` (nombres, especialidad, teléfono, institución, activo; `clave` normalizada única entre los vigentes). Solo se escribe con RPC; admin, dueño y recepción la leen. Toda alta, edición y fusión queda en `audit_log`.
+
+| RPC                                                                                               | Roles                         | Qué hace                                                                                                                       |
+| ------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `crear_medico(p_nombres, p_especialidad, p_telefono, p_institucion) → jsonb`                      | admin, dueño, recepción       | Crea el médico o devuelve el existente de la misma clave (`creado: false`). `ESTADO_INVALIDO` si el existente está desactivado |
+| `actualizar_medico(p_id, p_nombres, p_especialidad, p_telefono, p_institucion, p_activo) → jsonb` | admin, dueño                  | Edita o desactiva. `DUPLICADO` si el nombre choca con otro (hay que fusionar)                                                  |
+| `fusionar_medicos(p_origen_id, p_destino_id, p_motivo) → jsonb`                                   | admin, dueño                  | Reasigna las órdenes del duplicado al destino y lo desactiva. `{origen_id, destino_id, ordenes_reasignadas}`                   |
+| `buscar_medicos(p_texto, p_limite = 10, p_incluir_inactivos = false)`                             | admin, dueño, recepción (RLS) | Autocompletar: sin tildes ni «Dr.»; primero los que empiezan con el texto                                                      |
+| `reporte_medicos(p_desde, p_hasta)`                                                               | admin, dueño                  | Por médico: órdenes, estudios e ingresos cobrados por área (reparto del Panel, sin anuladas). `medico_id` NULL = «Sin médico»  |
