@@ -208,17 +208,17 @@ begin
     v_desc := concat_ws(' · ', coalesce(v_area, v_area_t), v_nombre);
 
     if v_area_t is null then
-      v_err := v_err || 'Falta el área (LAB, ECO, RX o DEN).';
+      v_err := array_append(v_err, 'Falta el área (LAB, ECO, RX o DEN).');
     elsif v_area is null then
       v_err := v_err || format('El área «%s» no existe (use LAB, ECO, RX o DEN).', v_area_t);
     end if;
     if v_nombre is null then
-      v_err := v_err || 'Falta el nombre del servicio.';
+      v_err := array_append(v_err, 'Falta el nombre del servicio.');
     elsif length(v_nombre) > 120 then
-      v_err := v_err || 'El nombre tiene más de 120 caracteres.';
+      v_err := array_append(v_err, 'El nombre tiene más de 120 caracteres.');
     end if;
     if v_precio_t is null then
-      v_err := v_err || 'Falta el precio.';
+      v_err := array_append(v_err, 'Falta el precio.');
     elsif v_precio is null or v_precio <> round(v_precio, 2) or v_precio >= 10000000000 then
       v_err := v_err || format('El precio «%s» no es válido (número ≥ 0 con hasta 2 decimales).', v_precio_t);
     end if;
@@ -263,14 +263,13 @@ begin
           end if;
           v_id := null;
           update public.servicio s
-             set nombre = v_nombre,
-                 precio = v_precio,
+             set precio = v_precio,
                  tiempo_entrega = coalesce(v_tiempo, s.tiempo_entrega),
                  horas_estimadas = coalesce(v_horas::integer, s.horas_estimadas),
                  activo = coalesce(v_activo, s.activo)
            where s.id = v_serv.id
-             and (s.nombre, s.precio, s.tiempo_entrega, s.horas_estimadas, s.activo)
-                 is distinct from (v_nombre, v_precio, coalesce(v_tiempo, s.tiempo_entrega),
+             and (s.precio, s.tiempo_entrega, s.horas_estimadas, s.activo)
+                 is distinct from (v_precio, coalesce(v_tiempo, s.tiempo_entrega),
                                    coalesce(v_horas::integer, s.horas_estimadas), coalesce(v_activo, s.activo))
           returning s.id into v_id;
           v_estado := case when v_id is null then 'SIN_CAMBIOS' else 'ACTUALIZADA' end;
@@ -363,15 +362,15 @@ begin
     v_desc := concat_ws(' · ', v_nombre, coalesce(v_area, v_area_t));
 
     if v_nombre is null then
-      v_err := v_err || 'Falta el nombre del insumo.';
+      v_err := array_append(v_err, 'Falta el nombre del insumo.');
     elsif length(v_nombre) > 120 then
-      v_err := v_err || 'El nombre tiene más de 120 caracteres.';
+      v_err := array_append(v_err, 'El nombre tiene más de 120 caracteres.');
     end if;
     if v_cat_t is not null and v_cat not in ('REACTIVO', 'RADIOLOGIA', 'ASEO_GENERAL') then
       v_err := v_err || format('La categoría «%s» no es válida (REACTIVO, RADIOLOGIA o ASEO_GENERAL).', v_cat_t);
     end if;
     if v_unidad is not null and length(v_unidad) > 20 then
-      v_err := v_err || 'La unidad tiene más de 20 caracteres.';
+      v_err := array_append(v_err, 'La unidad tiene más de 20 caracteres.');
     end if;
     if v_area_t is not null and v_area is null then
       v_err := v_err || format('El área «%s» no existe (use LAB, ECO, RX, DEN o déjela vacía).', v_area_t);
@@ -422,15 +421,14 @@ begin
           end if;
           v_id := null;
           update public.insumo i
-             set nombre = v_nombre,
-                 categoria = coalesce(v_cat, i.categoria),
+             set categoria = coalesce(v_cat, i.categoria),
                  unidad = coalesce(v_unidad, i.unidad),
                  stock_minimo = coalesce(v_min, i.stock_minimo),
                  controla_caducidad = coalesce(v_cad, i.controla_caducidad),
                  activo = coalesce(v_activo, i.activo)
            where i.id = v_ins.id
-             and (i.nombre, i.categoria, i.unidad, i.stock_minimo, i.controla_caducidad, i.activo)
-                 is distinct from (v_nombre, coalesce(v_cat, i.categoria), coalesce(v_unidad, i.unidad),
+             and (i.categoria, i.unidad, i.stock_minimo, i.controla_caducidad, i.activo)
+                 is distinct from (coalesce(v_cat, i.categoria), coalesce(v_unidad, i.unidad),
                                    coalesce(v_min, i.stock_minimo), coalesce(v_cad, i.controla_caducidad),
                                    coalesce(v_activo, i.activo))
           returning i.id into v_id;
@@ -525,7 +523,7 @@ begin
     v_desc := concat_ws(' · ', v_ins_t, v_lote_t);
 
     if v_ins_t is null then
-      v_err := v_err || 'Falta el insumo (código o nombre).';
+      v_err := array_append(v_err, 'Falta el insumo (código o nombre).');
     else
       select i.* into v_ins from public.insumo i where i.codigo = upper(v_ins_t);
       if v_ins.id is null then
@@ -544,7 +542,7 @@ begin
     end if;
 
     if v_cant_t is null then
-      v_err := v_err || 'Falta la cantidad.';
+      v_err := array_append(v_err, 'Falta la cantidad.');
     elsif not app.cantidad_valida(v_cant) then
       v_err := v_err || format('La cantidad «%s» no es válida (mayor que 0, con hasta 3 decimales).', v_cant_t);
     end if;
@@ -568,18 +566,18 @@ begin
       v_desc := concat_ws(' · ', v_ins.codigo || ' ' || v_ins.nombre, v_lote_t);
       if v_ins.controla_caducidad then
         if v_numero is null then
-          v_err := v_err || 'Falta el número de lote (el insumo caduca).';
+          v_err := array_append(v_err, 'Falta el número de lote (el insumo caduca).');
         elsif length(v_numero) > 40 or upper(v_numero) = 'GENERICO' then
-          v_err := v_err || 'El número de lote no es válido (hasta 40 caracteres).';
+          v_err := array_append(v_err, 'El número de lote no es válido (hasta 40 caracteres).');
         end if;
         if v_cad_t is null then
-          v_err := v_err || 'Falta la fecha de caducidad (el insumo caduca).';
+          v_err := array_append(v_err, 'Falta la fecha de caducidad (el insumo caduca).');
         elsif v_cad is not null and v_cad <= app.hoy() then
           v_err := v_err || format('El lote está vencido (%s); no se puede ingresar.', to_char(v_cad, 'DD/MM/YYYY'));
         end if;
       else
         if v_numero is not null or v_cad_t is not null then
-          v_err := v_err || 'Este insumo no caduca: deje vacíos el lote y la caducidad.';
+          v_err := array_append(v_err, 'Este insumo no caduca: deje vacíos el lote y la caducidad.');
         end if;
         v_numero := 'GENERICO';
       end if;
@@ -592,7 +590,7 @@ begin
       end if;
       if v_costo is not null then
         if v_costos ? v_ins.id::text and (v_costos ->> v_ins.id::text)::numeric <> v_costo then
-          v_err := v_err || 'El costo unitario no coincide con el de otra fila del mismo insumo.';
+          v_err := array_append(v_err, 'El costo unitario no coincide con el de otra fila del mismo insumo.');
         else
           v_costos := v_costos || jsonb_build_object(v_ins.id::text, v_costo);
         end if;

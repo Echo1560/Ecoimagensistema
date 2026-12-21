@@ -433,6 +433,20 @@ isOneToOne: false
       referencedColumns: ["insumo_id"]
     }
                   ]
+                },"importacion": {
+                  Row: {
+                    "actualizadas": number,"archivo": string | null,"created_at": string,"filas": number,"id": number,"nuevas": number,"sin_cambios": number,"tipo": string,"usuario_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizadas"?: number,"archivo"?: string | null,"created_at"?: string,"filas"?: number,"id"?: never,"nuevas"?: number,"sin_cambios"?: number,"tipo": string,"usuario_id"?: string | null
+                  }
+                  Update: {
+                    "actualizadas"?: number,"archivo"?: string | null,"created_at"?: string,"filas"?: number,"id"?: never,"nuevas"?: number,"sin_cambios"?: number,"tipo"?: string,"usuario_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"ingreso_extraordinario": {
                   Row: {
                     "anulado_at": string | null,"anulado_por": string | null,"concepto": string,"created_at": string,"created_by": string | null,"fecha": string,"forma_pago": string,"id": number,"monto": number,"motivo_anulacion": string | null,"referencia": string | null,"sesion_id": number | null,"updated_at": string
@@ -513,14 +527,14 @@ isOneToOne: false
                   ]
                 },"lote": {
                   Row: {
-                    "cantidad_disponible": number,"created_at": string,"created_by": string | null,"fecha_caducidad": string | null,"generico": boolean,"id": number,"insumo_id": number,"numero_lote": string,"proveedor_id": number
+                    "cantidad_disponible": number,"created_at": string,"created_by": string | null,"fecha_caducidad": string | null,"generico": boolean,"id": number,"insumo_id": number,"numero_lote": string,"proveedor_id": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "cantidad_disponible"?: number,"created_at"?: string,"created_by"?: string | null,"fecha_caducidad"?: string | null,"generico"?: boolean,"id"?: never,"insumo_id": number,"numero_lote": string,"proveedor_id": number
+                    "cantidad_disponible"?: number,"created_at"?: string,"created_by"?: string | null,"fecha_caducidad"?: string | null,"generico"?: boolean,"id"?: never,"insumo_id": number,"numero_lote": string,"proveedor_id"?: number | null
                   }
                   Update: {
-                    "cantidad_disponible"?: number,"created_at"?: string,"created_by"?: string | null,"fecha_caducidad"?: string | null,"generico"?: boolean,"id"?: never,"insumo_id"?: number,"numero_lote"?: string,"proveedor_id"?: number
+                    "cantidad_disponible"?: number,"created_at"?: string,"created_by"?: string | null,"fecha_caducidad"?: string | null,"generico"?: boolean,"id"?: never,"insumo_id"?: number,"numero_lote"?: string,"proveedor_id"?: number | null
                   }
                   Relationships: [
                     {
@@ -1396,9 +1410,6 @@ isOneToOne: false
 "datos_centro":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
-"importar_excel":
-{ Args: { "p_aplicar"?: boolean,"p_archivo"?: string,"p_filas": Json,"p_tipo": string }; Returns: Json
-                           },
 "descargar_resultado":
 { Args: { "p_archivo_id"?: number,"p_estudio_id": number,"p_fecha_nacimiento": string,"p_token": string }; Returns: Json
                            },
@@ -1431,6 +1442,9 @@ isOneToOne: false
                            },
 "historial_paciente":
 { Args: { "p_area"?: string,"p_desde"?: string,"p_hasta"?: string,"p_paciente_id": number }; Returns: Json
+                           },
+"importar_excel":
+{ Args: { "p_aplicar"?: boolean,"p_archivo"?: string,"p_filas": Json,"p_tipo": string }; Returns: Json
                            },
 "ingresar_lote":
 { Args: { "p_cantidad": number,"p_fecha_caducidad"?: string,"p_insumo_id": number,"p_motivo"?: string,"p_numero_lote"?: string,"p_proveedor_id": number }; Returns: Json
