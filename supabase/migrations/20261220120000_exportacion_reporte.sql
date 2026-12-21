@@ -23,6 +23,10 @@ create index exportacion_reporte_fecha_idx on public.exportacion_reporte (fecha 
 create index exportacion_reporte_usuario_id_idx on public.exportacion_reporte (usuario_id, fecha desc);
 
 alter table public.exportacion_reporte enable row level security;
+-- La secuencia de la PK nace con los privilegios por defecto de Supabase: authenticated
+-- no debe poder hacer setval (ver TITA-218 y 32_privilegios_anon_test.sql).
+revoke all on sequence public.exportacion_reporte_id_seq from anon, authenticated;
+grant usage on sequence public.exportacion_reporte_id_seq to authenticated;
 revoke all on public.exportacion_reporte from anon, authenticated;
 revoke insert, update, delete, truncate on public.exportacion_reporte from service_role;
 grant select on public.exportacion_reporte to authenticated;
