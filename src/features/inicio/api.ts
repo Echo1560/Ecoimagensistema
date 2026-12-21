@@ -3,6 +3,7 @@ import { cajaActual, listarSesiones, type CajaActual } from '@/features/caja/api
 import { cargarEstadoResultados, hoyEcuador, rangoDePeriodo } from '@/features/contabilidad/api'
 import { listarBandeja, type EstudioBandeja } from '@/features/estudios/api'
 import { cargarAlertas } from '@/features/inventario/alertas'
+import { esperaPorArea } from '@/features/turnos/turnos'
 import { listosParaEntregar, resumirBandeja, type ResumenBandeja } from './resumen'
 
 /** Solo lecturas con las políticas RLS de cada pantalla de origen: nada nuevo en la base. */
@@ -24,15 +25,27 @@ export interface InicioRecepcion {
   caja: CajaActual | null
   turnos: number
   listos: number
+  /** Turnos pagados en espera por área (LAB, ECO, RX, DEN). */
+  espera: Record<string, number>
+}
+
+async function esperaDelDia(): Promise<Record<string, number>> {
+  const r = await clienteSupabase()
+    .from('turno_dia')
+    .select('area, estado')
+    .eq('estado', 'EN_ESPERA')
+  if (r.error) throw r.error
+  return esperaPorArea(r.data ?? [])
 }
 
 export async function cargarInicioRecepcion(): Promise<InicioRecepcion> {
-  const [caja, turnos, bandeja] = await Promise.all([
+  const [caja, turnos, bandeja, espera] = await Promise.all([
     cajaActual(),
     turnosDelDia(),
     bandejaCompleta(),
+    esperaDelDia(),
   ])
-  return { caja, turnos, listos: listosParaEntregar(bandeja) }
+  return { caja, turnos, listos: listosParaEntregar(bandeja), espera }
 }
 
 export async function cargarInicioTecnico(): Promise<ResumenBandeja> {

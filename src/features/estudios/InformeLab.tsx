@@ -1,8 +1,8 @@
 import { LeyendaConfidencial } from '@/lib/LeyendaConfidencial'
+import type { DatosCentro } from '@/features/centro/api'
+import { Membrete } from '@/features/centro/Membrete'
 import type { CabeceraEstudio } from './resultadosApi'
 import { ETIQUETA_BANDERA, fechaHora, textoRango, type ResultadosEstudio } from './resultados'
-
-const NEGOCIO = 'Ecoimagen Rocafuerte'
 
 /**
  * Informe de laboratorio imprimible en A4 (RF-10, RF-13). Los valores fuera de rango van
@@ -12,16 +12,18 @@ const NEGOCIO = 'Ecoimagen Rocafuerte'
 export function InformeLab({
   cabecera,
   datos,
+  centro,
 }: {
   cabecera: CabeceraEstudio
   datos: ResultadosEstudio
+  centro?: DatosCentro
 }) {
   const corregido = datos.version > 1
   return (
     <article className="space-y-4 p-2 text-[12px] leading-snug text-black">
       <LeyendaConfidencial />
       <header className="border-b-2 border-black pb-2 text-center">
-        <p className="text-lg font-bold">{NEGOCIO}</p>
+        <Membrete datos={centro} variante="a4" />
         <p className="font-semibold">Informe de laboratorio</p>
       </header>
       {corregido && (
