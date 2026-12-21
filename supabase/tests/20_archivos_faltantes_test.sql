@@ -86,7 +86,7 @@ end $$;
 -- ---------------------------------------------------------------------------
 select pg_temp.como(4);
 select throws_ok($$ select public.cambiar_estado(pg_temp.est('ECO'), 'POR_VALIDAR') $$,
-  'P0001', 'Faltan archivos. Cargue al menos un archivo del estudio antes de enviar a validar.',
+  'P0001', 'Faltan archivos. Cargue un archivo, o redacte el informe con su conclusión, antes de enviar a validar.',
   'CA1: ECO sin archivos no pasa a POR_VALIDAR');
 select is(pg_temp.hint_de('ECO', 'POR_VALIDAR'), 'ARCHIVOS_FALTANTES', 'CA1: con el código ARCHIVOS_FALTANTES');
 select pg_temp.como(5);

@@ -447,6 +447,44 @@ isOneToOne: false
       referencedColumns: ["insumo_id"]
     }
                   ]
+                },"informe_imagen": {
+                  Row: {
+                    "conclusion": string,"creado_por": string,"created_at": string,"descartado_at": string | null,"descartado_por": string | null,"estado": string,"estudio_id": number,"firmado_at": string | null,"firmado_nombre": string | null,"firmado_por": string | null,"firmado_registro": string | null,"id": number,"motivo": string | null,"plantilla_id": number | null,"plantilla_nombre": string | null,"secciones": NonNullable<Json>,"titulo": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conclusion"?: string,"creado_por": string,"created_at"?: string,"descartado_at"?: string | null,"descartado_por"?: string | null,"estado"?: string,"estudio_id": number,"firmado_at"?: string | null,"firmado_nombre"?: string | null,"firmado_por"?: string | null,"firmado_registro"?: string | null,"id"?: never,"motivo"?: string | null,"plantilla_id"?: number | null,"plantilla_nombre"?: string | null,"secciones": NonNullable<Json>,"titulo": string,"updated_at"?: string,"version": number
+                  }
+                  Update: {
+                    "conclusion"?: string,"creado_por"?: string,"created_at"?: string,"descartado_at"?: string | null,"descartado_por"?: string | null,"estado"?: string,"estudio_id"?: number,"firmado_at"?: string | null,"firmado_nombre"?: string | null,"firmado_por"?: string | null,"firmado_registro"?: string | null,"id"?: never,"motivo"?: string | null,"plantilla_id"?: number | null,"plantilla_nombre"?: string | null,"secciones"?: NonNullable<Json>,"titulo"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "informe_imagen_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "bandeja_estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "informe_imagen_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "informe_imagen_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio_atrasado"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "informe_imagen_plantilla_id_fkey"
+      columns: ["plantilla_id"]
+isOneToOne: false
+      referencedRelation: "plantilla_informe"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"ingreso_extraordinario": {
                   Row: {
                     "anulado_at": string | null,"anulado_por": string | null,"concepto": string,"created_at": string,"created_by": string | null,"fecha": string,"forma_pago": string,"id": number,"monto": number,"motivo_anulacion": string | null,"referencia": string | null,"sesion_id": number | null,"updated_at": string
@@ -803,6 +841,32 @@ isOneToOne: false
       referencedColumns: ["codigo"]
     }
                   ]
+                },"plantilla_informe": {
+                  Row: {
+                    "activo": boolean,"area": string,"conclusion": string,"created_at": string,"id": number,"nombre": string,"secciones": NonNullable<Json>,"servicio_id": number | null,"titulo": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"area": string,"conclusion"?: string,"created_at"?: string,"id"?: never,"nombre": string,"secciones": NonNullable<Json>,"servicio_id"?: number | null,"titulo": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "activo"?: boolean,"area"?: string,"conclusion"?: string,"created_at"?: string,"id"?: never,"nombre"?: string,"secciones"?: NonNullable<Json>,"servicio_id"?: number | null,"titulo"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "plantilla_informe_area_fkey"
+      columns: ["area"]
+isOneToOne: false
+      referencedRelation: "area"
+      referencedColumns: ["codigo"]
+    },{
+      foreignKeyName: "plantilla_informe_servicio_id_fkey"
+      columns: ["servicio_id"]
+isOneToOne: false
+      referencedRelation: "servicio"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"proveedor": {
                   Row: {
                     "activo": boolean,"contacto": string | null,"correo": string | null,"created_at": string,"id": number,"nombre": string,"ruc": string | null,"telefono": string | null,"updated_at": string
@@ -1021,14 +1085,14 @@ isOneToOne: false
                   ]
                 },"turno": {
                   Row: {
-                    "area": string,"codigo": string,"created_at": string,"fecha": string,"id": number,"numero": number,"orden_id": number
+                    "area": string,"codigo": string,"created_at": string,"fecha": string,"id": number,"llamado_at": string | null,"llamado_por": string | null,"llamados": number,"no_se_presento_at": string | null,"no_se_presento_por": string | null,"numero": number,"orden_id": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "area": string,"codigo": string,"created_at"?: string,"fecha": string,"id"?: never,"numero": number,"orden_id": number
+                    "area": string,"codigo": string,"created_at"?: string,"fecha": string,"id"?: never,"llamado_at"?: string | null,"llamado_por"?: string | null,"llamados"?: number,"no_se_presento_at"?: string | null,"no_se_presento_por"?: string | null,"numero": number,"orden_id": number
                   }
                   Update: {
-                    "area"?: string,"codigo"?: string,"created_at"?: string,"fecha"?: string,"id"?: never,"numero"?: number,"orden_id"?: number
+                    "area"?: string,"codigo"?: string,"created_at"?: string,"fecha"?: string,"id"?: never,"llamado_at"?: string | null,"llamado_por"?: string | null,"llamados"?: number,"no_se_presento_at"?: string | null,"no_se_presento_por"?: string | null,"numero"?: number,"orden_id"?: number
                   }
                   Relationships: [
                     {
@@ -1042,6 +1106,38 @@ isOneToOne: false
       columns: ["orden_id"]
 isOneToOne: false
       referencedRelation: "orden"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"turno_llamado": {
+                  Row: {
+                    "area": string,"id": number,"llamado_at": string,"llamado_por": string,"turno_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area": string,"id"?: never,"llamado_at"?: string,"llamado_por": string,"turno_id": number
+                  }
+                  Update: {
+                    "area"?: string,"id"?: never,"llamado_at"?: string,"llamado_por"?: string,"turno_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "turno_llamado_area_fkey"
+      columns: ["area"]
+isOneToOne: false
+      referencedRelation: "area"
+      referencedColumns: ["codigo"]
+    },{
+      foreignKeyName: "turno_llamado_turno_id_fkey"
+      columns: ["turno_id"]
+isOneToOne: false
+      referencedRelation: "turno"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "turno_llamado_turno_id_fkey"
+      columns: ["turno_id"]
+isOneToOne: false
+      referencedRelation: "turno_dia"
       referencedColumns: ["id"]
     }
                   ]
@@ -1140,7 +1236,7 @@ isOneToOne: false
                   ]
                 },"turno_dia": {
                   Row: {
-                    "area": string,"estado": string | null,"estado_pago": string,"estudios": number | null,"estudios_anulados": number | null,"fecha": string,"hora": string,"id": number,"numero": number,"orden_codigo": string,"orden_id": number,"paciente_apellidos": string,"paciente_id": number,"paciente_identificacion": string,"paciente_nombres": string,"servicios": (string)[] | null,"turno": string
+                    "area": string,"estado": string | null,"estado_pago": string,"estudios": number | null,"estudios_anulados": number | null,"fecha": string,"hora": string,"id": number,"llamado_at": string | null,"llamados": number,"no_se_presento_at": string | null,"numero": number,"orden_codigo": string,"orden_id": number,"paciente_apellidos": string,"paciente_id": number,"paciente_identificacion": string,"paciente_nombres": string,"servicios": (string)[] | null,"turno": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1416,6 +1512,12 @@ isOneToOne: false
 "descartar_correccion":
 { Args: { "p_estudio_id": number }; Returns: Json
                            },
+"descartar_correccion_informe":
+{ Args: { "p_estudio_id": number }; Returns: Json
+                           },
+"deshacer_no_se_presento":
+{ Args: { "p_turno_id": number }; Returns: Json
+                           },
 "edad":
 { Args: { "p": Omit<Database["public"]['Tables']["paciente"]['Row'], Database["public"]['Tables']["paciente"]['ComputedFields']> }; Returns: string
                            },
@@ -1434,6 +1536,12 @@ isOneToOne: false
 "firmar_correccion":
 { Args: { "p_estudio_id": number }; Returns: Json
                            },
+"firmar_correccion_informe":
+{ Args: { "p_estudio_id": number }; Returns: Json
+                           },
+"guardar_informe_imagen":
+{ Args: { "p_conclusion": string,"p_estudio_id": number,"p_plantilla_id": number,"p_secciones": Json,"p_titulo": string }; Returns: Json
+                           },
 "guardar_perfil_examen":
 { Args: { "p_activo"?: boolean,"p_id": number,"p_nombre": string,"p_servicios": (number)[] }; Returns: Json
                            },
@@ -1443,11 +1551,23 @@ isOneToOne: false
 "historial_paciente":
 { Args: { "p_area"?: string,"p_desde"?: string,"p_hasta"?: string,"p_paciente_id": number }; Returns: Json
                            },
+"informe_imagen_estudio":
+{ Args: { "p_estudio_id": number,"p_version"?: number }; Returns: Json
+                           },
 "ingresar_lote":
 { Args: { "p_cantidad": number,"p_fecha_caducidad"?: string,"p_insumo_id": number,"p_motivo"?: string,"p_numero_lote"?: string,"p_proveedor_id": number }; Returns: Json
                            },
 "iniciar_correccion":
 { Args: { "p_estudio_id": number,"p_motivo": string }; Returns: Json
+                           },
+"iniciar_correccion_informe":
+{ Args: { "p_estudio_id": number,"p_motivo": string }; Returns: Json
+                           },
+"llamar_turno":
+{ Args: { "p_turno_id": number }; Returns: Json
+                           },
+"marcar_no_se_presento":
+{ Args: { "p_turno_id": number }; Returns: Json
                            },
 "marcar_reposicion_pedida":
 { Args: { "p_id": number }; Returns: Json
@@ -1487,6 +1607,11 @@ isOneToOne: false
                            },
 "revisar_lista_reposicion":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"sala_llamados":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "area": string,"codigo": string,"llamado_at": string
+            }[]
                            },
 "salida_manual":
 { Args: { "p_cantidad": number,"p_lote_id": number,"p_motivo": string,"p_tipo"?: string }; Returns: Json
