@@ -64,6 +64,8 @@ create index importacion_usuario_idx on public.importacion (usuario_id) where us
 
 revoke all on public.importacion from anon, authenticated;
 grant select on public.importacion to authenticated;
+revoke all on sequence public.importacion_id_seq from anon, authenticated;
+grant usage on sequence public.importacion_id_seq to authenticated;
 alter table public.importacion enable row level security;
 create policy importacion_select_admin on public.importacion
   for select to authenticated using ((select app.es_admin()));

@@ -79,7 +79,7 @@ select is(
   '2', 'el dueño aplica: 2 nuevas');
 select is((select count(*)::int from public.servicio where nombre like 'Prueba Importada%'), 2, 'se crearon los servicios');
 select is((select precio from public.servicio where nombre = 'Prueba Importada Uno'), 12.50, 'precio exacto');
-select like((select codigo from public.servicio where nombre = 'Prueba Importada Dos'), 'ECO-%', 'código generado por área');
+select is((select left(codigo, 4) from public.servicio where nombre = 'Prueba Importada Dos'), 'ECO-', 'código generado por área');
 
 select is(
   (select public.importar_excel('SERVICIOS', $j$[
