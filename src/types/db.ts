@@ -1070,6 +1070,38 @@ isOneToOne: false
                         Relationships: [
                     
                   ]
+                },"turno_dia": {
+                  Row: {
+                    "area": string,"estado": string | null,"estado_pago": string,"estudios": number | null,"estudios_anulados": number | null,"fecha": string,"hora": string,"id": number,"numero": number,"orden_codigo": string,"orden_id": number,"paciente_apellidos": string,"paciente_id": number,"paciente_identificacion": string,"paciente_nombres": string,"servicios": (string)[] | null,"turno": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "orden_paciente_id_fkey"
+      columns: ["paciente_id"]
+isOneToOne: false
+      referencedRelation: "paciente"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orden_paciente_id_fkey"
+      columns: ["paciente_id"]
+isOneToOne: false
+      referencedRelation: "paciente_basico"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "turno_area_fkey"
+      columns: ["area"]
+isOneToOne: false
+      referencedRelation: "area"
+      referencedColumns: ["codigo"]
+    },{
+      foreignKeyName: "turno_orden_id_fkey"
+      columns: ["orden_id"]
+isOneToOne: false
+      referencedRelation: "orden"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"v_consumo_estudio": {
                   Row: {
                     "cantidad_consumida": number | null,"cantidad_merma": number | null,"estudio_id": number | null,"insumo_codigo": string,"insumo_id": number,"insumo_nombre": string,"orden_id": number,"unidad": string

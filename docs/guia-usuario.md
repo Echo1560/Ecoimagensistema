@@ -16,7 +16,7 @@ Desde cualquier pantalla, **Ctrl + K** (o **F2**) abre el buscador de pacientes 
 
 | Rol               | Menú                                                                                                                                                                                                         | Para qué                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| **Recepción**     | Recepción, Caja, Egresos, Catálogo                                                                                                                                                                           | Recibir al paciente, cobrar, entregar resultados, cerrar caja |
+| **Recepción**     | Recepción, Turnos del día, Caja, Egresos, Catálogo                                                                                                                                                           | Recibir al paciente, cobrar, entregar resultados, cerrar caja |
 | **Técnico**       | Estudios, Bandeja, Inventario                                                                                                                                                                                | Hacer los estudios, subir resultados y validarlos             |
 | **Dueño**         | Todo lo anterior (Estudios y Bandeja de todas las áreas), más el Panel del negocio (su pantalla de inicio), Estado de resultados, Alertas, Recetas, Proveedores y reabrir cajas. No ve Usuarios ni Auditoría | Trabajar sus estudios y vigilar el negocio                    |
 | **Administrador** | Todo lo anterior, más Estado de resultados, Alertas, Recetas, Proveedores, Usuarios, Auditoría y reabrir cajas                                                                                               | Supervisar, controlar el dinero y los insumos                 |
@@ -81,6 +81,23 @@ El recibo es **interno**: no es una factura del SRI.
 Botones **Imprimir recibo** e **Imprimir turnos** (papel térmico de 80 mm; vea la sección _Impresora térmica de 80 mm_ del [README](../README.md#impresora-térmica-de-80-mm)). Sin impresora, elija **Guardar como PDF**. Al terminar, botón **Terminar**.
 
 También puede enviar los turnos o el aviso por **WhatsApp** al celular del paciente desde la misma pantalla.
+
+### Ver los turnos del día y la cola
+
+El menú **Turnos del día** (grupo Atención) muestra los turnos de hoy de todas las áreas, atendidos o no. Lo ven Recepción, Dueño y Administrador.
+
+- **Lista:** turno, hora, paciente, área, servicios y estado. Arriba están los contadores (total, en espera, en atención, listos y entregados). Puede buscar por paciente o turno y filtrar por área y estado. Los turnos anulados salen marcados como **Anulado**.
+- **Cola:** una columna por área. Arriba, **En atención**. Debajo, **En espera** por número: el primero lleva la marca **Siguiente**. Los turnos con el pago pendiente salen aparte, en **Por pagar**, y no se atienden hasta cobrar la orden completa. Los ya atendidos están plegados en **Ya atendidos**.
+
+Además:
+
+- **Tiempo de espera:** cada turno muestra los minutos desde que se entregó. A los 20 min se pone ámbar («Demorado») y a los 40 min rojo («Muy demorado»).
+- **Acciones en cada turno:** **Cobrar** si está por pagar, **Entregar resultado** si está listo y **Reimprimir ticket**. Cada una abre la ficha del paciente en Recepción.
+- **Listos para entregar:** botón de un clic que deja en la lista solo los turnos listos, con su contador.
+- **Colores por área:** el código del turno (`LAB-003`) lleva el color de su área, también en el ticket. El nombre del área siempre está escrito.
+- **Atajo F8:** abre Turnos del día desde cualquier pantalla (**?** muestra todos los atajos). En el **Inicio** de Recepción, la tarjeta **En espera** muestra cuántos esperan en cada área y lleva a esta pantalla.
+
+La pantalla se actualiza sola cada pocos segundos; no hace falta recargar.
 
 ### 5. Entregar los resultados
 

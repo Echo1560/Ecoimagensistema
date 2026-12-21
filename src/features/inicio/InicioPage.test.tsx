@@ -57,6 +57,19 @@ describe('InicioPage', () => {
     expect(api.cargarInicioAdmin).not.toHaveBeenCalled()
   })
 
+  it('recepción: la tarjeta En espera muestra los turnos por área y lleva a /turnos', async () => {
+    api.cargarInicioRecepcion.mockResolvedValue({
+      caja: null,
+      turnos: 9,
+      listos: 0,
+      espera: { LAB: 4, ECO: 2, RX: 1, DEN: 0 },
+    })
+    montar('recepcion')
+    const enlace = await screen.findByRole('link', { name: /En espera/ })
+    expect(enlace).toHaveAttribute('href', '/turnos')
+    expect(enlace).toHaveTextContent(/LAB (4|44) · ECO (2|22) · RX (1|11) · DEN (0|00)/)
+  })
+
   it('recepción: caja cerrada', async () => {
     api.cargarInicioRecepcion.mockResolvedValue({ caja: null, turnos: 0, listos: 0 })
     montar('recepcion')
