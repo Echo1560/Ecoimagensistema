@@ -303,6 +303,22 @@ join public.servicio s on s.codigo = r.servicio
 join public.parametro_lab p on p.servicio_id = s.id and p.codigo = r.codigo;
 
 drop table seed_rango;
+
+-- Límites críticos DE EJEMPLO (TITA-243), no oficiales: cada laboratorio fija
+-- los suyos. Un valor menor que critico_bajo o mayor que critico_alto es crítico.
+insert into public.limite_critico (parametro_id, sexo, edad_min_meses, edad_max_meses, critico_bajo, critico_alto)
+select p.id, l.sexo, l.edad_min, l.edad_max, l.bajo, l.alto
+from (values
+  ('LAB-BH',  'HGB', null::text, null::int, null::int, 7.0::numeric, 20.0::numeric),
+  ('LAB-BH',  'HGB', null,       12,        144,       8.0,          18.0),
+  ('LAB-BH',  'WBC', null,       null,      null,      2.0,          30.0),
+  ('LAB-BH',  'PLT', null,       null,      null,      20,           1000),
+  ('LAB-TPT', 'INR', null,       null,      null,      null,         5.0),
+  ('LAB-GLU', 'GLU', null,       null,      null,      40,           400)
+) l (servicio, codigo, sexo, edad_min, edad_max, bajo, alto)
+join public.servicio s on s.codigo = l.servicio
+join public.parametro_lab p on p.servicio_id = s.id and p.codigo = l.codigo;
+
 drop table seed_parametro;
 
 -- =============================================================================
