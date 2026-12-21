@@ -389,6 +389,18 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"exportacion_reporte": {
+                  Row: {
+                    "desde": string | null,"detalle": string | null,"fecha": string,"hasta": string | null,"id": number,"reporte": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "desde"?: string | null,"detalle"?: string | null,"fecha"?: string,"hasta"?: string | null,"id"?: never,"reporte": string,"usuario_id": string
+                  }
+                  Update: {
+                    "desde"?: string | null,"detalle"?: string | null,"fecha"?: string,"hasta"?: string | null,"id"?: never,"reporte"?: string,"usuario_id"?: string
+                  }
+                  Relationships: []
                 },"faltante_consumo": {
                   Row: {
                     "cantidad": number,"cantidad_requerida": number,"causa": string,"created_at": string,"estudio_id": number,"id": number,"insumo_id": number,"nota_resolucion": string | null,"resuelto": boolean,"resuelto_at": string | null,"resuelto_por": string | null
@@ -453,18 +465,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"exportacion_reporte": {
-                  Row: {
-                    "desde": string | null,"detalle": string | null,"fecha": string,"hasta": string | null,"id": number,"reporte": string,"usuario_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "desde"?: string | null,"detalle"?: string | null,"fecha"?: string,"hasta"?: string | null,"id"?: never,"reporte": string,"usuario_id": string
-                  }
-                  Update: {
-                    "desde"?: string | null,"detalle"?: string | null,"fecha"?: string,"hasta"?: string | null,"id"?: never,"reporte"?: string,"usuario_id"?: string
-                  }
-                  Relationships: []
                 },"insumo": {
                   Row: {
                     "activo": boolean,"area": string | null,"categoria": string,"codigo": string,"controla_caducidad": boolean,"created_at": string,"id": number,"nombre": string,"stock_minimo": number,"unidad": string,"updated_at": string
