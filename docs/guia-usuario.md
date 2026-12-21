@@ -8,17 +8,42 @@ Esta guía explica cómo usar cada módulo del sistema, **por rol**. Está escri
 
 1. Abra la dirección del sistema en Chrome o Edge.
 2. Escriba su **Correo** y su **Contraseña** y pulse **Ingresar**.
-3. Para salir, botón **Cerrar sesión** (arriba). Hágalo siempre al dejar el puesto.
+3. Para salir, botón **Cerrar sesión** (al pie del menú lateral). Hágalo siempre al dejar el puesto.
 
-El menú de arriba solo muestra lo que su rol puede usar.
+El menú está a la izquierda, agrupado en **Atención**, **Resultados**, **Gestión** y **Configuración**, con **Inicio** suelto arriba. Solo muestra lo que su rol puede usar. El botón de arriba lo contrae. En una pantalla pequeña se abre con el botón de menú.
 
-| Rol               | Menú                                                                                                           | Para qué                                                      |
-| ----------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| **Recepción**     | Recepción, Caja, Egresos, Catálogo                                                                             | Recibir al paciente, cobrar, entregar resultados, cerrar caja |
-| **Técnico**       | Estudios, Bandeja, Inventario                                                                                  | Hacer los estudios, subir resultados y validarlos             |
-| **Administrador** | Todo lo anterior, más Estado de resultados, Alertas, Recetas, Proveedores, Usuarios, Auditoría y reabrir cajas | Supervisar, controlar el dinero y los insumos                 |
+Desde cualquier pantalla, **Ctrl + K** (o **F2**) abre el buscador de pacientes por cédula o nombre. **?** muestra todos los atajos.
+
+| Rol               | Menú                                                                                                                                                                                                         | Para qué                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| **Recepción**     | Recepción, Turnos del día, Caja, Egresos, Catálogo                                                                                                                                                           | Recibir al paciente, cobrar, entregar resultados, cerrar caja |
+| **Técnico**       | Estudios, Bandeja, Inventario                                                                                                                                                                                | Hacer los estudios, subir resultados y validarlos             |
+| **Dueño**         | Todo lo anterior (Estudios y Bandeja de todas las áreas), más el Panel del negocio (su pantalla de inicio), Estado de resultados, Alertas, Recetas, Proveedores y reabrir cajas. No ve Usuarios ni Auditoría | Trabajar sus estudios y vigilar el negocio                    |
+| **Administrador** | Todo lo anterior, más Estado de resultados, Alertas, Recetas, Proveedores, Usuarios, Auditoría y reabrir cajas                                                                                               | Supervisar, controlar el dinero y los insumos                 |
 
 Los técnicos solo ven los datos del paciente que necesitan para hacer su estudio (no su teléfono ni su correo).
+
+Todos los roles ven **Configuración → Datos del centro** (nombre, RUC, dirección, teléfonos, correo y logo que encabezan los impresos). Solo el Administrador y el Dueño pueden cambiarlos.
+
+---
+
+## Tema claro y noche, y atajos de teclado
+
+El sistema se ve en **tema claro** (fondo blanco, para el día) o en **tema noche** (fondo oscuro, para ambientes con poca luz).
+
+**Aviso de respaldos (Administrador y Dueño, instalación local).** Si el último respaldo falló, Inicio muestra un aviso rojo; si falta un respaldo correcto reciente (26 horas el diario, 8 días el semanal), uno ámbar. Ambos llevan un enlace a la [guía de respaldos](respaldos.md). En la demo en la nube dice «No aplica».
+
+![Inicio en tema claro](capturas/inicio-claro.png)
+![Inicio en tema noche](capturas/inicio-noche.png)
+
+- **Interruptor de tema:** botón con sol, luna o pantalla, arriba a la derecha. Cada clic pasa a la siguiente opción: **Claro → Noche → Sistema** (sigue el modo de Windows). Se recuerda por usuario en cada PC.
+- **Impresión:** recibos, informes y el reporte de cierre salen siempre **en blanco y negro sobre papel blanco**, aunque la pantalla esté en tema noche.
+- **Animaciones:** si Windows tiene activado _Mostrar animaciones_ en apagado (Accesibilidad → Efectos visuales), el sistema no anima nada.
+- **Buscador global:** **Ctrl + K** desde cualquier pantalla busca un paciente por cédula o nombre.
+- **Ventanilla (Recepción):** **F2** buscar · **F3** nuevo paciente · **F4** editar ficha · **F5** nueva orden · **Esc** volver.
+
+![Pantalla de ingreso en tema claro](capturas/login-claro.png)
+![Pantalla de ingreso en tema noche](capturas/login-noche.png)
 
 ---
 
@@ -42,6 +67,7 @@ Sin caja abierta **no se puede cobrar**.
 
 1. En la ficha, botón **Nueva orden (F5)**.
 2. En **Buscar servicio**, escriba el código o el nombre (por ejemplo `LAB-BH`) y pulse Enter. Repita por cada estudio. El total se calcula solo. Para quitar uno, botón **Quitar**.
+   - **Perfiles:** el buscador también muestra los perfiles (por ejemplo «Prenatal», marcados como **Perfil**). Al elegir uno se agregan todos sus servicios con el precio de hoy; luego puede quitar los que no necesite. Si algún servicio del perfil está desactivado, no se agrega y se le avisa.
 3. **Descuento**: déjelo vacío. Si hay que dar uno, necesita la autorización del administrador.
 4. Escriba cómo paga el paciente (se pueden **combinar** las dos formas):
    - **Efectivo recibido (USD)**: lo que entrega el paciente. El sistema muestra el **Vuelto**.
@@ -58,6 +84,23 @@ El recibo es **interno**: no es una factura del SRI.
 Botones **Imprimir recibo** e **Imprimir turnos** (papel térmico de 80 mm; vea la sección _Impresora térmica de 80 mm_ del [README](../README.md#impresora-térmica-de-80-mm)). Sin impresora, elija **Guardar como PDF**. Al terminar, botón **Terminar**.
 
 También puede enviar los turnos o el aviso por **WhatsApp** al celular del paciente desde la misma pantalla.
+
+### Ver los turnos del día y la cola
+
+El menú **Turnos del día** (grupo Atención) muestra los turnos de hoy de todas las áreas, atendidos o no. Lo ven Recepción, Dueño y Administrador.
+
+- **Lista:** turno, hora, paciente, área, servicios y estado. Arriba están los contadores (total, en espera, en atención, listos y entregados). Puede buscar por paciente o turno y filtrar por área y estado. Los turnos anulados salen marcados como **Anulado**.
+- **Cola:** una columna por área. Arriba, **En atención**. Debajo, **En espera** por número: el primero lleva la marca **Siguiente**. Los turnos con el pago pendiente salen aparte, en **Por pagar**, y no se atienden hasta cobrar la orden completa. Los ya atendidos están plegados en **Ya atendidos**.
+
+Además:
+
+- **Tiempo de espera:** cada turno muestra los minutos desde que se entregó. A los 20 min se pone ámbar («Demorado») y a los 40 min rojo («Muy demorado»).
+- **Acciones en cada turno:** **Cobrar** si está por pagar, **Entregar resultado** si está listo y **Reimprimir ticket**. Cada una abre la ficha del paciente en Recepción.
+- **Listos para entregar:** botón de un clic que deja en la lista solo los turnos listos, con su contador.
+- **Colores por área:** el código del turno (`LAB-003`) lleva el color de su área, también en el ticket. El nombre del área siempre está escrito.
+- **Atajo F8:** abre Turnos del día desde cualquier pantalla (**?** muestra todos los atajos). En el **Inicio** de Recepción, la tarjeta **En espera** muestra cuántos esperan en cada área y lleva a esta pantalla.
+
+La pantalla se actualiza sola cada pocos segundos; no hace falta recargar.
 
 ### 5. Entregar los resultados
 
@@ -127,11 +170,17 @@ Menú **Inventario**: cada insumo tiene un **semáforo** (verde: bien; amarillo:
 
 ### Usuarios
 
-Menú **Usuarios** → **Nuevo usuario**: nombre, correo, rol y, para técnicos, el área y el registro profesional. Para dejar de dar acceso, desactive al usuario (no se borra: su historial queda).
+Menú **Usuarios** → **Nuevo usuario**: nombre, correo, **contraseña inicial** (propia, mínimo 8 caracteres), rol (Recepción, Técnico, **Dueño** o Administrador) y, para técnicos, el área y el registro profesional. Para dejar de dar acceso, desactive al usuario (no se borra: su historial queda).
+
+### Datos del centro (membrete)
+
+Menú **Configuración** → **Datos del centro** (Administrador y Dueño). Escriba el nombre comercial, la razón social, el RUC (13 dígitos), la dirección, los teléfonos y el correo; los que deje vacíos no se imprimen. Para el logo, **Subir logo** con una imagen PNG, JPG o SVG de hasta 2 MB; **Quitar logo** lo retira. La vista previa muestra cómo queda en el ticket de 80 mm, donde el logo sale en blanco y negro. Pulse **Guardar**: el siguiente recibo, turno, informe de laboratorio o historial impreso ya sale con los datos nuevos, sin reiniciar nada.
 
 ### Catálogo de servicios
 
 Menú **Catálogo** → **Nuevo servicio**: código, nombre, área y precio. Un cambio de precio **no** altera las órdenes ya cobradas.
+
+**Perfiles de laboratorio** (misma pantalla, debajo de la lista): agrupan servicios para elegirlos de un clic en Recepción. Administrador y Dueño usan **Nuevo perfil** o **Editar**: nombre, activo y los servicios que incluye (de cualquier área). El perfil no tiene precio propio ni descuento: cada servicio conserva su precio y el total es la suma. Recepción solo los consulta.
 
 ### Alertas, proveedores y recetas
 
@@ -142,6 +191,21 @@ Menú **Catálogo** → **Nuevo servicio**: código, nombre, área y precio. Un 
 ### Egresos e ingresos
 
 Menú **Egresos**: **Nuevo egreso** (gastos fijos, insumos, etc.) y **Nuevo ingreso extraordinario**. Se pueden **anular** con motivo.
+
+### Exportar a Excel
+
+Los botones **Exportar a Excel** están en **Caja** (sesiones de caja, con rango de fechas), **Egresos**, **Estado de resultados**, **Inventario** y su **Kardex**, y **Panel del negocio**. El archivo trae exactamente lo que usted ve en pantalla (mismos filtros y mismos permisos), con encabezados en español, montos en dólares, fechas dd/mm/aaaa y una fila de totales. Se genera en su computadora, así que funciona sin internet. Cada exportación queda registrada en la auditoría (quién, qué reporte y qué rango). Quien no tiene acceso a un reporte no ve el botón.
+
+### Panel del negocio
+
+Es la pantalla de inicio del **Dueño** y está en el menú **Gestión** para el Dueño y el Administrador. Elija el periodo (Hoy, Semana, Mes, Año o un rango libre) y verá, comparado con el periodo anterior:
+
+- **Cifras clave:** ingresos cobrados, egresos, utilidad, estudios atendidos y ticket promedio. La flecha y el porcentaje muestran la diferencia.
+- **Ingresos por área**, **tendencia** de ingresos y estudios, **servicios más vendidos**, **formas de pago** y **egresos por categoría**.
+- **Control:** descuentos, anulaciones, devoluciones, diferencias de arqueo y cajas abiertas ahora.
+- **Pacientes** nuevos y recurrentes, y **operación**: estudios pendientes, por validar y listos por área, y alertas de inventario.
+
+Los ingresos, egresos y utilidad coinciden con el Estado de resultados del mismo periodo. Cada bloque tiene un enlace a su pantalla. Con la demo recién reiniciada no hay órdenes ni cobros, así que las secciones de ventas salen en cero hasta que cobre algo.
 
 ### Estado de resultados (pérdidas y ganancias)
 
@@ -200,3 +264,15 @@ Estas pruebas **no se pueden hacer desde la fábrica del software**: solo en el 
 - [ ] Guardar `ECO_RESPALDO_CLAVE` y el `.env` **fuera** del servidor.
 - [ ] Crear los usuarios reales desde **Usuarios** y **retirar** cualquier usuario demo (`@ejemplo.test`).
 - [ ] Comprobar en **Auditoría** que aparecen los accesos de la prueba.
+
+## Usar el panel desde el celular (app instalable)
+
+El **Panel del negocio** y **Inicio** se adaptan a pantallas de 360 a 430 px. El trabajo clínico (órdenes, resultados, inventario) sigue pensado para el PC.
+
+**Instalarla como app** (se abre a pantalla completa y con su icono):
+
+- **Android (Chrome):** abra la dirección del sistema, toque el menú ⋮ → **Instalar app** (o **Agregar a la pantalla principal**).
+- **iPhone (Safari):** abra la dirección, toque **Compartir** → **Agregar a inicio**. Debe ser Safari.
+- En la instalación local, el celular debe confiar primero en el certificado de la red (ver [instalación local](instalacion-local.md), paso «Certificado de la red»); sin él, el navegador no ofrece instalar.
+
+**Sin conexión:** la app solo guarda en el teléfono los archivos de la interfaz (diseño, iconos, letras). **Nunca** guarda datos de pacientes, ventas ni respuestas del sistema. Si se pierde la conexión verá un aviso «Sin conexión» y las cifras no se actualizan; al volver la conexión, recargue.

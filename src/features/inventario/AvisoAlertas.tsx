@@ -1,3 +1,4 @@
+import { esAdminONegocio } from '@/features/auth/permisos'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/features/auth/auth-context'
@@ -17,7 +18,7 @@ function leerVistas(clave: string): Set<string> {
 /** Aviso emergente para el Admin al iniciar sesión si hay alertas de inventario nuevas. */
 export function AvisoAlertas() {
   const { perfil } = useAuth()
-  const esAdmin = perfil?.rol === 'admin'
+  const esAdmin = esAdminONegocio(perfil?.rol)
   const perfilId = perfil?.id
   const [total, setTotal] = useState(0)
 
@@ -48,7 +49,7 @@ export function AvisoAlertas() {
     <div
       role="alertdialog"
       aria-labelledby="aviso-alertas-titulo"
-      className="fixed right-4 bottom-4 z-50 max-w-sm space-y-2 rounded-lg border border-orange-300 bg-white p-4 shadow-lg print:hidden"
+      className="fixed right-4 bottom-4 z-50 max-w-sm space-y-2 rounded-lg border border-estado-validar-fg/40 bg-surface p-4 shadow-lg print:hidden"
     >
       <h2 id="aviso-alertas-titulo" className="font-semibold">
         Alertas de inventario
@@ -61,7 +62,7 @@ export function AvisoAlertas() {
         <Link
           to="/alertas"
           onClick={() => setTotal(0)}
-          className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white"
+          className="rounded bg-primary px-3 py-1.5 text-sm text-primary-foreground"
         >
           Ver alertas
         </Link>
