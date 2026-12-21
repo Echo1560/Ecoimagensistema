@@ -141,6 +141,15 @@ Para imprimir en la impresora térmica real, siga la sección _Impresora térmic
 4. Abra `/sala` en otra pestaña (o en la TV), pulse **Activar sonido**, y en Turnos del día pulse **Llamar** en un turno: en menos de 5 segundos aparece en grande en la sala y suena el aviso. Pruebe **No se presentó** y **Deshacer**.
 5. Pruebe el botón **Listos para entregar**, las acciones de cada turno, el atajo **F8** y la tarjeta **En espera** del Inicio de Recepción.
 
+### Informe de ecografía con plantilla
+
+1. Cierre sesión y entre como `ecografia@ejemplo.test`. Menú **Estudios**: busque el estudio de ecografía de la orden y pulse **Iniciar**.
+2. Botón **Redactar informe**. En **Plantilla del informe** elija _Abdomen completo_ y pulse **Redactar informe**: aparece el texto predefinido. Cambie algún texto y escriba la **Conclusión**. **Guardar borrador**.
+3. **Guardar y enviar a validar** y luego **Validar y firmar**. No hace falta subir ningún archivo.
+4. **Corregir informe**: escriba un motivo, cambie la conclusión y **Guardar y firmar corrección**. En **Versiones del informe** puede ver la versión anterior.
+5. Entre como `recepcion@ejemplo.test`, abra el historial del paciente y pulse **Ver informe de…** → **Imprimir informe**. Sale con el membrete, «CONFIDENCIAL», la firma y el registro profesional.
+6. Como `dueno@ejemplo.test`, menú **Plantillas de informe**: cambie el texto de una plantilla o cree una nueva.
+
 ### Tema claro o noche y atajos
 
 Arriba a la derecha hay un botón con sol, luna o pantalla: cambia el tema entre **Claro**, **Noche** y **Sistema**. Lo impreso siempre sale en blanco y negro. Con **Ctrl + K** busca un paciente desde cualquier pantalla; en Recepción: **F2** buscar, **F3** nuevo paciente, **F4** editar ficha, **F5** nueva orden, **Esc** volver. Más detalle y capturas en la [guía de usuario](guia-usuario.md#tema-claro-y-noche-y-atajos-de-teclado).

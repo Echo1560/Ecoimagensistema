@@ -94,6 +94,17 @@ function Tarjeta({
                 : 'Ver informe'}
           </Link>
         )}
+        {e.area !== 'LAB' && ['EN_PROCESO', 'POR_VALIDAR', 'COMPLETADO'].includes(e.estado) && (
+          <Link
+            to={`/informe/${e.id}`}
+            className={buttonVariants({
+              variant: e.estado === 'EN_PROCESO' ? 'principal' : 'contorno',
+              size: 'sm',
+            })}
+          >
+            {e.estado === 'EN_PROCESO' ? 'Redactar informe' : 'Ver informe'}
+          </Link>
+        )}
         {accionesDe(e.estado)
           // Los resultados de laboratorio se envían a validar desde su pantalla (valida los obligatorios).
           .filter((a) => !(e.area === 'LAB' && a.destino === 'POR_VALIDAR'))

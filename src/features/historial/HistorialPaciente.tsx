@@ -247,6 +247,16 @@ export function HistorialPaciente({
                         </Link>
                       </p>
                     )}
+                    {e.tiene_informe && (
+                      <p className="mt-1">
+                        <Link
+                          to={`/informe/${e.id}`}
+                          className="font-medium text-primary underline"
+                        >
+                          Ver informe de {e.servicio}
+                        </Link>
+                      </p>
+                    )}
                     {e.archivos.length > 0 && (
                       <div className="mt-1">
                         <p className="font-medium">Archivos</p>

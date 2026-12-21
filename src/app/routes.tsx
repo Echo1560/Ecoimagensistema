@@ -11,6 +11,8 @@ import { EgresosPage } from '@/features/egresos/EgresosPage'
 import { EstadoResultadosPage } from '@/features/contabilidad/EstadoResultadosPage'
 import { EstudiosPage } from '@/features/estudios/EstudiosPage'
 import { ResultadosLabPage } from '@/features/estudios/ResultadosLabPage'
+import { InformeImagenPage } from '@/features/informes/InformeImagenPage'
+import { PlantillasInformePage } from '@/features/informes/PlantillasInformePage'
 import { BandejaPage } from '@/features/estudios/BandejaPage'
 import { HistorialPacientePage } from '@/features/historial/HistorialPacientePage'
 import { AlertasPage } from '@/features/inventario/AlertasPage'
@@ -82,6 +84,7 @@ export function AppRoutes() {
           </Route>
           <Route element={<RutaProtegida roles={['admin', 'dueno', 'recepcion', 'tecnico']} />}>
             <Route path="laboratorio/:estudioId" element={<ResultadosLabPage />} />
+            <Route path="informe/:estudioId" element={<InformeImagenPage />} />
             <Route path="configuracion/centro" element={<DatosCentroPage />} />
           </Route>
           <Route element={<RutaProtegida roles={['admin', 'dueno', 'tecnico']} />}>
@@ -98,6 +101,7 @@ export function AppRoutes() {
             <Route path="alertas" element={<AlertasPage />} />
             <Route path="proveedores" element={<ProveedoresPage />} />
             <Route path="recetas" element={<RecetaPage />} />
+            <Route path="plantillas-informe" element={<PlantillasInformePage />} />
           </Route>
           <Route path="*" element={<InicioPage />} />
         </Route>
