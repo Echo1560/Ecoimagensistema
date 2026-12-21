@@ -130,7 +130,7 @@ export function AppLayout() {
             </Button>
             <BuscadorGlobal rol={rol} />
             <div className="ml-auto flex items-center gap-1">
-              <AtajosGlobales />
+              <AtajosGlobales conTurnos={rol !== 'tecnico'} />
               <ConmutadorTema />
             </div>
           </div>
