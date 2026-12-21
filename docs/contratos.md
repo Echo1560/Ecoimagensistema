@@ -162,6 +162,7 @@ El usuario **nunca** ve un mensaje técnico (en inglés, con nombres de restricc
 | `SIN_CONEXION`                   | red, `AuthRetryableFetchError`          | No se pudo conectar con el servidor. Verifique la red del centro e intente de nuevo.                             |
 | `TIEMPO_AGOTADO`                 | `57014`                                 | La operación tardó demasiado. Intente de nuevo.                                                                  |
 | `CONFIGURACION`                  | cliente                                 | El sistema no está configurado correctamente. Avise al administrador.                                            |
+| `PERFIL_NO_DISPONIBLE`           | SQL `P0001` (expandir_perfil_examen)    | El perfil no existe o está desactivado. Actualice la lista de servicios.                                         |
 | `DESCONOCIDO`                    | cualquier otro                          | Ocurrió un error inesperado. Intente de nuevo; si persiste, avise al administrador.                              |
 
 Al crear un código de negocio nuevo (p. ej. `CAJA_CERRADA`), agréguelo a esta tabla y a `MENSAJES_POR_CODIGO` en `src/lib/errores.ts` con su mensaje por defecto.
@@ -239,6 +240,7 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 | `egreso`, `ingreso_extraordinario` | escritura | nadie directo: `registrar_egreso`, `anular_egreso`, `registrar_ingreso_extraordinario`, `anular_ingreso_extraordinario` | `PERMISO_DENEGADO` |
 | `costo_insumo` | `select` | solo admin. Historial por insumo: `insumo_id=eq.X&order=vigente_desde.desc,id.desc`. Escritura: nadie directo (`registrar_costo_insumo`) | — |
 | `notificacion` | `select` | admin y recepción (técnicos: nada). Outbox de correos al paciente: `tipo` (`TURNO`/`RESULTADO`), `estado` (`PENDIENTE`/`ENVIANDO`/`ENVIADA`/`FALLIDA`/`CANCELADA`), `intentos`, `ultimo_error`, `enviada_at`. De una orden: `orden_id=eq.X`. Escritura: nadie directo (triggers y `app.despachar_notificaciones`). Ver [notificaciones.md](notificaciones.md) | — |
+| `perfil_examen`, `perfil_examen_servicio` | `select` | todos los usuarios activos (filtrar `activo`). Servicios de un perfil: `perfil_examen_servicio?perfil_id=eq.X&activo=is.true&select=*,servicio(*)`. Escritura: nadie directo (`guardar_perfil_examen`) | — |
 
 `DELETE` no existe en ninguna tabla.
 
@@ -655,6 +657,130 @@ Estado de resultados en base a caja (RF-25, P-26) de las jornadas de Ecuador `[p
 
 Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO` (falta una fecha o `p_desde > p_hasta`).
 
+#### `panel_negocio(p_desde date, p_hasta date) → jsonb`
+
+Panel del negocio (TITA-235). **Solo lectura.** Admin y dueño (recepción y técnico → `PERMISO_DENEGADO`). Jornadas de Ecuador `[p_desde, p_hasta]`, hasta dos años. Todos los montos y porcentajes vienen calculados del servidor (montos con 2 decimales como `string`/decimal, §5; porcentajes con 1 decimal): el cliente solo los muestra.
+
+```json
+{
+  "desde": "2020-05-10",
+  "hasta": "2020-05-10",
+  "anterior": { "desde": "2020-05-09", "hasta": "2020-05-09" },
+  "generado_at": "…",
+  "cifras": {
+    "ingresos": { "actual": 74.0, "anterior": 30.0, "diferencia": 44.0, "porcentaje": 146.7 },
+    "egresos": { "actual": 20.0, "anterior": 7.0, "diferencia": 13.0, "porcentaje": 185.7 },
+    "utilidad": { "…": "…" },
+    "estudios": { "…": "…" },
+    "ordenes": { "…": "…" },
+    "ticket_promedio": { "…": "…" }
+  },
+  "estado_resultados": { "…": "igual a estado_resultados(p_desde, p_hasta)" },
+  "ingresos_por_area": [
+    { "area": "LAB", "nombre": "Laboratorio", "monto": 10.0, "porcentaje": 13.5 },
+    { "area": "ECO", "…": "…" },
+    { "area": "RX", "…": "…" },
+    { "area": "DEN", "…": "…" },
+    { "area": "OTROS", "nombre": "Otros ingresos", "monto": 5.0, "porcentaje": 6.8 }
+  ],
+  "tendencia": {
+    "granularidad": "dia",
+    "puntos": [{ "fecha": "2020-05-10", "hasta": "2020-05-10", "ingresos": 74.0, "estudios": 4 }]
+  },
+  "top_servicios": {
+    "por_monto": [
+      {
+        "servicio_id": 1,
+        "codigo": "ECO-ABD",
+        "nombre": "…",
+        "area": "ECO",
+        "cantidad": 1,
+        "monto": 30.0
+      }
+    ],
+    "por_cantidad": ["…"]
+  },
+  "formas_pago": [
+    {
+      "metodo": "EFECTIVO",
+      "cobros": 54.0,
+      "cantidad_cobros": 3,
+      "devoluciones": 10.0,
+      "extraordinarios": 0.0,
+      "neto": 44.0,
+      "porcentaje": 59.5
+    },
+    { "metodo": "TRANSFERENCIA", "…": "…" }
+  ],
+  "egresos_por_categoria": [
+    { "categoria": "GASTOS_FIJOS", "monto": 20.0, "cantidad": 1, "porcentaje": 100.0 },
+    "…"
+  ],
+  "control": {
+    "descuentos": { "monto": 6.0, "cantidad": 1 },
+    "anulaciones": { "monto": 10.0, "cantidad": 1 },
+    "devoluciones": { "monto": 10.0, "cantidad": 1 },
+    "pagos_anulados": { "monto": 0.0, "cantidad": 0 },
+    "arqueos": {
+      "cierres": 1,
+      "con_diferencia": 1,
+      "faltante": 84.0,
+      "sobrante": 0.0,
+      "neto": -84.0,
+      "detalle": [
+        { "sesion_id": 1, "jornada": "…", "cajero": "…", "diferencia": -84.0, "cerrado_at": "…" }
+      ]
+    },
+    "cajas_abiertas": [
+      {
+        "sesion_id": 2,
+        "cajero": "…",
+        "jornada": "…",
+        "estado": "ABIERTA",
+        "abierta_at": "…",
+        "de_dias_anteriores": false
+      }
+    ]
+  },
+  "pacientes": { "atendidos": 2, "nuevos": 1, "recurrentes": 1 },
+  "operacion": {
+    "estudios_por_area": [
+      {
+        "area": "LAB",
+        "nombre": "Laboratorio",
+        "pendientes": 0,
+        "en_proceso": 0,
+        "por_validar": 0,
+        "listos_entrega": 0,
+        "atrasados": 0
+      },
+      "…"
+    ],
+    "inventario": {
+      "lotes_vencidos": 1,
+      "lotes_por_vencer": 4,
+      "reposicion_pendiente": 2,
+      "reposicion_pedida": 1,
+      "bajo_minimo": 3,
+      "faltantes": 0
+    }
+  }
+}
+```
+
+Reglas:
+
+- **Cuadre**: `cifras.ingresos/egresos/utilidad.actual` salen de `estado_resultados` del mismo rango (base caja). La suma de `ingresos_por_area[].monto` y la de `formas_pago[].neto` son exactamente `cifras.ingresos.actual`.
+- **Ingresos por área**: cada pago (y cada devolución, en negativo) se reparte entre las áreas de su orden en proporción al precio de sus estudios **vigentes** (el descuento queda prorrateado); los `ANULADO` no reciben parte, salvo que lo estén todos (orden anulada): entonces se usan sus áreas originales para que el monto no se pierda; el centavo sobrante va al área con mayor resto. `OTROS` = ingresos extraordinarios. Las cuatro áreas y `OTROS` siempre vienen, en este orden.
+- **Periodo anterior** (`anterior`): si `p_desde` es día 1, los mismos días N meses antes (N = meses del rango; fin de mes → fin de mes): mes → mes anterior, mes en curso → mismos días del mes anterior, año → año anterior. Si no, los mismos días justo antes (hoy → ayer, semana → semana anterior). `porcentaje` es `null` si el valor anterior es 0.
+- **Estudios atendidos / órdenes / ticket / top**: estudios no anulados de órdenes `PAGADO` cuya jornada (`orden.fecha`) cae en el rango. `ticket_promedio = Σ orden.total / órdenes` (con descuento). El top usa el precio del estudio en la orden (antes de descuento; los descuentos van en `control`).
+- **Tendencia**: por día hasta 92 días; por mes (`granularidad: "mes"`, cada punto con su `fecha`–`hasta`) si el rango es más largo.
+- **Control**: descuentos de órdenes no anuladas del periodo; anulaciones y pagos anulados por fecha de anulación; arqueos = cierre vigente (el de mayor número) de cada sesión cerrado en el periodo (`faltante` y `sobrante` en positivo; `detalle` = hasta 10 cierres con diferencia, el más reciente primero). `cajas_abiertas` es la situación **actual** (`ABIERTA` o `REABIERTA`), no depende del periodo.
+- **Pacientes**: con órdenes no anuladas en el periodo; `nuevo` si su primera orden no anulada cae en el periodo.
+- **Operación**: situación actual (no depende del periodo). `atrasados` = sin completar con `fecha_compromiso` vencida. Inventario: lotes con stock 🔴/🟡 (`lotes_por_vencer`) o ⛔ (`lotes_vencidos`), lista de reposición, insumos activos bajo mínimo y faltantes sin resolver.
+
+Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO` (falta una fecha, `p_desde > p_hasta` o más de dos años).
+
 #### `costo_consumo(p_desde date, p_hasta date) → jsonb`
 
 Reporte **informativo** (no entra al P&G) del costo de los insumos usados en las jornadas `[p_desde, p_hasta]`. Solo admin. Devuelve:
@@ -696,6 +822,16 @@ Solo admin. Registra el costo unitario (USD por unidad del insumo, > 0, hasta 4 
 Devuelve `{ id, insumo_id, costo_unitario, vigente_desde, nota, created_at }`.
 
 Errores: `PERMISO_DENEGADO`, `NO_ENCONTRADO` (insumo), `DATO_INVALIDO`.
+
+#### `guardar_perfil_examen(p_id bigint, p_nombre text, p_servicios bigint[], p_activo boolean = true) → jsonb`
+
+Roles: admin y dueño. Crea (`p_id` null) o edita un perfil de exámenes y deja sus servicios exactamente como `p_servicios` (1 a 50, sin repetir; los que salen quedan con `activo = false`). Devuelve `{id, nombre, activo, servicios}`.
+Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO` (nombre vacío o > 80, lista vacía, repetidos), `NO_ENCONTRADO` (perfil o servicio inexistente), `DUPLICADO` (nombre ya usado), `SERVICIO_NO_DISPONIBLE` (agregar un servicio desactivado).
+
+#### `expandir_perfil_examen(p_perfil_id bigint) → jsonb`
+
+Roles: admin, dueño y recepción. Lo que se agrega a la orden al elegir un perfil: `{perfil_id, nombre, servicios: [{id, codigo, nombre, area, precio, tiempo_entrega}], omitidos: [{id, codigo, nombre}]}`. `servicios` son solo los activos, con el precio vigente; `omitidos` son los desactivados, para avisar ("X no se agregó porque está desactivado"). Luego la orden se crea con `crear_orden(p_servicios)` como siempre; el usuario puede quitar servicios uno a uno antes.
+Errores: `PERMISO_DENEGADO`, `PERFIL_NO_DISPONIBLE` (perfil inexistente o desactivado).
 
 ### Edge Functions
 

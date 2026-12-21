@@ -20,13 +20,13 @@ describe('ThemeProvider', () => {
   })
   afterEach(() => window.localStorage.clear())
 
-  it('usa claro por defecto', () => {
+  it('usa el tema del sistema por defecto', () => {
     render(
       <ThemeProvider>
         <Sonda />
       </ThemeProvider>,
     )
-    expect(screen.getByRole('button')).toHaveTextContent('claro/claro')
+    expect(screen.getByRole('button')).toHaveTextContent('sistema/claro')
     expect(document.documentElement).not.toHaveClass('dark')
   })
 

@@ -49,14 +49,17 @@ export function AlertasPage() {
     <section className="space-y-6">
       <h1 className="text-2xl font-semibold">Alertas de inventario</h1>
       {aviso && (
-        <p role="status" className="rounded border border-green-200 bg-green-50 p-3 text-sm">
+        <p
+          role="status"
+          className="rounded border border-estado-completado-fg/30 bg-estado-completado text-estado-completado-fg p-3 text-sm"
+        >
           {aviso}
         </p>
       )}
       {error && (
         <p
           role="alert"
-          className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          className="rounded border border-destructive/40 bg-error p-3 text-sm text-error-fg"
         >
           {error}
         </p>
@@ -70,11 +73,11 @@ export function AlertasPage() {
               Lotes por vencer y vencidos
             </h2>
             {alertas.lotes.length === 0 ? (
-              <p className="text-sm text-slate-600">Sin lotes en alerta.</p>
+              <p className="text-sm text-muted-foreground">Sin lotes en alerta.</p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border bg-white">
+              <div className="overflow-x-auto rounded-lg border bg-surface">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b bg-slate-100">
+                  <thead className="border-b bg-muted">
                     <tr>
                       <th className="p-2">Insumo</th>
                       <th className="p-2">Lote</th>
@@ -111,11 +114,11 @@ export function AlertasPage() {
               Faltantes de consumo
             </h2>
             {alertas.faltantes.length === 0 ? (
-              <p className="text-sm text-slate-600">Sin faltantes pendientes.</p>
+              <p className="text-sm text-muted-foreground">Sin faltantes pendientes.</p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border bg-white">
+              <div className="overflow-x-auto rounded-lg border bg-surface">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b bg-slate-100">
+                  <thead className="border-b bg-muted">
                     <tr>
                       <th className="p-2">Insumo</th>
                       <th className="p-2">Orden</th>
@@ -155,18 +158,18 @@ export function AlertasPage() {
               </button>
             </div>
             {alertas.reposicion.length === 0 ? (
-              <p className="text-sm text-slate-600">No hay insumos por reponer.</p>
+              <p className="text-sm text-muted-foreground">No hay insumos por reponer.</p>
             ) : (
               <div
                 aria-label="Lista de reposición imprimible"
                 role="region"
-                className="informe-a4 a-imprimir overflow-x-auto rounded-lg border bg-white print:overflow-visible"
+                className="informe-a4 a-imprimir overflow-x-auto rounded-lg border bg-surface print:overflow-visible"
               >
                 <p className="hidden p-2 text-lg font-semibold print:block">
                   Ecoimagen Rocafuerte — Lista de reposición ({fecha})
                 </p>
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b bg-slate-100">
+                  <thead className="border-b bg-muted">
                     <tr>
                       <th className="p-2">Insumo</th>
                       <th className="p-2 text-right">Stock</th>
@@ -182,7 +185,7 @@ export function AlertasPage() {
                     {alertas.reposicion.map((r) => (
                       <tr key={r.id} className="border-b last:border-0">
                         <td className="p-2">
-                          {r.nombre} <span className="text-slate-500">({r.codigo})</span>
+                          {r.nombre} <span className="text-muted-foreground">({r.codigo})</span>
                         </td>
                         <td className="p-2 text-right">
                           {formatearCantidad(r.stock_actual)} {r.unidad}
