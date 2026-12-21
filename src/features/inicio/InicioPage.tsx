@@ -22,6 +22,7 @@ import {
   type InicioRecepcion,
 } from './api'
 import { PanelNegocioContenido } from '@/features/panel/PanelNegocioPage'
+import { AvisoRespaldo } from './AvisoRespaldo'
 import { Cifra } from './Cifra'
 import type { ResumenBandeja } from './resumen'
 
@@ -200,6 +201,7 @@ export function InicioPage() {
           {ETIQUETA_ROL[rol]} · {perfil.nombre}
         </p>
       </header>
+      {(rol === 'admin' || rol === 'dueno') && <AvisoRespaldo />}
       {rol === 'recepcion' && <Recepcion />}
       {rol === 'tecnico' && <Tecnico />}
       {rol === 'admin' && <Admin />}

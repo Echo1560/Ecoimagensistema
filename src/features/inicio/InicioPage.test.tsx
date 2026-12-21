@@ -10,6 +10,12 @@ const api = vi.hoisted(() => ({
   cargarInicioAdmin: vi.fn(),
 }))
 vi.mock('./api', () => api)
+const respaldo = vi.hoisted(() => ({ cargarEstadoRespaldo: vi.fn() }))
+vi.mock('./respaldo', async (orig) => ({
+  ...(await orig<typeof import('./respaldo')>()),
+  cargarEstadoRespaldo: respaldo.cargarEstadoRespaldo,
+}))
+vi.mock('@/features/panel/PanelNegocioPage', () => ({ PanelNegocioContenido: () => <p>Panel</p> }))
 
 function montar(rol: string) {
   const perfil = { id: 'u1', nombre: 'Ana', rol } as Perfil
@@ -83,6 +89,36 @@ describe('InicioPage', () => {
     expect(screen.getAllByText('$800,00').length).toBeGreaterThan(0)
     expect(screen.getAllByText('3').length).toBeGreaterThan(0)
     expect(screen.getAllByText('4').length).toBeGreaterThan(0)
+  })
+
+  it('aviso de respaldo: lo piden admin y dueño; recepción y técnico no', async () => {
+    respaldo.cargarEstadoRespaldo.mockResolvedValue({ aplica: false, estado: 'NO_APLICA' })
+    api.cargarInicioAdmin.mockResolvedValue({
+      ingresosDia: '0',
+      ingresosSemana: '0',
+      alertas: { lotes: 0, reposicion: 0, faltantes: 0 },
+      cajasAbiertas: 0,
+    })
+    api.cargarInicioRecepcion.mockResolvedValue({ caja: null, turnos: 0, listos: 0 })
+    api.cargarInicioTecnico.mockResolvedValue({
+      pendientes: 0,
+      enProceso: 0,
+      porValidar: 0,
+      completados: 0,
+      atrasados: 0,
+    })
+    for (const rol of ['recepcion', 'tecnico']) {
+      const { unmount } = montar(rol)
+      await screen.findAllByText(/./)
+      unmount()
+    }
+    expect(respaldo.cargarEstadoRespaldo).not.toHaveBeenCalled()
+    for (const rol of ['admin', 'dueno']) {
+      const { unmount } = montar(rol)
+      expect(await screen.findByTestId('respaldo-no-aplica')).toBeInTheDocument()
+      unmount()
+    }
+    expect(respaldo.cargarEstadoRespaldo).toHaveBeenCalledTimes(2)
   })
 
   it('muestra el error en lenguaje claro', async () => {
