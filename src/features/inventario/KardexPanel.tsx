@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { BotonExportarExcel } from '@/components/BotonExportarExcel'
 import { mensajeDeError } from '@/lib/errores'
 import {
   ETIQUETA_TIPO_MOVIMIENTO,
@@ -7,6 +8,7 @@ import {
   type Movimiento,
   type StockInsumo,
 } from './api'
+import { hojaKardex } from './exportar'
 import { formatearCantidad } from './formato'
 
 interface Props {
@@ -61,9 +63,23 @@ export function KardexPanel({ insumo, onCerrar }: Props) {
     <section aria-label="Kardex" className="space-y-3 rounded-lg border bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Kardex: {insumo.nombre}</h2>
-        <button type="button" onClick={onCerrar} className="rounded border px-3 py-1.5 text-sm">
-          Cerrar kardex
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <BotonExportarExcel
+            reporte="KARDEX"
+            archivo={`kardex_${insumo.codigo}`}
+            detalle={`Kardex: ${insumo.codigo}`}
+            disabled={cargando || movimientos.length === 0}
+            obtenerHojas={() =>
+              hojaKardex(movimientos, numeroDeLote, [
+                `Ecoimagen Rocafuerte — Kardex: ${insumo.nombre} (${insumo.codigo})`,
+                loteId ? `Lote: ${numeroDeLote(Number(loteId))}` : 'Todos los lotes',
+              ])
+            }
+          />
+          <button type="button" onClick={onCerrar} className="rounded border px-3 py-1.5 text-sm">
+            Cerrar kardex
+          </button>
+        </div>
       </div>
       <label className="block max-w-xs space-y-1 text-sm font-medium">
         Lote

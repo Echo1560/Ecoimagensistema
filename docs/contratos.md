@@ -112,58 +112,59 @@ El usuario **nunca** ve un mensaje técnico (en inglés, con nombres de restricc
 
 ### Catálogo de códigos
 
-| Código                           | Origen                                  | Mensaje por defecto                                                                                              |
-| -------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `PERMISO_DENEGADO`               | `42501`                                 | No tiene permisos para realizar esta operación.                                                                  |
-| `DATO_INVALIDO`                  | `22023`, `22P02`, `23502`, `23514`, ... | Algún dato no es válido. Revise la información ingresada.                                                        |
-| `NO_ENCONTRADO`                  | `PGRST116`, `P0002` con hint            | No se encontró el registro solicitado.                                                                           |
-| `DUPLICADO`                      | `23505`                                 | Ya existe un registro con esos datos.                                                                            |
-| `EN_USO`                         | `23503`                                 | El registro está relacionado con otros datos y no se puede modificar de esa forma.                               |
-| `ESTADO_INVALIDO`                | SQL (hint)                              | La operación no se puede realizar en el estado actual del registro.                                              |
-| `CEDULA_INVALIDA`                | SQL `22023` (paciente)                  | La cédula no es válida. Revise que tenga 10 dígitos y que el último (verificador) sea correcto.                  |
-| `IDENTIFICACION_INVALIDA`        | SQL `22023` (paciente)                  | La identificación no es válida.                                                                                  |
-| `TELEFONO_INVALIDO`              | SQL `22023` (paciente)                  | El teléfono debe ser un celular de 10 dígitos que empiece con 09, o un número internacional que empiece con +.   |
-| `PACIENTE_DUPLICADO`             | SQL `P0001` (paciente)                  | Ya existe un paciente registrado con esa identificación.                                                         |
-| `SERVICIO_NO_DISPONIBLE`         | SQL `P0001` (crear_orden)               | Uno o más servicios ya no están disponibles. Actualice la lista de servicios e intente de nuevo.                 |
-| `CAJA_NO_ABIERTA`                | SQL `P0001` (cobro)                     | Abra la caja primero.                                                                                            |
-| `CAJA_YA_ABIERTA`                | SQL `P0001` (abrir_caja)                | Ya tiene la caja abierta hoy.                                                                                    |
-| `CAJA_CERRADA`                   | SQL `P0001` (caja, cierre, anulación)   | Su caja de hoy ya se cerró. Pida al administrador que la reabra.                                                 |
-| `ANULACION_SOLO_ADMIN`           | SQL `P0001` (anular_orden)              | Solo el administrador puede anular órdenes de días anteriores.                                                   |
-| `ORDEN_PAGADA`                   | SQL `P0001` (cobro, descuento)          | La orden ya está pagada.                                                                                         |
-| `ORDEN_ANULADA`                  | SQL `P0001` (cobro, descuento)          | La orden está anulada.                                                                                           |
-| `ORDEN_CON_PAGOS`                | SQL `P0001` (aplicar_descuento)         | No se puede cambiar el descuento de una orden que ya tiene pagos registrados.                                    |
-| `DESCUENTO_NO_AUTORIZADO`        | SQL `P0001` (crear_orden)               | La autorización del descuento no es válida o ya venció. Pida al Administrador que la autorice de nuevo.          |
-| `PAGO_EXCEDE_SALDO`              | SQL `P0001` (registrar_pagos)           | Los pagos superan el saldo pendiente de la orden.                                                                |
-| `REFERENCIA_REQUERIDA`           | SQL `22023` (registrar_pagos)           | Ingrese el número de referencia de la transferencia.                                                             |
-| `PROVEEDOR_FISCAL_NO_SOPORTADO`  | SQL `P0001` (recibo)                    | El proveedor de facturación configurado no está disponible. Avise al administrador.                              |
-| `ARCHIVO_NO_DISPONIBLE`          | Edge Function `url-archivo-estudio`     | No se pudo abrir el archivo. Intente de nuevo; si persiste, avise al administrador.                              |
-| `PAGO_PENDIENTE`                 | SQL `P0001` (cambiar_estado)            | La orden no está pagada. El paciente debe pagar en Recepción antes de iniciar el estudio.                        |
-| `ESTUDIO_ANULADO`                | SQL `P0001` (estudios)                  | El estudio está anulado y no se puede modificar.                                                                 |
-| `TRANSICION_INVALIDA`            | SQL `P0001` (estudios)                  | El estudio no puede pasar a ese estado desde su estado actual. Actualice la lista e intente de nuevo.            |
-| `RESULTADOS_INCOMPLETOS`         | SQL `P0001` (cambiar_estado)            | Faltan resultados. Ingrese todos los parámetros obligatorios antes de enviar a validar.                          |
-| `ARCHIVOS_FALTANTES`             | SQL `P0001` (cambiar_estado)            | Faltan archivos. Cargue al menos un archivo del estudio antes de enviar a validar.                               |
-| `RESULTADOS_NO_EDITABLES`        | SQL `P0001` (resultados)                | Solo se pueden ingresar o corregir resultados de un estudio en proceso.                                          |
-| `RESULTADOS_NO_DISPONIBLES`      | SQL `P0001` (resultados)                | Los resultados de este estudio no están disponibles para Recepción.                                              |
-| `SIN_RESULTADOS_LISTOS`          | SQL `P0001` (crear_enlace_resultado)    | La orden todavía no tiene resultados listos para enviar.                                                         |
-| `RESULTADOS_DESACTUALIZADOS`     | SQL `P0001` (firmar_correccion)         | Cambió el sexo o la edad del paciente. Guarde de nuevo todos los resultados y revise los rangos antes de firmar. |
-| `REGISTRO_PROFESIONAL_REQUERIDO` | SQL `P0001` (validar_estudio)           | Su usuario no tiene registro profesional. Pida al administrador que lo agregue para poder validar.               |
-| `STOCK_INSUFICIENTE`             | SQL `P0001` (kardex)                    | No hay stock suficiente en el lote.                                                                              |
-| `LOTE_VENCIDO`                   | SQL `P0001` (ingresar_lote)             | El lote ya está vencido. No se puede ingresar.                                                                   |
-| `LOTE_CADUCIDAD_DISTINTA`        | SQL `P0001` (ingresar_lote)             | Ese número de lote ya está registrado con otra fecha de caducidad. Revise los datos.                             |
-| `INSUMO_NO_DISPONIBLE`           | SQL `P0001` (ingresar_lote)             | El insumo no existe o está desactivado.                                                                          |
-| `PROVEEDOR_NO_DISPONIBLE`        | SQL `P0001` (ingresar_lote)             | El proveedor no existe o está desactivado.                                                                       |
-| `INSUMO_CON_LOTES`               | SQL `P0001` (insumo)                    | No se puede cambiar si el insumo controla caducidad porque ya tiene lotes registrados.                           |
-| `KARDEX_REQUERIDO`               | SQL `42501` (lote)                      | La cantidad de un lote solo cambia con un movimiento de inventario.                                              |
-| `LOTE_NO_ROJO`                   | SQL `P0001` (autorizar_lote_rojo)       | Solo se autorizan lotes en rojo (vencen en menos de 15 días). Este lote ya se consume normalmente.               |
-| `LOTE_YA_AUTORIZADO`             | SQL `P0001` (autorizar_lote_rojo)       | El lote ya está autorizado.                                                                                      |
-| `FALTANTE_RESUELTO`              | SQL `P0001` (resolver_faltante)         | El faltante ya está resuelto.                                                                                    |
-| `CREDENCIALES_INVALIDAS`         | Supabase Auth                           | Correo o contraseña incorrectos.                                                                                 |
-| `SESION_EXPIRADA`                | `PGRST301-303`, Auth 401                | Su sesión expiró. Vuelva a iniciar sesión.                                                                       |
-| `SIN_CONEXION`                   | red, `AuthRetryableFetchError`          | No se pudo conectar con el servidor. Verifique la red del centro e intente de nuevo.                             |
-| `TIEMPO_AGOTADO`                 | `57014`                                 | La operación tardó demasiado. Intente de nuevo.                                                                  |
-| `CONFIGURACION`                  | cliente                                 | El sistema no está configurado correctamente. Avise al administrador.                                            |
-| `PERFIL_NO_DISPONIBLE`           | SQL `P0001` (expandir_perfil_examen)    | El perfil no existe o está desactivado. Actualice la lista de servicios.                                         |
-| `DESCONOCIDO`                    | cualquier otro                          | Ocurrió un error inesperado. Intente de nuevo; si persiste, avise al administrador.                              |
+| Código                           | Origen                                                   | Mensaje por defecto                                                                                              |
+| -------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `PERMISO_DENEGADO`               | `42501`                                                  | No tiene permisos para realizar esta operación.                                                                  |
+| `DATO_INVALIDO`                  | `22023`, `22P02`, `23502`, `23514`, ...                  | Algún dato no es válido. Revise la información ingresada.                                                        |
+| `NO_ENCONTRADO`                  | `PGRST116`, `P0002` con hint                             | No se encontró el registro solicitado.                                                                           |
+| `DUPLICADO`                      | `23505`                                                  | Ya existe un registro con esos datos.                                                                            |
+| `EN_USO`                         | `23503`                                                  | El registro está relacionado con otros datos y no se puede modificar de esa forma.                               |
+| `ESTADO_INVALIDO`                | SQL (hint)                                               | La operación no se puede realizar en el estado actual del registro.                                              |
+| `CEDULA_INVALIDA`                | SQL `22023` (paciente)                                   | La cédula no es válida. Revise que tenga 10 dígitos y que el último (verificador) sea correcto.                  |
+| `IDENTIFICACION_INVALIDA`        | SQL `22023` (paciente)                                   | La identificación no es válida.                                                                                  |
+| `TELEFONO_INVALIDO`              | SQL `22023` (paciente)                                   | El teléfono debe ser un celular de 10 dígitos que empiece con 09, o un número internacional que empiece con +.   |
+| `PACIENTE_DUPLICADO`             | SQL `P0001` (paciente)                                   | Ya existe un paciente registrado con esa identificación.                                                         |
+| `SERVICIO_NO_DISPONIBLE`         | SQL `P0001` (crear_orden)                                | Uno o más servicios ya no están disponibles. Actualice la lista de servicios e intente de nuevo.                 |
+| `CAJA_NO_ABIERTA`                | SQL `P0001` (cobro)                                      | Abra la caja primero.                                                                                            |
+| `CAJA_YA_ABIERTA`                | SQL `P0001` (abrir_caja)                                 | Ya tiene la caja abierta hoy.                                                                                    |
+| `CAJA_CERRADA`                   | SQL `P0001` (caja, cierre, anulación)                    | Su caja de hoy ya se cerró. Pida al administrador que la reabra.                                                 |
+| `ANULACION_SOLO_ADMIN`           | SQL `P0001` (anular_orden)                               | Solo el administrador puede anular órdenes de días anteriores.                                                   |
+| `ORDEN_PAGADA`                   | SQL `P0001` (cobro, descuento)                           | La orden ya está pagada.                                                                                         |
+| `ORDEN_ANULADA`                  | SQL `P0001` (cobro, descuento)                           | La orden está anulada.                                                                                           |
+| `ORDEN_CON_PAGOS`                | SQL `P0001` (aplicar_descuento)                          | No se puede cambiar el descuento de una orden que ya tiene pagos registrados.                                    |
+| `DESCUENTO_NO_AUTORIZADO`        | SQL `P0001` (crear_orden)                                | La autorización del descuento no es válida o ya venció. Pida al Administrador que la autorice de nuevo.          |
+| `PAGO_EXCEDE_SALDO`              | SQL `P0001` (registrar_pagos)                            | Los pagos superan el saldo pendiente de la orden.                                                                |
+| `REFERENCIA_REQUERIDA`           | SQL `22023` (registrar_pagos)                            | Ingrese el número de referencia de la transferencia.                                                             |
+| `PROVEEDOR_FISCAL_NO_SOPORTADO`  | SQL `P0001` (recibo)                                     | El proveedor de facturación configurado no está disponible. Avise al administrador.                              |
+| `ARCHIVO_NO_DISPONIBLE`          | Edge Function `url-archivo-estudio`                      | No se pudo abrir el archivo. Intente de nuevo; si persiste, avise al administrador.                              |
+| `PAGO_PENDIENTE`                 | SQL `P0001` (cambiar_estado)                             | La orden no está pagada. El paciente debe pagar en Recepción antes de iniciar el estudio.                        |
+| `ESTUDIO_ANULADO`                | SQL `P0001` (estudios)                                   | El estudio está anulado y no se puede modificar.                                                                 |
+| `TRANSICION_INVALIDA`            | SQL `P0001` (estudios)                                   | El estudio no puede pasar a ese estado desde su estado actual. Actualice la lista e intente de nuevo.            |
+| `RESULTADOS_INCOMPLETOS`         | SQL `P0001` (cambiar_estado)                             | Faltan resultados. Ingrese todos los parámetros obligatorios antes de enviar a validar.                          |
+| `ARCHIVOS_FALTANTES`             | SQL `P0001` (cambiar_estado)                             | Faltan archivos. Cargue un archivo, o redacte el informe con su conclusión, antes de enviar a validar.           |
+| `INFORME_INCOMPLETO`             | SQL `P0001` (validar_estudio, firmar_correccion_informe) | Falta la conclusión del informe. Escríbala antes de firmar.                                                      |
+| `RESULTADOS_NO_EDITABLES`        | SQL `P0001` (resultados)                                 | Solo se pueden ingresar o corregir resultados de un estudio en proceso.                                          |
+| `RESULTADOS_NO_DISPONIBLES`      | SQL `P0001` (resultados)                                 | Los resultados de este estudio no están disponibles para Recepción.                                              |
+| `SIN_RESULTADOS_LISTOS`          | SQL `P0001` (crear_enlace_resultado)                     | La orden todavía no tiene resultados listos para enviar.                                                         |
+| `RESULTADOS_DESACTUALIZADOS`     | SQL `P0001` (firmar_correccion)                          | Cambió el sexo o la edad del paciente. Guarde de nuevo todos los resultados y revise los rangos antes de firmar. |
+| `REGISTRO_PROFESIONAL_REQUERIDO` | SQL `P0001` (validar_estudio)                            | Su usuario no tiene registro profesional. Pida al administrador que lo agregue para poder validar.               |
+| `STOCK_INSUFICIENTE`             | SQL `P0001` (kardex)                                     | No hay stock suficiente en el lote.                                                                              |
+| `LOTE_VENCIDO`                   | SQL `P0001` (ingresar_lote)                              | El lote ya está vencido. No se puede ingresar.                                                                   |
+| `LOTE_CADUCIDAD_DISTINTA`        | SQL `P0001` (ingresar_lote)                              | Ese número de lote ya está registrado con otra fecha de caducidad. Revise los datos.                             |
+| `INSUMO_NO_DISPONIBLE`           | SQL `P0001` (ingresar_lote)                              | El insumo no existe o está desactivado.                                                                          |
+| `PROVEEDOR_NO_DISPONIBLE`        | SQL `P0001` (ingresar_lote)                              | El proveedor no existe o está desactivado.                                                                       |
+| `INSUMO_CON_LOTES`               | SQL `P0001` (insumo)                                     | No se puede cambiar si el insumo controla caducidad porque ya tiene lotes registrados.                           |
+| `KARDEX_REQUERIDO`               | SQL `42501` (lote)                                       | La cantidad de un lote solo cambia con un movimiento de inventario.                                              |
+| `LOTE_NO_ROJO`                   | SQL `P0001` (autorizar_lote_rojo)                        | Solo se autorizan lotes en rojo (vencen en menos de 15 días). Este lote ya se consume normalmente.               |
+| `LOTE_YA_AUTORIZADO`             | SQL `P0001` (autorizar_lote_rojo)                        | El lote ya está autorizado.                                                                                      |
+| `FALTANTE_RESUELTO`              | SQL `P0001` (resolver_faltante)                          | El faltante ya está resuelto.                                                                                    |
+| `CREDENCIALES_INVALIDAS`         | Supabase Auth                                            | Correo o contraseña incorrectos.                                                                                 |
+| `SESION_EXPIRADA`                | `PGRST301-303`, Auth 401                                 | Su sesión expiró. Vuelva a iniciar sesión.                                                                       |
+| `SIN_CONEXION`                   | red, `AuthRetryableFetchError`                           | No se pudo conectar con el servidor. Verifique la red del centro e intente de nuevo.                             |
+| `TIEMPO_AGOTADO`                 | `57014`                                                  | La operación tardó demasiado. Intente de nuevo.                                                                  |
+| `CONFIGURACION`                  | cliente                                                  | El sistema no está configurado correctamente. Avise al administrador.                                            |
+| `PERFIL_NO_DISPONIBLE`           | SQL `P0001` (expandir_perfil_examen)                     | El perfil no existe o está desactivado. Actualice la lista de servicios.                                         |
+| `DESCONOCIDO`                    | cualquier otro                                           | Ocurrió un error inesperado. Intente de nuevo; si persiste, avise al administrador.                              |
 
 Al crear un código de negocio nuevo (p. ej. `CAJA_CERRADA`), agréguelo a esta tabla y a `MENSAJES_POR_CODIGO` en `src/lib/errores.ts` con su mensaje por defecto.
 
@@ -216,6 +217,9 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 | `archivo_estudio` | `select` | admin todos; técnico, los de su área; recepción, solo de estudios `COMPLETADO`/`ENTREGADO`. Escritura solo con `registrar_archivo_estudio`. URL: Edge Function `url-archivo-estudio`. Ver [almacenamiento.md](almacenamiento.md) | — |
 | `parametro_lab`, `rango_referencia` | `select` | todos los usuarios activos | — |
 | `parametro_lab`, `rango_referencia` | `insert`, `update` | admin. No cambian: `servicio_id`, `codigo` y `tipo` del parámetro, ni `parametro_id` del rango | `PERMISO_DENEGADO`, `DUPLICADO`, `DATO_INVALIDO` |
+| `plantilla_informe` | `select` | todos los autenticados | — |
+| `plantilla_informe` | `insert`, `update` | admin y dueño (el área no cambia; se desactiva, no se borra) | `PERMISO_DENEGADO`, `DATO_INVALIDO` |
+| `informe_imagen` | — | nadie directo: `guardar_informe_imagen`, `informe_imagen_estudio` y las RPC de corrección de informe | `PERMISO_DENEGADO` |
 | `resultado_lab`, `correccion_informe` | — | nadie directo: `guardar_resultados`, `resultados_estudio` y las RPC de corrección | `PERMISO_DENEGADO` |
 | `bandeja_estudio` (vista) | `select` | estudios de trabajo, sin `ANULADO` ni `ENTREGADO`; admin y recepción todos, técnico los de su área. Trae paciente, turno, `estado_pago` y `atrasado` | — |
 | `estudio_atrasado` (vista) | `select` | lo mismo, solo los atrasados (sin completar y con `fecha_compromiso` vencida) | — |
@@ -485,7 +489,7 @@ Archivos de estudios (M3-02): ver [almacenamiento.md](almacenamiento.md) (parám
 
 #### `cambiar_estado(p_estudio_id bigint, p_estado text) → jsonb`
 
-Cambia el estado de un estudio (RF-11). `p_estado`: `EN_PROCESO` (iniciar, o devolver desde `POR_VALIDAR` para corregir), `POR_VALIDAR` (LAB: parámetros obligatorios completos; ECO, RX y DEN: al menos un archivo en `archivo_estudio`) o `ENTREGADO`. `COMPLETADO` va por `validar_estudio` y `ANULADO` por `anular_orden`. Roles: admin; técnico del área; recepción, solo `ENTREGADO`. Devuelve `{ estudio_id, estado, iniciado_at, entregado_at }`.
+Cambia el estado de un estudio (RF-11). `p_estado`: `EN_PROCESO` (iniciar, o devolver desde `POR_VALIDAR` para corregir), `POR_VALIDAR` (LAB: parámetros obligatorios completos; ECO, RX y DEN: al menos un archivo en `archivo_estudio` **o** un informe redactado con conclusión) o `ENTREGADO`. `COMPLETADO` va por `validar_estudio` y `ANULADO` por `anular_orden`. Roles: admin; técnico del área; recepción, solo `ENTREGADO`. Devuelve `{ estudio_id, estado, iniciado_at, entregado_at }`.
 
 | Error                    | Cuándo                                                                   |
 | ------------------------ | ------------------------------------------------------------------------ |
@@ -494,7 +498,7 @@ Cambia el estado de un estudio (RF-11). `p_estado`: `EN_PROCESO` (iniciar, o dev
 | `DATO_INVALIDO`          | `p_estado` no es uno de los tres                                         |
 | `PAGO_PENDIENTE`         | se inicia un estudio de una orden sin el pago completo                   |
 | `RESULTADOS_INCOMPLETOS` | a `POR_VALIDAR` sin todos los parámetros obligatorios o sin ningún valor |
-| `ARCHIVOS_FALTANTES`     | a `POR_VALIDAR` un estudio de ECO, RX o DEN sin ningún archivo           |
+| `ARCHIVOS_FALTANTES`     | a `POR_VALIDAR` un estudio de ECO, RX o DEN sin archivo ni informe       |
 | `TRANSICION_INVALIDA`    | el estado actual no lo permite                                           |
 | `ESTUDIO_ANULADO`        | el estudio está anulado                                                  |
 
@@ -510,7 +514,7 @@ Crea o corrige resultados de un estudio `EN_PROCESO`, o de la corrección en bor
 
 #### `validar_estudio(p_estudio_id bigint) → jsonb`
 
-Firma un estudio `POR_VALIDAR` y lo pasa a `COMPLETADO` (RF-13). Vale para todas las áreas. **Solo un técnico del área** con `registro_profesional`; puede ser quien ingresó los valores (P-17). Devuelve `{ estudio_id, estado, validado_at, validado_nombre, validado_registro }`. Errores: `PERMISO_DENEGADO`, `NO_ENCONTRADO`, `REGISTRO_PROFESIONAL_REQUERIDO`, `TRANSICION_INVALIDA`, `ESTUDIO_ANULADO`.
+Firma un estudio `POR_VALIDAR` y lo pasa a `COMPLETADO` (RF-13). Vale para todas las áreas; si el estudio de imagen tiene informe redactado (`informe_imagen`), lo firma con la misma firma. **Solo un técnico del área** con `registro_profesional`; puede ser quien ingresó los valores (P-17). Devuelve `{ estudio_id, estado, validado_at, validado_nombre, validado_registro }`. Errores: `PERMISO_DENEGADO`, `NO_ENCONTRADO`, `REGISTRO_PROFESIONAL_REQUERIDO`, `TRANSICION_INVALIDA`, `ESTUDIO_ANULADO`, `INFORME_INCOMPLETO` (el borrador del informe no tiene conclusión).
 
 #### `resultados_estudio(p_estudio_id bigint) → jsonb`
 
@@ -518,9 +522,18 @@ Firma un estudio `POR_VALIDAR` y lo pasa a `COMPLETADO` (RF-13). Vale para todas
 
 Devuelve `{ estudio_id, estado, version, version_vigente, version_borrador, motivo_correccion, validado_at, validado_nombre, validado_registro, versiones, parametros }`. La firma (`validado_*`) y `motivo_correccion` son los de la versión devuelta. `version_borrador` es el número de la corrección abierta (o `null`): sirve para avisar a Recepción de que hay una corrección en curso. `versiones` lista las firmadas `[{ version, motivo, validado_at, validado_nombre, validado_registro }]`, de la 1 a la última; los números descartados no aparecen y puede haber saltos. Cada parámetro trae `codigo`, `nombre`, `tipo`, `decimales`, `opciones`, `obligatorio`, `unidad`, `rango_minimo`, `rango_maximo`, `rango_texto`, `valor`, `fuera_rango`, `bandera`, `origen` y `equipo`, en el orden del informe. Antes de validar, y en el borrador de una corrección, incluye los que faltan (`valor: null`); en una versión firmada, solo los que tienen valor.
 
+#### Informes de Ecografía, Rayos X y Dental (TITA-253)
+
+Informe redactado dentro del sistema con una plantilla editable (`plantilla_informe`: `area`, `servicio_id` opcional, `nombre`, `titulo`, `secciones` = `[{ titulo, texto }]` y `conclusion`). Es **opcional**: un estudio puede completarse solo con archivos. Lo redacta el técnico del área (o el dueño y el admin) y se firma con `validar_estudio`, con la misma firma y el mismo registro profesional del laboratorio. Una firmada no se modifica: se corrige con una versión nueva, y la anterior sigue visible. Los campos por rellenar de una plantilla se marcan con `___`. Todo lo que lee un informe **queda en `acceso_expediente`** (`informe:<estudio_id>`).
+
+- `guardar_informe_imagen(p_estudio_id, p_plantilla_id, p_titulo, p_secciones jsonb, p_conclusion) → jsonb`: crea el borrador (versión 1, estudio `EN_PROCESO`) o edita el borrador en curso, también el de una corrección. `p_plantilla_id` puede ser `null`. Roles: admin, dueño y técnico del área. Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO` (título, 1 a 30 secciones, conclusión de hasta 4000 caracteres; plantilla de otra área; estudio de laboratorio), `RESULTADOS_NO_EDITABLES`, `ESTUDIO_ANULADO`.
+- `informe_imagen_estudio(p_estudio_id, p_version int = null) → jsonb`: `{ estudio_id, estado, informe, borrador, versiones }`. `informe` es la versión firmada vigente (o la pedida); `borrador` es el borrador en curso y **nunca** lo recibe Recepción; `versiones` lista las firmadas, la más nueva primero. Recepción solo lee estudios `COMPLETADO` o `ENTREGADO` (`RESULTADOS_NO_DISPONIBLES`).
+- `iniciar_correccion_informe(p_estudio_id, p_motivo)`, `firmar_correccion_informe(p_estudio_id)` y `descartar_correccion_informe(p_estudio_id)`: igual que las del laboratorio. Iniciar y firmar exigen un técnico del área con `registro_profesional`; el motivo es obligatorio (hasta 300 caracteres). Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO`, `ESTADO_INVALIDO` (no hay informe firmado, ya hay una corrección en curso, o no hay ninguna), `INFORME_INCOMPLETO` (falta la conclusión), `REGISTRO_PROFESIONAL_REQUERIDO`.
+- El enlace de resultados del paciente (`descargar_resultado`) devuelve el informe firmado vigente con `tipo: 'IMAGEN'` (título, secciones, conclusión, firma).
+
 #### `historial_paciente(p_paciente_id bigint, p_area text = null, p_desde date = null, p_hasta date = null) → jsonb`
 
-Historial clínico unificado (RF-05, RF-39): órdenes del paciente, la más reciente primero (incluidas las anuladas), cada una con sus estudios `{ id, servicio, area, estado, fecha_compromiso, iniciado_at, validado_at, validado_nombre, entregado_at, tiene_resultados, archivos: [{ id, nombre_original, tipo_mime, created_at }] }`. `p_area` filtra por área; `p_desde`/`p_hasta` por la fecha de la orden. **Cada llamada queda en `acceso_expediente`** (`historial`). Roles: admin y recepción; el técnico solo ve los estudios de su área. `tiene_resultados` es `true` para informes de laboratorio firmados de un estudio `COMPLETADO`/`ENTREGADO`, para todo rol que ve el estudio, Recepción incluida (el detalle se lee con `resultados_estudio`; los archivos, con `url-archivo-estudio`). Errores: `PERMISO_DENEGADO`, `NO_ENCONTRADO` (paciente), `DATO_INVALIDO` (área inexistente o rango de fechas invertido).
+Historial clínico unificado (RF-05, RF-39): órdenes del paciente, la más reciente primero (incluidas las anuladas), cada una con sus estudios `{ id, servicio, area, estado, fecha_compromiso, iniciado_at, validado_at, validado_nombre, entregado_at, tiene_resultados, tiene_informe, archivos: [{ id, nombre_original, tipo_mime, created_at }] }`. `p_area` filtra por área; `p_desde`/`p_hasta` por la fecha de la orden. **Cada llamada queda en `acceso_expediente`** (`historial`). Roles: admin y recepción; el técnico solo ve los estudios de su área. `tiene_resultados` es `true` para informes de laboratorio firmados de un estudio `COMPLETADO`/`ENTREGADO`, para todo rol que ve el estudio, Recepción incluida `tiene_informe` es `true` para estudios de ECO, RX o DEN con informe redactado y firmado (se lee con `informe_imagen_estudio`). (El detalle del laboratorio se lee con `resultados_estudio`; los archivos, con `url-archivo-estudio`). Errores: `PERMISO_DENEGADO`, `NO_ENCONTRADO` (paciente), `DATO_INVALIDO` (área inexistente o rango de fechas invertido).
 
 #### `iniciar_correccion(p_estudio_id bigint, p_motivo text) → jsonb`
 

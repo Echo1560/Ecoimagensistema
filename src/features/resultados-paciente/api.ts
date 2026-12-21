@@ -64,7 +64,7 @@ export interface OrdenPublica {
   estudios: EstudioPublico[]
 }
 
-export interface InformePublico {
+export interface InformePublicoLab {
   estudio_id: number
   version: number
   motivo_correccion: string | null
@@ -88,6 +88,25 @@ export interface InformePublico {
     | 'bandera'
   >[]
 }
+
+/** Informe redactado de un estudio de imagen (Eco, RX, Dental). `tipo` lo distingue del de laboratorio. */
+export interface InformePublicoImagen {
+  tipo: 'IMAGEN'
+  estudio_id: number
+  version: number
+  motivo_correccion: string | null
+  validado_at: string
+  validado_nombre: string
+  validado_registro: string | null
+  servicio: string
+  orden: string
+  paciente: { nombre: string; identificacion: string; sexo: string; edad: string }
+  titulo: string
+  secciones: { titulo: string; texto: string }[]
+  conclusion: string
+}
+
+export type InformePublico = InformePublicoLab | InformePublicoImagen
 
 export type Descarga =
   | { estado: 'OK'; tipo: 'INFORME'; informe: InformePublico }
