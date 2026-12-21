@@ -7,6 +7,8 @@ import { expect, test, type Page } from '@playwright/test'
 const CLAVE = 'Demo2026!'
 // Una cédula válida y ficticia por tema (el paciente se crea una sola vez).
 const CEDULA = { claro: '1300000070', noche: '1300000088' } as const
+// Un cupo distinto por tema: así la segunda corrida no encuentra el cupo ocupado.
+const CUPO = { claro: '22:30', noche: '23:00' } as const
 
 async function entrar(page: Page, correo: string) {
   await page.goto('/#/login')
@@ -41,10 +43,12 @@ for (const tema of ['claro', 'noche'] as const) {
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
     await page.getByRole('button', { name: 'Cerrar sesión' }).click()
 
-    // 2. Recepción agenda con registro rápido en el último cupo del día.
+    // 2. Recepción agenda con registro rápido en un cupo de la noche.
     await entrar(page, 'recepcion@ejemplo.test')
     await page.getByRole('link', { name: 'Agenda de citas' }).click()
-    await page.getByRole('button', { name: /Agendar a las 23:30|Forzar cita a las 23:30/ }).click()
+    await page
+      .getByRole('button', { name: new RegExp(`(Agendar|Forzar cita) a las ${CUPO[tema]}`) })
+      .click()
     await page.getByLabel('Registro rápido (paciente aún no registrado)').check()
     await page.getByLabel('Nombre', { exact: true }).fill(`Prueba Cita ${tema}`)
     await page.getByLabel('Teléfono').fill('0991234567')

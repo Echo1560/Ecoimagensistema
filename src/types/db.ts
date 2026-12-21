@@ -1648,14 +1648,14 @@ isOneToOne: false
 "firmar_correccion":
 { Args: { "p_estudio_id": number }; Returns: Json
                            },
+"firmar_correccion_informe":
+{ Args: { "p_estudio_id": number }; Returns: Json
+                           },
 "guardar_bloqueo_agenda":
 { Args: { "p_activo"?: boolean,"p_area": string,"p_fecha": string,"p_hora_fin": string,"p_hora_inicio": string,"p_id": number,"p_motivo": string }; Returns: number
                            },
 "guardar_horario_agenda":
 { Args: { "p_activo"?: boolean,"p_area": string,"p_dia_semana": number,"p_duracion_min": number,"p_hora_fin": string,"p_hora_inicio": string,"p_id": number }; Returns: number
-                           },
-"firmar_correccion_informe":
-{ Args: { "p_estudio_id": number }; Returns: Json
                            },
 "guardar_informe_imagen":
 { Args: { "p_conclusion": string,"p_estudio_id": number,"p_plantilla_id": number,"p_secciones": Json,"p_titulo": string }; Returns: Json
