@@ -50,7 +50,7 @@ test('el admin sube un logo SVG: se guarda como PNG a color y en blanco y negro'
     buffer: SVG,
   })
   await page.getByRole('button', { name: 'Guardar' }).click()
-  await expect(page.getByText('Datos del centro guardados')).toBeVisible()
+  await expect(page.getByText('Datos del centro guardados').last()).toBeVisible()
   const logo = page.getByRole('img', { name: 'Logo actual del centro' })
   await expect(logo).toBeVisible()
   const src = (await logo.getAttribute('src')) ?? ''
@@ -64,7 +64,7 @@ test('el admin sube un logo SVG: se guarda como PNG a color y en blanco y negro'
   // Se quita para dejar la BD como estaba.
   await page.getByRole('button', { name: 'Quitar logo' }).click()
   await page.getByRole('button', { name: 'Guardar' }).click()
-  await expect(page.getByText('Datos del centro guardados')).toBeVisible()
+  await expect(page.getByText('Datos del centro guardados').last()).toBeVisible()
   await expect(logo).toHaveCount(0)
 })
 
@@ -76,7 +76,7 @@ test('el dueño cambia el teléfono y se guarda; recepción solo lo lee', async 
   await telefonos.fill('05 000 0241')
   await expect(page.getByLabel('Vista previa del membrete')).toContainText('05 000 0241')
   await page.getByRole('button', { name: 'Guardar' }).click()
-  await expect(page.getByText('Datos del centro guardados')).toBeVisible()
+  await expect(page.getByText('Datos del centro guardados').last()).toBeVisible()
 
   await page.reload()
   await expect(page.getByLabel('Teléfonos (opcional)')).toHaveValue('05 000 0241')
@@ -95,5 +95,5 @@ test('el dueño cambia el teléfono y se guarda; recepción solo lo lee', async 
   await abrir(page)
   await page.getByLabel('Teléfonos (opcional)').fill(antes)
   await page.getByRole('button', { name: 'Guardar' }).click()
-  await expect(page.getByText('Datos del centro guardados')).toBeVisible()
+  await expect(page.getByText('Datos del centro guardados').last()).toBeVisible()
 })
