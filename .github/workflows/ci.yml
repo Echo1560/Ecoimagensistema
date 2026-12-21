@@ -147,6 +147,8 @@ jobs:
         run: |
           for f in deploy/local/*.sh deploy/local/scripts/*.sh; do bash -n "$f"; done
           shellcheck -S warning deploy/local/*.sh deploy/local/scripts/*.sh
+      - name: Registro de respaldos (simula fallos del script, TITA-251)
+        run: bash deploy/local/probar-registro-respaldo.sh
       - name: Compose válido y sin esquemas internos expuestos (nunca `net`)
         run: bash deploy/local/verificar.sh --estatico
 
