@@ -1,10 +1,15 @@
+import { buttonVariants } from '@/components/ui/button'
+import { BadgeEstudio } from '@/components/ui/badge-estado'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
+import { campoBase, Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/auth-context'
 import { hoyEcuador } from '@/features/pacientes/valores'
 import { mensajeDeError } from '@/lib/errores'
 import { cambiarEstado, listarBandeja, type EstudioBandeja } from './api'
-import { ETIQUETA_ESTADO_ESTUDIO, accionesDe, agruparBandeja } from './bandeja'
+import { accionesDe, agruparBandeja } from './bandeja'
 
 const AREAS = [
   { codigo: '', nombre: 'Todas las áreas' },
@@ -31,7 +36,7 @@ function Tarjeta({
   })
   return (
     <li
-      className={`rounded border p-3 ${e.atrasado ? 'border-red-400 bg-red-50' : 'bg-white'}`}
+      className={`rounded-lg border p-3 shadow-xs transition-colors ${e.atrasado ? 'border-destructive bg-error' : 'bg-card'}`}
       data-atrasado={e.atrasado ? 'true' : 'false'}
     >
       <p className="font-medium">
@@ -40,20 +45,17 @@ function Tarjeta({
       <p className="text-sm">
         {e.paciente_apellidos} {e.paciente_nombres}
       </p>
-      <p className="text-xs text-slate-600">
+      <p className="text-xs text-muted-foreground">
         Orden {e.orden_codigo} · Entrega: {hora}
-        {e.atrasado && <strong className="ml-1 text-red-700">Atrasado</strong>}
+        {e.atrasado && <strong className="ml-1 text-error-fg">Atrasado</strong>}
       </p>
       {e.atrasado && (
         <p className="text-xs">
-          Estado:{' '}
-          <span className="rounded bg-slate-200 px-1">
-            {ETIQUETA_ESTADO_ESTUDIO[e.estado ?? ''] ?? e.estado}
-          </span>
+          Estado: <BadgeEstudio estado={e.estado ?? ''} />
         </p>
       )}
       {e.estado_pago !== 'PAGADO' && (
-        <p className="text-xs text-amber-700">
+        <p className="text-xs font-medium text-estado-validar-fg">
           Pago pendiente en Recepción{sinPago ? ': no se puede iniciar hasta que se pague.' : ''}
         </p>
       )}
@@ -62,14 +64,14 @@ function Tarjeta({
           to={`/pacientes/${e.paciente_id}/historial`}
           state={{ origen: '/bandeja' }}
           aria-label={`Historial del paciente ${e.paciente_apellidos} ${e.paciente_nombres}`}
-          className="rounded border px-2 py-1 text-sm"
+          className={buttonVariants({ variant: 'contorno', size: 'sm' })}
         >
           Historial del paciente
         </Link>
         {e.area === 'LAB' && ['EN_PROCESO', 'POR_VALIDAR', 'COMPLETADO'].includes(e.estado) && (
           <Link
             to={`/laboratorio/${e.id}`}
-            className="rounded bg-slate-900 px-2 py-1 text-sm text-white"
+            className={buttonVariants({ variant: 'principal', size: 'sm' })}
           >
             {e.estado === 'EN_PROCESO'
               ? 'Ingresar resultados'
@@ -87,20 +89,20 @@ function Tarjeta({
               <Link
                 key={a.destino + a.etiqueta}
                 to="/estudios"
-                className="rounded border px-2 py-1 text-sm"
+                className={buttonVariants({ variant: 'contorno', size: 'sm' })}
               >
                 Cargar archivos
               </Link>
             ) : (
-              <button
+              <Button
                 key={a.destino + a.etiqueta}
-                type="button"
+                variant="contorno"
+                size="sm"
                 disabled={ocupado || (sinPago && a.destino === 'EN_PROCESO')}
                 onClick={() => onAccion(e, a.destino)}
-                className="rounded border px-2 py-1 text-sm"
               >
                 {a.etiqueta}
-              </button>
+              </Button>
             ),
           )}
       </div>
@@ -125,7 +127,7 @@ function Columna({
         {titulo} ({items.length})
       </h2>
       {items.length === 0 ? (
-        <p className="text-sm text-slate-500">Sin estudios.</p>
+        <p className="text-sm text-muted-foreground">Sin estudios.</p>
       ) : (
         <ul className="space-y-2">
           {items.map((e) => (
@@ -192,24 +194,24 @@ export function BandejaPage() {
           <label htmlFor="bandeja-fecha" className="block text-sm font-medium">
             Fecha
           </label>
-          <input
+          <Input
             id="bandeja-fecha"
             type="date"
             value={fecha}
             onChange={(ev) => setFecha(ev.target.value)}
-            className="rounded border px-3 py-2"
+            className="w-auto"
           />
         </div>
         <div>
           <label htmlFor="bandeja-turno" className="block text-sm font-medium">
             Turno
           </label>
-          <input
+          <Input
             id="bandeja-turno"
             value={turno}
             onChange={(ev) => setTurno(ev.target.value)}
             placeholder="Ej. L-003"
-            className="rounded border px-3 py-2"
+            className="w-auto"
           />
         </div>
         {!esTecnico && (
@@ -221,7 +223,7 @@ export function BandejaPage() {
               id="bandeja-area"
               value={area}
               onChange={(ev) => setArea(ev.target.value)}
-              className="rounded border px-3 py-2"
+              className={`${campoBase} min-h-10 w-auto`}
             >
               {AREAS.map((a) => (
                 <option key={a.codigo} value={a.codigo}>
@@ -233,12 +235,20 @@ export function BandejaPage() {
         )}
       </div>
       {error && (
-        <p role="alert" className="rounded bg-red-50 p-3 text-red-800">
+        <p role="alert" className="rounded-md bg-error p-3 text-error-fg">
           {error}
         </p>
       )}
       {estudios === null && !error ? (
-        <p>Cargando…</p>
+        <div
+          role="status"
+          aria-label="Cargando bandeja"
+          className="grid gap-4 md:grid-cols-2 xl:grid-cols-5"
+        >
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-32" />
+          ))}
+        </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
           <Columna titulo="Atrasados" items={g.atrasados} ocupado={ocupado} onAccion={cambiar} />

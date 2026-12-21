@@ -98,6 +98,8 @@ jobs:
         run: supabase test db
       - name: Concurrencia (órdenes, turnos y recibos sin duplicados ni saltos)
         run: bash supabase/tests/concurrencia.sh
+      - name: Concurrencia de la agenda (un cupo, una cita)
+        run: bash supabase/tests/agenda_concurrencia.sh
       - name: Secretos de Vault de la limpieza de adjuntos (idempotente)
         run: bash supabase/tests/vault_limpieza.sh
       - name: Secretos de Vault de las notificaciones (idempotente)
@@ -147,6 +149,8 @@ jobs:
         run: |
           for f in deploy/local/*.sh deploy/local/scripts/*.sh; do bash -n "$f"; done
           shellcheck -S warning deploy/local/*.sh deploy/local/scripts/*.sh
+      - name: Registro de respaldos (simula fallos del script, TITA-251)
+        run: bash deploy/local/probar-registro-respaldo.sh
       - name: Compose válido y sin esquemas internos expuestos (nunca `net`)
         run: bash deploy/local/verificar.sh --estatico
 
@@ -173,7 +177,16 @@ jobs:
       - name: Navegador de Playwright
         run: npx playwright install --with-deps chromium
       - name: Flujo completo (paciente a P&G)
-        run: npm run test:e2e
+        run: npm run test:e2e -- --update-snapshots=missing
+      # Líneas base visuales (R8): si falta alguna para Linux, se genera y se sube para commitearla.
+      - name: Líneas base visuales generadas (Linux)
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: lineas-base-visuales
+          path: e2e/lineas-base/linux/
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Informe de Playwright (solo si falla)
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

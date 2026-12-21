@@ -35,6 +35,9 @@ for f in /migraciones/*.sql; do
 done
 echo "[migrar] Migraciones aplicadas ahora: $aplicadas."
 
+echo "[migrar] Marcando la instalación como local (aviso de respaldos)..."
+pg -c "insert into app.instalacion_respaldo (id, local) values (true, true) on conflict (id) do update set local = true"
+
 echo "[migrar] Guardando secretos en Vault..."
 LIMPIEZA_ADJUNTOS_URL="http://proxy:8000/functions/v1/limpiar-adjuntos" \
   bash /scripts-repo/sql-vault-limpieza.sh | pg
