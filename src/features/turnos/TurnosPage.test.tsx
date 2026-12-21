@@ -135,6 +135,16 @@ describe('TurnosPage', () => {
     expect(within(resumen).getByText('En espera').nextElementSibling).toHaveTextContent('2')
   })
 
+  it('marca «Con cita» solo en los turnos que nacieron de una cita (TITA-254)', async () => {
+    api.listarTurnosDia.mockResolvedValue([
+      turno({ id: 1, turno: 'ECO-001', area: 'ECO', con_cita: true }),
+      turno({ id: 2, turno: 'ECO-002', area: 'ECO', numero: 2, con_cita: false }),
+    ])
+    dibujar()
+    expect(await screen.findByRole('row', { name: /ECO-001/ })).toHaveTextContent('Con cita')
+    expect(screen.getByRole('row', { name: /ECO-002/ })).not.toHaveTextContent('Con cita')
+  })
+
   it('filtra la lista por estado y por búsqueda', async () => {
     dibujar()
     await screen.findByRole('row', { name: /LAB-001/ })
