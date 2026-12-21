@@ -1,4 +1,4 @@
--- Reversión de supabase/migrations/20261221010000_resumen_diario.sql (TITA-250).
+-- Reversión de supabase/migrations/20261221080000_resumen_diario.sql (TITA-250).
 -- Solo desarrollo. Borra las notificaciones RESUMEN_DIARIO (el bloqueo de
 -- DELETE se desactiva dentro de esta transacción) y deja la cola como estaba.
 begin;
