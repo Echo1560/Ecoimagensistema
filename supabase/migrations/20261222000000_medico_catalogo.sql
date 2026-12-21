@@ -17,7 +17,7 @@
 --   * crear_orden acepta p_medico_id. Con texto libre y sin id, enlaza el
 --     médico de la misma clave o lo crea (así toda orden nueva con médico
 --     queda vinculada).
--- Reversión: supabase/rollbacks/20261220090000_medico_catalogo.down.sql
+-- Reversión: supabase/rollbacks/20261222000000_medico_catalogo.down.sql
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------

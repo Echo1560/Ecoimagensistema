@@ -1,6 +1,6 @@
--- Reversión de supabase/migrations/20261220090000_medico_catalogo.sql (TITA-242).
--- Uso: psql "$DB_URL" -f supabase/rollbacks/20261220090000_medico_catalogo.down.sql
--- y luego borrar la fila de supabase_migrations.schema_migrations con version = '20261220090000'.
+-- Reversión de supabase/migrations/20261222000000_medico_catalogo.sql (TITA-242).
+-- Uso: psql "$DB_URL" -f supabase/rollbacks/20261222000000_medico_catalogo.down.sql
+-- y luego borrar la fila de supabase_migrations.schema_migrations con version = '20261222000000'.
 -- Se pierde el catálogo de médicos y la vinculación orden → médico; el texto
 -- orden.medico_solicitante se conserva. crear_orden vuelve a la firma de 6
 -- parámetros (definición de 20261220030000_rol_dueno.sql).
