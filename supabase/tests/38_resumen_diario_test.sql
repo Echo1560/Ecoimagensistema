@@ -164,7 +164,7 @@ set local role authenticated;
 select public.reabrir_caja(pg_temp.sesion('caja_admin'), 'Corrección de prueba T250');
 reset role;
 insert into public.egreso (categoria, concepto, monto, forma_pago, fecha_pago) values
-  ('CAJA_CHICA', 'Agua T250 (ficticia)', 3.50, 'TRANSFERENCIA', (select d from t_hoy));
+  ('GASTOS_FIJOS', 'Agua T250 (ficticia)', 3.50, 'TRANSFERENCIA', (select d from t_hoy));
 set local role authenticated;
 select public.cerrar_caja(pg_temp.sesion('caja_admin'), '[]', 'Cierre de prueba T250 (3)');
 reset role;
