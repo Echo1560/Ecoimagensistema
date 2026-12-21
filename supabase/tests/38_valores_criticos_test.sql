@@ -208,8 +208,8 @@ select throws_ok($$ select public.validar_estudio(pg_temp.est('B'), 'Dr. Médico
   '42501', 'No tiene permisos para realizar esta operación.', 'el admin sigue sin firmar');
 
 select pg_temp.como(3);
-select is(public.validar_estudio(pg_temp.est('B'), ' Dr. Médico Ficticio ', 'telefono', now() - interval '10 minutes') -> 'notificacion'
-    - 'notificado_at',
+select is((public.validar_estudio(pg_temp.est('B'), ' Dr. Médico Ficticio ', 'telefono', now() - interval '10 minutes') -> 'notificacion')
+    - 'notificado_at'::text,
   '{"notificado_a":"Dr. Médico Ficticio","medio":"TELEFONO","registrado_nombre":"Lab T243 Prueba"}'::jsonb,
   'con el aviso se valida y queda registrado');
 select is((select estado from public.estudio where id = pg_temp.est('B')), 'COMPLETADO', 'B queda COMPLETADO');
@@ -247,7 +247,7 @@ select results_eq(
   'admin: primero los no avisados, con a quién se avisó');
 select is((select count(*)::int from public.valores_criticos_hoy() where estudio_id in (pg_temp.est('A'), pg_temp.est('D'))), 0,
   'no salen los valores no críticos');
-select is(public.resumen_valores_criticos_hoy() - 'valores' - 'estudios' - 'estudios_sin_aviso', '{}'::jsonb, 'resumen: solo contadores');
+select is(public.resumen_valores_criticos_hoy() - 'valores'::text - 'estudios'::text - 'estudios_sin_aviso'::text, '{}'::jsonb, 'resumen: solo contadores');
 select pg_temp.como(5);
 select cmp_ok((public.resumen_valores_criticos_hoy() ->> 'estudios_sin_aviso')::int, '>=', 1, 'dueño: ve el resumen con C sin aviso');
 select isnt_empty($$ select * from public.valores_criticos_hoy() where estudio_id = pg_temp.est('C') $$, 'dueño: ve la lista');

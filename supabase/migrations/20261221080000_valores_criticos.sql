@@ -108,6 +108,7 @@ $$;
 comment on function app.limite_critico_aplicable(bigint, text, int) is 'Límite crítico activo más específico: primero el tramo de edad más estrecho y, a igual tramo, el del sexo del paciente. Sin filas si ninguno aplica.';
 
 revoke all on public.limite_critico from anon, authenticated;
+revoke all on sequence public.limite_critico_id_seq from anon, authenticated;
 grant select on public.limite_critico to authenticated;
 grant insert (parametro_id, sexo, edad_min_meses, edad_max_meses, critico_bajo, critico_alto, activo),
       update (sexo, edad_min_meses, edad_max_meses, critico_bajo, critico_alto, activo)
@@ -230,6 +231,7 @@ create trigger notificacion_critico_sin_update
 -- Sin permisos directos: se escribe con validar_estudio / firmar_correccion y se
 -- lee con resultados_estudio / valores_criticos_hoy.
 revoke all on public.notificacion_critico from anon, authenticated;
+revoke all on sequence public.notificacion_critico_id_seq from anon, authenticated;
 alter table public.notificacion_critico enable row level security;
 
 select app.habilitar_auditoria('public.notificacion_critico');
