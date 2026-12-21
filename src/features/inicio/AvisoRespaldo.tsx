@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { DatabaseBackup } from 'lucide-react'
 import { cargarEstadoRespaldo, detalleAviso, type ResumenRespaldo } from './respaldo'
 
-const GUIA = 'https://github.com/Echo1560/Ecoimagensistema/blob/main/docs/respaldos.md'
+// Guía incluida en la app (public/guia): funciona sin internet y con HashRouter (ruta relativa).
+const GUIA = `${import.meta.env.BASE_URL}guia/respaldos.html`
 
 /**
  * Aviso de respaldos para admin y dueño (TITA-251). Rojo si el último respaldo falló;
@@ -52,7 +53,7 @@ export function AvisoRespaldo() {
         </p>
         <p>{detalleAviso(resumen)}</p>
         <a href={GUIA} className="w-fit font-medium underline underline-offset-2">
-          Guía de respaldos (docs/respaldos.md)
+          Guía de respaldos: qué revisar en el servidor
         </a>
       </div>
     </div>

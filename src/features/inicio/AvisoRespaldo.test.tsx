@@ -37,7 +37,7 @@ describe('AvisoRespaldo', () => {
     expect(aviso).toHaveTextContent('El último respaldo diario falló (disco lleno).')
     expect(screen.getByRole('link', { name: /guía de respaldos/i })).toHaveAttribute(
       'href',
-      expect.stringContaining('docs/respaldos.md'),
+      expect.stringMatching(/guia\/respaldos\.html$/),
     )
   })
 

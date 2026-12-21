@@ -59,7 +59,7 @@ SQL
     case "$id" in ''|*[!0-9]*) echo "Uso: respaldo-bd.sh registrar-fin <id> OK|FALLO [bytes] [mensaje]" >&2; exit 2 ;; esac
     case "$res" in OK|FALLO) ;; *) echo "Uso: respaldo-bd.sh registrar-fin <id> OK|FALLO [bytes] [mensaje]" >&2; exit 2 ;; esac
     case "$bytes" in ''|*[!0-9]*) bytes=null ;; esac
-    msg="${msg//[^[:alnum:] .:,_-]/}"; msg="${msg:0:300}"   # solo caracteres seguros: va dentro de un literal SQL
+    msg="${msg//[^[:alnum:] .:,\/_-]/}"; msg="${msg:0:300}"   # solo caracteres seguros: va dentro de un literal SQL
     echo "update public.respaldo_ejecucion set resultado = '$res', fin = now(), tamano_bytes = $bytes, detalle = nullif('$msg', '') where id = $id and resultado = 'EN_CURSO';" | reg
     ;;
   *) echo "Uso: respaldo-bd.sh respaldar|restaurar|registrar-inicio|registrar-fin" >&2; exit 2 ;;

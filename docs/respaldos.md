@@ -32,7 +32,9 @@ Cada corrida de `respaldar` queda registrada en la base (inicio, fin, resultado,
 - un aviso **ámbar** si no hay un respaldo correcto en las últimas **26 horas** (diario) o **8 días** (semanal), por ejemplo si la tarea programada no corrió;
 - nada, si todo está al día. Recepción y técnicos no ven el aviso.
 
-En la demo en la nube no hay respaldos locales: Inicio dice «No aplica». El registro es de mejor esfuerzo: si la base está caída, el respaldo igual se intenta y el fallo queda en `respaldos/respaldo.log`; en ese caso el aviso ámbar aparece cuando pasa la ventana. `respaldo.log` sigue siendo el detalle.
+En la demo en la nube no hay respaldos locales: Inicio dice «No aplica». El registro es de mejor esfuerzo: si la base está caída, el respaldo igual se intenta y el fallo queda en `respaldos/respaldo.log`; en ese caso el aviso ámbar aparece cuando pasa la ventana. `respaldo.log` sigue siendo el detalle. El aviso enlaza a una guía rápida que viene con la app (`public/guia/respaldos.html`) y abre sin internet.
+
+**Instalación nueva:** el aviso ámbar es normal hasta que corra el primer respaldo diario (02:00) y, para el semanal, hasta el primer domingo.
 
 ## La clave de cifrado
 

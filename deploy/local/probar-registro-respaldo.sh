@@ -65,10 +65,10 @@ id="$(bd registrar-inicio diario)"
 grep -q '^set role respaldo_registro;' "$tmp/sql" && ok "usa el rol de permiso mínimo" || mal "no usa el rol de permiso mínimo"
 grep -q "insert into public.respaldo_ejecucion (tipo) values ('diario')" "$tmp/sql" && ok "inserta la corrida" || mal "no inserta la corrida"
 : > "$tmp/sql"
-bd registrar-fin 7 FALLO "" "disco lleno'; drop table x; --" > /dev/null
+bd registrar-fin 7 FALLO "" "disco lleno'; drop table x; -- ver respaldos/respaldo.log" > /dev/null
 grep -q "resultado = 'FALLO'" "$tmp/sql" && ok "cierra con FALLO" || mal "no cerró con FALLO"
 grep -q "tamano_bytes = null" "$tmp/sql" && ok "sin tamaño: null" || mal "tamaño sin null"
-grep -q "nullif('disco lleno drop table x --', '')" "$tmp/sql" && ok "el mensaje no puede cerrar el literal SQL" || mal "el mensaje se coló en el SQL"
+grep -q "nullif('disco lleno drop table x -- ver respaldos/respaldo.log', '')" "$tmp/sql" && ok "el mensaje no puede cerrar el literal SQL" || mal "el mensaje se coló en el SQL"
 if bd registrar-fin "7; drop" OK > /dev/null 2>&1; then mal "id no numérico debía rechazarse"; else ok "rechaza un id no numérico"; fi
 if bd registrar-inicio mensual > /dev/null 2>&1; then mal "tipo inválido debía rechazarse"; else ok "rechaza un tipo inválido"; fi
 
