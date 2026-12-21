@@ -397,7 +397,7 @@ begin
   end if;
   if btrim(v_borrador.conclusion) = '' then
     raise exception using errcode = 'P0001', hint = 'INFORME_INCOMPLETO',
-      message = 'Falta la conclusión. Escríbala antes de firmar la corrección.';
+      message = 'Falta la conclusión del informe. Escríbala antes de firmar.';
   end if;
 
   update public.informe_imagen i
@@ -606,6 +606,15 @@ begin
   if v_registro is null then
     raise exception using errcode = 'P0001', hint = 'REGISTRO_PROFESIONAL_REQUERIDO',
       message = 'Su usuario no tiene registro profesional. Pida al administrador que lo agregue para poder validar.';
+  end if;
+
+  -- Un borrador de informe sin conclusión no se firma (aunque el estudio tenga archivos).
+  if exists (
+    select 1 from public.informe_imagen i
+    where i.estudio_id = v_estudio.id and i.estado = 'BORRADOR' and i.version = 1 and btrim(i.conclusion) = ''
+  ) then
+    raise exception using errcode = 'P0001', hint = 'INFORME_INCOMPLETO',
+      message = 'Falta la conclusión del informe. Escríbala antes de firmar.';
   end if;
 
   update public.estudio e

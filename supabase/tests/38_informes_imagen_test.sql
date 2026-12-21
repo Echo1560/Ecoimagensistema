@@ -220,6 +220,18 @@ set local role authenticated;
 select pg_temp.como(4);
 select lives_ok(format($$ select public.cambiar_estado(%s, 'POR_VALIDAR') $$, pg_temp.est('RX')),
   'RX con informe del dueño: se envía a validar');
+-- Un borrador sin conclusión no se firma, aunque el estudio ya esté por validar (p. ej. con archivos).
+reset role;
+update public.informe_imagen set conclusion = '' where estudio_id = pg_temp.est('RX') and estado = 'BORRADOR';
+set local role authenticated;
+select pg_temp.como(4);
+select throws_ok(format($$ select public.validar_estudio(%s) $$, pg_temp.est('RX')),
+  'P0001', 'Falta la conclusión del informe. Escríbala antes de firmar.', 'validar_estudio exige la conclusión del borrador');
+select is((select estado from public.estudio where id = pg_temp.est('RX')), 'POR_VALIDAR', 'el estudio no se firmó');
+reset role;
+update public.informe_imagen set conclusion = 'Normal' where estudio_id = pg_temp.est('RX') and estado = 'BORRADOR';
+set local role authenticated;
+select pg_temp.como(4);
 select lives_ok(format($$ select public.validar_estudio(%s) $$, pg_temp.est('RX')), 'RX se firma');
 select throws_ok(format($$ select public.iniciar_correccion_informe(%s, 'm') $$, pg_temp.est('LAB')),
   '42501', null, 'RX no corrige el laboratorio');
