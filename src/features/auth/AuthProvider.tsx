@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { ErrorApp, aErrorApp } from '@/lib/errores'
 import { clienteSupabase, resolver } from '@/lib/supabase'
 import { AuthContext, type EstadoAuth } from './auth-context'
+import { olvidarDispositivo, registrarDispositivo } from './cambioUsuario'
 import type { Perfil } from './permisos'
 
 async function cargarPerfil(id: string): Promise<Perfil | null> {
@@ -90,10 +91,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await clienteSupabase().auth.signOut()
       throw new ErrorApp('CUENTA_DESACTIVADA')
     }
+    // Registra este navegador para el cambio rápido con PIN (si falla, el ingreso sigue valiendo).
+    await registrarDispositivo()
     setCargado({ id: resultado.data.user.id, perfil: p })
   }, [])
 
   const cerrarSesion = useCallback(async () => {
+    await olvidarDispositivo()
     await clienteSupabase().auth.signOut()
   }, [])
 

@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Lock, Menu, PanelLeftClose, PanelLeftOpen, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/auth-context'
 import { AvisoAlertas } from '@/features/inventario/AvisoAlertas'
+import { bloquearSesion } from '@/features/auth/cambioUsuario'
 import { esRol, menuParaRol } from '@/features/auth/permisos'
 import { cn } from '@/lib/utils'
 import { ConmutadorTema } from '@/theme/ConmutadorTema'
@@ -26,6 +27,7 @@ function leerColapsado(): boolean {
 export function AppLayout() {
   const { perfil, cerrarSesion } = useAuth()
   const ubicacion = useLocation()
+  const navegar = useNavigate()
   const [colapsado, setColapsado] = useState(leerColapsado)
   const [cajon, setCajon] = useState(false)
   if (!perfil || !esRol(perfil.rol)) return null
@@ -42,6 +44,12 @@ export function AppLayout() {
     }
   }
 
+  // Primero se navega a la pantalla de bloqueo y luego se cierra la sesión, para que
+  // la ruta protegida no redirija a /login en medio.
+  const bloquear = () => {
+    void navegar('/bloqueo', { replace: true })
+    void bloquearSesion()
+  }
   const salir = () => void cerrarSesion()
   const marca = (
     <span className="flex items-center gap-2 font-semibold">
@@ -130,6 +138,22 @@ export function AppLayout() {
             </Button>
             <BuscadorGlobal rol={rol} />
             <div className="ml-auto flex items-center gap-1">
+              <Button variant="fantasma" size="sm" asChild>
+                <Link to="/cuenta" aria-label="Mi cuenta" title="Mi cuenta">
+                  <UserRound aria-hidden />
+                  <span className="hidden lg:inline">Mi cuenta</span>
+                </Link>
+              </Button>
+              <Button
+                variant="fantasma"
+                size="sm"
+                onClick={bloquear}
+                aria-label="Bloquear / Cambiar usuario"
+                title="Bloquear / Cambiar usuario"
+              >
+                <Lock aria-hidden />
+                <span className="hidden lg:inline">Cambiar usuario</span>
+              </Button>
               <AtajosGlobales conTurnos={rol !== 'tecnico'} />
               <ConmutadorTema />
             </div>
