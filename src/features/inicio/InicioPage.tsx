@@ -6,6 +6,7 @@ import {
   FilePlus2,
   Inbox,
   LayoutDashboard,
+  Users,
   Wallet,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -104,6 +105,21 @@ function Recepcion() {
         <Tarjeta titulo="Turnos de hoy" icono={<ClipboardList />} cargando={cargando}>
           <Cifra valor={datos?.turnos ?? 0} />
         </Tarjeta>
+        <Link
+          to="/turnos"
+          className="rounded-xl focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <Tarjeta titulo="En espera" icono={<Users />} cargando={cargando}>
+            <span className="text-base font-medium">
+              {['LAB', 'ECO', 'RX', 'DEN'].map((a, i) => (
+                <span key={a}>
+                  {i > 0 && ' · '}
+                  {a} <Cifra valor={datos?.espera?.[a] ?? 0} />
+                </span>
+              ))}
+            </span>
+          </Tarjeta>
+        </Link>
         <Tarjeta titulo="Resultados listos para entregar" icono={<Inbox />} cargando={cargando}>
           <Cifra valor={datos?.listos ?? 0} />
         </Tarjeta>

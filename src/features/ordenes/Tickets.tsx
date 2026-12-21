@@ -1,4 +1,5 @@
 import { LeyendaConfidencial } from '@/lib/LeyendaConfidencial'
+import { CodigoTurno } from '@/features/turnos/AreaChip'
 import { comparar, formatearUSD } from '@/lib/dinero'
 import type { ImpresionOrden } from './api'
 
@@ -81,7 +82,9 @@ export function TicketsTurno({ orden }: { orden: ImpresionOrden }) {
     <div key={t.codigo} className="space-y-2 py-2 text-center not-last:break-after-page">
       <p className="text-[15px] font-bold">{NEGOCIO}</p>
       <p className="text-[15px]">Turno de {t.nombreArea}</p>
-      <p className="text-[48px] leading-none font-bold">{t.codigo}</p>
+      <p className="text-[48px] leading-none font-bold">
+        <CodigoTurno turno={t.codigo} area={t.area} className="px-3 py-1 text-[48px]" />
+      </p>
       <div className="break-words">
         <p>{orden.paciente.nombre}</p>
         <p>
