@@ -2,6 +2,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { BadgeEstudio } from '@/components/ui/badge-estado'
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Siren } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { Skeleton } from '@/components/ui/skeleton'
 import { campoBase, Input } from '@/components/ui/input'
@@ -9,13 +10,17 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/features/auth/auth-context'
 import { esAdminONegocio } from '@/features/auth/permisos'
 import { mensajeDeError } from '@/lib/errores'
-import { cambiarEstado, validarEstudio } from './api'
+import { cambiarEstado, validarEstudio, type AvisoCritico } from './api'
+import { AvisoCriticoForm } from './AvisoCriticoForm'
 import { useDatosCentro } from '@/features/centro/useDatosCentro'
 import { InformeLab } from './InformeLab'
 import {
   banderaDe,
   cambiosAGuardar,
+  criticoDe,
+  criticosDe,
   ETIQUETA_BANDERA,
+  ETIQUETA_MEDIO,
   faltantes,
   fechaHora,
   textoRango,
@@ -52,6 +57,7 @@ export function ResultadosLabPage() {
   const [verVersion, setVerVersion] = useState<number | null>(null)
   const [motivo, setMotivo] = useState('')
   const [pidiendoMotivo, setPidiendoMotivo] = useState(false)
+  const [pidiendoAviso, setPidiendoAviso] = useState<'validar' | 'firmar' | null>(null)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -117,6 +123,19 @@ export function ResultadosLabPage() {
 
   const sinGuardar = datos ? cambiosAGuardar(datos.parametros, valores).length > 0 : false
   const faltan = datos ? faltantes(datos.parametros, valores) : []
+  const criticos = datos ? criticosDe(datos.parametros, valores) : []
+  const aviso_critico = datos?.notificacion_critico ?? null
+
+  // Con valores críticos, firmar pide primero a quién se avisó (el servidor también lo exige).
+  async function validarConAviso(aviso?: AvisoCritico) {
+    await validarEstudio(id, aviso)
+    return 'Estudio validado y completado.'
+  }
+  async function firmarConAviso(aviso?: AvisoCritico) {
+    await guardar(true)
+    await firmarCorreccion(id, aviso)
+    return 'Corrección firmada: es la nueva versión del informe.'
+  }
 
   return (
     <section aria-label="Resultados de laboratorio" className="mx-auto max-w-4xl space-y-3">
@@ -165,6 +184,26 @@ export function ResultadosLabPage() {
               </span>
             )}
           </div>
+          {criticos.length > 0 && (
+            <p
+              role="status"
+              className="flex items-center gap-2 rounded-md border-2 border-destructive p-2 text-sm font-semibold text-destructive"
+            >
+              <Siren aria-hidden className="size-5" /> Valores críticos:{' '}
+              {criticos.map((p) => p.nombre).join(', ')}.
+              {!aviso_critico && ' Hay que avisar a quien corresponda antes de validar.'}
+            </p>
+          )}
+          {aviso_critico && (
+            <p className="text-sm" data-testid="aviso-critico-registrado">
+              <strong>Aviso de valores críticos:</strong> {aviso_critico.notificado_a} ·{' '}
+              {ETIQUETA_MEDIO[aviso_critico.medio] ?? aviso_critico.medio} ·{' '}
+              {fechaHora(aviso_critico.notificado_at)}
+              {aviso_critico.registrado_nombre
+                ? ` · registró ${aviso_critico.registrado_nombre}`
+                : ''}
+            </p>
+          )}
           {(enBorrador || datos.version > 1) && datos.motivo_correccion && (
             <p className="text-sm">
               <strong>Motivo de la corrección:</strong> {datos.motivo_correccion}
@@ -190,13 +229,15 @@ export function ResultadosLabPage() {
               {datos.parametros.map((p) => {
                 const valor = valores[p.codigo] ?? ''
                 const bandera = banderaDe(p, valor)
+                const critico = criticoDe(p, valor)
                 const fuera = bandera !== null
                 const idCampo = `res-${p.codigo}`
                 return (
                   <tr
                     key={p.codigo}
-                    className={`border-b ${fuera ? 'bg-error' : ''}`}
+                    className={`border-b ${critico ? 'border-l-4 border-l-destructive bg-destructive/15' : fuera ? 'bg-error' : ''}`}
                     data-fuera-rango={fuera ? 'true' : 'false'}
+                    data-critico={critico ? 'true' : 'false'}
                   >
                     <td className="py-1 pr-2">
                       <label htmlFor={idCampo}>
@@ -213,7 +254,7 @@ export function ResultadosLabPage() {
                             onChange={(ev) =>
                               setValores({ ...valores, [p.codigo]: ev.target.value })
                             }
-                            className={`${campoBase} min-h-10 w-auto ${fuera ? 'border-destructive font-bold text-error-fg' : ''}`}
+                            className={`${campoBase} min-h-10 w-auto ${critico ? 'border-2 border-destructive font-bold text-destructive' : fuera ? 'border-destructive font-bold text-error-fg' : ''}`}
                           >
                             <option value="">—</option>
                             {(p.opciones ?? []).map((o) => (
@@ -230,11 +271,20 @@ export function ResultadosLabPage() {
                             onChange={(ev) =>
                               setValores({ ...valores, [p.codigo]: ev.target.value })
                             }
-                            className={`w-32 ${fuera ? 'border-destructive font-bold text-error-fg' : ''}`}
+                            className={`w-32 ${critico ? 'border-2 border-destructive font-bold text-destructive' : fuera ? 'border-destructive font-bold text-error-fg' : ''}`}
                           />
                         )
                       ) : (
-                        <span id={idCampo} className={fuera ? 'font-bold text-error-fg' : ''}>
+                        <span
+                          id={idCampo}
+                          className={
+                            critico
+                              ? 'font-bold text-destructive'
+                              : fuera
+                                ? 'font-bold text-error-fg'
+                                : ''
+                          }
+                        >
                           {valor || '—'}
                         </span>
                       )}
@@ -242,7 +292,13 @@ export function ResultadosLabPage() {
                     <td className="py-1 pr-2">{p.unidad ?? ''}</td>
                     <td className="py-1 pr-2">{textoRango(p)}</td>
                     <td className="py-1">
-                      {fuera && (
+                      {critico && (
+                        <strong className="inline-flex items-center gap-1 rounded bg-destructive px-1.5 py-0.5 text-destructive-foreground">
+                          <Siren aria-hidden className="size-4" /> CRÍTICO{' '}
+                          {critico === 'BAJO' ? 'bajo' : 'alto'}
+                        </strong>
+                      )}
+                      {!critico && fuera && (
                         <strong className="text-error-fg">
                           ⚠ {ETIQUETA_BANDERA[bandera] ?? 'Fuera de rango'}
                         </strong>
@@ -297,10 +353,9 @@ export function ResultadosLabPage() {
                   disabled={ocupado}
                   className={BOTON_PRIMARIO}
                   onClick={() =>
-                    void ejecutar(async () => {
-                      await validarEstudio(id)
-                      return 'Estudio validado y completado.'
-                    })
+                    criticos.length > 0
+                      ? setPidiendoAviso('validar')
+                      : void ejecutar(() => validarConAviso())
                   }
                 >
                   Validar y firmar
@@ -327,11 +382,9 @@ export function ResultadosLabPage() {
                   disabled={ocupado}
                   className={BOTON_PRIMARIO}
                   onClick={() =>
-                    void ejecutar(async () => {
-                      await guardar(true)
-                      await firmarCorreccion(id)
-                      return 'Corrección firmada: es la nueva versión del informe.'
-                    })
+                    criticos.length > 0
+                      ? setPidiendoAviso('firmar')
+                      : void ejecutar(() => firmarConAviso())
                   }
                 >
                   Guardar y firmar corrección
@@ -390,6 +443,24 @@ export function ResultadosLabPage() {
             <p className="text-sm font-medium text-estado-validar-fg">
               Faltan parámetros obligatorios: {faltan.map((p) => p.nombre).join(', ')}.
             </p>
+          )}
+
+          {pidiendoAviso && criticos.length > 0 && (
+            <AvisoCriticoForm
+              criticos={criticos}
+              ocupado={ocupado}
+              etiquetaConfirmar={
+                pidiendoAviso === 'validar'
+                  ? 'Registrar aviso y validar'
+                  : 'Registrar aviso y firmar'
+              }
+              onCancelar={() => setPidiendoAviso(null)}
+              onConfirmar={(a) => {
+                const accion = pidiendoAviso
+                setPidiendoAviso(null)
+                void ejecutar(() => (accion === 'validar' ? validarConAviso(a) : firmarConAviso(a)))
+              }}
+            />
           )}
 
           {pidiendoMotivo && (
