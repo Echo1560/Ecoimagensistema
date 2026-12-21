@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(44);
+select plan(46);
 
 -- ---------------------------------------------------------------------------
 -- Estructura y permisos
@@ -170,10 +170,13 @@ select is(
 select is(
   (select estudios_eco || '/' || estudios_lab || '/' || ingresos_eco || '/' || ingresos_lab from t_antes where medico_id = pg_temp.id('perez')),
   '1/1/30.00/10.00', 'reporte: estudios e ingresos por área con el reparto del Panel');
+reset role;
 select is(
   (select sum(ingresos) from t_antes),
   (select sum(m.monto) from app.panel_movimientos(date '2020-07-15', date '2020-07-15') m where m.area is not null),
   'la suma del reporte = ingresos por área del Panel');
+set local role authenticated;
+select pg_temp.como('2');
 
 select throws_ok(
   format($$ select public.fusionar_medicos(%s, %s, '  ') $$, pg_temp.id('juan'), pg_temp.id('perez')),
@@ -206,10 +209,10 @@ reset role;
 
 select ok(
   (select count(*) from public.audit_log a
-   where a.tabla = 'medico' and a.accion = 'UPDATE' and a.registro_id = pg_temp.id('juan')::text
+   where a.tabla = 'public.medico' and a.accion = 'UPDATE' and a.registro_id = pg_temp.id('juan')::text
      and a.usuario_id = '00000000-0000-4000-d242-000000000002') >= 1
   and (select count(*) from public.audit_log a
-       where a.tabla = 'orden' and a.accion = 'UPDATE' and a.registro_id = pg_temp.id('E')::text
+       where a.tabla = 'public.orden' and a.accion = 'UPDATE' and a.registro_id = pg_temp.id('E')::text
          and a.despues ->> 'medico_id' = pg_temp.id('perez')::text) = 1,
   'la fusión queda auditada (médico y orden)');
 
