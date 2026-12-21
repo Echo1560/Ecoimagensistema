@@ -24,7 +24,7 @@
 --     la anterior se cancelan.
 --   * Recepción no ve en la cola los RESUMEN_DIARIO (cifras del negocio).
 -- Ver docs/contratos.md y docs/notificaciones.md.
--- Reversión: supabase/rollbacks/20261221080000_resumen_diario.down.sql
+-- Reversión: supabase/rollbacks/20261222010000_resumen_diario.down.sql
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------

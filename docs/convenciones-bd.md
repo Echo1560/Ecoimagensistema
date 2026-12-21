@@ -213,7 +213,8 @@ erDiagram
     bigint paciente_id FK
     date fecha "jornada app.hoy()"
     text origen "VENTANILLA|EXTERNA"
-    text medico_solicitante "opcional"
+    text medico_solicitante "texto original, opcional"
+    bigint medico_id FK "opcional, TITA-242"
     text adjunto_orden "ruta en Storage, opcional"
     numeric subtotal "NUMERIC(12,2)"
     numeric descuento "0; si > 0 exige motivo y autorizador"

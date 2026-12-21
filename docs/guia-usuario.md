@@ -68,6 +68,7 @@ Sin caja abierta **no se puede cobrar**.
 1. En la ficha, botón **Nueva orden (F5)**.
 2. En **Buscar servicio**, escriba el código o el nombre (por ejemplo `LAB-BH`) y pulse Enter. Repita por cada estudio. El total se calcula solo. Para quitar uno, botón **Quitar**.
    - **Perfiles:** el buscador también muestra los perfiles (por ejemplo «Prenatal», marcados como **Perfil**). Al elegir uno se agregan todos sus servicios con el precio de hoy; luego puede quitar los que no necesite. Si algún servicio del perfil está desactivado, no se agrega y se le avisa.
+   - **Médico solicitante (opcional):** escriba el nombre y elija de la lista («Dr. Pérez» y «Dr Perez» son el mismo médico). Si no está, pulse **+ Agregar …** al final de la lista: se crea en el momento y queda elegido (un clic).
 3. **Descuento**: déjelo vacío. Si hay que dar uno, necesita la autorización del administrador.
 4. Escriba cómo paga el paciente (se pueden **combinar** las dos formas):
    - **Efectivo recibido (USD)**: lo que entrega el paciente. El sistema muestra el **Vuelto**.
@@ -146,6 +147,8 @@ Si dice **Pago pendiente en Recepción**, no puede iniciarlo todavía.
 5. Revise y pulse **Validar y firmar**. Queda **Completado**; si hace falta, **Devolver a en proceso**.
 6. Botón **Imprimir informe** (A4).
 
+**Valores críticos.** Si el administrador definió límites críticos para un parámetro, un valor que los pasa se marca con una franja roja y la etiqueta **CRÍTICO bajo/alto**, distinta de «fuera de rango». Al pulsar **Validar y firmar** (o **Guardar y firmar corrección**) el sistema pide **a quién avisó**: nombre, medio (teléfono, presencial o WhatsApp) y hora. Sin ese aviso no se puede validar. El aviso queda en la auditoría y el informe impreso marca el valor con `**` y dice a quién se avisó. Los parámetros sin límites críticos funcionan igual que siempre.
+
 Si debe **corregir** un informe ya firmado: **Corregir informe**, escriba el **Motivo de la corrección**, edite y firme. La versión anterior no se pierde: se ve en **Versiones del informe**.
 
 ### 3. Ecografía, rayos X y dental
@@ -175,6 +178,12 @@ Menú **Inventario**: cada insumo tiene un **semáforo** (verde: bien; amarillo:
 ---
 
 ## Administrador
+
+### Médicos solicitantes y reporte por médico
+
+Menú **Médicos** (grupo Gestión; Administrador y Dueño): lista del catálogo con buscador, **Nuevo médico**, **Editar** y **Desactivar** (no se borra: sus órdenes se conservan). Si dos médicos son la misma persona, pulse **Fusionar** en el duplicado, elija el médico que se conserva y escriba el motivo: las órdenes pasan al elegido y queda en la auditoría.
+
+Menú **Reporte por médico**: elija el rango de fechas y verá, por médico, las órdenes, los estudios por área y los ingresos cobrados (misma regla de reparto del Panel; las órdenes anuladas no cuentan). Las órdenes sin médico salen en **Sin médico**. Pulse el título de una columna para ordenar.
 
 ### Usuarios
 
@@ -208,6 +217,11 @@ Menú **Gestión → Plantillas de informe** (Administrador y Dueño). Cada plan
 Menú **Catálogo** → **Nuevo servicio**: código, nombre, área y precio. Un cambio de precio **no** altera las órdenes ya cobradas.
 
 **Perfiles de laboratorio** (misma pantalla, debajo de la lista): agrupan servicios para elegirlos de un clic en Recepción. Administrador y Dueño usan **Nuevo perfil** o **Editar**: nombre, activo y los servicios que incluye (de cualquier área). El perfil no tiene precio propio ni descuento: cada servicio conserva su precio y el total es la suma. Recepción solo los consulta.
+
+### Valores críticos de laboratorio
+
+- **Límites críticos** (solo Administrador): menú **Configuración** → **Límites críticos**. Elija el parámetro numérico, el límite **bajo** y/o **alto** y, si quiere, sexo y edad en meses (12 meses = 1 año). **Desactivar** retira un límite sin afectar los informes ya firmados.
+- **Valores críticos** (Administrador y Dueño): menú **Resultados** → **Valores críticos** lista los de hoy; los que **no tienen aviso** salen primero en rojo. En **Inicio** aparece un aviso mientras haya estudios críticos sin avisar.
 
 ### Alertas, proveedores y recetas
 
