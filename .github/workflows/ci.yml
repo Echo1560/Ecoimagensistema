@@ -98,6 +98,8 @@ jobs:
         run: supabase test db
       - name: Concurrencia (órdenes, turnos y recibos sin duplicados ni saltos)
         run: bash supabase/tests/concurrencia.sh
+      - name: Concurrencia de la agenda (un cupo, una cita)
+        run: bash supabase/tests/agenda_concurrencia.sh
       - name: Secretos de Vault de la limpieza de adjuntos (idempotente)
         run: bash supabase/tests/vault_limpieza.sh
       - name: Secretos de Vault de las notificaciones (idempotente)

@@ -31,6 +31,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"agenda_bloqueo": {
+                  Row: {
+                    "activo": boolean,"area": string | null,"created_at": string,"created_by": string | null,"fecha": string,"hora_fin": string | null,"hora_inicio": string | null,"id": number,"motivo": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"area"?: string | null,"created_at"?: string,"created_by"?: string | null,"fecha": string,"hora_fin"?: string | null,"hora_inicio"?: string | null,"id"?: never,"motivo": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "activo"?: boolean,"area"?: string | null,"created_at"?: string,"created_by"?: string | null,"fecha"?: string,"hora_fin"?: string | null,"hora_inicio"?: string | null,"id"?: never,"motivo"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agenda_bloqueo_area_fkey"
+      columns: ["area"]
+isOneToOne: false
+      referencedRelation: "area"
+      referencedColumns: ["codigo"]
+    }
+                  ]
+                },"agenda_horario": {
+                  Row: {
+                    "activo": boolean,"area": string,"created_at": string,"created_by": string | null,"dia_semana": number,"duracion_min": number,"hora_fin": string,"hora_inicio": string,"id": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"area": string,"created_at"?: string,"created_by"?: string | null,"dia_semana": number,"duracion_min": number,"hora_fin": string,"hora_inicio": string,"id"?: never,"updated_at"?: string
+                  }
+                  Update: {
+                    "activo"?: boolean,"area"?: string,"created_at"?: string,"created_by"?: string | null,"dia_semana"?: number,"duracion_min"?: number,"hora_fin"?: string,"hora_inicio"?: string,"id"?: never,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agenda_horario_area_fkey"
+      columns: ["area"]
+isOneToOne: false
+      referencedRelation: "area"
+      referencedColumns: ["codigo"]
+    }
+                  ]
                 },"archivo_estudio": {
                   Row: {
                     "created_at": string,"created_by": string,"estudio_id": number,"id": number,"nombre_original": string,"ruta": string,"tamano_bytes": number,"tipo_mime": string
@@ -134,6 +174,50 @@ isOneToOne: true
       columns: ["sesion_id"]
 isOneToOne: false
       referencedRelation: "sesion_caja"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"cita": {
+                  Row: {
+                    "area": string,"created_at": string,"created_by": string | null,"duracion_min": number,"estado": string,"fecha": string,"forzada": boolean,"hora": string,"id": number,"motivo_cancelacion": string | null,"motivo_forzado": string | null,"nombre_rapido": string | null,"nota": string | null,"orden_id": number | null,"paciente_id": number | null,"servicio_id": number,"telefono_rapido": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area": string,"created_at"?: string,"created_by"?: string | null,"duracion_min": number,"estado"?: string,"fecha": string,"forzada"?: boolean,"hora": string,"id"?: never,"motivo_cancelacion"?: string | null,"motivo_forzado"?: string | null,"nombre_rapido"?: string | null,"nota"?: string | null,"orden_id"?: number | null,"paciente_id"?: number | null,"servicio_id": number,"telefono_rapido"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "area"?: string,"created_at"?: string,"created_by"?: string | null,"duracion_min"?: number,"estado"?: string,"fecha"?: string,"forzada"?: boolean,"hora"?: string,"id"?: never,"motivo_cancelacion"?: string | null,"motivo_forzado"?: string | null,"nombre_rapido"?: string | null,"nota"?: string | null,"orden_id"?: number | null,"paciente_id"?: number | null,"servicio_id"?: number,"telefono_rapido"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cita_area_fkey"
+      columns: ["area"]
+isOneToOne: false
+      referencedRelation: "area"
+      referencedColumns: ["codigo"]
+    },{
+      foreignKeyName: "cita_orden_id_fkey"
+      columns: ["orden_id"]
+isOneToOne: true
+      referencedRelation: "orden"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cita_paciente_id_fkey"
+      columns: ["paciente_id"]
+isOneToOne: false
+      referencedRelation: "paciente"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cita_paciente_id_fkey"
+      columns: ["paciente_id"]
+isOneToOne: false
+      referencedRelation: "paciente_basico"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cita_servicio_id_fkey"
+      columns: ["servicio_id"]
+isOneToOne: false
+      referencedRelation: "servicio"
       referencedColumns: ["id"]
     }
                   ]
@@ -1126,7 +1210,7 @@ isOneToOne: false
                   ]
                 },"turno_dia": {
                   Row: {
-                    "area": string,"estado": string | null,"estado_pago": string,"estudios": number | null,"estudios_anulados": number | null,"fecha": string,"hora": string,"id": number,"numero": number,"orden_codigo": string,"orden_id": number,"paciente_apellidos": string,"paciente_id": number,"paciente_identificacion": string,"paciente_nombres": string,"servicios": (string)[] | null,"turno": string
+                    "area": string,"con_cita": boolean | null,"estado": string | null,"estado_pago": string,"estudios": number | null,"estudios_anulados": number | null,"fecha": string,"hora": string,"id": number,"numero": number,"orden_codigo": string,"orden_id": number,"paciente_apellidos": string,"paciente_id": number,"paciente_identificacion": string,"paciente_nombres": string,"servicios": (string)[] | null,"turno": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1328,6 +1412,9 @@ isOneToOne: false
 "adjuntos_orden_huerfanos":
 { Args: { "p_limite"?: number,"p_umbral"?: string }; Returns: string[]
                            },
+"agendar_cita":
+{ Args: { "p_area": string,"p_fecha": string,"p_forzar"?: boolean,"p_hora": string,"p_motivo"?: string,"p_nombre"?: string,"p_nota"?: string,"p_paciente_id"?: number,"p_servicio_id": number,"p_telefono"?: string }; Returns: number
+                           },
 "anular_egreso":
 { Args: { "p_egreso_id": number,"p_motivo": string }; Returns: Json
                            },
@@ -1378,6 +1465,9 @@ isOneToOne: false
 "cambiar_estado":
 { Args: { "p_estado": string,"p_estudio_id": number }; Returns: Json
                            },
+"cambiar_estado_cita":
+{ Args: { "p_cita_id": number,"p_estado": string,"p_motivo"?: string }; Returns: string
+                           },
 "cerrar_caja":
 { Args: { "p_conteo": Json,"p_observacion"?: string,"p_sesion_id": number }; Returns: Json
                            },
@@ -1390,8 +1480,16 @@ isOneToOne: false
 "crear_orden":
 { Args: { "p_adjunto_orden"?: string,"p_autorizacion_descuento"?: string,"p_medico_solicitante"?: string,"p_origen"?: string,"p_paciente_id": number,"p_servicios": (number)[] }; Returns: Json
                            },
+"crear_orden_de_cita":
+{ Args: { "p_cita_id": number,"p_paciente_id"?: number }; Returns: Json
+                           },
 "cuadre_caja":
 { Args: { "p_sesion_id": number }; Returns: Json
+                           },
+"cupos_agenda":
+{ Args: { "p_area": string,"p_fecha": string }; Returns: {
+              "bloqueado": boolean,"citas": number,"duracion_min": number,"hora": string,"motivo_bloqueo": string
+            }[]
                            },
 "datos_centro":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -1419,6 +1517,12 @@ isOneToOne: false
                            },
 "firmar_correccion":
 { Args: { "p_estudio_id": number }; Returns: Json
+                           },
+"guardar_bloqueo_agenda":
+{ Args: { "p_activo"?: boolean,"p_area": string,"p_fecha": string,"p_hora_fin": string,"p_hora_inicio": string,"p_id": number,"p_motivo": string }; Returns: number
+                           },
+"guardar_horario_agenda":
+{ Args: { "p_activo"?: boolean,"p_area": string,"p_dia_semana": number,"p_duracion_min": number,"p_hora_fin": string,"p_hora_inicio": string,"p_id": number }; Returns: number
                            },
 "guardar_perfil_examen":
 { Args: { "p_activo"?: boolean,"p_id": number,"p_nombre": string,"p_servicios": (number)[] }; Returns: Json
