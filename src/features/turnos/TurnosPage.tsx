@@ -9,7 +9,14 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { mensajeDeError } from '@/lib/errores'
 import { cn } from '@/lib/utils'
 import { CodigoTurno } from './AreaChip'
-import { listarTurnosDia, type TurnoDia } from './api'
+import { Button } from '@/components/ui/button'
+import {
+  deshacerNoSePresento,
+  listarTurnosDia,
+  llamarTurno,
+  marcarNoSePresento,
+  type TurnoDia,
+} from './api'
 import {
   armarCola,
   CLASE_AREA,
@@ -21,6 +28,7 @@ import {
   ETIQUETA_ESTADO_TURNO,
   filtrarTurnos,
   horaTurno,
+  llamadoHace,
 } from './turnos'
 
 /** Cada cuántos milisegundos se vuelve a consultar. Sin Realtime: la instalación local no lo incluye. */
@@ -57,8 +65,33 @@ function EsperaTurno({ t, ahora }: { t: TurnoDia; ahora: number }) {
 }
 
 /** Acciones que llevan a la ficha del paciente en Recepción (cobro, impresión y entrega). */
-function AccionesTurno({ t }: { t: TurnoDia }) {
+function AccionesTurno({
+  t,
+  ahora,
+  onLlamar,
+}: {
+  t: TurnoDia
+  ahora: number
+  onLlamar: (t: TurnoDia, accion: 'llamar' | 'ausente' | 'deshacer') => void
+}) {
   if (t.estado === 'ANULADO') return null
+  const ausente = Boolean(t.no_se_presento_at)
+  const hace = llamadoHace(t, ahora)
+  if (ausente) {
+    return (
+      <span className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium">No se presentó</span>
+        <Button
+          variant="contorno"
+          size="sm"
+          aria-label={`Deshacer «No se presentó» · ${t.turno}`}
+          onClick={() => onLlamar(t, 'deshacer')}
+        >
+          Deshacer
+        </Button>
+      </span>
+    )
+  }
   const abrir = (etiqueta: string, visible: boolean, variante: 'principal' | 'contorno') =>
     visible && (
       <Link
@@ -71,13 +104,40 @@ function AccionesTurno({ t }: { t: TurnoDia }) {
       </Link>
     )
   return (
-    <span className="flex flex-wrap gap-1">
+    <span className="flex flex-wrap items-center gap-1">
+      {hace && (
+        <span data-llamado="true" className="text-xs font-medium text-muted-foreground">
+          {hace}
+        </span>
+      )}
+      {t.estado !== 'ENTREGADO' && (
+        <>
+          <Button
+            variant="principal"
+            size="sm"
+            aria-label={`Llamar · ${t.turno}`}
+            onClick={() => onLlamar(t, 'llamar')}
+          >
+            {t.llamado_at ? 'Volver a llamar' : 'Llamar'}
+          </Button>
+          <Button
+            variant="contorno"
+            size="sm"
+            aria-label={`No se presentó · ${t.turno}`}
+            onClick={() => onLlamar(t, 'ausente')}
+          >
+            No se presentó
+          </Button>
+        </>
+      )}
       {abrir('Cobrar', t.estado === 'POR_PAGAR', 'principal')}
       {abrir('Entregar resultado', t.estado === 'LISTO', 'principal')}
       {abrir('Reimprimir ticket', true, 'contorno')}
     </span>
   )
 }
+
+type Accion = (t: TurnoDia, accion: 'llamar' | 'ausente' | 'deshacer') => void
 
 function nombrePaciente(t: TurnoDia) {
   return `${t.paciente_apellidos} ${t.paciente_nombres}`
@@ -92,7 +152,15 @@ function Contador({ etiqueta, valor }: { etiqueta: string; valor: number }) {
   )
 }
 
-function Lista({ turnos, ahora }: { turnos: TurnoDia[]; ahora: number }) {
+function Lista({
+  turnos,
+  ahora,
+  onLlamar,
+}: {
+  turnos: TurnoDia[]
+  ahora: number
+  onLlamar: Accion
+}) {
   if (turnos.length === 0) {
     return (
       <EmptyState
@@ -157,7 +225,7 @@ function Lista({ turnos, ahora }: { turnos: TurnoDia[]; ahora: number }) {
                 <EsperaTurno t={t} ahora={ahora} />
               </td>
               <td className="px-3 py-2">
-                <AccionesTurno t={t} />
+                <AccionesTurno t={t} ahora={ahora} onLlamar={onLlamar} />
               </td>
             </tr>
           ))}
@@ -167,7 +235,17 @@ function Lista({ turnos, ahora }: { turnos: TurnoDia[]; ahora: number }) {
   )
 }
 
-function TarjetaCola({ t, ahora, siguiente }: { t: TurnoDia; ahora: number; siguiente?: boolean }) {
+function TarjetaCola({
+  t,
+  ahora,
+  siguiente,
+  onLlamar,
+}: {
+  t: TurnoDia
+  ahora: number
+  siguiente?: boolean
+  onLlamar: Accion
+}) {
   return (
     <li
       className={cn('rounded-lg border bg-card p-3 shadow-xs', siguiente && 'border-primary')}
@@ -184,7 +262,7 @@ function TarjetaCola({ t, ahora, siguiente }: { t: TurnoDia; ahora: number; sigu
       <p className="text-xs text-muted-foreground">{(t.servicios ?? []).join(', ')}</p>
       <p className="mt-1 flex flex-wrap items-center gap-2">
         <EsperaTurno t={t} ahora={ahora} />
-        <AccionesTurno t={t} />
+        <AccionesTurno t={t} ahora={ahora} onLlamar={onLlamar} />
       </p>
       {(t.estado === 'LISTO' || t.estado === 'ENTREGADO' || t.estado === 'ANULADO') && (
         <p className="mt-1">
@@ -195,7 +273,15 @@ function TarjetaCola({ t, ahora, siguiente }: { t: TurnoDia; ahora: number; sigu
   )
 }
 
-function Cola({ turnos, ahora }: { turnos: TurnoDia[]; ahora: number }) {
+function Cola({
+  turnos,
+  ahora,
+  onLlamar,
+}: {
+  turnos: TurnoDia[]
+  ahora: number
+  onLlamar: Accion
+}) {
   const columnas = armarCola(turnos)
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -211,7 +297,7 @@ function Cola({ turnos, ahora }: { turnos: TurnoDia[]; ahora: number }) {
             ) : (
               <ul className="space-y-2">
                 {c.enAtencion.map((t) => (
-                  <TarjetaCola key={t.id} t={t} ahora={ahora} />
+                  <TarjetaCola key={t.id} t={t} ahora={ahora} onLlamar={onLlamar} />
                 ))}
               </ul>
             )}
@@ -223,7 +309,13 @@ function Cola({ turnos, ahora }: { turnos: TurnoDia[]; ahora: number }) {
             ) : (
               <ul className="space-y-2">
                 {c.enEspera.map((t, i) => (
-                  <TarjetaCola key={t.id} t={t} ahora={ahora} siguiente={i === 0} />
+                  <TarjetaCola
+                    key={t.id}
+                    t={t}
+                    ahora={ahora}
+                    siguiente={i === 0}
+                    onLlamar={onLlamar}
+                  />
                 ))}
               </ul>
             )}
@@ -236,10 +328,22 @@ function Cola({ turnos, ahora }: { turnos: TurnoDia[]; ahora: number }) {
               </p>
               <ul className="space-y-2">
                 {c.porPagar.map((t) => (
-                  <TarjetaCola key={t.id} t={t} ahora={ahora} />
+                  <TarjetaCola key={t.id} t={t} ahora={ahora} onLlamar={onLlamar} />
                 ))}
               </ul>
             </div>
+          )}
+          {c.ausentes.length > 0 && (
+            <details className="rounded-lg border bg-surface p-2">
+              <summary className="cursor-pointer text-sm font-medium">
+                No se presentaron ({c.ausentes.length})
+              </summary>
+              <ul className="mt-2 space-y-2">
+                {c.ausentes.map((t) => (
+                  <TarjetaCola key={t.id} t={t} ahora={ahora} onLlamar={onLlamar} />
+                ))}
+              </ul>
+            </details>
           )}
           {c.atendidos.length > 0 && (
             <details className="rounded-lg border bg-surface p-2">
@@ -248,7 +352,7 @@ function Cola({ turnos, ahora }: { turnos: TurnoDia[]; ahora: number }) {
               </summary>
               <ul className="mt-2 space-y-2">
                 {c.atendidos.map((t) => (
-                  <TarjetaCola key={t.id} t={t} ahora={ahora} />
+                  <TarjetaCola key={t.id} t={t} ahora={ahora} onLlamar={onLlamar} />
                 ))}
               </ul>
             </details>
@@ -296,7 +400,30 @@ export function TurnosPage() {
     }
   }, [cargar])
 
-  const c = contarTurnos(turnos ?? [])
+  const [aviso, setAviso] = useState('')
+  const accionar = useCallback<Accion>(
+    async (t, accion) => {
+      setError('')
+      try {
+        if (accion === 'llamar') {
+          await llamarTurno(t.id)
+          setAviso(`Turno ${t.turno} llamado.`)
+        } else if (accion === 'ausente') {
+          await marcarNoSePresento(t.id)
+          setAviso(`Turno ${t.turno}: no se presentó.`)
+        } else {
+          await deshacerNoSePresento(t.id)
+          setAviso(`Turno ${t.turno} vuelve a la cola.`)
+        }
+        await cargar()
+      } catch (e) {
+        setError(mensajeDeError(e))
+      }
+    },
+    [cargar],
+  )
+
+  const c = contarTurnos((turnos ?? []).filter((t) => !t.no_se_presento_at))
   const visibles = filtrarTurnos(turnos ?? [], { area, estado, texto })
 
   const pestana = (v: Vista, etiqueta: string) => (
@@ -402,6 +529,9 @@ export function TurnosPage() {
           </div>
         )}
       </div>
+      <p role="status" className="text-sm font-medium empty:hidden">
+        {aviso}
+      </p>
       {error && (
         <p role="alert" className="rounded-md bg-error p-3 text-error-fg">
           {error}
@@ -415,9 +545,13 @@ export function TurnosPage() {
             ))}
           </div>
         ) : turnos === null ? null : vista === 'lista' ? (
-          <Lista turnos={visibles} ahora={ahora} />
+          <Lista turnos={visibles} ahora={ahora} onLlamar={accionar} />
         ) : (
-          <Cola turnos={filtrarTurnos(turnos, { area, estado: '', texto })} ahora={ahora} />
+          <Cola
+            turnos={filtrarTurnos(turnos, { area, estado: '', texto })}
+            ahora={ahora}
+            onLlamar={accionar}
+          />
         )}
       </div>
       <p className="text-xs text-muted-foreground">Se actualiza solo cada pocos segundos.</p>
