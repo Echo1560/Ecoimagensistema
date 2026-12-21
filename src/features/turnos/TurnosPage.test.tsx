@@ -19,7 +19,12 @@ function dibujar() {
   )
 }
 
-const api = vi.hoisted(() => ({ listarTurnosDia: vi.fn() }))
+const api = vi.hoisted(() => ({
+  listarTurnosDia: vi.fn(),
+  llamarTurno: vi.fn(),
+  marcarNoSePresento: vi.fn(),
+  deshacerNoSePresento: vi.fn(),
+}))
 vi.mock('./api', () => api)
 
 function turno(p: Partial<TurnoDia>): TurnoDia {
@@ -41,6 +46,9 @@ function turno(p: Partial<TurnoDia>): TurnoDia {
     estudios: 1,
     estudios_anulados: 0,
     estado: 'EN_ESPERA',
+    llamado_at: null,
+    llamados: 0,
+    no_se_presento_at: null,
     ...p,
   }
 }
@@ -208,5 +216,73 @@ describe('TurnosPage', () => {
     const fila = await screen.findByRole('row', { name: /ECO-001/ })
     expect(within(fila).getByText('ECO-001')).toHaveAttribute('data-area', 'ECO')
     expect(within(fila).getByText('Ecografía')).toBeInTheDocument()
+  })
+
+  it('Llamar llama al turno y vuelve a cargar', async () => {
+    api.llamarTurno.mockResolvedValue({})
+    dibujar()
+    const fila = await screen.findByRole('row', { name: /LAB-002/ })
+    await act(async () => {
+      fireEvent.click(within(fila).getByRole('button', { name: 'Llamar · LAB-002' }))
+    })
+    expect(api.llamarTurno).toHaveBeenCalledWith(3)
+    expect(screen.getByText('Turno LAB-002 llamado.')).toBeInTheDocument()
+    expect(api.listarTurnosDia).toHaveBeenCalledTimes(2)
+  })
+
+  it('muestra «Llamado hace X min» y ofrece volver a llamar', async () => {
+    api.listarTurnosDia.mockResolvedValue([
+      turno({
+        id: 9,
+        turno: 'LAB-009',
+        llamado_at: new Date(Date.now() - 5 * 60_000).toISOString(),
+        llamados: 1,
+      }),
+    ])
+    dibujar()
+    const fila = await screen.findByRole('row', { name: /LAB-009/ })
+    expect(fila).toHaveTextContent('Llamado hace 5 min')
+    expect(within(fila).getByRole('button', { name: 'Llamar · LAB-009' })).toHaveTextContent(
+      'Volver a llamar',
+    )
+  })
+
+  it('«No se presentó» saca el turno de la cola y se puede deshacer', async () => {
+    api.marcarNoSePresento.mockResolvedValue({})
+    api.deshacerNoSePresento.mockResolvedValue({})
+    const ausente = turno({
+      id: 8,
+      turno: 'LAB-008',
+      numero: 8,
+      no_se_presento_at: '2026-12-20T15:00:00Z',
+    })
+    api.listarTurnosDia.mockResolvedValue([ausente, turno({ id: 7, turno: 'LAB-007', numero: 7 })])
+    dibujar()
+    const fila = await screen.findByRole('row', { name: /LAB-008/ })
+    expect(fila).toHaveTextContent('No se presentó')
+    expect(within(fila).queryByRole('button', { name: /Llamar/ })).toBeNull()
+    await act(async () => {
+      fireEvent.click(within(fila).getByRole('button', { name: /Deshacer/ }))
+    })
+    expect(api.deshacerNoSePresento).toHaveBeenCalledWith(8)
+
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole('row', { name: /LAB-007/ })).getByRole('button', {
+          name: 'No se presentó · LAB-007',
+        }),
+      )
+    })
+    expect(api.marcarNoSePresento).toHaveBeenCalledWith(7)
+  })
+
+  it('en la cola los ausentes salen de «En espera» y van aparte', () => {
+    const cola = armarCola([
+      turno({ id: 1, turno: 'LAB-001', numero: 1, no_se_presento_at: '2026-12-20T15:00:00Z' }),
+      turno({ id: 2, turno: 'LAB-002', numero: 2 }),
+    ])
+    const lab = cola.find((c) => c.area === 'LAB')!
+    expect(lab.enEspera.map((t) => t.turno)).toEqual(['LAB-002'])
+    expect(lab.ausentes.map((t) => t.turno)).toEqual(['LAB-001'])
   })
 })

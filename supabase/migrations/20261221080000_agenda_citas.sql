@@ -14,7 +14,7 @@
 --     cita y orden (orden_id único: una orden no se crea dos veces desde la
 --     misma cita; el cobro sigue siendo el de la orden).
 --   * turno_dia gana la columna con_cita.
--- Reversión: supabase/rollbacks/20261221050000_agenda_citas.down.sql
+-- Reversión: supabase/rollbacks/20261221080000_agenda_citas.down.sql
 -- =============================================================================
 
 -- ---------------------------------------------------------------------------
@@ -130,6 +130,7 @@ create policy cita_select on public.cita
 
 revoke all on public.agenda_horario, public.agenda_bloqueo, public.cita from public, anon, authenticated;
 grant select on public.agenda_horario, public.agenda_bloqueo, public.cita to authenticated;
+revoke all on sequence public.agenda_horario_id_seq, public.agenda_bloqueo_id_seq, public.cita_id_seq from public, anon, authenticated;
 
 select app.habilitar_auditoria('public.cita');
 select app.habilitar_auditoria('public.agenda_horario');
@@ -552,6 +553,9 @@ select
     when x.pendientes = 0                               then 'LISTO'
     else 'EN_ATENCION'
   end                      as estado,
+  t.llamado_at,
+  t.llamados,
+  t.no_se_presento_at,
   exists (select 1 from public.cita c where c.orden_id = t.orden_id and c.area = t.area) as con_cita
 from public.turno t
 join public.orden o on o.id = t.orden_id

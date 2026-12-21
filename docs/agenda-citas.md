@@ -1,6 +1,6 @@
 # Agenda de citas (Ecografía y Rayos X) — TITA-254
 
-Migración: `supabase/migrations/20261221050000_agenda_citas.sql` (reversión en `supabase/rollbacks/`). Pruebas: `supabase/tests/38_agenda_citas_test.sql` (pgTAP) y `supabase/tests/agenda_concurrencia.sh` (sesiones simultáneas sobre un mismo cupo).
+Migración: `supabase/migrations/20261221080000_agenda_citas.sql` (reversión en `supabase/rollbacks/`). Pruebas: `supabase/tests/38_agenda_citas_test.sql` (pgTAP) y `supabase/tests/agenda_concurrencia.sh` (sesiones simultáneas sobre un mismo cupo).
 
 ```mermaid
 erDiagram

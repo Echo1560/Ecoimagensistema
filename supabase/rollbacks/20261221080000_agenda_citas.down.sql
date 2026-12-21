@@ -1,10 +1,10 @@
--- Reversión de supabase/migrations/20261221050000_agenda_citas.sql (TITA-254).
--- Uso: psql "$DB_URL" -f supabase/rollbacks/20261221050000_agenda_citas.down.sql
--- y luego borrar la fila de supabase_migrations.schema_migrations con version = '20261221050000'.
+-- Reversión de supabase/migrations/20261221080000_agenda_citas.sql (TITA-254).
+-- Uso: psql "$DB_URL" -f supabase/rollbacks/20261221080000_agenda_citas.down.sql
+-- y luego borrar la fila de supabase_migrations.schema_migrations con version = '20261221080000'.
 -- ATENCIÓN: borra las citas, horarios y bloqueos.
 begin;
 
--- turno_dia sin con_cita (misma definición que 20261220060000)
+-- turno_dia sin con_cita (misma definición que 20261221060000)
 drop view public.turno_dia;
 create view public.turno_dia
 with (security_invoker = true)
@@ -22,7 +22,8 @@ select
     when x.entregados = x.estudios - x.estudios_anulados then 'ENTREGADO'
     when x.pendientes = 0                               then 'LISTO'
     else 'EN_ATENCION'
-  end as estado
+  end as estado,
+  t.llamado_at, t.llamados, t.no_se_presento_at
 from public.turno t
 join public.orden o on o.id = t.orden_id
 join public.paciente_basico p on p.id = o.paciente_id
