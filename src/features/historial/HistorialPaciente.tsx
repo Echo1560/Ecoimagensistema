@@ -5,6 +5,8 @@ import { BadgeEstudio } from '@/components/ui/badge-estado'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { mensajeDeError } from '@/lib/errores'
+import { Membrete } from '@/features/centro/Membrete'
+import { useDatosCentro } from '@/features/centro/useDatosCentro'
 import { LeyendaConfidencial } from '@/lib/LeyendaConfidencial'
 import { ArchivosEstudio } from '@/features/estudios/ArchivosEstudio'
 import { cambiarEstado } from '@/features/estudios/api'
@@ -58,6 +60,7 @@ export function HistorialPaciente({
   /** Recepción: ve los resultados completados y marca la entrega al paciente (solo lectura). */
   puedeEntregar?: boolean
 }) {
+  const centro = useDatosCentro()
   const [area, setArea] = useState('')
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
@@ -127,6 +130,9 @@ export function HistorialPaciente({
   return (
     <section aria-label="Historial clínico" className="space-y-3">
       <LeyendaConfidencial className="hidden print:block" />
+      <div className="hidden print:block">
+        <Membrete datos={centro} variante="a4" />
+      </div>
       <h3 className="text-lg font-semibold">Historial clínico</h3>
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">
