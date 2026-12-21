@@ -141,7 +141,8 @@ El usuario **nunca** ve un mensaje técnico (en inglés, con nombres de restricc
 | `ESTUDIO_ANULADO`                | SQL `P0001` (estudios)                  | El estudio está anulado y no se puede modificar.                                                                 |
 | `TRANSICION_INVALIDA`            | SQL `P0001` (estudios)                  | El estudio no puede pasar a ese estado desde su estado actual. Actualice la lista e intente de nuevo.            |
 | `RESULTADOS_INCOMPLETOS`         | SQL `P0001` (cambiar_estado)            | Faltan resultados. Ingrese todos los parámetros obligatorios antes de enviar a validar.                          |
-| `ARCHIVOS_FALTANTES`             | SQL `P0001` (cambiar_estado)            | Faltan archivos. Cargue al menos un archivo del estudio antes de enviar a validar.                               |
+| `ARCHIVOS_FALTANTES`             | SQL `P0001` (cambiar_estado)            | Faltan archivos. Cargue un archivo, o redacte el informe con su conclusión, antes de enviar a validar.                               |
+| `INFORME_INCOMPLETO`             | SQL `P0001` (firmar_correccion_informe) | Falta la conclusión. Escríbala antes de firmar la corrección.                                                    |
 | `RESULTADOS_NO_EDITABLES`        | SQL `P0001` (resultados)                | Solo se pueden ingresar o corregir resultados de un estudio en proceso.                                          |
 | `RESULTADOS_NO_DISPONIBLES`      | SQL `P0001` (resultados)                | Los resultados de este estudio no están disponibles para Recepción.                                              |
 | `SIN_RESULTADOS_LISTOS`          | SQL `P0001` (crear_enlace_resultado)    | La orden todavía no tiene resultados listos para enviar.                                                         |
@@ -216,6 +217,9 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 | `archivo_estudio` | `select` | admin todos; técnico, los de su área; recepción, solo de estudios `COMPLETADO`/`ENTREGADO`. Escritura solo con `registrar_archivo_estudio`. URL: Edge Function `url-archivo-estudio`. Ver [almacenamiento.md](almacenamiento.md) | — |
 | `parametro_lab`, `rango_referencia` | `select` | todos los usuarios activos | — |
 | `parametro_lab`, `rango_referencia` | `insert`, `update` | admin. No cambian: `servicio_id`, `codigo` y `tipo` del parámetro, ni `parametro_id` del rango | `PERMISO_DENEGADO`, `DUPLICADO`, `DATO_INVALIDO` |
+| `plantilla_informe` | `select` | todos los autenticados | — |
+| `plantilla_informe` | `insert`, `update` | admin y dueño (el área no cambia; se desactiva, no se borra) | `PERMISO_DENEGADO`, `DATO_INVALIDO` |
+| `informe_imagen` | — | nadie directo: `guardar_informe_imagen`, `informe_imagen_estudio` y las RPC de corrección de informe | `PERMISO_DENEGADO` |
 | `resultado_lab`, `correccion_informe` | — | nadie directo: `guardar_resultados`, `resultados_estudio` y las RPC de corrección | `PERMISO_DENEGADO` |
 | `bandeja_estudio` (vista) | `select` | estudios de trabajo, sin `ANULADO` ni `ENTREGADO`; admin y recepción todos, técnico los de su área. Trae paciente, turno, `estado_pago` y `atrasado` | — |
 | `estudio_atrasado` (vista) | `select` | lo mismo, solo los atrasados (sin completar y con `fecha_compromiso` vencida) | — |
@@ -485,7 +489,7 @@ Archivos de estudios (M3-02): ver [almacenamiento.md](almacenamiento.md) (parám
 
 #### `cambiar_estado(p_estudio_id bigint, p_estado text) → jsonb`
 
-Cambia el estado de un estudio (RF-11). `p_estado`: `EN_PROCESO` (iniciar, o devolver desde `POR_VALIDAR` para corregir), `POR_VALIDAR` (LAB: parámetros obligatorios completos; ECO, RX y DEN: al menos un archivo en `archivo_estudio`) o `ENTREGADO`. `COMPLETADO` va por `validar_estudio` y `ANULADO` por `anular_orden`. Roles: admin; técnico del área; recepción, solo `ENTREGADO`. Devuelve `{ estudio_id, estado, iniciado_at, entregado_at }`.
+Cambia el estado de un estudio (RF-11). `p_estado`: `EN_PROCESO` (iniciar, o devolver desde `POR_VALIDAR` para corregir), `POR_VALIDAR` (LAB: parámetros obligatorios completos; ECO, RX y DEN: al menos un archivo en `archivo_estudio` **o** un informe redactado con conclusión) o `ENTREGADO`. `COMPLETADO` va por `validar_estudio` y `ANULADO` por `anular_orden`. Roles: admin; técnico del área; recepción, solo `ENTREGADO`. Devuelve `{ estudio_id, estado, iniciado_at, entregado_at }`.
 
 | Error                    | Cuándo                                                                   |
 | ------------------------ | ------------------------------------------------------------------------ |
@@ -494,7 +498,7 @@ Cambia el estado de un estudio (RF-11). `p_estado`: `EN_PROCESO` (iniciar, o dev
 | `DATO_INVALIDO`          | `p_estado` no es uno de los tres                                         |
 | `PAGO_PENDIENTE`         | se inicia un estudio de una orden sin el pago completo                   |
 | `RESULTADOS_INCOMPLETOS` | a `POR_VALIDAR` sin todos los parámetros obligatorios o sin ningún valor |
-| `ARCHIVOS_FALTANTES`     | a `POR_VALIDAR` un estudio de ECO, RX o DEN sin ningún archivo           |
+| `ARCHIVOS_FALTANTES`     | a `POR_VALIDAR` un estudio de ECO, RX o DEN sin archivo ni informe       |
 | `TRANSICION_INVALIDA`    | el estado actual no lo permite                                           |
 | `ESTUDIO_ANULADO`        | el estudio está anulado                                                  |
 
@@ -510,7 +514,7 @@ Crea o corrige resultados de un estudio `EN_PROCESO`, o de la corrección en bor
 
 #### `validar_estudio(p_estudio_id bigint) → jsonb`
 
-Firma un estudio `POR_VALIDAR` y lo pasa a `COMPLETADO` (RF-13). Vale para todas las áreas. **Solo un técnico del área** con `registro_profesional`; puede ser quien ingresó los valores (P-17). Devuelve `{ estudio_id, estado, validado_at, validado_nombre, validado_registro }`. Errores: `PERMISO_DENEGADO`, `NO_ENCONTRADO`, `REGISTRO_PROFESIONAL_REQUERIDO`, `TRANSICION_INVALIDA`, `ESTUDIO_ANULADO`.
+Firma un estudio `POR_VALIDAR` y lo pasa a `COMPLETADO` (RF-13). Vale para todas las áreas; si el estudio de imagen tiene informe redactado (`informe_imagen`), lo firma con la misma firma. **Solo un técnico del área** con `registro_profesional`; puede ser quien ingresó los valores (P-17). Devuelve `{ estudio_id, estado, validado_at, validado_nombre, validado_registro }`. Errores: `PERMISO_DENEGADO`, `NO_ENCONTRADO`, `REGISTRO_PROFESIONAL_REQUERIDO`, `TRANSICION_INVALIDA`, `ESTUDIO_ANULADO`.
 
 #### `resultados_estudio(p_estudio_id bigint) → jsonb`
 
@@ -518,9 +522,18 @@ Firma un estudio `POR_VALIDAR` y lo pasa a `COMPLETADO` (RF-13). Vale para todas
 
 Devuelve `{ estudio_id, estado, version, version_vigente, version_borrador, motivo_correccion, validado_at, validado_nombre, validado_registro, versiones, parametros }`. La firma (`validado_*`) y `motivo_correccion` son los de la versión devuelta. `version_borrador` es el número de la corrección abierta (o `null`): sirve para avisar a Recepción de que hay una corrección en curso. `versiones` lista las firmadas `[{ version, motivo, validado_at, validado_nombre, validado_registro }]`, de la 1 a la última; los números descartados no aparecen y puede haber saltos. Cada parámetro trae `codigo`, `nombre`, `tipo`, `decimales`, `opciones`, `obligatorio`, `unidad`, `rango_minimo`, `rango_maximo`, `rango_texto`, `valor`, `fuera_rango`, `bandera`, `origen` y `equipo`, en el orden del informe. Antes de validar, y en el borrador de una corrección, incluye los que faltan (`valor: null`); en una versión firmada, solo los que tienen valor.
 
+#### Informes de Ecografía, Rayos X y Dental (TITA-253)
+
+Informe redactado dentro del sistema con una plantilla editable (`plantilla_informe`: `area`, `servicio_id` opcional, `nombre`, `titulo`, `secciones` = `[{ titulo, texto }]` y `conclusion`). Es **opcional**: un estudio puede completarse solo con archivos. Lo redacta el técnico del área (o el dueño y el admin) y se firma con `validar_estudio`, con la misma firma y el mismo registro profesional del laboratorio. Una firmada no se modifica: se corrige con una versión nueva, y la anterior sigue visible. Los campos por rellenar de una plantilla se marcan con `___`. Todo lo que lee un informe **queda en `acceso_expediente`** (`informe:<estudio_id>`).
+
+- `guardar_informe_imagen(p_estudio_id, p_plantilla_id, p_titulo, p_secciones jsonb, p_conclusion) → jsonb`: crea el borrador (versión 1, estudio `EN_PROCESO`) o edita el borrador en curso, también el de una corrección. `p_plantilla_id` puede ser `null`. Roles: admin, dueño y técnico del área. Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO` (título, 1 a 30 secciones, conclusión de hasta 4000 caracteres; plantilla de otra área; estudio de laboratorio), `RESULTADOS_NO_EDITABLES`, `ESTUDIO_ANULADO`.
+- `informe_imagen_estudio(p_estudio_id, p_version int = null) → jsonb`: `{ estudio_id, estado, informe, borrador, versiones }`. `informe` es la versión firmada vigente (o la pedida); `borrador` es el borrador en curso y **nunca** lo recibe Recepción; `versiones` lista las firmadas, la más nueva primero. Recepción solo lee estudios `COMPLETADO` o `ENTREGADO` (`RESULTADOS_NO_DISPONIBLES`).
+- `iniciar_correccion_informe(p_estudio_id, p_motivo)`, `firmar_correccion_informe(p_estudio_id)` y `descartar_correccion_informe(p_estudio_id)`: igual que las del laboratorio. Iniciar y firmar exigen un técnico del área con `registro_profesional`; el motivo es obligatorio (hasta 300 caracteres). Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO`, `ESTADO_INVALIDO` (no hay informe firmado, ya hay una corrección en curso, o no hay ninguna), `INFORME_INCOMPLETO` (falta la conclusión), `REGISTRO_PROFESIONAL_REQUERIDO`.
+- El enlace de resultados del paciente (`descargar_resultado`) devuelve el informe firmado vigente con `tipo: 'IMAGEN'` (título, secciones, conclusión, firma).
+
 #### `historial_paciente(p_paciente_id bigint, p_area text = null, p_desde date = null, p_hasta date = null) → jsonb`
 
-Historial clínico unificado (RF-05, RF-39): órdenes del paciente, la más reciente primero (incluidas las anuladas), cada una con sus estudios `{ id, servicio, area, estado, fecha_compromiso, iniciado_at, validado_at, validado_nombre, entregado_at, tiene_resultados, archivos: [{ id, nombre_original, tipo_mime, created_at }] }`. `p_area` filtra por área; `p_desde`/`p_hasta` por la fecha de la orden. **Cada llamada queda en `acceso_expediente`** (`historial`). Roles: admin y recepción; el técnico solo ve los estudios de su área. `tiene_resultados` es `true` para informes de laboratorio firmados de un estudio `COMPLETADO`/`ENTREGADO`, para todo rol que ve el estudio, Recepción incluida (el detalle se lee con `resultados_estudio`; los archivos, con `url-archivo-estudio`). Errores: `PERMISO_DENEGADO`, `NO_ENCONTRADO` (paciente), `DATO_INVALIDO` (área inexistente o rango de fechas invertido).
+Historial clínico unificado (RF-05, RF-39): órdenes del paciente, la más reciente primero (incluidas las anuladas), cada una con sus estudios `{ id, servicio, area, estado, fecha_compromiso, iniciado_at, validado_at, validado_nombre, entregado_at, tiene_resultados, tiene_informe, archivos: [{ id, nombre_original, tipo_mime, created_at }] }`. `p_area` filtra por área; `p_desde`/`p_hasta` por la fecha de la orden. **Cada llamada queda en `acceso_expediente`** (`historial`). Roles: admin y recepción; el técnico solo ve los estudios de su área. `tiene_resultados` es `true` para informes de laboratorio firmados de un estudio `COMPLETADO`/`ENTREGADO`, para todo rol que ve el estudio, Recepción incluida `tiene_informe` es `true` para estudios de ECO, RX o DEN con informe redactado y firmado (se lee con `informe_imagen_estudio`). (El detalle del laboratorio se lee con `resultados_estudio`; los archivos, con `url-archivo-estudio`). Errores: `PERMISO_DENEGADO`, `NO_ENCONTRADO` (paciente), `DATO_INVALIDO` (área inexistente o rango de fechas invertido).
 
 #### `iniciar_correccion(p_estudio_id bigint, p_motivo text) → jsonb`
 

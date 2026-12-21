@@ -105,7 +105,7 @@ La pantalla se actualiza sola cada pocos segundos; no hace falta recargar.
 ### 5. Entregar los resultados
 
 - **Laboratorio**: cuando el técnico valida, el estudio queda **Completado**. En la ficha del paciente, abra el estudio y use **Imprimir informe**. Después, botón **Marcar entregado**.
-- **Imágenes** (ecografía, rayos X, dental): se entregan con el archivo que subió el técnico.
+- **Imágenes** (ecografía, rayos X, dental): se entregan con el **informe** que redactó el técnico en el sistema o con el archivo que subió. En el **Historial del paciente**, enlace **Ver informe de…** y botón **Imprimir informe** (A4, con el membrete del centro y la leyenda CONFIDENCIAL). Después, **Marcar entregado**.
 - **Enlace seguro**: si el paciente tiene correo, recibe un enlace para ver sus resultados; debe confirmar su **fecha de nacimiento**. El enlace dura 7 días. Por WhatsApp se puede reenviar desde la ficha.
 
 ### 6. Anular o devolver
@@ -149,8 +149,14 @@ Si debe **corregir** un informe ya firmado: **Corregir informe**, escriba el **M
 ### 3. Ecografía, rayos X y dental
 
 1. Menú **Estudios**. Botón **Iniciar** en el estudio.
-2. Botón **Archivos** y suba el informe o las imágenes.
-3. **Enviar a validar** (necesita al menos un archivo) y luego **Validar y completar**.
+2. Botón **Redactar informe**. Elija la **Plantilla del informe** (por ejemplo _Abdomen completo_) o déjela en blanco, y pulse **Redactar informe**. Cada sección trae un texto predefinido: reemplace los `___` por los datos del estudio y escriba la **Conclusión**. **Guardar borrador** cuantas veces quiera.
+3. Las imágenes se siguen subiendo con el botón **Archivos**.
+4. **Guardar y enviar a validar** (necesita la conclusión, o al menos un archivo) y luego **Validar y firmar**. El informe lleva su nombre y su registro profesional.
+5. **Imprimir informe** (A4). Recepción también puede verlo e imprimirlo cuando el estudio está completado.
+
+El informe es **opcional**: un estudio también puede completarse solo con archivos, como antes.
+
+Si debe **corregir** un informe ya firmado: **Corregir informe**, escriba el **Motivo de la corrección**, edite y firme. La versión anterior no se pierde: se ve en **Versiones del informe**, y el informe corregido sale impreso con el aviso «INFORME CORREGIDO».
 
 ### 4. Historial del paciente
 
@@ -175,6 +181,14 @@ Menú **Usuarios** → **Nuevo usuario**: nombre, correo, **contraseña inicial*
 ### Datos del centro (membrete)
 
 Menú **Configuración** → **Datos del centro** (Administrador y Dueño). Escriba el nombre comercial, la razón social, el RUC (13 dígitos), la dirección, los teléfonos y el correo; los que deje vacíos no se imprimen. Para el logo, **Subir logo** con una imagen PNG, JPG o SVG de hasta 2 MB; **Quitar logo** lo retira. La vista previa muestra cómo queda en el ticket de 80 mm, donde el logo sale en blanco y negro. Pulse **Guardar**: el siguiente recibo, turno, informe de laboratorio o historial impreso ya sale con los datos nuevos, sin reiniciar nada.
+
+### Plantillas de informe (ecografía, rayos X y dental)
+
+Menú **Gestión → Plantillas de informe** (Administrador y Dueño). Cada plantilla tiene un **título**, **secciones** con texto predefinido y una **conclusión** opcional; los datos que el técnico debe rellenar se marcan con `___`. Ya vienen plantillas para abdomen, pélvica, obstétrica, tiroides, mamas, renal, partes blandas, tórax PA, columnas, extremidades, periapical y panorámica.
+
+- **Nueva plantilla**: elija el área y, si quiere, un servicio concreto (si lo deja en «Todos los servicios del área», se ofrece en todos). Agregue, ordene o quite secciones y **Guardar plantilla**.
+- **Editar**: cambie los textos cuando quiera, sin ayuda técnica. Los informes ya firmados **no cambian**.
+- **Desactivar**: la plantilla deja de ofrecerse (no se borra).
 
 ### Catálogo de servicios
 
