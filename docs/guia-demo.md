@@ -194,6 +194,8 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 4. Anote **Ingresos**, **Egresos** y **Utilidad**. Abra **Estado de resultados** en **Gestión**, elija el mismo periodo y compruebe que las tres cifras **coinciden**.
 5. Si acaba de hacer el recorrido de arriba, verá en el panel el cobro de $31,00 y el faltante de $1,00 de la caja.
 6. Pulse **Exportar a Excel** en el panel: se descarga un archivo con las mismas cifras. Ábralo y compruebe que los totales coinciden con la pantalla.
+7. Mire la tarjeta **Resumen de ayer** en Inicio: son las cifras de la jornada anterior (si ayer no hubo movimiento, sale en cero).
+8. Abra **Mi cuenta** (enlace bajo su nombre en el menú) y active **Recibir el resumen diario por correo**. Sin correo configurado queda en cola, que es lo esperado en la demo.
 
 ## Apagar la demo y volver a empezar
 

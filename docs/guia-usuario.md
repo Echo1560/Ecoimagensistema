@@ -234,6 +234,12 @@ Es la pantalla de inicio del **Dueño** y está en el menú **Gestión** para el
 
 Los ingresos, egresos y utilidad coinciden con el Estado de resultados del mismo periodo. Cada bloque tiene un enlace a su pantalla. Con la demo recién reiniciada no hay órdenes ni cobros, así que las secciones de ventas salen en cero hasta que cobre algo.
 
+### Resumen diario (Administrador y Dueño)
+
+- **En Inicio:** la tarjeta **Resumen de ayer** muestra ingresos, egresos, utilidad, órdenes y estudios de la jornada anterior, los ingresos por forma de pago y por área, y lo que hay que revisar (estudios atrasados, lotes vencidos o por vencer, insumos bajo el mínimo, faltantes de consumo y cajas abiertas). Las cifras coinciden con el Panel del negocio.
+- **Por correo:** en **Mi cuenta** (enlace bajo su nombre, al final del menú) active **Recibir el resumen diario por correo**. Llega al cerrar la última caja del día o, como respaldo, a la hora configurada (por defecto 21:00). Si se reabre una caja y las cifras cambian, llega una versión actualizada; si no cambian, no se repite.
+- **Sin internet o sin correo configurado:** el aviso queda en cola y sale cuando vuelva la conexión (ver `docs/notificaciones.md`). La tarjeta de Inicio funciona igual.
+
 ### Estado de resultados (pérdidas y ganancias)
 
 Menú **Estado de resultados**: elija el **Período** (Día, Semana, Mes o Personalizado). Muestra **Ingresos** (cobros − devoluciones + extraordinarios), **Egresos por categoría** y **Utilidad neta**, y debajo el **costo de consumo de insumos**. Es **base caja**: cuenta el dinero cuando entra o sale. Se puede imprimir.

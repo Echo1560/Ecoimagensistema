@@ -24,6 +24,7 @@ import { obtenerPaciente, type Paciente } from '@/features/pacientes/api'
 import { RecepcionPage } from '@/features/pacientes/RecepcionPage'
 import { ResultadosPacientePage } from '@/features/resultados-paciente/ResultadosPacientePage'
 import { PanelNegocioPage } from '@/features/panel/PanelNegocioPage'
+import { MiCuentaPage } from '@/features/cuenta/MiCuentaPage'
 import { InicioPage } from '@/features/inicio/InicioPage'
 import { UiShowcasePage } from '@/app/UiShowcasePage'
 import { SalaPage } from '@/features/sala/SalaPage'
@@ -98,6 +99,7 @@ export function AppRoutes() {
           </Route>
           <Route element={<RutaProtegida roles={['admin', 'dueno']} />}>
             <Route path="configuracion/importar" element={<ImportarPage />} />
+            <Route path="cuenta" element={<MiCuentaPage />} />
             <Route path="panel" element={<PanelNegocioPage />} />
             <Route path="estado-resultados" element={<EstadoResultadosPage />} />
             <Route path="alertas" element={<AlertasPage />} />
