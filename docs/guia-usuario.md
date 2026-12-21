@@ -176,6 +176,17 @@ Menú **Usuarios** → **Nuevo usuario**: nombre, correo, **contraseña inicial*
 
 Menú **Configuración** → **Datos del centro** (Administrador y Dueño). Escriba el nombre comercial, la razón social, el RUC (13 dígitos), la dirección, los teléfonos y el correo; los que deje vacíos no se imprimen. Para el logo, **Subir logo** con una imagen PNG, JPG o SVG de hasta 2 MB; **Quitar logo** lo retira. La vista previa muestra cómo queda en el ticket de 80 mm, donde el logo sale en blanco y negro. Pulse **Guardar**: el siguiente recibo, turno, informe de laboratorio o historial impreso ya sale con los datos nuevos, sin reiniciar nada.
 
+### Importar desde Excel (Administrador y Dueño)
+
+Menú **Configuración → Importar desde Excel**. Sirve para cargar de una vez los servicios y precios, los insumos o el stock inicial por lote.
+
+1. Elija qué importar y pulse **Descargar plantilla (.xlsx)**.
+2. Llénela (borre la fila de ejemplo) y súbala.
+3. Revise la **vista previa**: cada fila sale como nueva, actualizada, sin cambios o con error (con el motivo). Todavía no se guardó nada.
+4. Si no hay errores, pulse **Aplicar importación**. Es todo o nada: si una fila falla, no se aplica ninguna.
+
+Volver a subir el mismo archivo no duplica nada: lo que ya existe se actualiza o queda «sin cambios». El stock inicial entra al kardex como «Inventario inicial».
+
 ### Catálogo de servicios
 
 Menú **Catálogo** → **Nuevo servicio**: código, nombre, área y precio. Un cambio de precio **no** altera las órdenes ya cobradas.

@@ -1396,6 +1396,9 @@ isOneToOne: false
 "datos_centro":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"importar_excel":
+{ Args: { "p_aplicar"?: boolean,"p_archivo"?: string,"p_filas": Json,"p_tipo": string }; Returns: Json
+                           },
 "descargar_resultado":
 { Args: { "p_archivo_id"?: number,"p_estudio_id": number,"p_fecha_nacimiento": string,"p_token": string }; Returns: Json
                            },
