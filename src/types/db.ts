@@ -1520,6 +1520,9 @@ isOneToOne: false
 "datos_centro":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"definir_pin":
+{ Args: { "p_pin": string }; Returns: undefined
+                           },
 "descargar_resultado":
 { Args: { "p_archivo_id"?: number,"p_estudio_id": number,"p_fecha_nacimiento": string,"p_token": string }; Returns: Json
                            },
@@ -1538,11 +1541,19 @@ isOneToOne: false
 "estado_enlace_resultado":
 { Args: { "p_token": string }; Returns: Json
                            },
+"estado_pin":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "estado_respaldo":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "estado_resultados":
 { Args: { "p_desde": string,"p_hasta": string }; Returns: Json
+                           },
+"eventos_cambio_usuario":
+{ Args: { "p_desde"?: string,"p_limite"?: number }; Returns: {
+              "dispositivo": string,"evento": string,"fecha": string,"id": number,"usuario": string,"usuario_id": string
+            }[]
                            },
 "expandir_perfil_examen":
 { Args: { "p_perfil_id": number }; Returns: Json
@@ -1589,11 +1600,17 @@ isOneToOne: false
 "marcar_reposicion_pedida":
 { Args: { "p_id": number }; Returns: Json
                            },
+"olvidar_dispositivo":
+{ Args: { "p_dispositivo": string }; Returns: undefined
+                           },
 "ordenes_paciente":
 { Args: { "p_limite"?: number,"p_paciente_id": number }; Returns: Json
                            },
 "panel_negocio":
 { Args: { "p_desde": string,"p_hasta": string }; Returns: Json
+                           },
+"quitar_pin":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "reabrir_caja":
 { Args: { "p_motivo": string,"p_sesion_id": number }; Returns: Json
@@ -1603,6 +1620,9 @@ isOneToOne: false
                            },
 "registrar_costo_insumo":
 { Args: { "p_costo_unitario": number,"p_insumo_id": number,"p_nota"?: string,"p_vigente_desde"?: string }; Returns: Json
+                           },
+"registrar_dispositivo":
+{ Args: { "p_dispositivo": string }; Returns: Json
                            },
 "registrar_egreso":
 { Args: { "p_categoria": string,"p_comprobante"?: string,"p_concepto": string,"p_fecha_pago"?: string,"p_forma_pago"?: string,"p_monto": number,"p_proveedor_id"?: number,"p_ruc"?: string }; Returns: Json
@@ -1633,8 +1653,14 @@ isOneToOne: false
 "salida_manual":
 { Args: { "p_cantidad": number,"p_lote_id": number,"p_motivo": string,"p_tipo"?: string }; Returns: Json
                            },
+"usuarios_cambio_rapido":
+{ Args: { "p_dispositivo": string }; Returns: Json
+                           },
 "validar_estudio":
 { Args: { "p_estudio_id": number }; Returns: Json
+                           },
+"verificar_pin_cambio":
+{ Args: { "p_dispositivo": string,"p_pin": string,"p_usuario_id": string }; Returns: Json
                            }
           }
           Enums: {
