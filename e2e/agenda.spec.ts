@@ -64,7 +64,7 @@ for (const tema of ['claro', 'noche'] as const) {
       .last()
       .click()
     await expect(page.getByText('Registrar al paciente')).toBeVisible()
-    await page.getByLabel('Identificación').fill(CEDULA[tema])
+    await page.getByRole('textbox', { name: 'Identificación' }).fill(CEDULA[tema])
     await page.getByLabel('Apellidos').fill('Prueba Cita')
     await page.getByLabel('Sexo').selectOption({ label: 'Masculino' })
     await page.getByLabel('Fecha de nacimiento').fill('1990-06-15')
