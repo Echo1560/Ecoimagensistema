@@ -29,6 +29,8 @@ Los técnicos solo ven los datos del paciente que necesitan para hacer su estudi
 
 El sistema se ve en **tema claro** (fondo blanco, para el día) o en **tema noche** (fondo oscuro, para ambientes con poca luz).
 
+**Aviso de respaldos (Administrador y Dueño, instalación local).** Si el último respaldo falló, Inicio muestra un aviso rojo; si falta un respaldo correcto reciente (26 horas el diario, 8 días el semanal), uno ámbar. Ambos llevan un enlace a la [guía de respaldos](respaldos.md). En la demo en la nube dice «No aplica».
+
 ![Inicio en tema claro](capturas/inicio-claro.png)
 ![Inicio en tema noche](capturas/inicio-noche.png)
 

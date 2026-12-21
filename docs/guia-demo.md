@@ -82,7 +82,7 @@ La contraseña de todos es **`Demo2026!`**. Es inventada y solo sirve en su PC.
 
 El menú está a la **izquierda**, agrupado en **Atención** (Recepción, Caja, Egresos), **Resultados** (Estudios, Bandeja) y **Gestión** (Catálogo, Inventario, Panel del negocio, etc.). **Inicio** va suelto arriba. Cada rol solo ve lo que le toca. El botón de la esquina superior izquierda contrae el menú, y **Cerrar sesión** está al pie.
 
-La pantalla **Inicio** cambia según el rol: Recepción ve el estado de su caja, los turnos de hoy y los resultados listos; el Técnico, sus estudios pendientes; el Administrador, cifras del día y alertas; el Dueño, el **Panel del negocio** completo. Con la demo recién iniciada hay pocos datos: es normal.
+La pantalla **Inicio** cambia según el rol: Recepción ve el estado de su caja, los turnos de hoy y los resultados listos; el Técnico, sus estudios pendientes; el Administrador, cifras del día y alertas; el Dueño, el **Panel del negocio** completo. En la demo, Administrador y Dueño ven además «Respaldos locales: No aplica (demo en la nube)». Con la demo recién iniciada hay pocos datos: es normal.
 
 **Atajo útil:** pulse **Ctrl + K** (o **F2**) en cualquier pantalla para buscar un paciente por cédula o nombre y abrir su ficha. Con **?** se ve la lista de atajos.
 

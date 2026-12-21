@@ -893,6 +893,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"respaldo_ejecucion": {
+                  Row: {
+                    "detalle": string | null,"fin": string | null,"id": number,"inicio": string,"resultado": string,"tamano_bytes": number | null,"tipo": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "detalle"?: string | null,"fin"?: string | null,"id"?: never,"inicio"?: string,"resultado"?: string,"tamano_bytes"?: number | null,"tipo": string
+                  }
+                  Update: {
+                    "detalle"?: string | null,"fin"?: string | null,"id"?: never,"inicio"?: string,"resultado"?: string,"tamano_bytes"?: number | null,"tipo"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"resultado_lab": {
                   Row: {
                     "bandera": string | null,"correccion_id": number | null,"created_at": string,"equipo": string | null,"estudio_id": number,"fuera_rango": boolean | null,"id": number,"ingresado_at": string,"ingresado_por": string | null,"nombre": string,"operador": string | null,"origen": string,"paciente_edad_meses": number | null,"paciente_sexo": string | null,"parametro_id": number,"rango_maximo": number | null,"rango_minimo": number | null,"rango_texto": string | null,"unidad": string | null,"updated_at": string,"valor": string | null,"valor_numerico": number | null
@@ -1373,6 +1387,9 @@ isOneToOne: false
                            },
 "estado_enlace_resultado":
 { Args: { "p_token": string }; Returns: Json
+                           },
+"estado_respaldo":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "estado_resultados":
 { Args: { "p_desde": string,"p_hasta": string }; Returns: Json
