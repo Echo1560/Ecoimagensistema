@@ -1,4 +1,5 @@
 import { llamarRpc } from '@/lib/supabase'
+import type { PuntoPrevio } from '@/features/estudios/resultados'
 
 export interface ArchivoHistorial {
   id: number
@@ -52,4 +53,18 @@ export async function historialPaciente(
     p_hasta: filtros.hasta || undefined,
   })) as unknown as OrdenHistorial[] | null
   return datos ?? []
+}
+
+export interface ParametroTendencia {
+  codigo: string
+  nombre: string
+  unidad: string | null
+  /** Más reciente primero. */
+  puntos: PuntoPrevio[]
+}
+
+/** Últimos valores validados por parámetro numérico (mini-gráfica del historial). */
+export async function tendenciaLabPaciente(pacienteId: number): Promise<ParametroTendencia[]> {
+  const datos = await llamarRpc('tendencia_lab_paciente', { p_paciente_id: pacienteId })
+  return (datos as unknown as ParametroTendencia[]) ?? []
 }

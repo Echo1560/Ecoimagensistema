@@ -1622,6 +1622,9 @@ isOneToOne: false
 "resultados_estudio":
 { Args: { "p_estudio_id": number,"p_version"?: number }; Returns: Json
                            },
+"resultados_previos":
+{ Args: { "p_estudio_id": number,"p_limite"?: number }; Returns: Json
+                           },
 "revisar_lista_reposicion":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1632,6 +1635,9 @@ isOneToOne: false
                            },
 "salida_manual":
 { Args: { "p_cantidad": number,"p_lote_id": number,"p_motivo": string,"p_tipo"?: string }; Returns: Json
+                           },
+"tendencia_lab_paciente":
+{ Args: { "p_limite"?: number,"p_paciente_id": number }; Returns: Json
                            },
 "validar_estudio":
 { Args: { "p_estudio_id": number }; Returns: Json

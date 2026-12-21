@@ -33,28 +33,34 @@ create function pg_temp.como(p_n int) returns void language sql as $$
   select set_config('request.jwt.claims',
     format('{"sub":"00000000-0000-4000-a500-00000000000%s","role":"authenticated"}', p_n), true) $$;
 
+insert into t_prev select 'pAna', id from public.paciente where identificacion = 'PREVMUJER1';
+insert into t_prev select 'pLuis', id from public.paciente where identificacion = 'PREVHOMBRE2';
+
 -- Cuatro órdenes de Ana (A, B, C, D) y una de Luis (L), una glucosa cada una.
 select pg_temp.como(2);
 insert into t_prev select 'o' || n, (public.crear_orden(
   (select id from public.paciente where identificacion = case when n = 'L' then 'PREVHOMBRE2' else 'PREVMUJER1' end),
   array(select id from public.servicio where codigo = 'TEST-PREV-LAB')) ->> 'orden_id')::bigint
-from (values ('A'), ('B'), ('C'), ('D'), ('L')) v (n);
-insert into t_prev select substr(t.n, 2), e.id from t_prev t join public.estudio e on e.orden_id = t.id;
+from (values ('A'), ('B'), ('C'), ('D'), ('E'), ('L')) v (n);
+insert into t_prev select substr(t.n, 2), e.id from t_prev t join public.estudio e on e.orden_id = t.id where t.n like 'o%';
 do $$ declare v_o text; begin
   perform public.abrir_caja(0);
-  foreach v_o in array array['oA', 'oB', 'oC', 'oD', 'oL'] loop
+  foreach v_o in array array['oA', 'oB', 'oC', 'oD', 'oE', 'oL'] loop
     perform public.registrar_pagos(pg_temp.id(v_o), '[{"metodo":"EFECTIVO","monto":"5.00"}]');
   end loop;
 end $$;
 
 select pg_temp.como(3);
 do $$ declare v_e text; begin
-  foreach v_e in array array['A', 'B', 'C', 'D', 'L'] loop
+  foreach v_e in array array['A', 'B', 'C', 'D', 'E', 'L'] loop
     perform public.cambiar_estado(pg_temp.id(v_e), 'EN_PROCESO');
   end loop;
   perform public.guardar_resultados(pg_temp.id('A'), '[{"codigo":"GLU","valor":"150"}]');
   perform public.cambiar_estado(pg_temp.id('A'), 'POR_VALIDAR');
   perform public.validar_estudio(pg_temp.id('A'));
+  perform public.guardar_resultados(pg_temp.id('E'), '[{"codigo":"GLU","valor":"777"}]');
+  perform public.cambiar_estado(pg_temp.id('E'), 'POR_VALIDAR');
+  perform public.validar_estudio(pg_temp.id('E'));
   perform public.guardar_resultados(pg_temp.id('B'), '[{"codigo":"GLU","valor":"120"}]');
   perform public.cambiar_estado(pg_temp.id('B'), 'POR_VALIDAR');
   perform public.validar_estudio(pg_temp.id('B'));
@@ -65,13 +71,18 @@ do $$ declare v_e text; begin
   perform public.guardar_resultados(pg_temp.id('C'), '[{"codigo":"GLU","valor":"111"}]');
   perform public.guardar_resultados(pg_temp.id('D'), '[{"codigo":"GLU","valor":"222"}]');
 end $$;
-select pg_temp.como(2);
+select pg_temp.como(1);
+select public.abrir_caja(0);
 select public.anular_orden(pg_temp.id('oD'), 'Prueba de anulación TITA-244');
+select public.anular_orden(pg_temp.id('oE'), 'Prueba de anulación TITA-244');
 -- Firmas con tiempos distintos (la prueba corre en una sola transacción).
 reset role;
 select set_config('request.jwt.claims', '', true);
+set local session_replication_role = replica; -- la firma es inmutable: solo para fijar fechas en la prueba
 update public.estudio set validado_at = now() - interval '10 days' where id = pg_temp.id('A');
+update public.estudio set validado_at = now() - interval '1 day' where id = pg_temp.id('E');
 update public.estudio set validado_at = now() - interval '3 days' where id = pg_temp.id('B');
+set local session_replication_role = origin;
 set local role authenticated;
 
 select has_function('public', 'resultados_previos', array['bigint', 'integer'], 'existe resultados_previos');
@@ -104,10 +115,10 @@ select pg_temp.como(3);
 
 select is(
   (select jsonb_agg(x ->> 'valor') from jsonb_array_elements(
-    public.tendencia_lab_paciente((select id from public.paciente where identificacion = 'PREVMUJER1')) -> 0 -> 'puntos') x),
+    public.tendencia_lab_paciente(pg_temp.id('pAna')) -> 0 -> 'puntos') x),
   '["120", "150"]'::jsonb, 'tendencia de Ana: B y A; sin el no validado ni el anulado');
 select is(
-  public.tendencia_lab_paciente((select id from public.paciente where identificacion = 'PREVHOMBRE2')),
+  public.tendencia_lab_paciente(pg_temp.id('pLuis')),
   '[]'::jsonb, 'con un solo valor no hay tendencia');
 
 select pg_temp.como(4);
