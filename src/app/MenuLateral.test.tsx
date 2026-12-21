@@ -15,7 +15,7 @@ describe('MenuLateral', () => {
   it('agrupa las opciones del administrador y deja Inicio suelto', () => {
     dibujar('admin')
     const grupos = screen.getAllByRole('group').map((g) => g.getAttribute('aria-label'))
-    expect(grupos).toEqual(['Atención', 'Resultados', 'Gestión'])
+    expect(grupos).toEqual(['Atención', 'Resultados', 'Gestión', 'Configuración'])
     expect(
       within(screen.getByRole('group', { name: 'Atención' })).getByRole('link', {
         name: 'Recepción',
