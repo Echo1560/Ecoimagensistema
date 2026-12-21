@@ -5,6 +5,7 @@ import { AuditoriaPage } from '@/features/auditoria/AuditoriaPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { CajaPage } from '@/features/caja/CajaPage'
 import { RutaProtegida } from '@/features/auth/RutaProtegida'
+import { DatosCentroPage } from '@/features/centro/DatosCentroPage'
 import { CatalogoPage } from '@/features/catalogo/CatalogoPage'
 import { EgresosPage } from '@/features/egresos/EgresosPage'
 import { EstadoResultadosPage } from '@/features/contabilidad/EstadoResultadosPage'
@@ -76,6 +77,7 @@ export function AppRoutes() {
           </Route>
           <Route element={<RutaProtegida roles={['admin', 'dueno', 'recepcion', 'tecnico']} />}>
             <Route path="laboratorio/:estudioId" element={<ResultadosLabPage />} />
+            <Route path="configuracion/centro" element={<DatosCentroPage />} />
           </Route>
           <Route element={<RutaProtegida roles={['admin', 'dueno', 'tecnico']} />}>
             <Route path="pacientes/:pacienteId/historial" element={<HistorialPacientePage />} />

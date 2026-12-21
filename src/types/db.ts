@@ -215,6 +215,20 @@ isOneToOne: false
       referencedColumns: ["insumo_id"]
     }
                   ]
+                },"datos_centro": {
+                  Row: {
+                    "correo": string | null,"created_at": string,"direccion": string | null,"id": number,"logo_mono_ruta": string | null,"logo_ruta": string | null,"nombre_comercial": string,"razon_social": string | null,"ruc": string | null,"telefonos": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "correo"?: string | null,"created_at"?: string,"direccion"?: string | null,"id"?: number,"logo_mono_ruta"?: string | null,"logo_ruta"?: string | null,"nombre_comercial": string,"razon_social"?: string | null,"ruc"?: string | null,"telefonos"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "correo"?: string | null,"created_at"?: string,"direccion"?: string | null,"id"?: number,"logo_mono_ruta"?: string | null,"logo_ruta"?: string | null,"nombre_comercial"?: string,"razon_social"?: string | null,"ruc"?: string | null,"telefonos"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"descarga_resultado": {
                   Row: {
                     "archivo_id": number | null,"enlace_id": number,"estudio_id": number,"fecha": string,"id": number,"recurso": string
@@ -1308,6 +1322,9 @@ isOneToOne: false
 "acceder_archivo_estudio":
 { Args: { "p_archivo_id": number }; Returns: Json
                            },
+"actualizar_datos_centro":
+{ Args: { "p_correo"?: string,"p_direccion"?: string,"p_logo_ruta"?: string,"p_nombre_comercial": string,"p_razon_social"?: string,"p_ruc"?: string,"p_telefonos"?: string }; Returns: Json
+                           },
 "adjuntos_orden_huerfanos":
 { Args: { "p_limite"?: number,"p_umbral"?: string }; Returns: string[]
                            },
@@ -1375,6 +1392,9 @@ isOneToOne: false
                            },
 "cuadre_caja":
 { Args: { "p_sesion_id": number }; Returns: Json
+                           },
+"datos_centro":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "descargar_resultado":
 { Args: { "p_archivo_id"?: number,"p_estudio_id": number,"p_fecha_nacimiento": string,"p_token": string }; Returns: Json

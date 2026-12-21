@@ -2,6 +2,7 @@ import {
   BarChart3,
   BellRing,
   BookOpen,
+  Building2,
   LayoutDashboard,
   ClipboardList,
   FlaskConical,
@@ -18,9 +19,14 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-export type GrupoMenu = 'Atención' | 'Resultados' | 'Gestión'
+export type GrupoMenu = 'Atención' | 'Resultados' | 'Gestión' | 'Configuración'
 
-export const ORDEN_GRUPOS: readonly GrupoMenu[] = ['Atención', 'Resultados', 'Gestión']
+export const ORDEN_GRUPOS: readonly GrupoMenu[] = [
+  'Atención',
+  'Resultados',
+  'Gestión',
+  'Configuración',
+]
 
 interface Presentacion {
   icono: LucideIcon
@@ -46,4 +52,5 @@ export const PRESENTACION: Record<string, Presentacion> = {
   '/estado-resultados': { icono: BarChart3, grupo: 'Gestión' },
   '/usuarios': { icono: Users, grupo: 'Gestión' },
   '/auditoria': { icono: ScrollText, grupo: 'Gestión' },
+  '/configuracion/centro': { icono: Building2, grupo: 'Configuración' },
 }

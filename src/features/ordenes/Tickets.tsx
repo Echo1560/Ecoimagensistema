@@ -1,9 +1,9 @@
 import { LeyendaConfidencial } from '@/lib/LeyendaConfidencial'
 import { CodigoTurno } from '@/features/turnos/AreaChip'
 import { comparar, formatearUSD } from '@/lib/dinero'
+import type { DatosCentro } from '@/features/centro/api'
+import { Membrete } from '@/features/centro/Membrete'
 import type { ImpresionOrden } from './api'
-
-const NEGOCIO = 'Ecoimagen Rocafuerte'
 
 const ETIQUETA_METODO: Record<string, string> = {
   EFECTIVO: 'Efectivo',
@@ -28,13 +28,13 @@ function Fila({ etiqueta, valor, fuerte }: { etiqueta: string; valor: string; fu
 }
 
 /** Recibo interno de una orden pagada. */
-export function TicketRecibo({ orden }: { orden: ImpresionOrden }) {
+export function TicketRecibo({ orden, centro }: { orden: ImpresionOrden; centro?: DatosCentro }) {
   if (!orden.recibo) return null
   return (
     <div className="space-y-2 py-2">
       <LeyendaConfidencial />
       <header className="text-center">
-        <p className="text-[15px] font-bold">{NEGOCIO}</p>
+        <Membrete datos={centro} variante="ticket" />
         <p className="font-bold">Recibo {orden.recibo.numero}</p>
         <p>{fechaHora(orden.recibo.emitido_at)}</p>
         <p>Orden {orden.codigo}</p>
@@ -77,10 +77,10 @@ export function TicketRecibo({ orden }: { orden: ImpresionOrden }) {
 }
 
 /** Un comprobante de turno por área, cada uno en su propio corte de papel. */
-export function TicketsTurno({ orden }: { orden: ImpresionOrden }) {
+export function TicketsTurno({ orden, centro }: { orden: ImpresionOrden; centro?: DatosCentro }) {
   return orden.turnos.map((t) => (
     <div key={t.codigo} className="space-y-2 py-2 text-center not-last:break-after-page">
-      <p className="text-[15px] font-bold">{NEGOCIO}</p>
+      <Membrete datos={centro} variante="ticket" />
       <p className="text-[15px]">Turno de {t.nombreArea}</p>
       <p className="text-[48px] leading-none font-bold">
         <CodigoTurno turno={t.codigo} area={t.area} className="px-3 py-1 text-[48px]" />

@@ -10,7 +10,7 @@ Esta guía explica cómo usar cada módulo del sistema, **por rol**. Está escri
 2. Escriba su **Correo** y su **Contraseña** y pulse **Ingresar**.
 3. Para salir, botón **Cerrar sesión** (al pie del menú lateral). Hágalo siempre al dejar el puesto.
 
-El menú está a la izquierda, agrupado en **Atención**, **Resultados** y **Gestión**, con **Inicio** suelto arriba. Solo muestra lo que su rol puede usar. El botón de arriba lo contrae. En una pantalla pequeña se abre con el botón de menú.
+El menú está a la izquierda, agrupado en **Atención**, **Resultados**, **Gestión** y **Configuración**, con **Inicio** suelto arriba. Solo muestra lo que su rol puede usar. El botón de arriba lo contrae. En una pantalla pequeña se abre con el botón de menú.
 
 Desde cualquier pantalla, **Ctrl + K** (o **F2**) abre el buscador de pacientes por cédula o nombre. **?** muestra todos los atajos.
 
@@ -22,6 +22,8 @@ Desde cualquier pantalla, **Ctrl + K** (o **F2**) abre el buscador de pacientes 
 | **Administrador** | Todo lo anterior, más Estado de resultados, Alertas, Recetas, Proveedores, Usuarios, Auditoría y reabrir cajas                                                                                               | Supervisar, controlar el dinero y los insumos                 |
 
 Los técnicos solo ven los datos del paciente que necesitan para hacer su estudio (no su teléfono ni su correo).
+
+Todos los roles ven **Configuración → Datos del centro** (nombre, RUC, dirección, teléfonos, correo y logo que encabezan los impresos). Solo el Administrador y el Dueño pueden cambiarlos.
 
 ---
 
@@ -169,6 +171,10 @@ Menú **Inventario**: cada insumo tiene un **semáforo** (verde: bien; amarillo:
 ### Usuarios
 
 Menú **Usuarios** → **Nuevo usuario**: nombre, correo, **contraseña inicial** (propia, mínimo 8 caracteres), rol (Recepción, Técnico, **Dueño** o Administrador) y, para técnicos, el área y el registro profesional. Para dejar de dar acceso, desactive al usuario (no se borra: su historial queda).
+
+### Datos del centro (membrete)
+
+Menú **Configuración** → **Datos del centro** (Administrador y Dueño). Escriba el nombre comercial, la razón social, el RUC (13 dígitos), la dirección, los teléfonos y el correo; los que deje vacíos no se imprimen. Para el logo, **Subir logo** con una imagen PNG, JPG o SVG de hasta 2 MB; **Quitar logo** lo retira. La vista previa muestra cómo queda en el ticket de 80 mm, donde el logo sale en blanco y negro. Pulse **Guardar**: el siguiente recibo, turno, informe de laboratorio o historial impreso ya sale con los datos nuevos, sin reiniciar nada.
 
 ### Catálogo de servicios
 
