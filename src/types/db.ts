@@ -400,7 +400,9 @@ isOneToOne: false
                   Update: {
                     "desde"?: string | null,"detalle"?: string | null,"fecha"?: string,"hasta"?: string | null,"id"?: never,"reporte"?: string,"usuario_id"?: string
                   }
-                  Relationships: []
+                  Relationships: [
+                    
+                  ]
                 },"faltante_consumo": {
                   Row: {
                     "cantidad": number,"cantidad_requerida": number,"causa": string,"created_at": string,"estudio_id": number,"id": number,"insumo_id": number,"nota_resolucion": string | null,"resuelto": boolean,"resuelto_at": string | null,"resuelto_por": string | null
