@@ -3,6 +3,7 @@ import {
   BellRing,
   BookOpen,
   Building2,
+  FileSpreadsheet,
   LayoutDashboard,
   ClipboardList,
   FileText,
@@ -55,4 +56,5 @@ export const PRESENTACION: Record<string, Presentacion> = {
   '/usuarios': { icono: Users, grupo: 'Gestión' },
   '/auditoria': { icono: ScrollText, grupo: 'Gestión' },
   '/configuracion/centro': { icono: Building2, grupo: 'Configuración' },
+  '/configuracion/importar': { icono: FileSpreadsheet, grupo: 'Configuración' },
 }

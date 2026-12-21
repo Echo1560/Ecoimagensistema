@@ -433,6 +433,20 @@ isOneToOne: false
       referencedColumns: ["insumo_id"]
     }
                   ]
+                },"importacion": {
+                  Row: {
+                    "actualizadas": number,"archivo": string | null,"created_at": string,"filas": number,"id": number,"nuevas": number,"sin_cambios": number,"tipo": string,"usuario_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizadas"?: number,"archivo"?: string | null,"created_at"?: string,"filas"?: number,"id"?: never,"nuevas"?: number,"sin_cambios"?: number,"tipo": string,"usuario_id"?: string | null
+                  }
+                  Update: {
+                    "actualizadas"?: number,"archivo"?: string | null,"created_at"?: string,"filas"?: number,"id"?: never,"nuevas"?: number,"sin_cambios"?: number,"tipo"?: string,"usuario_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"informe_imagen": {
                   Row: {
                     "conclusion": string,"creado_por": string,"created_at": string,"descartado_at": string | null,"descartado_por": string | null,"estado": string,"estudio_id": number,"firmado_at": string | null,"firmado_nombre": string | null,"firmado_por": string | null,"firmado_registro": string | null,"id": number,"motivo": string | null,"plantilla_id": number | null,"plantilla_nombre": string | null,"secciones": NonNullable<Json>,"titulo": string,"updated_at": string,"version": number
@@ -551,14 +565,14 @@ isOneToOne: false
                   ]
                 },"lote": {
                   Row: {
-                    "cantidad_disponible": number,"created_at": string,"created_by": string | null,"fecha_caducidad": string | null,"generico": boolean,"id": number,"insumo_id": number,"numero_lote": string,"proveedor_id": number
+                    "cantidad_disponible": number,"created_at": string,"created_by": string | null,"fecha_caducidad": string | null,"generico": boolean,"id": number,"insumo_id": number,"numero_lote": string,"proveedor_id": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "cantidad_disponible"?: number,"created_at"?: string,"created_by"?: string | null,"fecha_caducidad"?: string | null,"generico"?: boolean,"id"?: never,"insumo_id": number,"numero_lote": string,"proveedor_id": number
+                    "cantidad_disponible"?: number,"created_at"?: string,"created_by"?: string | null,"fecha_caducidad"?: string | null,"generico"?: boolean,"id"?: never,"insumo_id": number,"numero_lote": string,"proveedor_id"?: number | null
                   }
                   Update: {
-                    "cantidad_disponible"?: number,"created_at"?: string,"created_by"?: string | null,"fecha_caducidad"?: string | null,"generico"?: boolean,"id"?: never,"insumo_id"?: number,"numero_lote"?: string,"proveedor_id"?: number
+                    "cantidad_disponible"?: number,"created_at"?: string,"created_by"?: string | null,"fecha_caducidad"?: string | null,"generico"?: boolean,"id"?: never,"insumo_id"?: number,"numero_lote"?: string,"proveedor_id"?: number | null
                   }
                   Relationships: [
                     {
@@ -1536,6 +1550,9 @@ isOneToOne: false
                            },
 "historial_paciente":
 { Args: { "p_area"?: string,"p_desde"?: string,"p_hasta"?: string,"p_paciente_id": number }; Returns: Json
+                           },
+"importar_excel":
+{ Args: { "p_aplicar"?: boolean,"p_archivo"?: string,"p_filas": Json,"p_tipo": string }; Returns: Json
                            },
 "informe_imagen_estudio":
 { Args: { "p_estudio_id": number,"p_version"?: number }; Returns: Json

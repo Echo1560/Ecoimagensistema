@@ -48,6 +48,7 @@ export const MENU: readonly ItemMenu[] = [
     etiqueta: 'Datos del centro',
     roles: ['admin', 'dueno', 'recepcion', 'tecnico'],
   },
+  { ruta: '/configuracion/importar', etiqueta: 'Importar desde Excel', roles: ['admin', 'dueno'] },
   { ruta: '/auditoria', etiqueta: 'Auditoría', roles: ['admin'] },
 ]
 
