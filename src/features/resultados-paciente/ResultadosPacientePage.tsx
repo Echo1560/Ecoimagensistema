@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
 import { useDatosCentro } from '@/features/centro/useDatosCentro'
 import { InformeLab } from '@/features/estudios/InformeLab'
+import { InformeImagenImpreso } from '@/features/informes/InformeImagenImpreso'
 import type { ResultadosEstudio } from '@/features/estudios/resultados'
 import type { CabeceraEstudio } from '@/features/estudios/resultadosApi'
 import { mensajeDeError } from '@/lib/errores'
@@ -17,6 +18,7 @@ import {
   type ArchivoPublico,
   type EstudioPublico,
   type InformePublico,
+  type InformePublicoLab,
   type OrdenPublica,
   type RespuestaNoValida,
 } from './api'
@@ -34,7 +36,10 @@ function fechaCorta(iso: string): string {
 }
 
 /** Adapta el informe público al componente del informe impreso del sistema. */
-function paraInforme(i: InformePublico): { cabecera: CabeceraEstudio; datos: ResultadosEstudio } {
+function paraInforme(i: InformePublicoLab): {
+  cabecera: CabeceraEstudio
+  datos: ResultadosEstudio
+} {
   return {
     cabecera: {
       id: i.estudio_id,
@@ -285,7 +290,35 @@ export function ResultadosPacientePage() {
               </button>
             </div>
             <div className="informe-a4 a-imprimir rounded border bg-white text-black print:border-0">
-              <InformeLab {...paraInforme(informe)} centro={centro} />
+              {'tipo' in informe && informe.tipo === 'IMAGEN' ? (
+                <InformeImagenImpreso
+                  cabecera={{
+                    id: informe.estudio_id,
+                    estado: 'COMPLETADO',
+                    area: 'IMAGEN',
+                    servicio: informe.servicio,
+                    ordenCodigo: informe.orden,
+                    paciente: informe.paciente,
+                  }}
+                  informe={{
+                    id: informe.estudio_id,
+                    version: informe.version,
+                    estado: 'FIRMADO',
+                    plantilla_id: null,
+                    plantilla_nombre: null,
+                    titulo: informe.titulo,
+                    secciones: informe.secciones,
+                    conclusion: informe.conclusion,
+                    motivo_correccion: informe.motivo_correccion,
+                    validado_at: informe.validado_at,
+                    validado_nombre: informe.validado_nombre,
+                    validado_registro: informe.validado_registro,
+                  }}
+                  centro={centro}
+                />
+              ) : (
+                <InformeLab {...paraInforme(informe as InformePublicoLab)} centro={centro} />
+              )}
             </div>
           </section>
         )}

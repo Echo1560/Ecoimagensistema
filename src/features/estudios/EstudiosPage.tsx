@@ -140,10 +140,22 @@ export function EstudiosPage() {
                     {esAbierto ? 'Cerrar archivos' : 'Archivos'}
                   </button>
                 )}
+                {['EN_PROCESO', 'POR_VALIDAR', 'COMPLETADO'].includes(e.estado) && (
+                  <Link
+                    to={`/informe/${e.id}`}
+                    aria-label={`Informe del estudio ${e.id}`}
+                    className={buttonVariants({
+                      variant: e.estado === 'EN_PROCESO' ? 'principal' : 'contorno',
+                      size: 'sm',
+                    })}
+                  >
+                    {e.estado === 'EN_PROCESO' ? 'Redactar informe' : 'Ver informe'}
+                  </Link>
+                )}
                 {e.estado === 'EN_PROCESO' && (
                   <button
                     type="button"
-                    disabled={ocupado || sinArchivos}
+                    disabled={ocupado}
                     onClick={() => void avanzar(e, 'enviar')}
                     className={buttonVariants({ variant: 'contorno', size: 'sm' })}
                   >
@@ -154,7 +166,7 @@ export function EstudiosPage() {
                   (perfil?.rol === 'tecnico' || perfil?.rol === 'dueno') && (
                     <button
                       type="button"
-                      disabled={ocupado || sinArchivos}
+                      disabled={ocupado}
                       onClick={() => void avanzar(e, 'validar')}
                       className={buttonVariants({ variant: 'principal', size: 'sm' })}
                     >
@@ -164,7 +176,8 @@ export function EstudiosPage() {
               </div>
               {sinArchivos && (e.estado === 'EN_PROCESO' || e.estado === 'POR_VALIDAR') && (
                 <p className="mt-2 font-medium text-estado-validar-fg">
-                  Suba al menos un archivo antes de enviar a validar.
+                  Suba un archivo, o redacte el informe con su conclusión, antes de enviar a
+                  validar.
                 </p>
               )}
               {esAbierto && (
