@@ -138,7 +138,17 @@ Para imprimir en la impresora térmica real, siga la sección _Impresora térmic
 1. Menú **Turnos del día**. En **Lista** debe verse el turno de Laboratorio y el de Ecografía recién creados, en **En espera**, y los contadores arriba.
 2. Pestaña **Cola**: cada área tiene su columna y el primer turno en espera lleva la marca **Siguiente**.
 3. Entre como técnico, inicie un estudio y vuelva a esta pantalla: el turno pasa a **En atención** sin recargar.
-4. Pruebe el botón **Listos para entregar**, las acciones de cada turno, el atajo **F8** y la tarjeta **En espera** del Inicio de Recepción.
+4. Abra `/sala` en otra pestaña (o en la TV), pulse **Activar sonido**, y en Turnos del día pulse **Llamar** en un turno: en menos de 5 segundos aparece en grande en la sala y suena el aviso. Pruebe **No se presentó** y **Deshacer**.
+5. Pruebe el botón **Listos para entregar**, las acciones de cada turno, el atajo **F8** y la tarjeta **En espera** del Inicio de Recepción.
+
+### Informe de ecografía con plantilla
+
+1. Cierre sesión y entre como `ecografia@ejemplo.test`. Menú **Estudios**: busque el estudio de ecografía de la orden y pulse **Iniciar**.
+2. Botón **Redactar informe**. En **Plantilla del informe** elija _Abdomen completo_ y pulse **Redactar informe**: aparece el texto predefinido. Cambie algún texto y escriba la **Conclusión**. **Guardar borrador**.
+3. **Guardar y enviar a validar** y luego **Validar y firmar**. No hace falta subir ningún archivo.
+4. **Corregir informe**: escriba un motivo, cambie la conclusión y **Guardar y firmar corrección**. En **Versiones del informe** puede ver la versión anterior.
+5. Entre como `recepcion@ejemplo.test`, abra el historial del paciente y pulse **Ver informe de…** → **Imprimir informe**. Sale con el membrete, «CONFIDENCIAL», la firma y el registro profesional.
+6. Como `dueno@ejemplo.test`, menú **Plantillas de informe**: cambie el texto de una plantilla o cree una nueva.
 
 ### Tema claro o noche y atajos
 
@@ -183,6 +193,7 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 3. Cambie el **periodo** (por ejemplo de **Hoy** a **Mes**) y vea cómo cambian las cifras y la comparación con el periodo anterior.
 4. Anote **Ingresos**, **Egresos** y **Utilidad**. Abra **Estado de resultados** en **Gestión**, elija el mismo periodo y compruebe que las tres cifras **coinciden**.
 5. Si acaba de hacer el recorrido de arriba, verá en el panel el cobro de $31,00 y el faltante de $1,00 de la caja.
+6. Pulse **Exportar a Excel** en el panel: se descarga un archivo con las mismas cifras. Ábralo y compruebe que los totales coinciden con la pantalla.
 
 ## Apagar la demo y volver a empezar
 
@@ -216,6 +227,10 @@ npm run demo
 Usuarios y roles, catálogo de servicios con precios, pacientes, órdenes y turnos, cobro y recibo **interno** (no es factura del SRI), descuentos autorizados por el administrador, anulación con devolución, impresión de 80 mm, arqueo y cierre de caja. Las pantallas de Laboratorio, Ecografía y Radiología, el inventario, el estado de resultados y el Panel del negocio también están disponibles: vea la [guía de usuario](guia-usuario.md).
 
 La demo del camino B se abre solo en la PC donde está instalada: todavía no se puede usar desde otras PC de la red.
+
+## Cargar sus propios precios e insumos (Excel)
+
+Entre como administrador o dueño → **Configuración → Importar desde Excel**. Descargue la plantilla de **Servicios y precios**, cambie un precio, súbala y revise la vista previa antes de **Aplicar importación**. Si una fila tiene error, no se aplica nada y se indica la fila. Detalles en la [guía de usuario](guia-usuario.md#importar-desde-excel-administrador-y-dueño).
 
 ## Probar en el celular
 
