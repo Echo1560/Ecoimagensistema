@@ -100,6 +100,15 @@ export function MenuLateral({
           <div className="px-1 text-sm">
             <p className="truncate font-medium">{nombre}</p>
             <p className="text-xs text-muted-foreground">{ETIQUETA_ROL[rol]}</p>
+            {(rol === 'admin' || rol === 'dueno') && (
+              <NavLink
+                to="/cuenta"
+                onClick={alNavegar}
+                className="mt-1 inline-block min-h-6 text-xs font-medium underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                Mi cuenta
+              </NavLink>
+            )}
           </div>
         )}
         <Button

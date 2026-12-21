@@ -145,3 +145,13 @@ Qué implica para el dueño:
 - **Contrato con el proveedor**: aceptar el acuerdo de tratamiento de datos (DPA) de Resend y revisar su política de retención; los correos enviados quedan visibles en su panel durante un tiempo.
 - **Transferencia internacional**: los datos se procesan fuera de Ecuador (Ley Orgánica de Protección de Datos Personales). Si no se quiere, basta con no configurar el correo: los avisos quedan `NO_CONFIGURADA` y nada sale.
 - **Acceso a la cuenta**: la cuenta de Resend y su API key dan acceso a ese historial; protéjalas (2FA, una sola persona responsable) y rote la clave si se filtra.
+
+## Resumen diario para el dueño (TITA-250)
+
+- **Qué es**: un correo con la jornada del día (ingresos por forma de pago y por área, órdenes y estudios, egresos, utilidad y alertas: estudios atrasados, inventario, cajas abiertas). Las cifras salen de las mismas funciones que el Panel del negocio (`app.panel_cifras`, `app.panel_movimientos`), así que coinciden.
+- **Cuándo se genera**: (1) al **cerrar la última caja abierta** de la jornada (trigger `sesion_caja_resumen_diario`; si falla, el cierre de caja no se cae); (2) como **respaldo** con `pg_cron` (`resumen-diario`, cada 5 min) una vez por jornada desde la hora configurada (`config_resumen_diario.hora`, por defecto 21:00 de Ecuador); (3) a pedido con `public.generar_resumen_diario(fecha)` (admin y dueño).
+- **Uno por día**: `public.resumen_diario` tiene una fila por fecha. Si se reabre y se vuelve a cerrar una caja y las cifras no cambiaron (`huella`), no pasa nada; si cambiaron, sube `version`, se cancelan los avisos pendientes de la versión anterior y se encola la nueva.
+- **Quién lo recibe**: admin y dueño activos que lo activen en «Mi cuenta» (`public.suscribir_resumen_diario(boolean)`; `public.mi_resumen_diario()` devuelve `{suscrito, correo, hora}`). Va al correo de su cuenta de acceso.
+- **Cola**: se encola en `public.notificacion` con `tipo = 'RESUMEN_DIARIO'` (canal EMAIL, `usuario_id`, `resumen_fecha`, `resumen_version`; vence a los 2 días). Sin correo configurado queda `NO_CONFIGURADA`; sin internet, `PENDIENTE` con reintentos, como cualquier otra. Recepción no ve estas filas.
+- **Tarjeta de Inicio**: `public.resumen_diario(fecha default ayer)` devuelve `{fecha, guardado, version, origen, generado_at, datos}`; si aún no existe lo calcula al vuelo sin guardarlo ni avisar. Admin y dueño.
+- **Privacidad**: el correo lleva cifras del negocio pero ningún dato de pacientes.

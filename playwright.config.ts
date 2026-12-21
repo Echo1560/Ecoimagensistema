@@ -18,6 +18,8 @@ export default defineConfig({
   retries: 0,
   timeout: 120_000,
   expect: { timeout: 10_000 },
+  // Líneas base visuales (R8): una carpeta por sistema operativo, el render cambia entre ellos.
+  snapshotPathTemplate: '{testDir}/lineas-base/{platform}/{arg}{ext}',
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: {
     baseURL: BASE_EXTERNA ?? `http://localhost:${PUERTO}`,
