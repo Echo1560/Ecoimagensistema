@@ -44,6 +44,16 @@ function InsigniaTurno({ estado }: { estado: string | null }) {
   )
 }
 
+/** Marca el turno de un paciente que vino con cita (TITA-254). El texto siempre lo dice. */
+function ConCita({ t }: { t: TurnoDia }) {
+  if (!t.con_cita) return null
+  return (
+    <span className="rounded-full bg-estado-proceso px-2 py-0.5 text-xs font-medium whitespace-nowrap text-estado-proceso-fg">
+      Con cita
+    </span>
+  )
+}
+
 /** Minutos de espera; ámbar y rojo llevan además la palabra (el color no es la única señal). */
 function EsperaTurno({ t, ahora }: { t: TurnoDia; ahora: number }) {
   const e = esperaDe(t, ahora)
@@ -209,7 +219,9 @@ function Lista({
                 <CodigoTurno turno={t.turno} area={t.area} />
               </th>
               <td className="px-3 py-2 tabular-nums">{horaTurno(t.hora)}</td>
-              <td className="px-3 py-2">{nombrePaciente(t)}</td>
+              <td className="px-3 py-2">
+                {nombrePaciente(t)} <ConCita t={t} />
+              </td>
               <td className="px-3 py-2">
                 <span
                   className={cn('rounded px-1.5 py-0.5 text-xs font-medium', CLASE_AREA[t.area])}
@@ -258,7 +270,9 @@ function TarjetaCola({
           {horaTurno(t.hora)}
         </span>
       </p>
-      <p className="text-sm">{nombrePaciente(t)}</p>
+      <p className="text-sm">
+        {nombrePaciente(t)} <ConCita t={t} />
+      </p>
       <p className="text-xs text-muted-foreground">{(t.servicios ?? []).join(', ')}</p>
       <p className="mt-1 flex flex-wrap items-center gap-2">
         <EsperaTurno t={t} ahora={ahora} />

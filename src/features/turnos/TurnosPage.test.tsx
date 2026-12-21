@@ -46,6 +46,7 @@ function turno(p: Partial<TurnoDia>): TurnoDia {
     estudios: 1,
     estudios_anulados: 0,
     estado: 'EN_ESPERA',
+    con_cita: false,
     llamado_at: null,
     llamados: 0,
     no_se_presento_at: null,

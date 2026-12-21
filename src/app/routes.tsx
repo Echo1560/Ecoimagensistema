@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { AppLayout } from '@/app/AppLayout'
+import { AgendaPage } from '@/features/agenda/AgendaPage'
 import { AuditoriaPage } from '@/features/auditoria/AuditoriaPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { CajaPage } from '@/features/caja/CajaPage'
@@ -77,6 +78,9 @@ export function AppRoutes() {
             <Route path="catalogo" element={<CatalogoPage />} />
             <Route path="caja" element={<CajaPage />} />
             <Route path="egresos" element={<EgresosPage />} />
+          </Route>
+          <Route element={<RutaProtegida roles={['admin', 'dueno', 'recepcion', 'tecnico']} />}>
+            <Route path="agenda" element={<AgendaPage />} />
           </Route>
           <Route element={<RutaProtegida roles={['admin', 'dueno', 'tecnico']} />}>
             <Route path="estudios" element={<EstudiosPage />} />
