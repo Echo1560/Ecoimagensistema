@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 // TITA-253: informe de Ecografía con plantilla dentro del sistema:
 // redactar → enviar a validar → firmar → corregir (queda la versión anterior) → imprimir en Recepción.
-// Datos 100 % ficticios; deja la caja cerrada como estaba.
+// Datos 100 % ficticios; deja la caja del administrador como la encontró.
 const CLAVE = 'Demo2026!'
 const CEDULA = '1300000013'
 
@@ -32,10 +32,11 @@ test('Eco: redactar con plantilla → firmar → corregir → Recepción imprime
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 
-  // 1. Recepción: caja, paciente y orden de ecografía pagada por transferencia
-  await entrar(page, 'recepcion@ejemplo.test')
+  // 1. Caja, paciente y orden de ecografía pagada por transferencia. Se hace con el administrador:
+  // el recorrido completo ya cerró la caja de hoy de Recepción y solo el administrador puede reabrirla.
+  await entrar(page, 'admin@ejemplo.test')
   await page.getByRole('link', { name: 'Caja' }).click()
-  // Otro recorrido pudo dejar la caja abierta: solo se abre (y luego se cierra) si estaba cerrada.
+  // Si la caja del administrador ya estaba abierta, solo se abre (y luego se cierra) si estaba cerrada.
   const fondo = page.getByLabel('Fondo inicial (USD)')
   const cuadre = page.getByRole('heading', { name: 'Cuadre' })
   await expect(fondo.or(cuadre)).toBeVisible()
@@ -138,6 +139,8 @@ test('Eco: redactar con plantilla → firmar → corregir → Recepción imprime
 
   // 6. Se deja la caja como estaba
   if (abriCaja) {
+    await salir(page)
+    await entrar(page, 'admin@ejemplo.test')
     await page.getByRole('link', { name: 'Caja' }).click()
     await page.getByLabel('Billete de $50').fill('1')
     await expect(page.getByText('La caja cuadra')).toBeVisible()
