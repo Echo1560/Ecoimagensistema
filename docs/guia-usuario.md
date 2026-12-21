@@ -146,6 +146,8 @@ Si dice **Pago pendiente en Recepción**, no puede iniciarlo todavía.
 5. Revise y pulse **Validar y firmar**. Queda **Completado**; si hace falta, **Devolver a en proceso**.
 6. Botón **Imprimir informe** (A4).
 
+**Valores críticos.** Si el administrador definió límites críticos para un parámetro, un valor que los pasa se marca con una franja roja y la etiqueta **CRÍTICO bajo/alto**, distinta de «fuera de rango». Al pulsar **Validar y firmar** (o **Guardar y firmar corrección**) el sistema pide **a quién avisó**: nombre, medio (teléfono, presencial o WhatsApp) y hora. Sin ese aviso no se puede validar. El aviso queda en la auditoría y el informe impreso marca el valor con `**` y dice a quién se avisó. Los parámetros sin límites críticos funcionan igual que siempre.
+
 Si debe **corregir** un informe ya firmado: **Corregir informe**, escriba el **Motivo de la corrección**, edite y firme. La versión anterior no se pierde: se ve en **Versiones del informe**.
 
 ### 3. Ecografía, rayos X y dental
@@ -208,6 +210,11 @@ Menú **Gestión → Plantillas de informe** (Administrador y Dueño). Cada plan
 Menú **Catálogo** → **Nuevo servicio**: código, nombre, área y precio. Un cambio de precio **no** altera las órdenes ya cobradas.
 
 **Perfiles de laboratorio** (misma pantalla, debajo de la lista): agrupan servicios para elegirlos de un clic en Recepción. Administrador y Dueño usan **Nuevo perfil** o **Editar**: nombre, activo y los servicios que incluye (de cualquier área). El perfil no tiene precio propio ni descuento: cada servicio conserva su precio y el total es la suma. Recepción solo los consulta.
+
+### Valores críticos de laboratorio
+
+- **Límites críticos** (solo Administrador): menú **Configuración** → **Límites críticos**. Elija el parámetro numérico, el límite **bajo** y/o **alto** y, si quiere, sexo y edad en meses (12 meses = 1 año). **Desactivar** retira un límite sin afectar los informes ya firmados.
+- **Valores críticos** (Administrador y Dueño): menú **Resultados** → **Valores críticos** lista los de hoy; los que **no tienen aviso** salen primero en rojo. En **Inicio** aparece un aviso mientras haya estudios críticos sin avisar.
 
 ### Alertas, proveedores y recetas
 

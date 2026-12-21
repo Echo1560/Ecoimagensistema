@@ -1,4 +1,5 @@
 import { clienteSupabase, llamarRpc, resolver } from '@/lib/supabase'
+import { argsAviso, type AvisoCritico } from './api'
 import type { ResultadosEstudio } from './resultados'
 
 export async function obtenerResultados(
@@ -23,8 +24,8 @@ export async function iniciarCorreccion(estudioId: number, motivo: string): Prom
   await llamarRpc('iniciar_correccion', { p_estudio_id: estudioId, p_motivo: motivo })
 }
 
-export async function firmarCorreccion(estudioId: number): Promise<void> {
-  await llamarRpc('firmar_correccion', { p_estudio_id: estudioId })
+export async function firmarCorreccion(estudioId: number, aviso?: AvisoCritico): Promise<void> {
+  await llamarRpc('firmar_correccion', { p_estudio_id: estudioId, ...argsAviso(aviso) })
 }
 
 export async function descartarCorreccion(estudioId: number): Promise<void> {
