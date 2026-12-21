@@ -78,3 +78,33 @@ describe('TicketsTurno', () => {
     expect(servicios).toEqual([['Eco abdominal'], ['Hematología']])
   })
 })
+
+describe('membrete en los tickets (TITA-241)', () => {
+  const centro = {
+    nombre_comercial: 'Centro Ficticio',
+    razon_social: null,
+    ruc: '0999999999001',
+    direccion: 'Av. Ficticia 123',
+    telefonos: null,
+    correo: null,
+    logo_ruta: null,
+    logo_mono_ruta: null,
+  }
+
+  it('el recibo y cada turno llevan los datos del centro', () => {
+    const { container } = render(
+      <>
+        <TicketRecibo orden={orden()} centro={centro} />
+        <TicketsTurno orden={orden()} centro={centro} />
+      </>,
+    )
+    expect(container.querySelectorAll('[data-membrete="ticket"]')).toHaveLength(3)
+    expect(screen.getAllByText('Centro Ficticio')).toHaveLength(3)
+    expect(screen.getAllByText('RUC 0999999999001')).toHaveLength(3)
+  })
+
+  it('sin datos, sale el nombre de siempre', () => {
+    render(<TicketRecibo orden={orden()} />)
+    expect(screen.getByText('Ecoimagen Rocafuerte')).toBeInTheDocument()
+  })
+})
