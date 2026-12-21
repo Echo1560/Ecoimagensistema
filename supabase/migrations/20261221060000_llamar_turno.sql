@@ -85,7 +85,7 @@ set search_path = ''
 as $$
 declare
   v_t   public.turno;
-  v_now timestamptz := now();
+  v_now timestamptz := clock_timestamp();
 begin
   perform app.exigir_rol('admin', 'recepcion', 'tecnico');
   v_t := app.turno_gestionable(p_turno_id);

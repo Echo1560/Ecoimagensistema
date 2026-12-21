@@ -1005,16 +1005,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"turno": {
+                },"turno_llamado": {
                   Row: {
-                    "area": string,"codigo": string,"created_at": string,"fecha": string,"id": number,"numero": number,"orden_id": number
+                    "area": string,"id": number,"llamado_at": string,"llamado_por": string,"turno_id": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "area": string,"codigo": string,"created_at"?: string,"fecha": string,"id"?: never,"numero": number,"orden_id": number
+                    "area": string,"id"?: never,"llamado_at"?: string,"llamado_por": string,"turno_id": number
                   }
                   Update: {
-                    "area"?: string,"codigo"?: string,"created_at"?: string,"fecha"?: string,"id"?: never,"numero"?: number,"orden_id"?: number
+                    "area"?: string,"id"?: never,"llamado_at"?: string,"llamado_por"?: string,"turno_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "turno_llamado_turno_id_fkey"
+      columns: ["turno_id"]
+isOneToOne: false
+      referencedRelation: "turno"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"turno": {
+                  Row: {
+                    "area": string,"codigo": string,"created_at": string,"fecha": string,"id": number,"llamado_at": string | null,"llamado_por": string | null,"llamados": number,"no_se_presento_at": string | null,"no_se_presento_por": string | null,"numero": number,"orden_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area": string,"codigo": string,"created_at"?: string,"fecha": string,"id"?: never,"llamado_at"?: string | null,"llamado_por"?: string | null,"llamados"?: number,"no_se_presento_at"?: string | null,"no_se_presento_por"?: string | null,"numero": number,"orden_id": number
+                  }
+                  Update: {
+                    "area"?: string,"codigo"?: string,"created_at"?: string,"fecha"?: string,"id"?: never,"llamado_at"?: string | null,"llamado_por"?: string | null,"llamados"?: number,"no_se_presento_at"?: string | null,"no_se_presento_por"?: string | null,"numero"?: number,"orden_id"?: number
                   }
                   Relationships: [
                     {
@@ -1126,7 +1146,7 @@ isOneToOne: false
                   ]
                 },"turno_dia": {
                   Row: {
-                    "area": string,"estado": string | null,"estado_pago": string,"estudios": number | null,"estudios_anulados": number | null,"fecha": string,"hora": string,"id": number,"numero": number,"orden_codigo": string,"orden_id": number,"paciente_apellidos": string,"paciente_id": number,"paciente_identificacion": string,"paciente_nombres": string,"servicios": (string)[] | null,"turno": string
+                    "area": string,"estado": string | null,"estado_pago": string,"estudios": number | null,"estudios_anulados": number | null,"fecha": string,"hora": string,"id": number,"llamado_at": string | null,"llamados": number | null,"no_se_presento_at": string | null,"numero": number,"orden_codigo": string,"orden_id": number,"paciente_apellidos": string,"paciente_id": number,"paciente_identificacion": string,"paciente_nombres": string,"servicios": (string)[] | null,"turno": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1434,6 +1454,18 @@ isOneToOne: false
                            },
 "iniciar_correccion":
 { Args: { "p_estudio_id": number,"p_motivo": string }; Returns: Json
+                           },
+"llamar_turno":
+{ Args: { "p_turno_id": number }; Returns: Json
+                           },
+"marcar_no_se_presento":
+{ Args: { "p_turno_id": number }; Returns: Json
+                           },
+"deshacer_no_se_presento":
+{ Args: { "p_turno_id": number }; Returns: Json
+                           },
+"sala_llamados":
+{ Args: never; Returns: { "area": string,"codigo": string,"llamado_at": string }[]
                            },
 "marcar_reposicion_pedida":
 { Args: { "p_id": number }; Returns: Json

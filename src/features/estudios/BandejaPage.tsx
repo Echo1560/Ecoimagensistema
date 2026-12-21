@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/auth-context'
 import { hoyEcuador } from '@/features/pacientes/valores'
 import { mensajeDeError } from '@/lib/errores'
+import { llamarTurno, turnoIdDe } from '@/features/turnos/api'
 import { cambiarEstado, listarBandeja, type EstudioBandeja } from './api'
 import { accionesDe, agruparBandeja } from './bandeja'
 
@@ -23,10 +24,12 @@ function Tarjeta({
   e,
   ocupado,
   onAccion,
+  onLlamar,
 }: {
   e: EstudioBandeja
   ocupado: boolean
   onAccion: (e: EstudioBandeja, destino: ReturnType<typeof accionesDe>[number]['destino']) => void
+  onLlamar?: (e: EstudioBandeja) => void
 }) {
   const sinPago = e.estado === 'PENDIENTE' && e.estado_pago !== 'PAGADO'
   const hora = new Date(e.fecha_compromiso).toLocaleString('es-EC', {
@@ -60,6 +63,17 @@ function Tarjeta({
         </p>
       )}
       <div className="mt-2 flex flex-wrap gap-2">
+        {onLlamar && e.turno && (
+          <Button
+            variant="principal"
+            size="sm"
+            disabled={ocupado}
+            aria-label={`Llamar turno ${e.turno}`}
+            onClick={() => onLlamar(e)}
+          >
+            Llamar
+          </Button>
+        )}
         <Link
           to={`/pacientes/${e.paciente_id}/historial`}
           state={{ origen: '/bandeja' }}
@@ -115,11 +129,13 @@ function Columna({
   items,
   ocupado,
   onAccion,
+  onLlamar,
 }: {
   titulo: string
   items: EstudioBandeja[]
   ocupado: boolean
   onAccion: (e: EstudioBandeja, destino: ReturnType<typeof accionesDe>[number]['destino']) => void
+  onLlamar?: (e: EstudioBandeja) => void
 }) {
   return (
     <section aria-label={titulo} className="space-y-2">
@@ -131,7 +147,7 @@ function Columna({
       ) : (
         <ul className="space-y-2">
           {items.map((e) => (
-            <Tarjeta key={e.id} e={e} ocupado={ocupado} onAccion={onAccion} />
+            <Tarjeta key={e.id} e={e} ocupado={ocupado} onAccion={onAccion} onLlamar={onLlamar} />
           ))}
         </ul>
       )}
@@ -186,6 +202,17 @@ export function BandejaPage() {
     [],
   )
 
+  const [aviso, setAviso] = useState('')
+  const llamar = useCallback(async (e: EstudioBandeja) => {
+    setError('')
+    try {
+      await llamarTurno(await turnoIdDe(e.orden_id, e.area))
+      setAviso(`Turno ${e.turno} llamado.`)
+    } catch (err) {
+      setError(mensajeDeError(err))
+    }
+  }, [])
+
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">Bandeja de trabajo</h1>
@@ -234,6 +261,9 @@ export function BandejaPage() {
           </div>
         )}
       </div>
+      <p role="status" className="text-sm font-medium empty:hidden">
+        {aviso}
+      </p>
       {error && (
         <p role="alert" className="rounded-md bg-error p-3 text-error-fg">
           {error}
@@ -252,8 +282,20 @@ export function BandejaPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
           <Columna titulo="Atrasados" items={g.atrasados} ocupado={ocupado} onAccion={cambiar} />
-          <Columna titulo="Pendientes" items={g.pendientes} ocupado={ocupado} onAccion={cambiar} />
-          <Columna titulo="En proceso" items={g.enProceso} ocupado={ocupado} onAccion={cambiar} />
+          <Columna
+            titulo="Pendientes"
+            items={g.pendientes}
+            ocupado={ocupado}
+            onAccion={cambiar}
+            onLlamar={llamar}
+          />
+          <Columna
+            titulo="En proceso"
+            items={g.enProceso}
+            ocupado={ocupado}
+            onAccion={cambiar}
+            onLlamar={llamar}
+          />
           <Columna titulo="Por validar" items={g.porValidar} ocupado={ocupado} onAccion={cambiar} />
           <Columna
             titulo="Completados"
