@@ -185,3 +185,27 @@ test.describe('reduced motion', () => {
     })
   }
 })
+
+// TITA-247: el Panel y Inicio caben en un celular (390 px) sin desborde horizontal, en claro y noche.
+test.describe('panel en el celular (390 px)', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+  for (const tema of TEMAS) {
+    for (const p of [
+      { ruta: '/panel', titulo: 'Panel del negocio' },
+      { ruta: '/', titulo: 'Inicio' },
+    ]) {
+      test(`${p.ruta}: sin desborde horizontal ni violaciones AA (${tema})`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await fijarTema(page, tema)
+        await entrarAdmin(page)
+        await abrir(page, p.ruta, p.titulo)
+        const desborde = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        )
+        expect(desborde).toBeLessThanOrEqual(0)
+        const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+        expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
+      })
+    }
+  }
+})
