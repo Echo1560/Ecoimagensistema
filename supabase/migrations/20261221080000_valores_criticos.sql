@@ -329,6 +329,15 @@ begin
       message = 'Su usuario no tiene registro profesional. Pida al administrador que lo agregue para poder validar.';
   end if;
 
+  -- Un borrador de informe sin conclusión no se firma (aunque el estudio tenga archivos).
+  if exists (
+    select 1 from public.informe_imagen i
+    where i.estudio_id = v_estudio.id and i.estado = 'BORRADOR' and i.version = 1 and btrim(i.conclusion) = ''
+  ) then
+    raise exception using errcode = 'P0001', hint = 'INFORME_INCOMPLETO',
+      message = 'Falta la conclusión del informe. Escríbala antes de firmar.';
+  end if;
+
   select count(*) into v_criticos from public.resultado_lab r
   where r.estudio_id = v_estudio.id and r.correccion_id is null and r.critico is not null;
   -- Sin críticos, los datos del aviso se ignoran: no hay nada que notificar.
@@ -342,6 +351,12 @@ begin
   where e.id = v_estudio.id
   returning e.* into v_estudio;
 
+  -- El informe redactado (ECO, RX, DEN) se firma con la misma firma del estudio.
+  update public.informe_imagen i
+  set estado = 'FIRMADO', firmado_at = v_estudio.validado_at, firmado_por = v_estudio.validado_por,
+      firmado_nombre = v_estudio.validado_nombre, firmado_registro = v_estudio.validado_registro
+  where i.estudio_id = v_estudio.id and i.estado = 'BORRADOR' and i.version = 1;
+
   return jsonb_build_object(
     'estudio_id', v_estudio.id,
     'estado', v_estudio.estado,
@@ -353,7 +368,7 @@ begin
   );
 end;
 $$;
-comment on function public.validar_estudio(bigint, text, text, timestamptz) is 'Firma un estudio POR_VALIDAR y lo pasa a COMPLETADO (P-17). Solo un técnico del área con registro profesional; puede ser quien ingresó los valores. Si hay valores críticos exige p_notificado_a y p_medio (TELEFONO | PRESENCIAL | WHATSAPP); p_notificado_at NULL = ahora. Sin ellos: NOTIFICACION_CRITICO_REQUERIDA.';
+comment on function public.validar_estudio(bigint, text, text, timestamptz) is 'Firma un estudio POR_VALIDAR y lo pasa a COMPLETADO (P-17). Solo un técnico del área con registro profesional; puede ser quien ingresó los valores. Si hay informe redactado (ECO, RX, DEN) lo firma con la misma firma. Si hay valores críticos exige p_notificado_a y p_medio (TELEFONO | PRESENCIAL | WHATSAPP); p_notificado_at NULL = ahora. Sin ellos: NOTIFICACION_CRITICO_REQUERIDA.';
 
 revoke execute on function public.validar_estudio(bigint, text, text, timestamptz) from public, anon;
 grant execute on function public.validar_estudio(bigint, text, text, timestamptz) to authenticated;

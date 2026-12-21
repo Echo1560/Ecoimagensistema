@@ -219,7 +219,7 @@ select is(public.resultados_estudio(pg_temp.est('B')) -> 'notificacion_critico' 
 
 reset role;
 select is((select count(*)::int from public.audit_log
-           where tabla = 'notificacion_critico' and accion = 'INSERT'
+           where tabla like '%notificacion_critico' and accion = 'INSERT'
              and despues ->> 'estudio_id' = pg_temp.est('B')::text
              and usuario_id = '00000000-0000-4000-a243-000000000003'), 1,
   'el aviso queda en la auditoría');
@@ -260,6 +260,7 @@ select ok(exists (select 1 from public.acceso_expediente a
 -- Un estudio anulado sale de la lista.
 set local role authenticated;
 select pg_temp.como(1);
+select public.abrir_caja(0);
 select public.anular_orden(pg_temp.est('oC'), 'Prueba de anulación TITA-243');
 select is((select count(*)::int from public.valores_criticos_hoy() where estudio_id = pg_temp.est('C')), 0,
   'los anulados no salen en la lista');
@@ -269,9 +270,12 @@ select is((select count(*)::int from public.valores_criticos_hoy() where estudio
 -- ---------------------------------------------------------------------------
 select pg_temp.como(3);
 select public.iniciar_correccion(pg_temp.est('B'), 'Se agrega plaquetas');
+reset role;
 select is((select critico from public.resultado_lab r
            where r.estudio_id = pg_temp.est('B') and r.correccion_id is not null and r.parametro_id = pg_temp.param('HGB')),
   'BAJO', 'la copia de la corrección conserva la marca crítica');
+set local role authenticated;
+select pg_temp.como(3);
 select public.guardar_resultados(pg_temp.est('B'), '[{"codigo":"PLT","valor":"200"}]');
 select is(public.firmar_correccion(pg_temp.est('B')) -> 'criticos', '0'::jsonb,
   'el mismo crítico ya avisado no exige otro aviso');

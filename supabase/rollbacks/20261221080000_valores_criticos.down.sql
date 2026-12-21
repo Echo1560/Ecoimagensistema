@@ -1,5 +1,5 @@
 -- Reversión manual de 20261221080000_valores_criticos.sql (solo desarrollo).
--- Restaura validar_estudio y firmar_correccion de un solo argumento, y
+-- Restaura validar_estudio (versión de informes de imagen) y firmar_correccion de un solo argumento, y
 -- guardar_resultados / resultados_estudio sin critico; borra los límites
 -- críticos, las notificaciones y las columnas critico* de resultado_lab.
 begin;
@@ -37,11 +37,26 @@ begin
       message = 'Su usuario no tiene registro profesional. Pida al administrador que lo agregue para poder validar.';
   end if;
 
+  -- Un borrador de informe sin conclusión no se firma (aunque el estudio tenga archivos).
+  if exists (
+    select 1 from public.informe_imagen i
+    where i.estudio_id = v_estudio.id and i.estado = 'BORRADOR' and i.version = 1 and btrim(i.conclusion) = ''
+  ) then
+    raise exception using errcode = 'P0001', hint = 'INFORME_INCOMPLETO',
+      message = 'Falta la conclusión del informe. Escríbala antes de firmar.';
+  end if;
+
   update public.estudio e
   set estado = 'COMPLETADO', validado_at = now(), validado_por = auth.uid(),
       validado_nombre = v_nombre, validado_registro = v_registro
   where e.id = v_estudio.id
   returning e.* into v_estudio;
+
+  -- El informe redactado se firma con la misma firma del estudio.
+  update public.informe_imagen i
+  set estado = 'FIRMADO', firmado_at = v_estudio.validado_at, firmado_por = v_estudio.validado_por,
+      firmado_nombre = v_estudio.validado_nombre, firmado_registro = v_estudio.validado_registro
+  where i.estudio_id = v_estudio.id and i.estado = 'BORRADOR' and i.version = 1;
 
   return jsonb_build_object(
     'estudio_id', v_estudio.id,
@@ -52,7 +67,7 @@ begin
   );
 end;
 $$;
-comment on function public.validar_estudio(bigint) is 'Firma un estudio POR_VALIDAR y lo pasa a COMPLETADO (P-17). Solo un técnico del área con registro profesional; puede ser quien ingresó los valores.';
+comment on function public.validar_estudio(bigint) is 'Firma un estudio POR_VALIDAR y lo pasa a COMPLETADO (P-17); si tiene informe redactado (ECO, RX, DEN) lo firma con la misma firma. Solo un técnico del área con registro profesional.';
 revoke execute on function public.validar_estudio(bigint) from public, anon;
 grant execute on function public.validar_estudio(bigint) to authenticated;
 

@@ -539,6 +539,26 @@ isOneToOne: false
       referencedColumns: ["codigo"]
     }
                   ]
+                },"limite_critico": {
+                  Row: {
+                    "activo": boolean,"created_at": string,"critico_alto": number | null,"critico_bajo": number | null,"edad_max_meses": number | null,"edad_min_meses": number | null,"id": number,"parametro_id": number,"sexo": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"created_at"?: string,"critico_alto"?: number | null,"critico_bajo"?: number | null,"edad_max_meses"?: number | null,"edad_min_meses"?: number | null,"id"?: never,"parametro_id": number,"sexo"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "activo"?: boolean,"created_at"?: string,"critico_alto"?: number | null,"critico_bajo"?: number | null,"edad_max_meses"?: number | null,"edad_min_meses"?: number | null,"id"?: never,"parametro_id"?: number,"sexo"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "limite_critico_parametro_id_fkey"
+      columns: ["parametro_id"]
+isOneToOne: false
+      referencedRelation: "parametro_lab"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"lista_reposicion": {
                   Row: {
                     "created_at": string,"estado": string,"id": number,"insumo_id": number,"movimiento_id": number | null,"pedido_at": string | null,"pedido_por": string | null,"recibido_at": string | null,"recibido_movimiento_id": number | null,"stock_detectado": number,"stock_minimo": number
@@ -709,6 +729,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notificacion_critico": {
+                  Row: {
+                    "correccion_id": number | null,"created_at": string,"estudio_id": number,"id": number,"medio": string,"notificado_a": string,"notificado_at": string,"registrado_por": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "correccion_id"?: number | null,"created_at"?: string,"estudio_id": number,"id"?: never,"medio": string,"notificado_a": string,"notificado_at": string,"registrado_por": string
+                  }
+                  Update: {
+                    "correccion_id"?: number | null,"created_at"?: string,"estudio_id"?: number,"id"?: never,"medio"?: string,"notificado_a"?: string,"notificado_at"?: string,"registrado_por"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notificacion_critico_correccion_id_fkey"
+      columns: ["correccion_id"]
+isOneToOne: false
+      referencedRelation: "correccion_informe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificacion_critico_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "bandeja_estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificacion_critico_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificacion_critico_estudio_id_fkey"
+      columns: ["estudio_id"]
+isOneToOne: false
+      referencedRelation: "estudio_atrasado"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"orden": {
                   Row: {
                     "adjunto_orden": string | null,"anulado_at": string | null,"anulado_por": string | null,"codigo": string,"created_at": string,"created_by": string | null,"descuento": number,"descuento_autorizado_por": string | null,"descuento_motivo": string | null,"estado_pago": string,"fecha": string,"id": number,"medico_solicitante": string | null,"motivo_anulacion": string | null,"origen": string,"paciente_id": number,"subtotal": number,"total": number | null,"updated_at": string
@@ -772,26 +830,6 @@ isOneToOne: false
       columns: ["sesion_id"]
 isOneToOne: false
       referencedRelation: "sesion_caja"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"limite_critico": {
-                  Row: {
-                    "activo": boolean,"created_at": string,"critico_alto": number | null,"critico_bajo": number | null,"edad_max_meses": number | null,"edad_min_meses": number | null,"id": number,"parametro_id": number,"sexo": string | null,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "activo"?: boolean,"created_at"?: string,"critico_alto"?: number | null,"critico_bajo"?: number | null,"edad_max_meses"?: number | null,"edad_min_meses"?: number | null,"id"?: never,"parametro_id": number,"sexo"?: string | null,"updated_at"?: string
-                  }
-                  Update: {
-                    "activo"?: boolean,"created_at"?: string,"critico_alto"?: number | null,"critico_bajo"?: number | null,"edad_max_meses"?: number | null,"edad_min_meses"?: number | null,"id"?: never,"parametro_id"?: number,"sexo"?: string | null,"updated_at"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "limite_critico_parametro_id_fkey"
-      columns: ["parametro_id"]
-isOneToOne: false
-      referencedRelation: "parametro_lab"
       referencedColumns: ["id"]
     }
                   ]
@@ -1645,9 +1683,6 @@ isOneToOne: false
 "resumen_valores_criticos_hoy":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
-"valores_criticos_hoy":
-{ Args: Record<PropertyKey, never>; Returns: { "critico": string,"critico_alto": number,"critico_bajo": number,"estado": string,"estudio_id": number,"ingresado_at": string,"medio": string,"notificado_a": string,"notificado_at": string,"orden_codigo": string,"paciente_nombre": string,"parametro": string,"servicio": string,"unidad": string,"validado_at": string,"valor": string }[] 
-                           },
 "revisar_lista_reposicion":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1661,6 +1696,11 @@ isOneToOne: false
                            },
 "validar_estudio":
 { Args: { "p_estudio_id": number,"p_medio"?: string,"p_notificado_a"?: string,"p_notificado_at"?: string }; Returns: Json
+                           },
+"valores_criticos_hoy":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "critico": string,"critico_alto": number,"critico_bajo": number,"estado": string,"estudio_id": number,"ingresado_at": string,"medio": string,"notificado_a": string,"notificado_at": string,"orden_codigo": string,"paciente_nombre": string,"parametro": string,"servicio": string,"unidad": string,"validado_at": string,"valor": string
+            }[]
                            }
           }
           Enums: {
