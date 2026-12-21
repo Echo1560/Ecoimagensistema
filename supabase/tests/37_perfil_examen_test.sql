@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(42);
+select plan(44);
 
 -- ---------------------------------------------------------------------------
 -- Estructura
@@ -179,7 +179,7 @@ select ok((select count(*) from public.perfil_examen) >= 7, 'el técnico lee los
 -- Expandir y crear la orden: idéntica a agregar uno a uno.
 -- ---------------------------------------------------------------------------
 -- El admin cambia un precio: el perfil usa el precio VIGENTE.
-reset role;
+select pg_temp.como('00000000-0000-4000-d245-000000000001');  -- el admin edita el catálogo
 update public.servicio set precio = 8.00 where codigo = 'TEST-T245-A';
 set local role authenticated;
 
@@ -231,7 +231,7 @@ select is(
 -- ---------------------------------------------------------------------------
 -- Servicio desactivado dentro de un perfil: no se agrega y se informa.
 -- ---------------------------------------------------------------------------
-reset role;
+select pg_temp.como('00000000-0000-4000-d245-000000000001');  -- el admin edita el catálogo
 update public.servicio set activo = false where codigo = 'TEST-T245-OFF';
 set local role authenticated;
 select pg_temp.como('00000000-0000-4000-d245-000000000003');

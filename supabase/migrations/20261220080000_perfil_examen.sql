@@ -13,7 +13,7 @@
 --     los inactivos omitidos para avisar. La orden se crea igual que siempre con
 --     crear_orden(p_servicios), así que es idéntica a agregarlos uno a uno.
 --   * Perfiles iniciales (datos de referencia, ajustables desde el Catálogo).
--- Ver docs/convenciones-bd.md §27 y docs/contratos.md.
+-- Ver docs/convenciones-bd.md §24 y docs/contratos.md.
 -- Reversión: supabase/rollbacks/20261220080000_perfil_examen.down.sql
 -- =============================================================================
 
@@ -65,6 +65,9 @@ create trigger perfil_examen_servicio_set_updated_at
 -- -----------------------------------------------------------------------------
 revoke all on public.perfil_examen, public.perfil_examen_servicio from anon, authenticated;
 grant select on public.perfil_examen, public.perfil_examen_servicio to authenticated;
+-- Secuencias de identidad: solo usage (sin setval), como en 20261219060000.
+revoke all on sequence public.perfil_examen_id_seq, public.perfil_examen_servicio_id_seq from anon, authenticated;
+grant usage on sequence public.perfil_examen_id_seq, public.perfil_examen_servicio_id_seq to authenticated;
 
 alter table public.perfil_examen enable row level security;
 alter table public.perfil_examen_servicio enable row level security;

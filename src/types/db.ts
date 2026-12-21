@@ -715,6 +715,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"perfil_examen": {
+                  Row: {
+                    "activo": boolean,"created_at": string,"created_by": string | null,"id": number,"nombre": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: never,"nombre": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "activo"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: never,"nombre"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"perfil_examen_servicio": {
+                  Row: {
+                    "activo": boolean,"created_at": string,"id": number,"perfil_id": number,"servicio_id": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"created_at"?: string,"id"?: never,"perfil_id": number,"servicio_id": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "activo"?: boolean,"created_at"?: string,"id"?: never,"perfil_id"?: number,"servicio_id"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "perfil_examen_servicio_perfil_id_fkey"
+      columns: ["perfil_id"]
+isOneToOne: false
+      referencedRelation: "perfil_examen"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "perfil_examen_servicio_servicio_id_fkey"
+      columns: ["servicio_id"]
+isOneToOne: false
+      referencedRelation: "servicio"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"perfil_usuario": {
                   Row: {
                     "activo": boolean,"area": string | null,"created_at": string,"id": string,"nombre": string,"registro_profesional": string | null,"rol": string,"updated_at": string
@@ -1305,8 +1345,14 @@ isOneToOne: false
 "estado_resultados":
 { Args: { "p_desde": string,"p_hasta": string }; Returns: Json
                            },
+"expandir_perfil_examen":
+{ Args: { "p_perfil_id": number }; Returns: Json
+                           },
 "firmar_correccion":
 { Args: { "p_estudio_id": number }; Returns: Json
+                           },
+"guardar_perfil_examen":
+{ Args: { "p_activo"?: boolean,"p_id": number,"p_nombre": string,"p_servicios": (number)[] }; Returns: Json
                            },
 "guardar_resultados":
 { Args: { "p_estudio_id": number,"p_resultados": Json }; Returns: Json

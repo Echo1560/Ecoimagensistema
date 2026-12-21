@@ -162,6 +162,7 @@ El usuario **nunca** ve un mensaje técnico (en inglés, con nombres de restricc
 | `SIN_CONEXION`                   | red, `AuthRetryableFetchError`          | No se pudo conectar con el servidor. Verifique la red del centro e intente de nuevo.                             |
 | `TIEMPO_AGOTADO`                 | `57014`                                 | La operación tardó demasiado. Intente de nuevo.                                                                  |
 | `CONFIGURACION`                  | cliente                                 | El sistema no está configurado correctamente. Avise al administrador.                                            |
+| `PERFIL_NO_DISPONIBLE`           | SQL `P0001` (expandir_perfil_examen)    | El perfil no existe o está desactivado. Actualice la lista de servicios.                                         |
 | `DESCONOCIDO`                    | cualquier otro                          | Ocurrió un error inesperado. Intente de nuevo; si persiste, avise al administrador.                              |
 
 Al crear un código de negocio nuevo (p. ej. `CAJA_CERRADA`), agréguelo a esta tabla y a `MENSAJES_POR_CODIGO` en `src/lib/errores.ts` con su mensaje por defecto.
@@ -239,6 +240,7 @@ Acceso vía PostgREST con la sesión del usuario (`authenticated`). `anon` no ti
 | `egreso`, `ingreso_extraordinario` | escritura | nadie directo: `registrar_egreso`, `anular_egreso`, `registrar_ingreso_extraordinario`, `anular_ingreso_extraordinario` | `PERMISO_DENEGADO` |
 | `costo_insumo` | `select` | solo admin. Historial por insumo: `insumo_id=eq.X&order=vigente_desde.desc,id.desc`. Escritura: nadie directo (`registrar_costo_insumo`) | — |
 | `notificacion` | `select` | admin y recepción (técnicos: nada). Outbox de correos al paciente: `tipo` (`TURNO`/`RESULTADO`), `estado` (`PENDIENTE`/`ENVIANDO`/`ENVIADA`/`FALLIDA`/`CANCELADA`), `intentos`, `ultimo_error`, `enviada_at`. De una orden: `orden_id=eq.X`. Escritura: nadie directo (triggers y `app.despachar_notificaciones`). Ver [notificaciones.md](notificaciones.md) | — |
+| `perfil_examen`, `perfil_examen_servicio` | `select` | todos los usuarios activos (filtrar `activo`). Servicios de un perfil: `perfil_examen_servicio?perfil_id=eq.X&activo=is.true&select=*,servicio(*)`. Escritura: nadie directo (`guardar_perfil_examen`) | — |
 
 `DELETE` no existe en ninguna tabla.
 
@@ -820,6 +822,16 @@ Solo admin. Registra el costo unitario (USD por unidad del insumo, > 0, hasta 4 
 Devuelve `{ id, insumo_id, costo_unitario, vigente_desde, nota, created_at }`.
 
 Errores: `PERMISO_DENEGADO`, `NO_ENCONTRADO` (insumo), `DATO_INVALIDO`.
+
+#### `guardar_perfil_examen(p_id bigint, p_nombre text, p_servicios bigint[], p_activo boolean = true) → jsonb`
+
+Roles: admin y dueño. Crea (`p_id` null) o edita un perfil de exámenes y deja sus servicios exactamente como `p_servicios` (1 a 50, sin repetir; los que salen quedan con `activo = false`). Devuelve `{id, nombre, activo, servicios}`.
+Errores: `PERMISO_DENEGADO`, `DATO_INVALIDO` (nombre vacío o > 80, lista vacía, repetidos), `NO_ENCONTRADO` (perfil o servicio inexistente), `DUPLICADO` (nombre ya usado), `SERVICIO_NO_DISPONIBLE` (agregar un servicio desactivado).
+
+#### `expandir_perfil_examen(p_perfil_id bigint) → jsonb`
+
+Roles: admin, dueño y recepción. Lo que se agrega a la orden al elegir un perfil: `{perfil_id, nombre, servicios: [{id, codigo, nombre, area, precio, tiempo_entrega}], omitidos: [{id, codigo, nombre}]}`. `servicios` son solo los activos, con el precio vigente; `omitidos` son los desactivados, para avisar ("X no se agregó porque está desactivado"). Luego la orden se crea con `crear_orden(p_servicios)` como siempre; el usuario puede quitar servicios uno a uno antes.
+Errores: `PERMISO_DENEGADO`, `PERFIL_NO_DISPONIBLE` (perfil inexistente o desactivado).
 
 ### Edge Functions
 
