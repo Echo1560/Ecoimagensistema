@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { mensajeDeError } from '@/lib/errores'
+import { membreteParaImprimir, type DatosCentro } from '@/features/centro/api'
 import { datosImpresion, type ImpresionOrden } from './api'
 import { TicketRecibo, TicketsTurno } from './Tickets'
 import { Button } from '@/components/ui/button'
@@ -21,7 +22,11 @@ function reglaPagina(contenedor: HTMLElement): string {
 
 /** Botones para imprimir o reimprimir el recibo y los turnos en papel de 80 mm (M1-08). */
 export function ImprimirOrden({ ordenId, conRecibo }: { ordenId: number; conRecibo: boolean }) {
-  const [impresion, setImpresion] = useState<{ que: Que; orden: ImpresionOrden } | null>(null)
+  const [impresion, setImpresion] = useState<{
+    que: Que
+    orden: ImpresionOrden
+    centro: DatosCentro
+  } | null>(null)
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
   const ticket = useRef<HTMLDivElement>(null)
@@ -38,13 +43,14 @@ export function ImprimirOrden({ ordenId, conRecibo }: { ordenId: number; conReci
     setError('')
     setCargando(true)
     try {
-      const orden = await datosImpresion(ordenId)
+      // El membrete se lee en cada impresión: un cambio sale en el siguiente ticket.
+      const [orden, centro] = await Promise.all([datosImpresion(ordenId), membreteParaImprimir()])
       if (que === 'recibo' && !orden.recibo) {
         setError('La orden todavía no tiene recibo.')
         return
       }
       // El ticket debe estar en el DOM antes de abrir el diálogo.
-      flushSync(() => setImpresion({ que, orden }))
+      flushSync(() => setImpresion({ que, orden, centro }))
       if (ticket.current && estilo.current) {
         estilo.current.textContent = reglaPagina(ticket.current)
       }
@@ -96,9 +102,9 @@ export function ImprimirOrden({ ordenId, conRecibo }: { ordenId: number; conReci
               className="ticket-80mm a-imprimir absolute top-0 -left-[9999px] w-[72mm] bg-white text-[12px] leading-snug text-black print:static"
             >
               {impresion.que === 'recibo' ? (
-                <TicketRecibo orden={impresion.orden} />
+                <TicketRecibo orden={impresion.orden} centro={impresion.centro} />
               ) : (
-                <TicketsTurno orden={impresion.orden} />
+                <TicketsTurno orden={impresion.orden} centro={impresion.centro} />
               )}
             </div>
           </>,
