@@ -15,7 +15,7 @@
 --     historial). Admin/dueño, recepción y técnico de LAB. Registra el acceso
 --     (tendencia_lab).
 -- Solo lectura. Funciona igual en la instalación local (sin Realtime).
--- Reversión: supabase/rollbacks/20261221010000_resultados_previos.down.sql
+-- Reversión: supabase/rollbacks/20261221120000_resultados_previos.down.sql
 -- =============================================================================
 
 create function app.valores_validados_lab(p_paciente_id bigint)
