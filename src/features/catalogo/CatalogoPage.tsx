@@ -4,6 +4,7 @@ import { mensajeDeError } from '@/lib/errores'
 import { aMonto, esMontoValido, formatearUSD } from '@/lib/dinero'
 import { useAuth } from '@/features/auth/auth-context'
 import { listarAreas, type Area } from '@/features/usuarios/api'
+import { PerfilesCatalogo } from './PerfilesCatalogo'
 import {
   actualizarServicio,
   cambiarActivoServicio,
@@ -376,6 +377,8 @@ export function CatalogoPage() {
           </table>
         </div>
       )}
+
+      <PerfilesCatalogo servicios={servicios} esAdmin={esAdmin} />
     </section>
   )
 }

@@ -13,6 +13,8 @@ const api = vi.hoisted(() => ({
   subirAdjunto: vi.fn(),
   usuarioActual: vi.fn(),
   listarServicios: vi.fn(),
+  listarPerfiles: vi.fn(),
+  expandirPerfil: vi.fn(),
 }))
 
 vi.mock('./api', () => ({
@@ -24,7 +26,11 @@ vi.mock('./api', () => ({
   subirAdjunto: api.subirAdjunto,
   usuarioActual: api.usuarioActual,
 }))
-vi.mock('@/features/catalogo/api', () => ({ listarServicios: api.listarServicios }))
+vi.mock('@/features/catalogo/api', () => ({
+  listarServicios: api.listarServicios,
+  listarPerfiles: api.listarPerfiles,
+  expandirPerfil: api.expandirPerfil,
+}))
 
 const PACIENTE = {
   id: 7,
@@ -65,6 +71,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   api.cajaActual.mockResolvedValue(CAJA)
   api.listarServicios.mockResolvedValue([SERVICIO])
+  api.listarPerfiles.mockResolvedValue([])
   api.usuarioActual.mockResolvedValue('00000000-0000-4000-8000-000000000002')
 })
 
@@ -139,5 +146,120 @@ describe('NuevaOrden — descuento autorizado', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/autorización del descuento/)
     await waitFor(() => expect(screen.getByLabelText('Clave del Admin')).toHaveValue(''))
     expect(api.registrarPagos).not.toHaveBeenCalled()
+  })
+})
+
+describe('NuevaOrden — perfiles', () => {
+  const PERFIL = {
+    id: 1,
+    nombre: 'Prenatal',
+    activo: true,
+    servicios: [
+      {
+        id: 3,
+        codigo: 'ECO-ABD',
+        nombre: 'Ecografía abdominal',
+        area: 'ECO',
+        precio: 25,
+        activo: true,
+      },
+      { id: 4, codigo: 'LAB-HEM', nombre: 'Hemograma', area: 'LAB', precio: 8.5, activo: true },
+    ],
+  }
+
+  async function buscar(texto: string) {
+    render(<NuevaOrden paciente={PACIENTE} onCerrar={() => undefined} />)
+    const campo = await screen.findByLabelText(/Buscar servicio/)
+    fireEvent.change(campo, { target: { value: texto } })
+    return campo
+  }
+
+  it('muestra el perfil en el buscador y, al elegirlo, agrega sus servicios con precio vigente', async () => {
+    api.listarPerfiles.mockResolvedValue([PERFIL])
+    api.expandirPerfil.mockResolvedValue({
+      perfil_id: 1,
+      nombre: 'Prenatal',
+      servicios: [
+        {
+          id: 3,
+          codigo: 'ECO-ABD',
+          nombre: 'Ecografía abdominal',
+          area: 'ECO',
+          precio: 30,
+          tiempo_entrega: 'RUTINA',
+        },
+        {
+          id: 4,
+          codigo: 'LAB-HEM',
+          nombre: 'Hemograma',
+          area: 'LAB',
+          precio: 8.5,
+          tiempo_entrega: 'RUTINA',
+        },
+      ],
+      omitidos: [{ id: 5, codigo: 'LAB-OLD', nombre: 'Examen retirado' }],
+    })
+    await buscar('prenatal')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Perfil Prenatal' }))
+
+    const lista = await screen.findByRole('list', { name: 'Servicios de la orden' })
+    expect(lista).toHaveTextContent('Ecografía abdominal')
+    expect(lista).toHaveTextContent('$30,00')
+    expect(lista).toHaveTextContent('Hemograma')
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Examen retirado no se agregó porque está desactivado.',
+    )
+    expect(api.expandirPerfil).toHaveBeenCalledWith(1)
+
+    // Se pueden quitar uno por uno.
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar Hemograma' }))
+    expect(screen.queryByText('Hemograma')).not.toBeInTheDocument()
+  })
+
+  it('no duplica servicios que ya están en la orden', async () => {
+    api.listarPerfiles.mockResolvedValue([PERFIL])
+    api.expandirPerfil.mockResolvedValue({
+      perfil_id: 1,
+      nombre: 'Prenatal',
+      servicios: [
+        {
+          id: 3,
+          codigo: 'ECO-ABD',
+          nombre: 'Ecografía abdominal',
+          area: 'ECO',
+          precio: 25,
+          tiempo_entrega: 'RUTINA',
+        },
+      ],
+      omitidos: [],
+    })
+    const campo = await buscar('ECO-ABD')
+    fireEvent.keyDown(campo, { key: 'Enter' })
+    fireEvent.change(campo, { target: { value: 'prenatal' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Perfil Prenatal' }))
+
+    await screen.findByText(/no agregó servicios nuevos/)
+    expect(screen.getAllByText('Ecografía abdominal')).toHaveLength(1)
+  })
+
+  it('si el perfil ya no está disponible, muestra el error y no agrega nada', async () => {
+    api.listarPerfiles.mockResolvedValue([PERFIL])
+    api.expandirPerfil.mockRejectedValue(new ErrorApp('PERFIL_NO_DISPONIBLE'))
+    await buscar('prenatal')
+    fireEvent.click(await screen.findByRole('button', { name: 'Perfil Prenatal' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /perfil no existe o está desactivado/,
+    )
+    expect(screen.queryByRole('list', { name: 'Servicios de la orden' })).not.toBeInTheDocument()
+  })
+
+  it('si los perfiles no cargan, la orden sigue funcionando con servicios sueltos', async () => {
+    api.listarPerfiles.mockRejectedValue(new ErrorApp('SIN_CONEXION'))
+    const campo = await buscar('ECO-ABD')
+    fireEvent.keyDown(campo, { key: 'Enter' })
+    expect(await screen.findByRole('list', { name: 'Servicios de la orden' })).toHaveTextContent(
+      'Ecografía abdominal',
+    )
   })
 })
