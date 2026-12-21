@@ -974,10 +974,10 @@ Anula una orden con motivo en **una transacción** (RF-17, P-11, RNF-07). Nada s
 
 Tabla `medico` (nombres, especialidad, teléfono, institución, activo; `clave` normalizada única entre los vigentes). Solo se escribe con RPC; admin, dueño y recepción la leen. Toda alta, edición y fusión queda en `audit_log`.
 
-| RPC | Roles | Qué hace |
-| --- | --- | --- |
-| `crear_medico(p_nombres, p_especialidad, p_telefono, p_institucion) → jsonb` | admin, dueño, recepción | Crea el médico o devuelve el existente de la misma clave (`creado: false`). `ESTADO_INVALIDO` si el existente está desactivado |
-| `actualizar_medico(p_id, p_nombres, p_especialidad, p_telefono, p_institucion, p_activo) → jsonb` | admin, dueño | Edita o desactiva. `DUPLICADO` si el nombre choca con otro (hay que fusionar) |
-| `fusionar_medicos(p_origen_id, p_destino_id, p_motivo) → jsonb` | admin, dueño | Reasigna las órdenes del duplicado al destino y lo desactiva. `{origen_id, destino_id, ordenes_reasignadas}` |
-| `buscar_medicos(p_texto, p_limite = 10, p_incluir_inactivos = false)` | admin, dueño, recepción (RLS) | Autocompletar: sin tildes ni «Dr.»; primero los que empiezan con el texto |
-| `reporte_medicos(p_desde, p_hasta)` | admin, dueño | Por médico: órdenes, estudios e ingresos cobrados por área (reparto del Panel, sin anuladas). `medico_id` NULL = «Sin médico» |
+| RPC                                                                                               | Roles                         | Qué hace                                                                                                                       |
+| ------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `crear_medico(p_nombres, p_especialidad, p_telefono, p_institucion) → jsonb`                      | admin, dueño, recepción       | Crea el médico o devuelve el existente de la misma clave (`creado: false`). `ESTADO_INVALIDO` si el existente está desactivado |
+| `actualizar_medico(p_id, p_nombres, p_especialidad, p_telefono, p_institucion, p_activo) → jsonb` | admin, dueño                  | Edita o desactiva. `DUPLICADO` si el nombre choca con otro (hay que fusionar)                                                  |
+| `fusionar_medicos(p_origen_id, p_destino_id, p_motivo) → jsonb`                                   | admin, dueño                  | Reasigna las órdenes del duplicado al destino y lo desactiva. `{origen_id, destino_id, ordenes_reasignadas}`                   |
+| `buscar_medicos(p_texto, p_limite = 10, p_incluir_inactivos = false)`                             | admin, dueño, recepción (RLS) | Autocompletar: sin tildes ni «Dr.»; primero los que empiezan con el texto                                                      |
+| `reporte_medicos(p_desde, p_hasta)`                                                               | admin, dueño                  | Por médico: órdenes, estudios e ingresos cobrados por área (reparto del Panel, sin anuladas). `medico_id` NULL = «Sin médico»  |
