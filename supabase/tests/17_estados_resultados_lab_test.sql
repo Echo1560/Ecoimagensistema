@@ -183,7 +183,7 @@ select throws_ok($$ select public.guardar_resultados(pg_temp.est('ALAB'), '{}') 
 
 -- CA2: 13,0 es normal en la mujer y bajo en el hombre
 select is(pg_temp.valor(public.guardar_resultados(pg_temp.est('ALAB'), '[{"codigo":"hgb","valor":"13,0"}]'), 'HGB'),
-  '{"codigo":"HGB","valor":"13.0","fuera_rango":false,"bandera":null}'::jsonb, 'CA2: 13,0 normal en mujer adulta');
+  '{"codigo":"HGB","valor":"13.0","fuera_rango":false,"bandera":null,"critico":null}'::jsonb, 'CA2: 13,0 normal en mujer adulta');
 select is(public.cambiar_estado(pg_temp.est('BLAB'), 'EN_PROCESO') ->> 'estado', 'EN_PROCESO', 'B se inicia');
 select is(pg_temp.valor(public.guardar_resultados(pg_temp.est('BLAB'), '[{"codigo":"HGB","valor":"13.0"}]'), 'HGB') ->> 'bandera',
   'BAJO', 'CA2: 13.0 fuera de rango (BAJO) en hombre adulto');
@@ -194,7 +194,7 @@ select is(pg_temp.valor(public.guardar_resultados(pg_temp.est('CLAB'), '[{"codig
   'ALTO', 'CA2: 15 fuera de rango (ALTO) en una niña de 12 meses');
 select is(pg_temp.valor(public.guardar_resultados(pg_temp.est('ALAB'),
     '[{"codigo":"PLT","valor":"250000","origen":"EQUIPO","equipo":"Equipo ficticio"},{"codigo":"NIT","valor":"positivo"}]'), 'NIT'),
-  '{"codigo":"NIT","valor":"Positivo","fuera_rango":true,"bandera":"ANORMAL"}'::jsonb, 'opción anormal marcada');
+  '{"codigo":"NIT","valor":"Positivo","fuera_rango":true,"bandera":"ANORMAL","critico":null}'::jsonb, 'opción anormal marcada');
 select is(pg_temp.valor(public.guardar_resultados(pg_temp.est('ALAB'), '[{"codigo":"NIT","valor":""}]'), 'NIT') -> 'valor',
   'null'::jsonb, 'un valor vacío borra el anterior');
 select is(pg_temp.valor(public.resultados_estudio(pg_temp.est('ALAB')) -> 'parametros', 'PLT') -> 'fuera_rango',

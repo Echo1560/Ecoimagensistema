@@ -48,6 +48,7 @@ jobs:
               - 'supabase/**'
               - 'src/types/db.ts'
               - 'scripts/sql-vault-limpieza.sh'
+              - 'scripts/check-migraciones.sh'
               - '.github/workflows/ci.yml'
             deploy_local:
               - 'deploy/local/**'
@@ -195,10 +196,25 @@ jobs:
           path: test-results/
           retention-days: 7
 
+  migraciones:
+    # Solo PR: una migración con marca de tiempo <= la última de la rama base rompe el deploy (supabase db push).
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.db == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: bash scripts/check-migraciones.sh
+        env:
+          BASE_REF: ${{ github.base_ref }}
+
   # Check único y estable para branch protection (pasa si los jobs omitidos no aplican).
   ci-ok:
     if: always()
-    needs: [changes, frontend, db, functions, deploy-local, e2e]
+    needs: [changes, frontend, db, migraciones, functions, deploy-local, e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Fallar si algo no terminó en success o skipped

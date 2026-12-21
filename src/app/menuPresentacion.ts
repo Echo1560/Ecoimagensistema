@@ -4,6 +4,7 @@ import {
   BookOpen,
   CalendarDays,
   Building2,
+  Siren,
   FileSpreadsheet,
   LayoutDashboard,
   ClipboardList,
@@ -47,6 +48,7 @@ export const PRESENTACION: Record<string, Presentacion> = {
   '/egresos': { icono: Receipt, grupo: 'Atención' },
   '/estudios': { icono: FlaskConical, grupo: 'Resultados' },
   '/bandeja': { icono: Inbox, grupo: 'Resultados' },
+  '/criticos': { icono: Siren, grupo: 'Resultados' },
   '/catalogo': { icono: ClipboardList, grupo: 'Gestión' },
   '/inventario': { icono: Package, grupo: 'Gestión' },
   '/recetas': { icono: BookOpen, grupo: 'Gestión' },
@@ -57,6 +59,7 @@ export const PRESENTACION: Record<string, Presentacion> = {
   '/estado-resultados': { icono: BarChart3, grupo: 'Gestión' },
   '/usuarios': { icono: Users, grupo: 'Gestión' },
   '/auditoria': { icono: ScrollText, grupo: 'Gestión' },
+  '/configuracion/limites-criticos': { icono: Siren, grupo: 'Configuración' },
   '/configuracion/centro': { icono: Building2, grupo: 'Configuración' },
   '/configuracion/importar': { icono: FileSpreadsheet, grupo: 'Configuración' },
 }
