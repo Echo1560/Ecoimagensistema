@@ -98,6 +98,8 @@ Además:
 - **Acciones en cada turno:** **Cobrar** si está por pagar, **Entregar resultado** si está listo y **Reimprimir ticket**. Cada una abre la ficha del paciente en Recepción.
 - **Listos para entregar:** botón de un clic que deja en la lista solo los turnos listos, con su contador.
 - **Colores por área:** el código del turno (`LAB-003`) lleva el color de su área, también en el ticket. El nombre del área siempre está escrito.
+- **Llamar y «No se presentó»:** **Llamar** avisa en la pantalla de la sala (se puede repetir con **Volver a llamar**) y el turno muestra «Llamado hace X min». **No se presentó** saca el turno de la cola y lo deja aparte, en «No se presentaron»; **Deshacer** lo devuelve a la cola. Todo queda auditado. El técnico también tiene **Llamar** en su Bandeja.
+- **Pantalla de sala (`/sala`):** abra esa dirección en la TV con una cuenta de Recepción. Muestra en grande el último turno llamado, con su área y color, más los 5 últimos. **Nunca muestra nombres**, solo códigos. Se actualiza sola cada 4 segundos. Pulse **Activar sonido** una vez (el navegador lo exige) y sonará un aviso en cada llamado nuevo. Funciona sin internet.
 - **Atajo F8:** abre Turnos del día desde cualquier pantalla (**?** muestra todos los atajos). En el **Inicio** de Recepción, la tarjeta **En espera** muestra cuántos esperan en cada área y lleva a esta pantalla.
 
 La pantalla se actualiza sola cada pocos segundos; no hace falta recargar.

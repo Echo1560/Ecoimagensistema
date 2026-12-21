@@ -83,12 +83,19 @@ export interface ColumnaCola {
   enEspera: TurnoDia[]
   porPagar: TurnoDia[]
   atendidos: TurnoDia[]
+  /** «No se presentó»: fuera de la cola, con opción de deshacer. */
+  ausentes: TurnoDia[]
 }
 
 /** Una columna por área: En atención, En espera (solo pagados) por número, Por pagar y ya atendidos. */
 export function armarCola(turnos: TurnoDia[]): ColumnaCola[] {
   return AREAS_TURNO.map(({ codigo, nombre }) => {
-    const delArea = turnos.filter((t) => t.area === codigo).sort((a, b) => a.numero - b.numero)
+    const delArea = turnos
+      .filter((t) => t.area === codigo && !t.no_se_presento_at)
+      .sort((a, b) => a.numero - b.numero)
+    const ausentes = turnos
+      .filter((t) => t.area === codigo && t.no_se_presento_at)
+      .sort((a, b) => a.numero - b.numero)
     const de = (...estados: string[]) => delArea.filter((t) => estados.includes(t.estado ?? ''))
     return {
       area: codigo,
@@ -97,6 +104,7 @@ export function armarCola(turnos: TurnoDia[]): ColumnaCola[] {
       enEspera: de('EN_ESPERA'),
       porPagar: de('POR_PAGAR'),
       atendidos: de('LISTO', 'ENTREGADO', 'ANULADO'),
+      ausentes,
     }
   })
 }
@@ -119,6 +127,13 @@ export const CLASE_AREA: Record<string, string> = {
   ECO: 'bg-area-eco text-area-eco-fg',
   RX: 'bg-area-rx text-area-rx-fg',
   DEN: 'bg-area-den text-area-den-fg',
+}
+
+/** «Llamado hace X min», o `null` si nunca se llamó. */
+export function llamadoHace(t: Pick<TurnoDia, 'llamado_at'>, ahora: number): string | null {
+  if (!t.llamado_at) return null
+  const min = Math.max(0, Math.floor((ahora - new Date(t.llamado_at).getTime()) / 60_000))
+  return min < 1 ? 'Llamado hace menos de 1 min' : `Llamado hace ${min} min`
 }
 
 const SIN_ESPERA = ['ENTREGADO', 'ANULADO']
@@ -144,8 +159,11 @@ export function listosParaEntregar(turnos: TurnoDia[]): TurnoDia[] {
 }
 
 /** «En espera» (solo pagados) por área, para la tarjeta del Inicio. */
-export function esperaPorArea(turnos: Pick<TurnoDia, 'area' | 'estado'>[]): Record<string, number> {
+export function esperaPorArea(
+  turnos: (Pick<TurnoDia, 'area' | 'estado'> & { no_se_presento_at?: string | null })[],
+): Record<string, number> {
   const r: Record<string, number> = { LAB: 0, ECO: 0, RX: 0, DEN: 0 }
-  for (const t of turnos) if (t.estado === 'EN_ESPERA') r[t.area] = (r[t.area] ?? 0) + 1
+  for (const t of turnos)
+    if (t.estado === 'EN_ESPERA' && !t.no_se_presento_at) r[t.area] = (r[t.area] ?? 0) + 1
   return r
 }

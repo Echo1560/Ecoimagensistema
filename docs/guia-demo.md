@@ -138,7 +138,8 @@ Para imprimir en la impresora térmica real, siga la sección _Impresora térmic
 1. Menú **Turnos del día**. En **Lista** debe verse el turno de Laboratorio y el de Ecografía recién creados, en **En espera**, y los contadores arriba.
 2. Pestaña **Cola**: cada área tiene su columna y el primer turno en espera lleva la marca **Siguiente**.
 3. Entre como técnico, inicie un estudio y vuelva a esta pantalla: el turno pasa a **En atención** sin recargar.
-4. Pruebe el botón **Listos para entregar**, las acciones de cada turno, el atajo **F8** y la tarjeta **En espera** del Inicio de Recepción.
+4. Abra `/sala` en otra pestaña (o en la TV), pulse **Activar sonido**, y en Turnos del día pulse **Llamar** en un turno: en menos de 5 segundos aparece en grande en la sala y suena el aviso. Pruebe **No se presentó** y **Deshacer**.
+5. Pruebe el botón **Listos para entregar**, las acciones de cada turno, el atajo **F8** y la tarjeta **En espera** del Inicio de Recepción.
 
 ### Informe de ecografía con plantilla
 

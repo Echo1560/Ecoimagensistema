@@ -15,7 +15,7 @@
 --   * El enlace de resultados del paciente (app.informe_lab_vigente) devuelve el
 --     informe firmado de los estudios de imagen.
 -- El informe sigue siendo opcional: un estudio puede completarse solo con archivo.
--- Reversión: supabase/rollbacks/20261221060000_informes_imagen.down.sql
+-- Reversión: supabase/rollbacks/20261221070000_informes_imagen.down.sql
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------

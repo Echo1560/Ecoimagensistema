@@ -25,6 +25,7 @@ import { ResultadosPacientePage } from '@/features/resultados-paciente/Resultado
 import { PanelNegocioPage } from '@/features/panel/PanelNegocioPage'
 import { InicioPage } from '@/features/inicio/InicioPage'
 import { UiShowcasePage } from '@/app/UiShowcasePage'
+import { SalaPage } from '@/features/sala/SalaPage'
 import { TurnosPage } from '@/features/turnos/TurnosPage'
 import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 
@@ -63,6 +64,10 @@ export function AppRoutes() {
       {/* Pública, sin sesión: enlace de resultados del paciente (M6-02). */}
       <Route path="/r/:token" element={<ResultadosPacientePage />} />
       <Route element={<RutaProtegida />}>
+        {/* Pantalla de TV de la sala de espera: sin menú, con cuenta de Recepción. */}
+        <Route element={<RutaProtegida roles={['admin', 'dueno', 'recepcion']} />}>
+          <Route path="sala" element={<SalaPage />} />
+        </Route>
         <Route element={<AppLayout />}>
           <Route index element={<InicioPage />} />
           <Route element={<RutaProtegida roles={['admin', 'dueno', 'recepcion']} />}>
