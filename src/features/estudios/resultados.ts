@@ -1,4 +1,5 @@
 export type Bandera = 'BAJO' | 'ALTO' | 'ANORMAL' | null
+export type Critico = 'BAJO' | 'ALTO' | null
 
 export interface ParametroResultado {
   codigo: string
@@ -14,6 +15,10 @@ export interface ParametroResultado {
   valor: string | null
   fuera_rango: boolean | null
   bandera: Bandera
+  /** Límites críticos aplicables (null = el parámetro no los tiene). */
+  critico_bajo?: number | string | null
+  critico_alto?: number | string | null
+  critico?: Critico
   origen: string | null
   equipo: string | null
 }
@@ -24,6 +29,22 @@ export interface VersionFirmada {
   validado_at: string
   validado_nombre: string
   validado_registro: string | null
+}
+
+export type MedioAviso = 'TELEFONO' | 'PRESENCIAL' | 'WHATSAPP'
+
+export const ETIQUETA_MEDIO: Record<MedioAviso, string> = {
+  TELEFONO: 'Teléfono',
+  PRESENCIAL: 'Presencial',
+  WHATSAPP: 'WhatsApp',
+}
+
+/** A quién se avisó de los valores críticos de una versión del informe. */
+export interface NotificacionCritico {
+  notificado_a: string
+  medio: MedioAviso
+  notificado_at: string
+  registrado_nombre: string | null
 }
 
 export interface ResultadosEstudio {
@@ -37,6 +58,7 @@ export interface ResultadosEstudio {
   validado_nombre: string | null
   validado_registro: string | null
   versiones: VersionFirmada[]
+  notificacion_critico?: NotificacionCritico | null
   parametros: ParametroResultado[]
 }
 
@@ -69,6 +91,28 @@ export function banderaLocal(p: ParametroResultado, valor: string): Bandera {
   if (min !== null && n < min) return 'BAJO'
   if (max !== null && n > max) return 'ALTO'
   return null
+}
+
+/**
+ * Vista previa del valor crítico mientras se escribe (el servidor recalcula y manda).
+ * Un valor igual al límite no es crítico; un límite (`<0.5`) no se evalúa.
+ */
+export function criticoLocal(p: ParametroResultado, valor: string): Critico {
+  if (p.tipo !== 'NUMERICO') return null
+  const n = numero(valor)
+  if (n === null) return null
+  const bajo = p.critico_bajo != null ? Number(p.critico_bajo) : null
+  const alto = p.critico_alto != null ? Number(p.critico_alto) : null
+  if (bajo !== null && n < bajo) return 'BAJO'
+  if (alto !== null && n > alto) return 'ALTO'
+  return null
+}
+
+/** Crítico efectivo: el del servidor si el valor no cambió; la vista previa si se está editando. */
+export function criticoDe(p: ParametroResultado, valorActual: string): Critico {
+  const guardado = p.valor ?? ''
+  if (valorActual.trim() === guardado.trim()) return p.critico ?? null
+  return criticoLocal(p, valorActual)
 }
 
 export const ETIQUETA_BANDERA: Record<string, string> = {
@@ -110,6 +154,14 @@ export function faltantes(
   valores: Record<string, string>,
 ): ParametroResultado[] {
   return parametros.filter((p) => p.obligatorio && (valores[p.codigo] ?? '').trim() === '')
+}
+
+/** Parámetros con valor crítico (para pedir el aviso antes de validar). */
+export function criticosDe(
+  parametros: ParametroResultado[],
+  valores: Record<string, string>,
+): ParametroResultado[] {
+  return parametros.filter((p) => criticoDe(p, valores[p.codigo] ?? '') !== null)
 }
 
 export function fechaHora(iso: string): string {

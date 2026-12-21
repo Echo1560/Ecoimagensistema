@@ -19,6 +19,8 @@ export interface EstudioHistorial {
   entregado_at: string | null
   /** Informe de laboratorio firmado (COMPLETADO/ENTREGADO); lo decide la BD para todos los roles. */
   tiene_resultados: boolean
+  /** Informe redactado y firmado de un estudio de imagen (Eco, RX, Dental). */
+  tiene_informe?: boolean
   archivos: ArchivoHistorial[]
 }
 
