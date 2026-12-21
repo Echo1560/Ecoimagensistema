@@ -238,3 +238,15 @@ Estas pruebas **no se pueden hacer desde la fábrica del software**: solo en el 
 - [ ] Guardar `ECO_RESPALDO_CLAVE` y el `.env` **fuera** del servidor.
 - [ ] Crear los usuarios reales desde **Usuarios** y **retirar** cualquier usuario demo (`@ejemplo.test`).
 - [ ] Comprobar en **Auditoría** que aparecen los accesos de la prueba.
+
+## Usar el panel desde el celular (app instalable)
+
+El **Panel del negocio** y **Inicio** se adaptan a pantallas de 360 a 430 px. El trabajo clínico (órdenes, resultados, inventario) sigue pensado para el PC.
+
+**Instalarla como app** (se abre a pantalla completa y con su icono):
+
+- **Android (Chrome):** abra la dirección del sistema, toque el menú ⋮ → **Instalar app** (o **Agregar a la pantalla principal**).
+- **iPhone (Safari):** abra la dirección, toque **Compartir** → **Agregar a inicio**. Debe ser Safari.
+- En la instalación local, el celular debe confiar primero en el certificado de la red (ver [instalación local](instalacion-local.md), paso «Certificado de la red»); sin él, el navegador no ofrece instalar.
+
+**Sin conexión:** la app solo guarda en el teléfono los archivos de la interfaz (diseño, iconos, letras). **Nunca** guarda datos de pacientes, ventas ni respuestas del sistema. Si se pierde la conexión verá un aviso «Sin conexión» y las cifras no se actualizan; al volver la conexión, recargue.
