@@ -693,3 +693,19 @@ erDiagram
 - **Se encola por trigger**, en la transacción que la origina: `orden_notificar_turno` (AFTER INSERT en `orden`) y `estudio_notificar_resultado` (al pasar a `COMPLETADO`), solo si el paciente tiene correo. Únicas por orden (TURNO) y por estudio (RESULTADO) y canal. Los triggers son `SECURITY DEFINER` porque quien firma el estudio (técnico) no ve el correo del paciente.
 - **Despacho**: `app.despachar_notificaciones()` (pg_cron cada 2 min, como sistema) envía por pg_net a la Edge Function `enviar-notificaciones` y, en la pasada siguiente, lee `net._http_response`: `200` → `ENVIADA`, `422` → `FALLIDA`, otro código o sin respuesta → `PENDIENTE` con espera 1, 2, 4… hasta 60 min, hasta `vence_at` (TURNO 2 días, RESULTADO 7). La función no escribe en la BD, así que no necesita `x-actor-id` (§9).
 - El mensaje no lleva valores clínicos: solo paciente, orden, turnos y servicio. Detalle y operación: [notificaciones.md](notificaciones.md).
+
+## 24. Perfiles de exámenes (TITA-245)
+
+- **`public.perfil_examen`** (nombre único sin distinguir mayúsculas, `activo`) y **`public.perfil_examen_servicio`** (`perfil_id`, `servicio_id`, `activo`; único por par). Un perfil **solo agrupa** servicios: no tiene precio propio ni descuento; cada servicio cobra su precio vigente (P-13) y el total es la suma.
+- Sin borrado: quitar un servicio de un perfil deja su línea con `activo = false`. Auditadas.
+- Lectura: todo usuario activo. Escritura: nadie directo; solo `guardar_perfil_examen` (admin y dueño), que deja los servicios del perfil exactamente como la lista recibida. No se puede **agregar** un servicio desactivado (sí se conserva si ya estaba).
+- Recepción usa `expandir_perfil_examen`: devuelve los servicios activos con su precio vigente y, aparte, los desactivados (`omitidos`) para avisar. La orden se crea con `crear_orden(p_servicios)` como siempre, así que es idéntica a agregar los servicios uno a uno (pgTAP `37_perfil_examen_test.sql`).
+- Perfiles iniciales en la migración (datos de referencia): Perfil lipídico, Prenatal, Control diabético, Hepático y Renal. Se ajustan desde el Catálogo.
+
+```mermaid
+erDiagram
+  perfil_examen ||--o{ perfil_examen_servicio : "perfil_id"
+  servicio ||--o{ perfil_examen_servicio : "servicio_id"
+  perfil_examen { bigint id PK text nombre UK bool activo }
+  perfil_examen_servicio { bigint id PK bigint perfil_id FK bigint servicio_id FK bool activo }
+```

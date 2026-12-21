@@ -67,6 +67,7 @@ Sin caja abierta **no se puede cobrar**.
 
 1. En la ficha, botón **Nueva orden (F5)**.
 2. En **Buscar servicio**, escriba el código o el nombre (por ejemplo `LAB-BH`) y pulse Enter. Repita por cada estudio. El total se calcula solo. Para quitar uno, botón **Quitar**.
+   - **Perfiles:** el buscador también muestra los perfiles (por ejemplo «Prenatal», marcados como **Perfil**). Al elegir uno se agregan todos sus servicios con el precio de hoy; luego puede quitar los que no necesite. Si algún servicio del perfil está desactivado, no se agrega y se le avisa.
 3. **Descuento**: déjelo vacío. Si hay que dar uno, necesita la autorización del administrador.
 4. Escriba cómo paga el paciente (se pueden **combinar** las dos formas):
    - **Efectivo recibido (USD)**: lo que entrega el paciente. El sistema muestra el **Vuelto**.
@@ -178,6 +179,8 @@ Menú **Configuración** → **Datos del centro** (Administrador y Dueño). Escr
 ### Catálogo de servicios
 
 Menú **Catálogo** → **Nuevo servicio**: código, nombre, área y precio. Un cambio de precio **no** altera las órdenes ya cobradas.
+
+**Perfiles de laboratorio** (misma pantalla, debajo de la lista): agrupan servicios para elegirlos de un clic en Recepción. Administrador y Dueño usan **Nuevo perfil** o **Editar**: nombre, activo y los servicios que incluye (de cualquier área). El perfil no tiene precio propio ni descuento: cada servicio conserva su precio y el total es la suma. Recepción solo los consulta.
 
 ### Alertas, proveedores y recetas
 
