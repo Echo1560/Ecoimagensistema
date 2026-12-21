@@ -41,11 +41,11 @@ for (const tema of ['claro', 'noche'] as const) {
     await page.waitForLoadState('networkidle')
     let r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
-    await page.getByRole('button', { name: 'Cerrar sesión' }).click()
 
-    // 2. Recepción agenda con registro rápido en un cupo de la noche.
-    await entrar(page, 'recepcion@ejemplo.test')
+    // 2. Se agenda con registro rápido en un cupo de la noche.
+    // Con el mismo usuario: la caja de Recepción la usa el flujo completo y no se comparte.
     await page.getByRole('link', { name: 'Agenda de citas' }).click()
+    await page.getByRole('button', { name: 'Hoy' }).click()
     await page
       .getByRole('button', { name: new RegExp(`(Agendar|Forzar cita) a las ${CUPO[tema]}`) })
       .click()
