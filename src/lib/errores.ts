@@ -21,6 +21,8 @@ export const MENSAJES_POR_CODIGO = {
   NO_ENCONTRADO: 'No se encontró el registro solicitado.',
   DUPLICADO: 'Ya existe un registro con esos datos.',
   EN_USO: 'El registro está relacionado con otros datos y no se puede modificar de esa forma.',
+  IMPORTACION_CON_ERRORES:
+    'El archivo tiene filas con errores; no se aplicó nada. Corríjalas y vuelva a intentar.',
   ESTADO_INVALIDO: 'La operación no se puede realizar en el estado actual del registro.',
   // Pacientes (M1-01)
   CEDULA_INVALIDA:

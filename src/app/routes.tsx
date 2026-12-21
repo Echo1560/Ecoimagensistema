@@ -5,6 +5,7 @@ import { AuditoriaPage } from '@/features/auditoria/AuditoriaPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { CajaPage } from '@/features/caja/CajaPage'
 import { RutaProtegida } from '@/features/auth/RutaProtegida'
+import { ImportarPage } from '@/features/importar/ImportarPage'
 import { DatosCentroPage } from '@/features/centro/DatosCentroPage'
 import { CatalogoPage } from '@/features/catalogo/CatalogoPage'
 import { EgresosPage } from '@/features/egresos/EgresosPage'
@@ -88,6 +89,7 @@ export function AppRoutes() {
             <Route path="auditoria" element={<AuditoriaPage />} />
           </Route>
           <Route element={<RutaProtegida roles={['admin', 'dueno']} />}>
+            <Route path="configuracion/importar" element={<ImportarPage />} />
             <Route path="panel" element={<PanelNegocioPage />} />
             <Route path="estado-resultados" element={<EstadoResultadosPage />} />
             <Route path="alertas" element={<AlertasPage />} />
