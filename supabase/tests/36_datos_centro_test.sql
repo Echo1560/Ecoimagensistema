@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(37);
+select plan(38);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-d241-000000000001', 'admin.t241@ejemplo.test'),
@@ -76,8 +76,8 @@ select is((select count(*)::int from public.datos_centro), 0, 'un usuario inacti
 select pg_temp.como('00000000-0000-4000-d241-000000000003');
 select throws_ok($$ select public.actualizar_datos_centro('Centro Recepción') $$,
   '42501', null, 'recepción no edita');
-select is_empty($$ update public.datos_centro set nombre_comercial = 'X' returning 1 $$,
-  'recepción no edita la tabla directamente') ;
+select throws_ok($$ update public.datos_centro set nombre_comercial = 'X' $$,
+  '42501', null, 'recepción no edita la tabla directamente');
 select pg_temp.como('00000000-0000-4000-d241-000000000004');
 select throws_ok($$ select public.actualizar_datos_centro('Centro Técnico') $$,
   '42501', null, 'el técnico no edita');
@@ -93,7 +93,7 @@ select is(
 select is((select correo from public.datos_centro), 'centro@ejemplo.test', 'el correo se guarda en minúsculas');
 select is((select updated_by::text from public.datos_centro), '00000000-0000-4000-d241-000000000001',
   'queda quién editó');
-select ok(exists (select 1 from public.audit_log where tabla = 'datos_centro' and accion = 'UPDATE'),
+select ok(exists (select 1 from public.audit_log where tabla = 'public.datos_centro' and accion = 'UPDATE'),
   'la edición queda en auditoría');
 
 select pg_temp.como('00000000-0000-4000-d241-000000000002');

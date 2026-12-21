@@ -105,9 +105,9 @@ create table public.datos_centro (
   correo           text
                    constraint datos_centro_correo_valido check (correo ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' and length(correo) <= 120),
   logo_ruta        text
-                   constraint datos_centro_logo_ruta_valida check (app.datos_centro_logo_ruta_valida(logo_ruta, false)),
+                   constraint datos_centro_logo_ruta_valida check (logo_ruta is null or app.datos_centro_logo_ruta_valida(logo_ruta, false)),
   logo_mono_ruta   text
-                   constraint datos_centro_logo_mono_ruta_valida check (app.datos_centro_logo_ruta_valida(logo_mono_ruta, true)),
+                   constraint datos_centro_logo_mono_ruta_valida check (logo_mono_ruta is null or app.datos_centro_logo_ruta_valida(logo_mono_ruta, true)),
   created_at       timestamptz not null default now(),
   updated_at       timestamptz not null default now(),
   updated_by       uuid references auth.users (id) on delete restrict,
