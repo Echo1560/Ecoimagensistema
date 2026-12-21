@@ -2,10 +2,13 @@ import {
   BarChart3,
   BellRing,
   BookOpen,
+  Building2,
+  LayoutDashboard,
   ClipboardList,
   FlaskConical,
   Home,
   Inbox,
+  ListOrdered,
   Package,
   ScrollText,
   Truck,
@@ -16,9 +19,14 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-export type GrupoMenu = 'Atención' | 'Resultados' | 'Gestión'
+export type GrupoMenu = 'Atención' | 'Resultados' | 'Gestión' | 'Configuración'
 
-export const ORDEN_GRUPOS: readonly GrupoMenu[] = ['Atención', 'Resultados', 'Gestión']
+export const ORDEN_GRUPOS: readonly GrupoMenu[] = [
+  'Atención',
+  'Resultados',
+  'Gestión',
+  'Configuración',
+]
 
 interface Presentacion {
   icono: LucideIcon
@@ -30,6 +38,7 @@ interface Presentacion {
 export const PRESENTACION: Record<string, Presentacion> = {
   '/': { icono: Home },
   '/recepcion': { icono: UserRound, grupo: 'Atención' },
+  '/turnos': { icono: ListOrdered, grupo: 'Atención' },
   '/caja': { icono: Wallet, grupo: 'Atención' },
   '/egresos': { icono: Receipt, grupo: 'Atención' },
   '/estudios': { icono: FlaskConical, grupo: 'Resultados' },
@@ -39,7 +48,9 @@ export const PRESENTACION: Record<string, Presentacion> = {
   '/recetas': { icono: BookOpen, grupo: 'Gestión' },
   '/proveedores': { icono: Truck, grupo: 'Gestión' },
   '/alertas': { icono: BellRing, grupo: 'Gestión' },
+  '/panel': { icono: LayoutDashboard, grupo: 'Gestión' },
   '/estado-resultados': { icono: BarChart3, grupo: 'Gestión' },
   '/usuarios': { icono: Users, grupo: 'Gestión' },
   '/auditoria': { icono: ScrollText, grupo: 'Gestión' },
+  '/configuracion/centro': { icono: Building2, grupo: 'Configuración' },
 }
