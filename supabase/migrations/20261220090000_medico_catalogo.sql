@@ -34,7 +34,7 @@ as $$
            btrim(regexp_replace(
              translate(lower(p_nombre), 'áéíóúàèìòùäëïöüâêîôûñç', 'aeiouaeiouaeiouaeiounc'),
              '[^a-z0-9]+', ' ', 'g')),
-           '^((dra|dr|dres|doctora|doctor) )+', '')), '')
+           '^((dra|dr|dres|doctora|doctor)( |$))+', '')), '')
 $$;
 comment on function app.clave_medico(text) is 'Clave de comparación del nombre de un médico: minúsculas, sin tildes ni puntuación y sin el título (Dr., Dra., Doctor, Doctora). «Dr. Pérez» = «Dr Perez» = «perez». NULL si no queda nada.';
 revoke execute on function app.clave_medico(text) from public, anon;
@@ -96,6 +96,9 @@ select app.habilitar_auditoria('public.medico');
 
 revoke all on public.medico from anon, authenticated;
 grant select on public.medico to authenticated;
+-- Secuencia de identidad: solo usage (sin setval), como en 20261219060000.
+revoke all on sequence public.medico_id_seq from anon, authenticated;
+grant usage on sequence public.medico_id_seq to authenticated;
 alter table public.medico enable row level security;
 
 -- Admin, dueño (cumple 'admin') y recepción. El técnico no lo necesita: la
@@ -417,10 +420,12 @@ begin
     join public.orden o on o.id = mv.orden_id
     group by o.medico_id
   ), filas as (
-    select coalesce(e.medico_id, i.medico_id) as mid, e.ordenes, e.estudios, e.lab, e.eco, e.rx, e.den,
+    select nullif(k.mid, 0) as mid, e.ordenes, e.estudios, e.lab, e.eco, e.rx, e.den,
            i.total, i.lab as ilab, i.eco as ieco, i.rx as irx, i.den as iden
-    from est e
-    full join ing i on i.medico_id is not distinct from e.medico_id
+    from (select coalesce(x.medico_id, 0) as mid from est x
+          union select coalesce(y.medico_id, 0) from ing y) k
+    left join est e on coalesce(e.medico_id, 0) = k.mid
+    left join ing i on coalesce(i.medico_id, 0) = k.mid
   )
   select f.mid, coalesce(m.nombres, 'Sin médico'), m.especialidad, m.institucion,
          coalesce(f.ordenes, 0), coalesce(f.estudios, 0),
