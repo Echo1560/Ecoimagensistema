@@ -1,4 +1,4 @@
--- Reversión manual de 20261220160000_valores_criticos.sql (solo desarrollo).
+-- Reversión manual de 20261221080000_valores_criticos.sql (solo desarrollo).
 -- Restaura validar_estudio y firmar_correccion de un solo argumento, y
 -- guardar_resultados / resultados_estudio sin critico; borra los límites
 -- críticos, las notificaciones y las columnas critico* de resultado_lab.

@@ -42,6 +42,7 @@ export const MENU: readonly ItemMenu[] = [
   { ruta: '/catalogo', etiqueta: 'Catálogo', roles: ['admin', 'dueno', 'recepcion'] },
   { ruta: '/recetas', etiqueta: 'Recetas', roles: ['admin', 'dueno'] },
   { ruta: '/proveedores', etiqueta: 'Proveedores', roles: ['admin', 'dueno'] },
+  { ruta: '/plantillas-informe', etiqueta: 'Plantillas de informe', roles: ['admin', 'dueno'] },
   { ruta: '/usuarios', etiqueta: 'Usuarios', roles: ['admin'] },
   {
     ruta: '/configuracion/centro',
@@ -53,6 +54,7 @@ export const MENU: readonly ItemMenu[] = [
     etiqueta: 'Límites críticos',
     roles: ['admin'],
   },
+  { ruta: '/configuracion/importar', etiqueta: 'Importar desde Excel', roles: ['admin', 'dueno'] },
   { ruta: '/auditoria', etiqueta: 'Auditoría', roles: ['admin'] },
 ]
 

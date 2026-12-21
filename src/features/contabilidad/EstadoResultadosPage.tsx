@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { BotonExportarExcel } from '@/components/BotonExportarExcel'
 import { formatearUSD } from '@/lib/dinero'
 import { mensajeDeError } from '@/lib/errores'
 import { ETIQUETA_CATEGORIA } from '@/features/egresos/api'
@@ -11,6 +12,7 @@ import {
   type EstadoResultados,
   type Periodo,
 } from './api'
+import { hojasEstadoResultados } from './exportar'
 
 const PERIODOS: { valor: Periodo; etiqueta: string }[] = [
   { valor: 'DIA', etiqueta: 'Día' },
@@ -137,6 +139,16 @@ export function EstadoResultadosPage() {
         >
           Imprimir / exportar PDF
         </button>
+        <BotonExportarExcel
+          reporte="ESTADO_RESULTADOS"
+          archivo="estado_de_resultados"
+          desde={desde}
+          hasta={hasta}
+          disabled={cargando || !estado || !costo || !rangoValido}
+          obtenerHojas={() =>
+            estado && costo ? hojasEstadoResultados(estado, costo, [titulo]) : []
+          }
+        />
       </div>
 
       {!rangoValido && (

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Minus } from 'lucide-react'
+import { BotonExportarExcel } from '@/components/BotonExportarExcel'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -16,6 +17,7 @@ import {
   type PanelNegocio,
   type PeriodoPanel,
 } from './api'
+import { hojasPanel } from './exportar'
 import { BarrasHorizontales, Bloque, Columnas, TablaAlternativa } from './graficos'
 
 const PERIODOS: { valor: PeriodoPanel; etiqueta: string }[] = [
@@ -519,6 +521,21 @@ export function PanelNegocioContenido() {
           {desde} al {hasta}
           {panel && ` · comparado con ${panel.anterior.desde} al ${panel.anterior.hasta}`}
         </p>
+        <BotonExportarExcel
+          reporte="PANEL"
+          archivo="panel_del_negocio"
+          desde={desde}
+          hasta={hasta}
+          disabled={!panel || cargando || !rangoValido}
+          obtenerHojas={() =>
+            panel
+              ? hojasPanel(panel, [
+                  'Ecoimagen Rocafuerte — Panel del negocio',
+                  `Del ${desde} al ${hasta}`,
+                ])
+              : []
+          }
+        />
       </div>
 
       {!rangoValido && (

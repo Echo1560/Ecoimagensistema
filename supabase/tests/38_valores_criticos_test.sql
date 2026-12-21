@@ -171,6 +171,8 @@ select is(pg_temp.valor(public.resultados_estudio(pg_temp.est('B')) -> 'parametr
 select is(pg_temp.valor(public.resultados_estudio(pg_temp.est('C')) -> 'parametros', 'PLT') -> 'critico_bajo',
   'null'::jsonb, 'sin límite aplicable: critico_bajo null');
 reset role;
+-- El trigger de rol también aplica a postgres: se actúa como admin.
+select pg_temp.como(1);
 update public.limite_critico set critico_bajo = 6.0 where parametro_id = pg_temp.param('HGB') and sexo is null and edad_min_meses is null;
 select is((select critico_bajo from public.resultado_lab where estudio_id = pg_temp.est('B')), 7.0,
   'cambiar el catálogo no altera el límite congelado');

@@ -18,7 +18,7 @@
 --     public.resumen_valores_criticos_hoy() (contadores para Inicio, sin datos
 --     del paciente). Admin y dueño.
 -- Ver docs/convenciones-bd.md §8 y docs/contratos.md §6.
--- Reversión: supabase/rollbacks/20261220160000_valores_criticos.down.sql
+-- Reversión: supabase/rollbacks/20261221080000_valores_criticos.down.sql
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
