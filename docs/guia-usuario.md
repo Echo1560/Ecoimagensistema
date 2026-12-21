@@ -104,6 +104,18 @@ Además:
 
 La pantalla se actualiza sola cada pocos segundos; no hace falta recargar.
 
+### Agenda de citas (Ecografía y Rayos X)
+
+El menú **Agenda de citas** (grupo Atención) organiza las citas de **Ecografía** y **Radiología Ósea**. La ven Recepción, Dueño, Administrador y el técnico (este solo mira las citas de su área).
+
+- **Día y Semana:** elija el área y la fecha. En **Día** cada fila es un cupo (hora) y muestra la cita o **Libre**. En **Semana** se ven los siete días; **Ver día** abre ese día.
+- **Agendar:** en un cupo libre, **Agendar**. Busque al paciente por cédula o apellidos, o marque **Registro rápido** (nombre y teléfono, obligatorios). Elija el servicio y, si quiere, escriba una nota.
+- **Cupo ocupado, bloqueado o fuera de horario:** el botón pasa a **Forzar cita** y pide un **motivo**. La cita queda marcada **Forzada**.
+- **Estados:** Agendada → **Confirmar** → **Llegó**. También **No asistió** y **Cancelar** (con motivo opcional). Una cita cancelada o que no asistió libera el cupo.
+- **Llegó → Crear orden:** crea la orden con el servicio de la cita y abre el cobro de esa orden (efectivo o transferencia). Si la cita fue de registro rápido, primero se completa la ficha del paciente. La cita queda vinculada a la orden y **no se puede crear una segunda orden** ni cobrar dos veces. Al cobrar sale el turno, que en **Turnos del día** y en la cola lleva la marca **Con cita**.
+- **Recordar:** abre WhatsApp con el texto de la cita listo; usted confirma el envío. No hay envío automático.
+- **Horario y bloqueos (Administrador y Dueño):** al pie de la pantalla, **Horario y bloqueos**. Agregue los días y horas de atención con los minutos de cada cupo, y los feriados o cierres (día completo u horas; de un área o de todas).
+
 ### 5. Entregar los resultados
 
 - **Laboratorio**: cuando el técnico valida, el estudio queda **Completado**. En la ficha del paciente, abra el estudio y use **Imprimir informe**. Después, botón **Marcar entregado**.

@@ -24,19 +24,19 @@ erDiagram
 
 ## RPC (esquema `public`, `SECURITY DEFINER`)
 
-| Función | Roles | Uso |
-| --- | --- | --- |
-| `guardar_horario_agenda(id, area, dia, inicio, fin, duracion, activo)` | admin, dueño | Crea/edita horario; rechaza cruces |
-| `guardar_bloqueo_agenda(id, area, fecha, inicio, fin, motivo, activo)` | admin, dueño | Feriados y bloqueos |
-| `cupos_agenda(area, fecha)` | todos (RLS) | Cupos del día, citas por cupo y bloqueo |
+| Función                                                                                       | Roles                   | Uso                                                                                                |
+| --------------------------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------- |
+| `guardar_horario_agenda(id, area, dia, inicio, fin, duracion, activo)`                        | admin, dueño            | Crea/edita horario; rechaza cruces                                                                 |
+| `guardar_bloqueo_agenda(id, area, fecha, inicio, fin, motivo, activo)`                        | admin, dueño            | Feriados y bloqueos                                                                                |
+| `cupos_agenda(area, fecha)`                                                                   | todos (RLS)             | Cupos del día, citas por cupo y bloqueo                                                            |
 | `agendar_cita(area, fecha, hora, servicio, paciente, nombre, telefono, nota, forzar, motivo)` | admin, dueño, recepción | Devuelve `cita.id`. Errores: `CUPO_OCUPADO`, `CUPO_BLOQUEADO`, `FUERA_DE_HORARIO`, `DATO_INVALIDO` |
-| `cambiar_estado_cita(cita, estado, motivo)` | admin, dueño, recepción | Transiciones de arriba |
-| `crear_orden_de_cita(cita, paciente)` | admin, dueño, recepción | Devuelve el JSON de `crear_orden` + `cita_id`. Error `YA_VINCULADA` |
+| `cambiar_estado_cita(cita, estado, motivo)`                                                   | admin, dueño, recepción | Transiciones de arriba                                                                             |
+| `crear_orden_de_cita(cita, paciente)`                                                         | admin, dueño, recepción | Devuelve el JSON de `crear_orden` + `cita_id`. Error `YA_VINCULADA`                                |
 
 ## RLS
 
 Lectura: admin, dueño y recepción ven todo; el técnico solo las citas de su área; horarios y bloqueos los ve cualquier usuario con perfil. No hay `INSERT/UPDATE/DELETE` directos: todo por RPC.
 
-## Pendiente (frontend)
+## Frontend
 
-Pantalla de agenda (día/semana por área), configuración de horario y bloqueos, botón «Llegó → Crear orden», chip «con cita» en Turnos del día, recordatorio manual por WhatsApp, e2e agendar → llegó → orden → turno y actualización de `docs/guia-usuario.md` y `docs/guia-demo.md`.
+`src/features/agenda/`: `AgendaPage` (día y semana), `FormularioCita`, `ConfigAgenda` (horario y bloqueos, solo admin y dueño), `agenda.ts` (lógica pura) y `api.ts`. Ruta `/agenda` (todos los roles; el técnico solo mira). «Llegó → Crear orden» llama a `crear_orden_de_cita` y abre `NuevaOrden` con la orden ya creada (`ordenDeCita`) para cobrarla sin crear otra. El chip «Con cita» sale en Turnos del día y la cola. El recordatorio abre `wa.me` con el texto de la cita (manual). Pruebas: `agenda.test.ts`, `AgendaPage.test.tsx`, `e2e/agenda.spec.ts`.
