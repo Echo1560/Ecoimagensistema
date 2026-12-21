@@ -82,7 +82,9 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
       # La CLI usa la base local salvo --remote; sin --yes no escribe en la nube.
-      - run: supabase db push --remote --yes
+      # --include-all aplica también migraciones más viejas que la última de la nube (dos PR
+      # abiertos a la vez que se mergean en otro orden); el CI ya rechaza las viejas respecto a main.
+      - run: supabase db push --remote --yes --include-all
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
