@@ -98,6 +98,8 @@ Además:
 - **Acciones en cada turno:** **Cobrar** si está por pagar, **Entregar resultado** si está listo y **Reimprimir ticket**. Cada una abre la ficha del paciente en Recepción.
 - **Listos para entregar:** botón de un clic que deja en la lista solo los turnos listos, con su contador.
 - **Colores por área:** el código del turno (`LAB-003`) lleva el color de su área, también en el ticket. El nombre del área siempre está escrito.
+- **Llamar y «No se presentó»:** **Llamar** avisa en la pantalla de la sala (se puede repetir con **Volver a llamar**) y el turno muestra «Llamado hace X min». **No se presentó** saca el turno de la cola y lo deja aparte, en «No se presentaron»; **Deshacer** lo devuelve a la cola. Todo queda auditado. El técnico también tiene **Llamar** en su Bandeja.
+- **Pantalla de sala (`/sala`):** abra esa dirección en la TV con una cuenta de Recepción. Muestra en grande el último turno llamado, con su área y color, más los 5 últimos. **Nunca muestra nombres**, solo códigos. Se actualiza sola cada 4 segundos. Pulse **Activar sonido** una vez (el navegador lo exige) y sonará un aviso en cada llamado nuevo. Funciona sin internet.
 - **Atajo F8:** abre Turnos del día desde cualquier pantalla (**?** muestra todos los atajos). En el **Inicio** de Recepción, la tarjeta **En espera** muestra cuántos esperan en cada área y lleva a esta pantalla.
 
 La pantalla se actualiza sola cada pocos segundos; no hace falta recargar.
@@ -105,7 +107,7 @@ La pantalla se actualiza sola cada pocos segundos; no hace falta recargar.
 ### 5. Entregar los resultados
 
 - **Laboratorio**: cuando el técnico valida, el estudio queda **Completado**. En la ficha del paciente, abra el estudio y use **Imprimir informe**. Después, botón **Marcar entregado**.
-- **Imágenes** (ecografía, rayos X, dental): se entregan con el archivo que subió el técnico.
+- **Imágenes** (ecografía, rayos X, dental): se entregan con el **informe** que redactó el técnico en el sistema o con el archivo que subió. En el **Historial del paciente**, enlace **Ver informe de…** y botón **Imprimir informe** (A4, con el membrete del centro y la leyenda CONFIDENCIAL). Después, **Marcar entregado**.
 - **Enlace seguro**: si el paciente tiene correo, recibe un enlace para ver sus resultados; debe confirmar su **fecha de nacimiento**. El enlace dura 7 días. Por WhatsApp se puede reenviar desde la ficha.
 
 ### 6. Anular o devolver
@@ -149,8 +151,14 @@ Si debe **corregir** un informe ya firmado: **Corregir informe**, escriba el **M
 ### 3. Ecografía, rayos X y dental
 
 1. Menú **Estudios**. Botón **Iniciar** en el estudio.
-2. Botón **Archivos** y suba el informe o las imágenes.
-3. **Enviar a validar** (necesita al menos un archivo) y luego **Validar y completar**.
+2. Botón **Redactar informe**. Elija la **Plantilla del informe** (por ejemplo _Abdomen completo_) o déjela en blanco, y pulse **Redactar informe**. Cada sección trae un texto predefinido: reemplace los `___` por los datos del estudio y escriba la **Conclusión**. **Guardar borrador** cuantas veces quiera.
+3. Las imágenes se siguen subiendo con el botón **Archivos**.
+4. **Guardar y enviar a validar** (necesita la conclusión, o al menos un archivo) y luego **Validar y firmar**. El informe lleva su nombre y su registro profesional.
+5. **Imprimir informe** (A4). Recepción también puede verlo e imprimirlo cuando el estudio está completado.
+
+El informe es **opcional**: un estudio también puede completarse solo con archivos, como antes.
+
+Si debe **corregir** un informe ya firmado: **Corregir informe**, escriba el **Motivo de la corrección**, edite y firme. La versión anterior no se pierde: se ve en **Versiones del informe**, y el informe corregido sale impreso con el aviso «INFORME CORREGIDO».
 
 ### 4. Historial del paciente
 
@@ -186,6 +194,14 @@ Menú **Configuración → Importar desde Excel**. Sirve para cargar de una vez 
 4. Si no hay errores, pulse **Aplicar importación**. Es todo o nada: si una fila falla, no se aplica ninguna.
 
 Volver a subir el mismo archivo no duplica nada: lo que ya existe se actualiza o queda «sin cambios». El stock inicial entra al kardex como «Inventario inicial».
+
+### Plantillas de informe (ecografía, rayos X y dental)
+
+Menú **Gestión → Plantillas de informe** (Administrador y Dueño). Cada plantilla tiene un **título**, **secciones** con texto predefinido y una **conclusión** opcional; los datos que el técnico debe rellenar se marcan con `___`. Ya vienen plantillas para abdomen, pélvica, obstétrica, tiroides, mamas, renal, partes blandas, tórax PA, columnas, extremidades, periapical y panorámica.
+
+- **Nueva plantilla**: elija el área y, si quiere, un servicio concreto (si lo deja en «Todos los servicios del área», se ofrece en todos). Agregue, ordene o quite secciones y **Guardar plantilla**.
+- **Editar**: cambie los textos cuando quiera, sin ayuda técnica. Los informes ya firmados **no cambian**.
+- **Desactivar**: la plantilla deja de ofrecerse (no se borra).
 
 ### Catálogo de servicios
 

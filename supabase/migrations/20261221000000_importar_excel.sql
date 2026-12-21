@@ -75,8 +75,8 @@ select app.habilitar_auditoria('public.importacion');
 -- 3. Lectura de celdas (texto que manda el navegador)
 create function app.imp_txt(p_fila jsonb, p_clave text)
 returns text language sql immutable set search_path = ''
-as $$ select nullif(btrim(regexp_replace(p_fila ->> p_clave, '\s+', ' ', 'g')), '') $$;
-comment on function app.imp_txt(jsonb, text) is 'Importación: texto de una celda sin espacios de más; NULL si está vacía.';
+as $$ select nullif(btrim(regexp_replace(left(p_fila ->> p_clave, 500), '\s+', ' ', 'g')), '') $$;
+comment on function app.imp_txt(jsonb, text) is 'Importación: texto de una celda (tope de 500 caracteres) sin espacios de más; NULL si está vacía.';
 
 create function app.imp_numero(p_txt text)
 returns numeric language plpgsql immutable set search_path = ''

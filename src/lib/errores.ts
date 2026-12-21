@@ -67,7 +67,8 @@ export const MENSAJES_POR_CODIGO = {
   RESULTADOS_INCOMPLETOS:
     'Faltan resultados. Ingrese todos los parámetros obligatorios antes de enviar a validar.',
   ARCHIVOS_FALTANTES:
-    'Faltan archivos. Cargue al menos un archivo del estudio antes de enviar a validar.',
+    'Faltan archivos. Cargue un archivo, o redacte el informe con su conclusión, antes de enviar a validar.',
+  INFORME_INCOMPLETO: 'Falta la conclusión del informe. Escríbala antes de firmar.',
   RESULTADOS_NO_EDITABLES:
     'Solo se pueden ingresar o corregir resultados de un estudio en proceso.',
   RESULTADOS_NO_DISPONIBLES: 'Los resultados de este estudio no están disponibles para Recepción.',
