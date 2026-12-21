@@ -1,9 +1,11 @@
+import { buttonVariants } from '@/components/ui/button'
+import { BadgeEstudio } from '@/components/ui/badge-estado'
 import { Link } from 'react-router-dom'
 import { useCallback, useEffect, useState } from 'react'
+import { EmptyState } from '@/components/ui/empty-state'
 import { useAuth } from '@/features/auth/auth-context'
 import { mensajeDeError } from '@/lib/errores'
 import { cambiarEstado, listarEstudiosTrabajo, validarEstudio, type EstudioTrabajo } from './api'
-import { ETIQUETA_ESTADO_ESTUDIO } from './bandeja'
 import { ArchivosEstudio } from './ArchivosEstudio'
 import { CargaArchivos } from './CargaArchivos'
 
@@ -63,18 +65,26 @@ export function EstudiosPage() {
     <section aria-label="Estudios" className="mx-auto max-w-3xl space-y-3">
       <h1 className="text-2xl font-semibold">Estudios</h1>
       {aviso && (
-        <p role="status" className="rounded border border-emerald-300 bg-emerald-50 p-2 text-sm">
+        <p
+          role="status"
+          className="rounded-md bg-estado-completado p-2 text-sm text-estado-completado-fg"
+        >
           {aviso}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
           {error}
         </p>
       )}
-      {estudios === null && !error && <p className="text-sm text-slate-600">Cargando estudios…</p>}
+      {estudios === null && !error && (
+        <p className="text-sm text-muted-foreground">Cargando estudios…</p>
+      )}
       {estudios?.length === 0 && (
-        <p className="text-sm text-slate-600">No hay estudios por atender.</p>
+        <EmptyState
+          titulo="No hay estudios por atender"
+          descripcion="Cuando Recepción registre órdenes con estudios de imagen, aparecerán aquí."
+        />
       )}
       <ul className="space-y-2">
         {estudios?.map((e) => {
@@ -85,17 +95,15 @@ export function EstudiosPage() {
             <li
               key={e.id}
               aria-label={`Estudio ${e.id}`}
-              className="rounded border bg-white p-3 text-sm"
+              className="rounded-lg border bg-card p-3 text-sm shadow-xs"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-medium">
                   {e.servicio?.nombre ?? 'Estudio'} · {e.orden?.codigo}
                 </span>
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium">
-                  {ETIQUETA_ESTADO_ESTUDIO[e.estado] ?? e.estado}
-                </span>
+                <BadgeEstudio estado={e.estado} />
               </div>
-              <p className="text-slate-600">
+              <p className="text-muted-foreground">
                 {paciente
                   ? `${paciente.apellidos} ${paciente.nombres} · ${paciente.identificacion}`
                   : ''}
@@ -107,7 +115,7 @@ export function EstudiosPage() {
                     to={`/pacientes/${e.orden.paciente_id}/historial`}
                     state={{ origen: '/estudios' }}
                     aria-label={`Historial del paciente del estudio ${e.id}`}
-                    className="rounded border px-3 py-1 font-medium hover:bg-slate-100"
+                    className={buttonVariants({ variant: 'contorno', size: 'sm' })}
                   >
                     Historial del paciente
                   </Link>
@@ -117,7 +125,7 @@ export function EstudiosPage() {
                     type="button"
                     disabled={ocupado}
                     onClick={() => void avanzar(e, 'iniciar')}
-                    className="rounded border px-3 py-1 font-medium hover:bg-slate-100 disabled:opacity-50"
+                    className={buttonVariants({ variant: 'contorno', size: 'sm' })}
                   >
                     Iniciar
                   </button>
@@ -127,7 +135,7 @@ export function EstudiosPage() {
                     type="button"
                     aria-expanded={esAbierto}
                     onClick={() => setAbierto(esAbierto ? null : e.id)}
-                    className="rounded border px-3 py-1 font-medium hover:bg-slate-100"
+                    className={buttonVariants({ variant: 'contorno', size: 'sm' })}
                   >
                     {esAbierto ? 'Cerrar archivos' : 'Archivos'}
                   </button>
@@ -137,24 +145,25 @@ export function EstudiosPage() {
                     type="button"
                     disabled={ocupado || sinArchivos}
                     onClick={() => void avanzar(e, 'enviar')}
-                    className="rounded border px-3 py-1 font-medium hover:bg-slate-100 disabled:opacity-50"
+                    className={buttonVariants({ variant: 'contorno', size: 'sm' })}
                   >
                     Enviar a validar
                   </button>
                 )}
-                {e.estado === 'POR_VALIDAR' && perfil?.rol === 'tecnico' && (
-                  <button
-                    type="button"
-                    disabled={ocupado || sinArchivos}
-                    onClick={() => void avanzar(e, 'validar')}
-                    className="rounded bg-slate-900 px-3 py-1 font-medium text-white disabled:opacity-50"
-                  >
-                    Validar y completar
-                  </button>
-                )}
+                {e.estado === 'POR_VALIDAR' &&
+                  (perfil?.rol === 'tecnico' || perfil?.rol === 'dueno') && (
+                    <button
+                      type="button"
+                      disabled={ocupado || sinArchivos}
+                      onClick={() => void avanzar(e, 'validar')}
+                      className={buttonVariants({ variant: 'principal', size: 'sm' })}
+                    >
+                      Validar y completar
+                    </button>
+                  )}
               </div>
               {sinArchivos && (e.estado === 'EN_PROCESO' || e.estado === 'POR_VALIDAR') && (
-                <p className="mt-2 text-amber-800">
+                <p className="mt-2 font-medium text-estado-validar-fg">
                   Suba al menos un archivo antes de enviar a validar.
                 </p>
               )}
