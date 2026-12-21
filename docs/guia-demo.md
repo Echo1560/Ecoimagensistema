@@ -116,6 +116,7 @@ Si ese paciente ya existe porque hizo el recorrido antes, se abre su ficha: siga
 1. En la ficha, botón **Nueva orden (F5)**.
 2. En **Buscar servicio** escriba `ECO-ABD` y pulse Enter.
 3. Escriba `LAB-BH` y pulse Enter. El total debe ser **$31,00**.
+   - *Opcional:* en vez de uno por uno, escriba `prenatal` y elija el resultado marcado **Perfil**: se agregan todos sus servicios de una vez y se pueden quitar uno a uno. Los perfiles se ven y editan en **Catálogo → Perfiles de laboratorio** (administrador o dueño).
 4. Deje **Descuento** vacío.
 5. En **Transferencia (USD)** escriba `11`.
 6. En **Referencia de la transferencia** escriba `DEMO-001`.

@@ -10,7 +10,13 @@ import {
   type Monto,
 } from '@/lib/dinero'
 import { ErrorApp, mensajeDeError } from '@/lib/errores'
-import { listarServicios, type Servicio } from '@/features/catalogo/api'
+import {
+  expandirPerfil,
+  listarPerfiles,
+  listarServicios,
+  type PerfilExamen,
+  type Servicio,
+} from '@/features/catalogo/api'
 import type { Paciente } from '@/features/pacientes/api'
 import { ACCEPT_ADJUNTO, errorAdjunto } from './adjunto'
 import {
@@ -35,6 +41,9 @@ interface Props {
   onCerrar: () => void
 }
 
+/** Lo que la orden necesita de un servicio (el catálogo o un perfil expandido). */
+type ServicioOrden = Pick<Servicio, 'id' | 'codigo' | 'nombre' | 'area' | 'precio'>
+
 const CLASE_CAMPO = 'w-full rounded border px-3 py-2'
 
 function normalizar(t: string): string {
@@ -51,7 +60,10 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
   const [errorCarga, setErrorCarga] = useState('')
 
   const [busqueda, setBusqueda] = useState('')
-  const [elegidos, setElegidos] = useState<Servicio[]>([])
+  const [elegidos, setElegidos] = useState<ServicioOrden[]>([])
+  const [perfiles, setPerfiles] = useState<PerfilExamen[]>([])
+  const [aviso, setAviso] = useState('')
+  const [cargandoPerfil, setCargandoPerfil] = useState(false)
   const [origen, setOrigen] = useState<'VENTANILLA' | 'EXTERNA'>('VENTANILLA')
   const [medico, setMedico] = useState('')
   const [archivo, setArchivo] = useState<File | null>(null)
@@ -86,11 +98,14 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
 
   useEffect(() => {
     let vivo = true
-    Promise.all([cajaActual(), listarServicios()])
-      .then(([c, s]) => {
+    // Los perfiles son una ayuda: si no cargan, la orden se arma servicio por servicio.
+    const cargarPerfiles = listarPerfiles().catch((): PerfilExamen[] => [])
+    Promise.all([cajaActual(), listarServicios(), cargarPerfiles])
+      .then(([c, s, p]) => {
         if (!vivo) return
         setCaja(c)
         setServicios(s.filter((x) => x.activo))
+        setPerfiles(p.filter((x) => x.activo && x.servicios.some((v) => v.activo)))
       })
       .catch((e: unknown) => {
         if (vivo) setErrorCarga(mensajeDeError(e))
@@ -113,6 +128,12 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
       .slice(0, 8)
   }, [busqueda, servicios, elegidos])
 
+  const sugerenciasPerfil = useMemo(() => {
+    const q = normalizar(busqueda.trim())
+    if (q === '') return []
+    return perfiles.filter((p) => normalizar(p.nombre).includes(q)).slice(0, 3)
+  }, [busqueda, perfiles])
+
   const subtotal: Monto = sumar(...elegidos.map((s) => aMonto(s.precio)))
   const descuentoTxt = montoTexto(descuento)
   const descuentoValido =
@@ -134,6 +155,32 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
     setElegidos((l) => [...l, s])
     setBusqueda('')
     entrada.current?.focus()
+  }
+
+  async function agregarPerfil(p: PerfilExamen) {
+    if (cargandoPerfil) return
+    setCargandoPerfil(true)
+    setError('')
+    setAviso('')
+    try {
+      const r = await expandirPerfil(p.id)
+      const ids = new Set(elegidos.map((s) => s.id))
+      const nuevos = r.servicios.filter((s) => !ids.has(s.id)).slice(0, 50 - elegidos.length)
+      setElegidos((l) => [...l, ...nuevos])
+      const partes = [
+        nuevos.length === 0
+          ? `El perfil ${r.nombre} no agregó servicios nuevos.`
+          : `Perfil ${r.nombre}: se agregó ${nuevos.length} ${nuevos.length === 1 ? 'servicio' : 'servicios'}.`,
+        ...r.omitidos.map((o) => `${o.nombre} no se agregó porque está desactivado.`),
+      ]
+      setAviso(partes.join(' '))
+      setBusqueda('')
+      entrada.current?.focus()
+    } catch (err) {
+      setError(mensajeDeError(err))
+    } finally {
+      setCargandoPerfil(false)
+    }
   }
 
   function validar(): string {
@@ -404,14 +451,43 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault()
+                const perfil = sugerenciasPerfil[0]
                 const primero = sugerencias[0]
-                if (primero) agregar(primero)
+                if (perfil) void agregarPerfil(perfil)
+                else if (primero) agregar(primero)
               }
             }}
             className={CLASE_CAMPO}
           />
-          {sugerencias.length > 0 && (
+          {(sugerencias.length > 0 || sugerenciasPerfil.length > 0) && (
             <ul aria-label="Resultados de servicios" className="divide-y rounded border">
+              {sugerenciasPerfil.map((p) => {
+                const activos = p.servicios.filter((v) => v.activo)
+                return (
+                  <li key={`perfil-${p.id}`}>
+                    <Button
+                      variant="fantasma"
+                      className="h-auto w-full justify-between rounded-none whitespace-normal text-left font-normal"
+                      type="button"
+                      aria-label={`Perfil ${p.nombre}`}
+                      onClick={() => void agregarPerfil(p)}
+                    >
+                      <span>
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium">
+                          Perfil
+                        </span>{' '}
+                        {p.nombre}{' '}
+                        <span className="text-sm text-muted-foreground">
+                          ({activos.length} {activos.length === 1 ? 'servicio' : 'servicios'})
+                        </span>
+                      </span>
+                      <span className="font-medium">
+                        {formatearUSD(sumar(...activos.map((v) => aMonto(v.precio))))}
+                      </span>
+                    </Button>
+                  </li>
+                )
+              })}
               {sugerencias.map((s) => (
                 <li key={s.id}>
                   <Button
@@ -429,10 +505,16 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
               ))}
             </ul>
           )}
-          {busqueda.trim() !== '' && sugerencias.length === 0 && (
+          {busqueda.trim() !== '' && sugerencias.length === 0 && sugerenciasPerfil.length === 0 && (
             <p className="text-sm text-muted-foreground">No hay servicios que coincidan.</p>
           )}
         </div>
+
+        {aviso && (
+          <p role="status" className="rounded border bg-muted p-2 text-sm">
+            {aviso}
+          </p>
+        )}
 
         {elegidos.length > 0 && (
           <ul aria-label="Servicios de la orden" className="divide-y rounded border">
