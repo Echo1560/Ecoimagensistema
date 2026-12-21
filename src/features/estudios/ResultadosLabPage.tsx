@@ -10,6 +10,7 @@ import { useAuth } from '@/features/auth/auth-context'
 import { esAdminONegocio } from '@/features/auth/permisos'
 import { mensajeDeError } from '@/lib/errores'
 import { cambiarEstado, validarEstudio } from './api'
+import { useDatosCentro } from '@/features/centro/useDatosCentro'
 import { InformeLab } from './InformeLab'
 import {
   banderaDe,
@@ -36,6 +37,7 @@ const BOTON_PRIMARIO = buttonVariants({ variant: 'principal', size: 'sm' })
 
 /** Ingreso de resultados de laboratorio, validación, corrección de informes firmados e impresión (M3-04). */
 export function ResultadosLabPage() {
+  const centro = useDatosCentro()
   const { estudioId } = useParams()
   const id = Number(estudioId)
   const { perfil } = useAuth()
@@ -468,7 +470,7 @@ export function ResultadosLabPage() {
             aria-hidden="true"
             className="informe-a4 a-imprimir absolute top-0 -left-[9999px] w-[190mm] text-black print:static print:bg-white"
           >
-            <InformeLab cabecera={cabecera} datos={datos} />
+            <InformeLab cabecera={cabecera} datos={datos} centro={centro} />
           </div>,
           document.body,
         )}
