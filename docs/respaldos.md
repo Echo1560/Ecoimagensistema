@@ -24,6 +24,16 @@ Los respaldos de **un día** y los **semanales** son independientes (cada uno es
 
 Cada archivo trae su `.sha256`. El resultado de cada corrida queda en `respaldos/respaldo.log` (`OK ...` o `FALLO ...`). **Revise ese archivo cada semana.**
 
+## Aviso en Inicio (TITA-251)
+
+Cada corrida de `respaldar` queda registrada en la base (inicio, fin, resultado, tamaño y tipo, tabla `respaldo_ejecucion`) con un rol de permiso mínimo (`respaldo_registro`). En **Inicio**, el **Administrador** y el **Dueño** ven:
+
+- un aviso **rojo** si el último respaldo (diario o semanal) falló;
+- un aviso **ámbar** si no hay un respaldo correcto en las últimas **26 horas** (diario) o **8 días** (semanal), por ejemplo si la tarea programada no corrió;
+- nada, si todo está al día. Recepción y técnicos no ven el aviso.
+
+En la demo en la nube no hay respaldos locales: Inicio dice «No aplica». El registro es de mejor esfuerzo: si la base está caída, el respaldo igual se intenta y el fallo queda en `respaldos/respaldo.log`; en ese caso el aviso ámbar aparece cuando pasa la ventana. `respaldo.log` sigue siendo el detalle.
+
 ## La clave de cifrado
 
 `ECO_RESPALDO_CLAVE` se genera sola en `.env` al instalar (o en el primer respaldo si el `.env` es anterior). **Anótela en papel o guárdela fuera del servidor**: está dentro de `.env`, y si el equipo se pierde, `.env` también, y sin la clave los respaldos no se pueden abrir. El `.env` va dentro del respaldo cifrado, así que la clave es lo único que hay que guardar aparte.
