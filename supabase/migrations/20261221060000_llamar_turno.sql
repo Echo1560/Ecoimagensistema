@@ -39,6 +39,9 @@ create index turno_llamado_at_idx on public.turno_llamado (llamado_at desc);
 
 revoke all on public.turno_llamado from anon, authenticated;
 grant select on public.turno_llamado to authenticated;
+-- Los privilegios por defecto de Supabase dan UPDATE (setval) sobre secuencias nuevas.
+revoke all on sequence public.turno_llamado_id_seq from anon, authenticated;
+grant usage on sequence public.turno_llamado_id_seq to authenticated;
 alter table public.turno_llamado enable row level security;
 create policy turno_llamado_select on public.turno_llamado
   for select to authenticated
