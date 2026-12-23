@@ -2,7 +2,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
-// Va después de flujo-completo (orden alfabético): cobra órdenes y ese flujo comprueba el total de Cobros del día en P&G.
+// No cobra: la caja de cada usuario la cierran otros recorridos y flujo-completo comprueba el total de Cobros.
 // TITA-254: agendar → llegó → orden → turno, y accesibilidad AA de la agenda.
 // Datos 100 % ficticios sobre el seed demo.
 const CLAVE = 'Demo2026!'
@@ -59,7 +59,7 @@ for (const tema of ['claro', 'noche'] as const) {
     r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
 
-    // 3. Llegó → Crear orden: se completa la ficha y se cobra la orden de la cita.
+    // 3. Llegó → Crear orden: se completa la ficha y se crea la orden de la cita.
     await page
       .getByRole('button', { name: /Llegó, crear orden/ })
       .last()
@@ -71,17 +71,9 @@ for (const tema of ['claro', 'noche'] as const) {
     await page.getByLabel('Fecha de nacimiento').fill('1990-06-15')
     await page.getByRole('button', { name: 'Guardar' }).click()
 
-    // 4. Cobro de esa orden (caja abierta por el usuario) y turno con la marca «Con cita».
-    const abrir = page.getByLabel('Fondo inicial (USD)')
-    await expect(abrir.or(page.getByLabel('Efectivo recibido (USD)'))).toBeVisible()
-    if (await abrir.isVisible()) {
-      await abrir.fill('50')
-      await page.getByRole('button', { name: 'Abrir caja' }).last().click()
-    }
-    await expect(page.getByText(/nació de la cita/)).toBeVisible()
-    await page.getByLabel('Efectivo recibido (USD)').fill('100')
-    await page.getByRole('button', { name: 'Cobrar' }).click()
-    await expect(page.getByLabel('Orden cobrada').getByText('Orden pagada')).toBeVisible()
+    // 4. La orden ya existe y su turno sale «Por pagar» con la marca «Con cita»
+    // (el cobro se prueba en flujo-completo: aquí no se toca la caja, que otros recorridos cierran).
+    await expect(page.getByRole('heading', { name: 'Recepción', level: 1 })).toBeVisible()
     await page.goto('/#/turnos')
     await expect(
       page
