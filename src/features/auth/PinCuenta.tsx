@@ -6,9 +6,9 @@ import { Input } from '@/components/ui/input'
 import { mensajeDeError } from '@/lib/errores'
 import { useAuth } from './auth-context'
 import { definirPin, estadoPin, quitarPin, type EstadoPin } from './cambioUsuario'
-import { ETIQUETA_ROL, esRol } from './permisos'
 
-export function MiCuentaPage() {
+/** Tarjeta de PIN de «Mi cuenta» (TITA-246): se muestra dentro de la página de la cuenta. */
+export function PinCuenta() {
   const { perfil } = useAuth()
   const [estado, setEstado] = useState<EstadoPin | null>(null)
   const [error, setError] = useState('')
@@ -65,16 +65,7 @@ export function MiCuentaPage() {
   const conContrasena = estado?.sesion_con_contrasena ?? false
 
   return (
-    <div className="max-w-xl space-y-4">
-      <h1 className="text-2xl font-semibold">Mi cuenta</h1>
-      <Card>
-        <CardContent className="pt-6">
-          <p className="font-medium">{perfil.nombre}</p>
-          <p className="text-sm text-muted-foreground">
-            {esRol(perfil.rol) ? ETIQUETA_ROL[perfil.rol] : perfil.rol}
-          </p>
-        </CardContent>
-      </Card>
+    <>
       <Card>
         <CardHeader>
           <CardTitle>PIN para cambio rápido de usuario</CardTitle>
@@ -162,6 +153,6 @@ export function MiCuentaPage() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </>
   )
 }

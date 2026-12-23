@@ -3,7 +3,6 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import { AppLayout } from '@/app/AppLayout'
 import { AuditoriaPage } from '@/features/auditoria/AuditoriaPage'
 import { BloqueoPage } from '@/features/auth/BloqueoPage'
-import { MiCuentaPage } from '@/features/auth/MiCuentaPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { CajaPage } from '@/features/caja/CajaPage'
 import { RutaProtegida } from '@/features/auth/RutaProtegida'
@@ -108,7 +107,6 @@ export function AppRoutes() {
           </Route>
           <Route element={<RutaProtegida roles={['admin', 'dueno']} />}>
             <Route path="configuracion/importar" element={<ImportarPage />} />
-            <Route path="cuenta" element={<MiCuentaPage />} />
             <Route path="panel" element={<PanelNegocioPage />} />
             <Route path="medicos" element={<MedicosPage />} />
             <Route path="reporte-medicos" element={<ReporteMedicosPage />} />
