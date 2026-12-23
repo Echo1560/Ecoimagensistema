@@ -1,9 +1,11 @@
 name: CI
 
+# GitHub cobra cada job redondeado al minuto (el repo es privado: 3 000 min/mes).
+# Por eso hay pocos jobs y el CI no se repite en `main`: el código ya pasó por el PR
+# (la protección de rama exige `ci-ok` y rama al día). Ver CONTRIBUTING.md.
 on:
   pull_request:
-  push:
-    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -15,7 +17,10 @@ permissions:
 
 jobs:
   changes:
+    # Los PR en borrador no gastan minutos; `ci-ok` igual reporta (todo omitido = verde).
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
       db: ${{ steps.filter.outputs.db }}
@@ -30,39 +35,60 @@ jobs:
         id: filter
         with:
           filters: |
-            frontend:
-              - 'src/**'
-              - 'public/**'
-              - 'index.html'
-              - 'package.json'
-              - 'package-lock.json'
-              - '*.config.*'
-              - 'tsconfig*.json'
-              - 'e2e/**'
-              - '.prettierrc.json'
-              - '.prettierignore'
-              - 'components.json'
-              - 'supabase/functions/**'
-              - '.github/workflows/ci.yml'
-            db:
-              - 'supabase/**'
-              - 'src/types/db.ts'
-              - 'scripts/sql-vault-limpieza.sh'
-              - '.github/workflows/ci.yml'
-            deploy_local:
-              - 'deploy/local/**'
-              - 'scripts/sql-vault-*.sh'
-              - '.github/workflows/ci.yml'
-            functions:
-              - 'supabase/functions/**'
-              - '.github/workflows/ci.yml'
-              - '.dvmrc'
-
-  frontend:
+            # Rápido: frontend (lint, format, typecheck, Vitest, build), deno check y deploy-local en un
+  # solo job para pagar un solo arranque. Cada bloque se omite si su área no cambió.
+  rapido:
     needs: changes
-    if: needs.changes.outputs.frontend == 'true'
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.functions == 'true' || needs.changes.outputs.deploy_local == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Sintaxis y shellcheck de los scripts (instalación local)
+        if: needs.changes.outputs.deploy_local == 'true'
+        run: |
+          for f in deploy/local/*.sh deploy/local/scripts/*.sh; do bash -n "$f"; done
+          shellcheck -S warning deploy/local/*.sh deploy/local/scripts/*.sh
+      - name: Compose válido y sin esquemas internos expuestos (nunca `net`)
+        if: needs.changes.outputs.deploy_local == 'true'
+        run: bash deploy/local/verificar.sh --estatico
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.functions == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.functions == 'true'
+      - run: npm run lint
+        if: needs.changes.outputs.frontend == 'true'
+      - run: npm run format:check
+        if: needs.changes.outputs.frontend == 'true'
+      - run: npm run typecheck
+        if: needs.changes.outputs.frontend == 'true'
+      - run: npm test
+        if: needs.changes.outputs.frontend == 'true'
+      - run: npm run build
+        if: needs.changes.outputs.frontend == 'true'
+      # Typecheck de las Edge Functions con Deno (su runtime real): el `tsc` del frontend no las cubre.
+      # Hay package.json en la raíz: Deno resuelve `npm:` desde node_modules (lockfile).
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        if: needs.changes.outputs.functions == 'true'
+        with:
+          # Fuente única de la versión; mantener igual en package.json
+          deno-version-file: .dvmrc
+      - name: deno check de cada función
+        if: needs.changes.outputs.functions == 'true'
+        run: deno check 'supabase/functions/*/index.ts'
+
+  # Un solo Supabase local por PR: se arranca una vez y sirve a pgTAP, concurrencia, Vault,
+  # tipos y E2E (Playwright). Sin servicios que no se usan (studio, imgproxy, logflare, vector).
+  supabase:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.db == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,104 +98,38 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-
-  db:
-    needs: changes
-    if: needs.changes.outputs.db == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: 3.4.0
-      - name: Iniciar solo Postgres
-        run: supabase db start
-      - name: Aplicar migraciones desde cero
-        run: supabase db reset
+      - name: Iniciar Supabase local (migraciones desde cero y datos demo)
+        run: supabase start -x studio,imgproxy,logflare,vector
       - name: Tests pgTAP
+        if: needs.changes.outputs.db == 'true'
         run: supabase test db
-      - name: Concurrencia (órdenes, turnos y recibos sin duplicados ni saltos)
-        run: bash supabase/tests/concurrencia.sh
       - name: Secretos de Vault de la limpieza de adjuntos (idempotente)
+        if: needs.changes.outputs.db == 'true'
         run: bash supabase/tests/vault_limpieza.sh
       - name: Secretos de Vault de las notificaciones (idempotente)
+        if: needs.changes.outputs.db == 'true'
         run: bash supabase/tests/vault_notificaciones.sh
       - name: Tipos de TypeScript al día con el esquema
+        if: needs.changes.outputs.db == 'true'
         run: |
           supabase gen types typescript --schema public > src/types/db.ts
           git diff --exit-code -- src/types/db.ts || {
             echo "::error file=src/types/db.ts::Los tipos no coinciden con las migraciones. Ejecute 'npm run gen:types' y haga commit."
             exit 1
           }
-
-  # Typecheck de las Edge Functions con Deno (su runtime real): el `tsc` del frontend no las cubre.
-  functions:
-    needs: changes
-    if: needs.changes.outputs.functions == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Concurrencia (órdenes, turnos y recibos sin duplicados ni saltos)
+        if: needs.changes.outputs.db == 'true'
+        run: bash supabase/tests/concurrencia.sh
+      - name: Base limpia para el E2E (la concurrencia deja datos de prueba)
+        if: needs.changes.outputs.db == 'true'
+        run: supabase db reset
+      - uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
         with:
-          persist-credentials: false
-      # Hay package.json en la raíz: Deno resuelve `npm:` desde node_modules (lockfile).
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
-        with:
-          # Fuente única de la versión; mantener igual en package.json
-          deno-version-file: .dvmrc
-      - name: deno check de cada función
-        run: deno check 'supabase/functions/*/index.ts'
-
-  # Paquete de instalación local (M7-02): validación estática, sin arrancar contenedores.
-  deploy-local:
-    needs: changes
-    if: needs.changes.outputs.deploy_local == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Sintaxis y shellcheck de los scripts
-        run: |
-          for f in deploy/local/*.sh deploy/local/scripts/*.sh; do bash -n "$f"; done
-          shellcheck -S warning deploy/local/*.sh deploy/local/scripts/*.sh
-      - name: Compose válido y sin esquemas internos expuestos (nunca `net`)
-        run: bash deploy/local/verificar.sh --estatico
-
-  # E2E del flujo completo (M7-07): Supabase local + app + Playwright (Chromium).
-  e2e:
-    needs: changes
-    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.db == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
-        with:
-          version: 3.4.0
-      - name: Iniciar Supabase local (migraciones y datos demo)
-        run: supabase start
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Navegador de Playwright
         run: npx playwright install --with-deps chromium
       - name: Flujo completo (paciente a P&G)
@@ -185,8 +145,9 @@ jobs:
   # Check único y estable para branch protection (pasa si los jobs omitidos no aplican).
   ci-ok:
     if: always()
-    needs: [changes, frontend, db, functions, deploy-local, e2e]
+    needs: [changes, rapido, supabase]
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
       - name: Fallar si algo no terminó en success o skipped
         env:
