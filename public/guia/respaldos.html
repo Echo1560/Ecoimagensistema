@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guía rápida de respaldos</title>
+    <style>
+      body {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        max-width: 42rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #111827;
+        background: #fff;
+      }
+      code {
+        background: #f3f4f6;
+        padding: 0.1em 0.35em;
+        border-radius: 4px;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          color: #e5e7eb;
+          background: #111827;
+        }
+        code {
+          background: #1f2937;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Guía rápida de respaldos</h1>
+    <p>
+      Esta página viene con el sistema y se abre sin internet. La guía completa es
+      <code>docs/respaldos.md</code>.
+    </p>
+    <h2>Si el aviso es rojo (el respaldo falló)</h2>
+    <ol>
+      <li>
+        En el servidor, abra <code>deploy/local/respaldos/respaldo.log</code> y busque la última
+        línea <code>FALLO</code>: arriba está la causa.
+      </li>
+      <li>
+        Causas comunes: disco lleno, Docker Desktop cerrado (necesita una sesión iniciada) o el
+        disco del respaldo semanal desconectado.
+      </li>
+      <li>
+        Corrija la causa y haga un respaldo ahora: <code>.\respaldar.ps1</code> (Windows) o
+        <code>./respaldar.sh</code> (Linux), en la carpeta <code>deploy/local</code>.
+      </li>
+    </ol>
+    <h2>Si el aviso es ámbar (falta un respaldo reciente)</h2>
+    <ul>
+      <li>No hay un respaldo correcto en las últimas 26 horas (diario) o 8 días (semanal).</li>
+      <li>
+        Revise que las tareas «Ecoimagen respaldo diario/semanal» estén programadas
+        (<code>.\programar-respaldos.ps1</code>, como Administrador) y que el servidor estuviera
+        encendido a las 02:00.
+      </li>
+      <li>
+        En una instalación nueva es normal hasta que corra el primer respaldo (el semanal, hasta el
+        primer domingo).
+      </li>
+    </ul>
+    <p>El aviso desaparece solo cuando hay un respaldo correcto.</p>
+  </body>
+</html>
