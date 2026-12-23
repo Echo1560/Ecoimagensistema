@@ -2,6 +2,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
+// Va después de flujo-completo (orden alfabético): cobra órdenes y ese flujo comprueba el total de Cobros del día en P&G.
 // TITA-254: agendar → llegó → orden → turno, y accesibilidad AA de la agenda.
 // Datos 100 % ficticios sobre el seed demo.
 const CLAVE = 'Demo2026!'
