@@ -1,6 +1,7 @@
 import { llamarRpc } from './supabase'
 
-export type ReporteExportable = 'CAJA' | 'EGRESOS' | 'ESTADO_RESULTADOS' | 'KARDEX' | 'PANEL'
+export type ReporteExportable =
+  'CAJA' | 'EGRESOS' | 'ESTADO_RESULTADOS' | 'KARDEX' | 'PANEL' | 'MEDICOS'
 
 /**
  * Deja en la bitácora de auditoría quién exportó qué reporte y de qué rango.

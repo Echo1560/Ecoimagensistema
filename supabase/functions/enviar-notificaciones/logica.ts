@@ -50,6 +50,8 @@ export interface Resumen {
   areas: { nombre: string; ingresos: number; ordenes: number; estudios: number }[]
   otrosIngresos: number
   atrasados: number
+  criticos: number
+  criticosSinAviso: number
   cajasAbiertas: number
   inventario: { vencidos: number; porVencer: number; bajoMinimo: number; faltantes: number }
 }
@@ -242,6 +244,8 @@ export function leerResumen(d: Record<string, unknown>): Resumen | null {
     areas,
     otrosIngresos: otros,
     atrasados: num(al.atrasados) ?? 0,
+    criticos: num(al.criticos) ?? 0,
+    criticosSinAviso: num(al.criticos_sin_aviso) ?? 0,
     cajasAbiertas: num(al.cajas_abiertas) ?? 0,
     inventario: {
       vencidos: num(inv.lotes_vencidos) ?? 0,
@@ -266,6 +270,11 @@ function armarResumen(s: Solicitud, r: Resumen): Correo {
   ]
   const alertas: string[] = []
   if (r.atrasados) alertas.push(`${r.atrasados} estudio(s) atrasado(s)`)
+  if (r.criticos)
+    alertas.push(
+      `${r.criticos} estudio(s) con valores críticos` +
+        (r.criticosSinAviso ? ` (${r.criticosSinAviso} sin aviso registrado)` : ''),
+    )
   if (r.inventario.vencidos) alertas.push(`${r.inventario.vencidos} lote(s) vencido(s)`)
   if (r.inventario.porVencer) alertas.push(`${r.inventario.porVencer} lote(s) por vencer`)
   if (r.inventario.bajoMinimo) alertas.push(`${r.inventario.bajoMinimo} insumo(s) bajo el mínimo`)
