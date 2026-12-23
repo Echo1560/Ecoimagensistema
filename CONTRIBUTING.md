@@ -2,7 +2,7 @@
 
 ## Antes de hacer push (obligatorio, también para los agentes)
 
-GitHub Actions cuenta minutos (repo privado: 3 000 al mes) y cada job se cobra redondeado al minuto. Cada push a un PR vuelve a correr el CI, así que valide **en local primero**:
+Cada push a un PR vuelve a correr el CI, así que valide **en local primero**:
 
 ```bash
 npm run lint && npm run typecheck && npm test

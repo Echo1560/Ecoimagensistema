@@ -1,6 +1,6 @@
 name: CI
 
-# GitHub cobra cada job redondeado al minuto (el repo es privado: 3 000 min/mes).
+# Pocos jobs = menos arranques, menos colas y CI más rápido (el repo ya es público: sin límite de minutos).
 # Por eso hay pocos jobs y el CI no se repite en `main`: el código ya pasó por el PR
 # (la protección de rama exige `ci-ok` y rama al día). Ver CONTRIBUTING.md.
 on:
@@ -35,7 +35,35 @@ jobs:
         id: filter
         with:
           filters: |
-            # Rápido: frontend (lint, format, typecheck, Vitest, build), deno check y deploy-local en un
+            frontend:
+              - 'src/**'
+              - 'public/**'
+              - 'index.html'
+              - 'package.json'
+              - 'package-lock.json'
+              - '*.config.*'
+              - 'tsconfig*.json'
+              - 'e2e/**'
+              - '.prettierrc.json'
+              - '.prettierignore'
+              - 'components.json'
+              - 'supabase/functions/**'
+              - '.github/workflows/ci.yml'
+            db:
+              - 'supabase/**'
+              - 'src/types/db.ts'
+              - 'scripts/sql-vault-limpieza.sh'
+              - '.github/workflows/ci.yml'
+            deploy_local:
+              - 'deploy/local/**'
+              - 'scripts/sql-vault-*.sh'
+              - '.github/workflows/ci.yml'
+            functions:
+              - 'supabase/functions/**'
+              - '.github/workflows/ci.yml'
+              - '.dvmrc'
+
+  # Rápido: frontend (lint, format, typecheck, Vitest, build), deno check y deploy-local en un
   # solo job para pagar un solo arranque. Cada bloque se omite si su área no cambió.
   rapido:
     needs: changes
@@ -149,6 +177,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
+      - name: Fallar si el filtro de rutas no produjo resultados (filtro roto)
+        # Un `changes` que corrió pero no devolvió outputs dejaría todo en `skipped` (verde falso).
+        if: needs.changes.result == 'success'
+        env:
+          SALIDAS: ${{ needs.changes.outputs.frontend }}${{ needs.changes.outputs.db }}${{ needs.changes.outputs.functions }}${{ needs.changes.outputs.deploy_local }}
+        run: |
+          case "$SALIDAS" in
+            *true*|*false*) ;;
+            *) echo "::error::El job changes no produjo outputs: el filtro de rutas está roto."; exit 1 ;;
+          esac
       - name: Fallar si algo no terminó en success o skipped
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
