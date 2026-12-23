@@ -9,6 +9,7 @@ Esta guía explica cómo usar cada módulo del sistema, **por rol**. Está escri
 1. Abra la dirección del sistema en Chrome o Edge.
 2. Escriba su **Correo** y su **Contraseña** y pulse **Ingresar**.
 3. Para salir, botón **Cerrar sesión** (al pie del menú lateral). Hágalo siempre al dejar el puesto.
+4. **Cambio rápido de usuario (PC compartido):** en «Mi cuenta» (barra superior) defina un PIN de 4 a 6 dígitos. Después, el botón **Cambiar usuario** (candado) bloquea la sesión y muestra una tarjeta por cada persona que entró con contraseña en este equipo en las últimas 12 h; elija su tarjeta y escriba el PIN. 5 PIN incorrectos seguidos bloquean el PIN y hay que entrar con correo y contraseña. **Cerrar sesión** olvida este equipo para usted.
 
 El menú está a la izquierda, agrupado en **Atención**, **Resultados**, **Gestión** y **Configuración**, con **Inicio** suelto arriba. Solo muestra lo que su rol puede usar. El botón de arriba lo contrae. En una pantalla pequeña se abre con el botón de menú.
 

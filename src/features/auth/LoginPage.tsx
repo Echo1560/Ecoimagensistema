@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { mensajeDeError } from '@/lib/errores'
 import { useAuth } from './auth-context'
+import { secretoDispositivo } from './cambioUsuario'
 
 export function LoginPage() {
   const { cargando, perfil, iniciarSesion } = useAuth()
@@ -78,6 +79,13 @@ export function LoginPage() {
           <Button type="submit" cargando={enviando} className="w-full">
             {enviando ? 'Ingresando…' : 'Ingresar'}
           </Button>
+          {secretoDispositivo(false) && (
+            <p className="text-center text-sm">
+              <Link to="/bloqueo" className="text-primary underline-offset-4 hover:underline">
+                Cambiar de usuario con PIN
+              </Link>
+            </p>
+          )}
         </form>
       </div>
     </main>
