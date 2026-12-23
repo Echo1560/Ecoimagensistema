@@ -1,6 +1,6 @@
--- Reversión de supabase/migrations/20261222010000_crear_orden_medico_desactivado.sql (TITA-258).
--- Uso: psql "$DB_URL" -f supabase/rollbacks/20261222010000_crear_orden_medico_desactivado.down.sql
--- y luego borrar la fila de supabase_migrations.schema_migrations con version = '20261222010000'.
+-- Reversión de supabase/migrations/20261222130000_crear_orden_medico_desactivado.sql (TITA-258).
+-- Uso: psql "$DB_URL" -f supabase/rollbacks/20261222130000_crear_orden_medico_desactivado.down.sql
+-- y luego borrar la fila de supabase_migrations.schema_migrations con version = '20261222130000'.
 -- Restaura la definición de 20261222000000_medico_catalogo.sql (misma firma).
 begin;
 
