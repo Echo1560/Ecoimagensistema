@@ -142,6 +142,14 @@ Para imprimir en la impresora térmica real, siga la sección _Impresora térmic
 4. Abra `/sala` en otra pestaña (o en la TV), pulse **Activar sonido**, y en Turnos del día pulse **Llamar** en un turno: en menos de 5 segundos aparece en grande en la sala y suena el aviso. Pruebe **No se presentó** y **Deshacer**.
 5. Pruebe el botón **Listos para entregar**, las acciones de cada turno, el atajo **F8** y la tarjeta **En espera** del Inicio de Recepción.
 
+### Agenda de citas
+
+1. Entre como `admin@ejemplo.test`. Menú **Agenda de citas**, área **Ecografía**. Abra **Horario y bloqueos** y agregue el horario de hoy (por ejemplo de 06:00 a 22:00, cupos de 30 min).
+2. Cierre sesión y entre como `recepcion@ejemplo.test`. En **Agenda de citas** pulse **Agendar** en un cupo, marque **Registro rápido**, escriba un nombre y un celular, elija el servicio y **Agendar cita**.
+3. Pruebe **Forzar cita** en ese mismo cupo: pide un motivo y deja la cita **Forzada**. Pruebe **Confirmar**, **Cancelar** y **Recordar** (abre WhatsApp con el texto).
+4. En la cita, **Llegó → Crear orden**: complete la ficha del paciente y cobre la orden. Al volver a la agenda la cita dice **Orden creada** y ya no ofrece otra.
+5. Menú **Turnos del día**: el turno de Ecografía lleva la marca **Con cita**.
+
 ### Resultado anterior y tendencia (laboratorio)
 
 1. Cree y cobre dos órdenes del mismo examen de laboratorio para el mismo paciente. Como técnico de laboratorio, ingrese y **valide** la primera (por ejemplo, glucosa 150).

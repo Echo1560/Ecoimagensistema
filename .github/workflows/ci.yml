@@ -155,6 +155,9 @@ jobs:
       - name: Concurrencia (órdenes, turnos y recibos sin duplicados ni saltos)
         if: needs.changes.outputs.db == 'true'
         run: bash supabase/tests/concurrencia.sh
+      - name: Concurrencia de la agenda (un cupo, una cita)
+        if: needs.changes.outputs.db == 'true'
+        run: bash supabase/tests/agenda_concurrencia.sh
       - name: Base limpia para el E2E (la concurrencia deja datos de prueba)
         if: needs.changes.outputs.db == 'true'
         run: supabase db reset

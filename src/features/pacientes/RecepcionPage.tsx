@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { OrdenesPaciente } from '@/features/ordenes/OrdenesPaciente'
 import { HistorialPaciente } from '@/features/historial/HistorialPaciente'
 import { mensajeDeError } from '@/lib/errores'
-import { NuevaOrden } from '@/features/ordenes/NuevaOrden'
+import { NuevaOrden, type OrdenDeCita } from '@/features/ordenes/NuevaOrden'
 import { buscarPacientes, type Paciente } from './api'
 import { PacienteForm } from './PacienteForm'
 import { valoresDe, valoresVacios, type ValoresPaciente } from './valores'
@@ -21,7 +21,7 @@ type Vista =
   | { tipo: 'ficha'; paciente: Paciente }
   | { tipo: 'nuevo'; inicial: ValoresPaciente }
   | { tipo: 'editar'; paciente: Paciente }
-  | { tipo: 'orden'; paciente: Paciente }
+  | { tipo: 'orden'; paciente: Paciente; ordenDeCita?: OrdenDeCita }
 
 interface Resultado {
   texto: string
@@ -33,9 +33,20 @@ const ATAJOS =
   'Atajos: F2 buscar · F3 nuevo paciente · F4 editar ficha · F5 nueva orden · Esc volver'
 
 /** `pacienteInicial`: ficha que se abre directo (viene del buscador global Ctrl+K). */
-export function RecepcionPage({ pacienteInicial }: { pacienteInicial?: Paciente }) {
+export function RecepcionPage({
+  pacienteInicial,
+  ordenDeCita,
+}: {
+  pacienteInicial?: Paciente
+  /** Viene de «Llegó → Crear orden» en la agenda: abre directo el cobro de esa orden. */
+  ordenDeCita?: OrdenDeCita
+}) {
   const [vista, setVista] = useState<Vista>(
-    pacienteInicial ? { tipo: 'ficha', paciente: pacienteInicial } : { tipo: 'buscar' },
+    pacienteInicial && ordenDeCita
+      ? { tipo: 'orden', paciente: pacienteInicial, ordenDeCita }
+      : pacienteInicial
+        ? { tipo: 'ficha', paciente: pacienteInicial }
+        : { tipo: 'buscar' },
   )
   const [texto, setTexto] = useState('')
   const [resultado, setResultado] = useState<Resultado | null>(null)
@@ -243,6 +254,7 @@ export function RecepcionPage({ pacienteInicial }: { pacienteInicial?: Paciente 
       {vista.tipo === 'orden' && (
         <NuevaOrden
           paciente={vista.paciente}
+          ordenDeCita={vista.ordenDeCita}
           onCerrar={() => setVista({ tipo: 'ficha', paciente: vista.paciente })}
         />
       )}

@@ -37,9 +37,16 @@ import { ImprimirOrden } from './ImprimirOrden'
 import { SelectorMedico, type MedicoElegido } from '@/features/medicos/SelectorMedico'
 import { Button } from '@/components/ui/button'
 
+/** Orden que ya creó «Llegó → Crear orden» desde la agenda (TITA-254): solo falta cobrarla. */
+export interface OrdenDeCita {
+  orden: OrdenCreada
+  servicioId: number
+}
+
 interface Props {
   paciente: Paciente
   onCerrar: () => void
+  ordenDeCita?: OrdenDeCita
 }
 
 /** Lo que la orden necesita de un servicio (el catálogo o un perfil expandido). */
@@ -55,7 +62,7 @@ function montoTexto(t: string): string {
   return t.trim().replace(',', '.')
 }
 
-export function NuevaOrden({ paciente, onCerrar }: Props) {
+export function NuevaOrden({ paciente, onCerrar, ordenDeCita }: Props) {
   const [caja, setCaja] = useState<CajaActual | null | undefined>(undefined)
   const [servicios, setServicios] = useState<Servicio[]>([])
   const [errorCarga, setErrorCarga] = useState('')
@@ -85,7 +92,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
   const [error, setError] = useState('')
 
   // Estado del proceso: si la orden ya se creó, un reintento no la vuelve a crear.
-  const [orden, setOrden] = useState<OrdenCreada | null>(null)
+  const [orden, setOrden] = useState<OrdenCreada | null>(ordenDeCita?.orden ?? null)
   // Autorización del Admin (token de un solo uso) para el descuento y motivo con
   // que se pidió. Se obtiene ANTES de crear la orden: si la clave es incorrecta
   // no se crea nada.
@@ -106,6 +113,8 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
         if (!vivo) return
         setCaja(c)
         setServicios(s.filter((x) => x.activo))
+        const deCita = ordenDeCita && s.find((x) => x.id === ordenDeCita.servicioId)
+        if (deCita) setElegidos([deCita])
         setPerfiles(p.filter((x) => x.activo && x.servicios.some((v) => v.activo)))
       })
       .catch((e: unknown) => {
@@ -114,6 +123,7 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
     return () => {
       vivo = false
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir: la orden de la cita no cambia
   }, [])
 
   useEffect(() => {
@@ -718,8 +728,9 @@ export function NuevaOrden({ paciente, onCerrar }: Props) {
       )}
       {orden && (
         <p className="text-sm text-muted-foreground">
-          La orden {orden.codigo} ya se creó. Corrija el dato indicado y confirme de nuevo: no se
-          creará otra.
+          {ordenDeCita
+            ? `La orden ${orden.codigo} nació de la cita. Registre el cobro: no se creará otra orden.`
+            : `La orden ${orden.codigo} ya se creó. Corrija el dato indicado y confirme de nuevo: no se creará otra.`}
         </p>
       )}
 

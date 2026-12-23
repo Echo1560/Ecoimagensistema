@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { AppLayout } from '@/app/AppLayout'
+import { AgendaPage } from '@/features/agenda/AgendaPage'
 import { AuditoriaPage } from '@/features/auditoria/AuditoriaPage'
 import { BloqueoPage } from '@/features/auth/BloqueoPage'
 import { LoginPage } from '@/features/auth/LoginPage'
@@ -23,6 +24,7 @@ import { AlertasPage } from '@/features/inventario/AlertasPage'
 import { InventarioPage } from '@/features/inventario/InventarioPage'
 import { ProveedoresPage } from '@/features/inventario/ProveedoresPage'
 import { RecetaPage } from '@/features/inventario/RecetaPage'
+import type { OrdenDeCita } from '@/features/ordenes/NuevaOrden'
 import { obtenerPaciente, type Paciente } from '@/features/pacientes/api'
 import { RecepcionPage } from '@/features/pacientes/RecepcionPage'
 import { ResultadosPacientePage } from '@/features/resultados-paciente/ResultadosPacientePage'
@@ -39,7 +41,11 @@ import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 /** Reabre Recepción con la ficha elegida en el buscador global; `key` la remonta en cada búsqueda. */
 function RecepcionRuta() {
   const ubicacion = useLocation()
-  const estado = ubicacion.state as { paciente?: Paciente; pacienteId?: number } | null
+  const estado = ubicacion.state as {
+    paciente?: Paciente
+    pacienteId?: number
+    ordenDeCita?: OrdenDeCita
+  } | null
   const [cargado, setCargado] = useState<{ clave: string; paciente: Paciente | null } | null>(null)
   const id = estado?.paciente ? undefined : estado?.pacienteId
   useEffect(() => {
@@ -61,7 +67,13 @@ function RecepcionRuta() {
     )
   }
   const paciente = estado?.paciente ?? cargado?.paciente ?? undefined
-  return <RecepcionPage key={ubicacion.key} pacienteInicial={paciente} />
+  return (
+    <RecepcionPage
+      key={ubicacion.key}
+      pacienteInicial={paciente}
+      ordenDeCita={estado?.ordenDeCita}
+    />
+  )
 }
 
 export function AppRoutes() {
@@ -85,6 +97,9 @@ export function AppRoutes() {
             <Route path="catalogo" element={<CatalogoPage />} />
             <Route path="caja" element={<CajaPage />} />
             <Route path="egresos" element={<EgresosPage />} />
+          </Route>
+          <Route element={<RutaProtegida roles={['admin', 'dueno', 'recepcion', 'tecnico']} />}>
+            <Route path="agenda" element={<AgendaPage />} />
           </Route>
           <Route element={<RutaProtegida roles={['admin', 'dueno', 'tecnico']} />}>
             <Route path="estudios" element={<EstudiosPage />} />
