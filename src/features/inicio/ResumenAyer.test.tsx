@@ -55,6 +55,22 @@ describe('ResumenAyer', () => {
     expect(screen.queryByText(/Calculado ahora/)).not.toBeInTheDocument()
   })
 
+  it('muestra los valores críticos y cuántos no tienen aviso', async () => {
+    const base = resumen()
+    api.cargarResumenDeAyer.mockResolvedValue(
+      resumen({
+        datos: {
+          ...base.datos,
+          alertas: { ...base.datos.alertas, criticos: 2, criticos_sin_aviso: 1 },
+        },
+      }),
+    )
+    render(<ResumenAyer />)
+    expect(await screen.findByTestId('resumen-ayer-alertas')).toHaveTextContent(
+      '2 estudios con valores críticos (1 sin aviso registrado)',
+    )
+  })
+
   it('avisa cuando se calculó al vuelo', async () => {
     api.cargarResumenDeAyer.mockResolvedValue(resumen({ guardado: false, version: null }))
     render(<ResumenAyer />)
