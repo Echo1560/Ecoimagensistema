@@ -1,7 +1,7 @@
 -- TITA-257: exportar a Excel el reporte por médico (seguimiento de TITA-242).
 -- Amplía la bitácora de exportaciones (TITA-248) con el reporte 'MEDICOS', que exige
 -- el mismo rol que la pantalla (reporte_medicos: admin y dueño).
--- Reversión: supabase/rollbacks/20261222010000_exportar_reporte_medicos.down.sql
+-- Reversión: supabase/rollbacks/20261222030000_exportar_reporte_medicos.down.sql
 
 alter table public.exportacion_reporte
   drop constraint exportacion_reporte_reporte_valido,

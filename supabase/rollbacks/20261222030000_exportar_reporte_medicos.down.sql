@@ -1,6 +1,6 @@
--- Reversión manual de 20261222010000_exportar_reporte_medicos.sql (solo desarrollo).
--- Uso: psql "$DB_URL" -f supabase/rollbacks/20261222010000_exportar_reporte_medicos.down.sql
--- y luego borrar la fila de supabase_migrations.schema_migrations con version = '20261222010000'.
+-- Reversión manual de 20261222030000_exportar_reporte_medicos.sql (solo desarrollo).
+-- Uso: psql "$DB_URL" -f supabase/rollbacks/20261222030000_exportar_reporte_medicos.down.sql
+-- y luego borrar la fila de supabase_migrations.schema_migrations con version = '20261222030000'.
 begin;
 
 delete from public.exportacion_reporte where reporte = 'MEDICOS';
