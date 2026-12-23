@@ -150,6 +150,13 @@ Para imprimir en la impresora térmica real, siga la sección _Impresora térmic
 4. En la cita, **Llegó → Crear orden**: complete la ficha del paciente y cobre la orden. Al volver a la agenda la cita dice **Orden creada** y ya no ofrece otra.
 5. Menú **Turnos del día**: el turno de Ecografía lleva la marca **Con cita**.
 
+### Resultado anterior y tendencia (laboratorio)
+
+1. Cree y cobre dos órdenes del mismo examen de laboratorio para el mismo paciente. Como técnico de laboratorio, ingrese y **valide** la primera (por ejemplo, glucosa 150).
+2. En la segunda, **Ingresar resultados**: la columna **Anterior** muestra 150 con su fecha y, al escribir un valor (por ejemplo 120), la flecha **↓**. En la primera no aparece nada.
+3. Valide la segunda y pulse **Imprimir informe**: sale la columna **Resultado anterior**; desmarque **Incluir resultado anterior** para quitarla.
+4. Abra el historial del paciente: la sección **Tendencia de laboratorio** muestra la mini-gráfica. Funciona igual en claro y en noche.
+
 ### Informe de ecografía con plantilla
 
 1. Cierre sesión y entre como `ecografia@ejemplo.test`. Menú **Estudios**: busque el estudio de ecografía de la orden y pulse **Iniciar**.

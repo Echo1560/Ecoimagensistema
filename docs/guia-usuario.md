@@ -159,6 +159,8 @@ Si dice **Pago pendiente en Recepción**, no puede iniciarlo todavía.
 5. Revise y pulse **Validar y firmar**. Queda **Completado**; si hace falta, **Devolver a en proceso**.
 6. Botón **Imprimir informe** (A4).
 
+**Resultado anterior.** Si el paciente ya tuvo ese examen validado antes (por ejemplo, controles repetidos de glucosa), la columna **Anterior** muestra su último valor con la fecha y una flecha: **↑** subió, **↓** bajó, **=** igual. Solo cuentan informes firmados y no anulados; si no hay resultado anterior, no aparece nada. En el informe impreso sale la columna **Resultado anterior**; para quitarla, desmarque **Incluir resultado anterior** antes de imprimir (viene marcada). En el **historial del paciente**, la sección **Tendencia de laboratorio** muestra una mini-gráfica con los últimos valores de cada parámetro numérico que tenga dos o más resultados.
+
 **Valores críticos.** Si el administrador definió límites críticos para un parámetro, un valor que los pasa se marca con una franja roja y la etiqueta **CRÍTICO bajo/alto**, distinta de «fuera de rango». Al pulsar **Validar y firmar** (o **Guardar y firmar corrección**) el sistema pide **a quién avisó**: nombre, medio (teléfono, presencial o WhatsApp) y hora. Sin ese aviso no se puede validar. El aviso queda en la auditoría y el informe impreso marca el valor con `**` y dice a quién se avisó. Los parámetros sin límites críticos funcionan igual que siempre.
 
 Si debe **corregir** un informe ya firmado: **Corregir informe**, escriba el **Motivo de la corrección**, edite y firme. La versión anterior no se pierde: se ve en **Versiones del informe**.

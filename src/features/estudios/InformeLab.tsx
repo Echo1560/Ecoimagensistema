@@ -8,7 +8,9 @@ import {
   fechaHora,
   textoRango,
   type ResultadosEstudio,
+  type ResultadosPrevios,
 } from './resultados'
+import { ValorPrevio } from './ValorPrevio'
 
 /**
  * Informe de laboratorio imprimible en A4 (RF-10, RF-13). Los valores fuera de rango van
@@ -19,12 +21,18 @@ export function InformeLab({
   cabecera,
   datos,
   centro,
+  previos,
 }: {
   cabecera: CabeceraEstudio
   datos: ResultadosEstudio
   centro?: DatosCentro
+  /** Valores validados anteriores por parámetro. Sin ellos (o sin coincidencias) no hay columna. */
+  previos?: ResultadosPrevios
 }) {
   const corregido = datos.version > 1
+  const conPrevio =
+    previos !== undefined &&
+    datos.parametros.some((p) => p.valor !== null && (previos[p.codigo]?.length ?? 0) > 0)
   return (
     <article className="space-y-4 p-2 text-[12px] leading-snug text-black">
       <LeyendaConfidencial />
@@ -65,6 +73,7 @@ export function InformeLab({
             <th className="py-1">Resultado</th>
             <th className="py-1">Unidad</th>
             <th className="py-1">Valores de referencia</th>
+            {conPrevio && <th className="py-1">Resultado anterior</th>}
           </tr>
         </thead>
         <tbody>
@@ -89,6 +98,11 @@ export function InformeLab({
                 </td>
                 <td className="py-1">{p.unidad ?? ''}</td>
                 <td className="py-1">{textoRango(p)}</td>
+                {conPrevio && (
+                  <td className="py-1">
+                    <ValorPrevio actual={p.valor ?? ''} previo={previos?.[p.codigo]?.[0]} />
+                  </td>
+                )}
               </tr>
             ))}
         </tbody>

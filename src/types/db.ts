@@ -1898,6 +1898,9 @@ isOneToOne: false
 "resultados_estudio":
 { Args: { "p_estudio_id": number,"p_version"?: number }; Returns: Json
                            },
+"resultados_previos":
+{ Args: { "p_estudio_id": number,"p_limite"?: number }; Returns: Json
+                           },
 "resumen_diario":
 { Args: { "p_fecha"?: string }; Returns: Json
                            },
@@ -1917,6 +1920,9 @@ isOneToOne: false
                            },
 "suscribir_resumen_diario":
 { Args: { "p_activo": boolean }; Returns: Json
+                           },
+"tendencia_lab_paciente":
+{ Args: { "p_limite"?: number,"p_paciente_id": number }; Returns: Json
                            },
 "validar_estudio":
 { Args: { "p_estudio_id": number,"p_medio"?: string,"p_notificado_a"?: string,"p_notificado_at"?: string }; Returns: Json

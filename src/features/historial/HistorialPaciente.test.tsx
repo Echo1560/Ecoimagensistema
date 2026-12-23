@@ -6,12 +6,16 @@ import type { OrdenHistorial } from './api'
 
 const api = vi.hoisted(() => ({
   historialPaciente: vi.fn(),
+  tendenciaLabPaciente: vi.fn(),
   cambiarEstado: vi.fn(),
   listarArchivosEstudios: vi.fn(),
 }))
 
 vi.mock('@/lib/almacenamiento', () => ({ listarArchivosEstudios: api.listarArchivosEstudios }))
-vi.mock('./api', () => ({ historialPaciente: api.historialPaciente }))
+vi.mock('./api', () => ({
+  historialPaciente: api.historialPaciente,
+  tendenciaLabPaciente: api.tendenciaLabPaciente,
+}))
 vi.mock('@/features/estudios/api', () => ({ cambiarEstado: api.cambiarEstado }))
 vi.mock('@/features/estudios/ArchivosEstudio', () => ({
   ArchivosEstudio: ({ estudioId }: { estudioId: number }) => (
@@ -84,6 +88,7 @@ function pintar(puedeEntregar?: boolean) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.tendenciaLabPaciente.mockResolvedValue([])
   api.listarArchivosEstudios.mockResolvedValue({ 20: [] })
 })
 
