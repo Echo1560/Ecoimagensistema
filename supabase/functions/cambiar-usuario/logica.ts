@@ -8,7 +8,7 @@
 //   { accion: 'entrar', dispositivo, usuario_id, pin }   → sesión nueva del usuario
 //
 // El PIN lo verifica la base (bcrypt, 5 intentos, ver la migración
-// 20261222140000_cambio_rapido_usuario.sql) con la service role. Solo con el PIN
+// 20261223010000_cambio_rapido_usuario.sql) con la service role. Solo con el PIN
 // correcto se emite la sesión: se genera un enlace mágico con la Admin API (sin
 // enviar correo) y se canjea de inmediato. Sin internet funciona igual.
 //
