@@ -1,6 +1,6 @@
--- Reversión de supabase/migrations/20261223010000_cambio_rapido_usuario.sql (TITA-246).
--- Uso: psql "$DB_URL" -f supabase/rollbacks/20261223010000_cambio_rapido_usuario.down.sql
--- y luego borrar la fila de supabase_migrations.schema_migrations con version = '20261223010000'.
+-- Reversión de supabase/migrations/20261223130000_cambio_rapido_usuario.sql (TITA-246).
+-- Uso: psql "$DB_URL" -f supabase/rollbacks/20261223130000_cambio_rapido_usuario.down.sql
+-- y luego borrar la fila de supabase_migrations.schema_migrations con version = '20261223130000'.
 -- Se pierden los PIN, los navegadores registrados y el registro de cambios de usuario.
 -- Las tablas bloquean DELETE/TRUNCATE, pero DROP TABLE no pasa por esos triggers.
 begin;
