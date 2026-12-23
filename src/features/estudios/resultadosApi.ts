@@ -1,6 +1,6 @@
 import { clienteSupabase, llamarRpc, resolver } from '@/lib/supabase'
 import { argsAviso, type AvisoCritico } from './api'
-import type { ResultadosEstudio } from './resultados'
+import type { ResultadosEstudio, ResultadosPrevios } from './resultados'
 
 export async function obtenerResultados(
   estudioId: number,
@@ -80,4 +80,12 @@ export async function cabeceraEstudio(estudioId: number): Promise<CabeceraEstudi
       edad: p?.edad ?? '',
     },
   }
+}
+
+/** Valores validados anteriores del mismo paciente, por parámetro (registra el acceso). */
+export async function obtenerPrevios(estudioId: number): Promise<ResultadosPrevios> {
+  const r = (await llamarRpc('resultados_previos', { p_estudio_id: estudioId })) as unknown as {
+    parametros: ResultadosPrevios
+  }
+  return r.parametros ?? {}
 }

@@ -14,6 +14,7 @@ import { cambiarEstado, validarEstudio, type AvisoCritico } from './api'
 import { AvisoCriticoForm } from './AvisoCriticoForm'
 import { useDatosCentro } from '@/features/centro/useDatosCentro'
 import { InformeLab } from './InformeLab'
+import { ValorPrevio } from './ValorPrevio'
 import {
   banderaDe,
   cambiosAGuardar,
@@ -26,6 +27,7 @@ import {
   textoRango,
   valoresIniciales,
   type ResultadosEstudio,
+  type ResultadosPrevios,
 } from './resultados'
 import {
   cabeceraEstudio,
@@ -33,6 +35,7 @@ import {
   firmarCorreccion,
   guardarResultados,
   iniciarCorreccion,
+  obtenerPrevios,
   obtenerResultados,
   type CabeceraEstudio,
 } from './resultadosApi'
@@ -62,6 +65,8 @@ export function ResultadosLabPage() {
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [recarga, setRecarga] = useState(0)
+  const [previos, setPrevios] = useState<ResultadosPrevios>({})
+  const [incluirPrevio, setIncluirPrevio] = useState(true)
 
   useEffect(() => {
     let vigente = true
@@ -74,8 +79,12 @@ export function ResultadosLabPage() {
           r = await obtenerResultados(id, r.version_borrador)
         }
         if (!vigente) return
+        // Los anteriores ayudan, no bloquean: si fallan, la pantalla sigue sin ellos.
+        const prev = await obtenerPrevios(id).catch(() => ({}) as ResultadosPrevios)
+        if (!vigente) return
         setCabecera(c)
         setDatos(r)
+        setPrevios(prev)
         setValores(valoresIniciales(r.parametros))
         setError('')
       } catch (e) {
@@ -222,6 +231,7 @@ export function ResultadosLabPage() {
                 <th className="py-1">Resultado</th>
                 <th className="py-1">Unidad</th>
                 <th className="py-1">Referencia</th>
+                <th className="py-1">Anterior</th>
                 <th className="py-1">Estado</th>
               </tr>
             </thead>
@@ -291,6 +301,9 @@ export function ResultadosLabPage() {
                     </td>
                     <td className="py-1 pr-2">{p.unidad ?? ''}</td>
                     <td className="py-1 pr-2">{textoRango(p)}</td>
+                    <td className="py-1 pr-2">
+                      <ValorPrevio actual={valor} previo={previos[p.codigo]?.[0]} />
+                    </td>
                     <td className="py-1">
                       {critico && (
                         <strong className="inline-flex items-center gap-1 rounded bg-destructive px-1.5 py-0.5 text-destructive-foreground">
@@ -438,6 +451,16 @@ export function ResultadosLabPage() {
                 Imprimir informe
               </button>
             )}
+            {imprimible && Object.keys(previos).length > 0 && (
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={incluirPrevio}
+                  onChange={(ev) => setIncluirPrevio(ev.target.checked)}
+                />
+                Incluir resultado anterior
+              </label>
+            )}
           </div>
           {enProceso && faltan.length > 0 && editable && (
             <p className="text-sm font-medium text-estado-validar-fg">
@@ -541,7 +564,12 @@ export function ResultadosLabPage() {
             aria-hidden="true"
             className="informe-a4 a-imprimir absolute top-0 -left-[9999px] w-[190mm] text-black print:static print:bg-white"
           >
-            <InformeLab cabecera={cabecera} datos={datos} centro={centro} />
+            <InformeLab
+              cabecera={cabecera}
+              datos={datos}
+              centro={centro}
+              previos={incluirPrevio ? previos : undefined}
+            />
           </div>,
           document.body,
         )}
