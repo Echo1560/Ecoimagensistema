@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { AppLayout } from '@/app/AppLayout'
 import { AuditoriaPage } from '@/features/auditoria/AuditoriaPage'
+import { BloqueoPage } from '@/features/auth/BloqueoPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { CajaPage } from '@/features/caja/CajaPage'
 import { RutaProtegida } from '@/features/auth/RutaProtegida'
@@ -67,6 +68,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/bloqueo" element={<BloqueoPage />} />
       {/* Pública, sin sesión: enlace de resultados del paciente (M6-02). */}
       <Route path="/r/:token" element={<ResultadosPacientePage />} />
       <Route element={<RutaProtegida />}>
@@ -76,6 +78,7 @@ export function AppRoutes() {
         </Route>
         <Route element={<AppLayout />}>
           <Route index element={<InicioPage />} />
+          <Route path="cuenta" element={<MiCuentaPage />} />
           <Route element={<RutaProtegida roles={['admin', 'dueno', 'recepcion']} />}>
             <Route path="recepcion" element={<RecepcionRuta />} />
             <Route path="turnos" element={<TurnosPage />} />
@@ -104,7 +107,6 @@ export function AppRoutes() {
           </Route>
           <Route element={<RutaProtegida roles={['admin', 'dueno']} />}>
             <Route path="configuracion/importar" element={<ImportarPage />} />
-            <Route path="cuenta" element={<MiCuentaPage />} />
             <Route path="panel" element={<PanelNegocioPage />} />
             <Route path="medicos" element={<MedicosPage />} />
             <Route path="reporte-medicos" element={<ReporteMedicosPage />} />

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/auth-context'
+import { PinCuenta } from '@/features/auth/PinCuenta'
 import { esRol, ETIQUETA_ROL } from '@/features/auth/permisos'
 import {
   cargarMiResumenDiario,
@@ -86,6 +87,7 @@ export function MiCuentaPage() {
           )}
         </CardContent>
       </Card>
+      <PinCuenta />
     </div>
   )
 }

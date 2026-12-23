@@ -5,6 +5,7 @@ import { MiCuentaPage } from './MiCuentaPage'
 
 const api = vi.hoisted(() => ({ cargarMiResumenDiario: vi.fn(), suscribirResumenDiario: vi.fn() }))
 vi.mock('@/features/inicio/resumenDiario', () => api)
+vi.mock('@/features/auth/PinCuenta', () => ({ PinCuenta: () => null }))
 
 function montar() {
   const valor: EstadoAuth = {
