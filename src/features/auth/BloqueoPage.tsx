@@ -1,11 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Lock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { mensajeDeError } from '@/lib/errores'
 import { useAuth } from './auth-context'
-import { entrarConPin, listarUsuarios, type UsuarioTarjeta } from './cambioUsuario'
+import { bloquearSesion, entrarConPin, listarUsuarios, type UsuarioTarjeta } from './cambioUsuario'
 import { ETIQUETA_ROL, esRol } from './permisos'
 
 const MENSAJE_CONTRASENA = 'Use su correo y contraseña para entrar.'
@@ -13,7 +13,6 @@ const MENSAJE_CONTRASENA = 'Use su correo y contraseña para entrar.'
 /** Pantalla de bloqueo: tarjetas de quienes ya entraron con contraseña en este navegador (12 h). */
 export function BloqueoPage() {
   const { cargando, perfil } = useAuth()
-  const navegar = useNavigate()
   const bloqueando = (useLocation().state as { bloqueando?: boolean } | null)?.bloqueando === true
   const [usuarios, setUsuarios] = useState<UsuarioTarjeta[] | null>(null)
   const [elegido, setElegido] = useState<UsuarioTarjeta | null>(null)
@@ -35,7 +34,18 @@ export function BloqueoPage() {
     }
   }, [])
 
-  if (!cargando && perfil && !bloqueando) return <Navigate to="/" replace />
+  // Llegó desde el botón de la barra con la sesión viva: se cierra aquí, ya con esta pantalla
+  // montada y una sola vez (la sesión que entra después con PIN no se vuelve a cerrar).
+  const cerrada = useRef(false)
+  const [entro, setEntro] = useState(false)
+  useEffect(() => {
+    if (!bloqueando || cargando || !perfil || cerrada.current) return
+    cerrada.current = true
+    void bloquearSesion().catch(() => undefined)
+  }, [bloqueando, cargando, perfil])
+
+  // Con sesión se vuelve a Inicio, salvo mientras se cierra la que se está bloqueando.
+  if (!cargando && perfil && (!bloqueando || entro)) return <Navigate to="/" replace />
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
@@ -46,7 +56,7 @@ export function BloqueoPage() {
       const r = await entrarConPin(elegido.id, pin)
       setPin('')
       if (r.estado === 'OK') {
-        void navegar('/', { replace: true })
+        setEntro(true)
       } else if (r.estado === 'PIN_INCORRECTO') {
         setAviso(
           `PIN incorrecto. Le quedan ${r.intentos_restantes} intento${r.intentos_restantes === 1 ? '' : 's'}.`,

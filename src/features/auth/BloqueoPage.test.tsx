@@ -18,14 +18,14 @@ const ANA = {
 }
 const LUIS = { ...ANA, id: 'u2', nombre: 'Luis Mora', rol: 'laboratorio' }
 
-function montar(perfil: Perfil | null = null) {
+function arbol(perfil: Perfil | null) {
   const valor: EstadoAuth = {
     cargando: false,
     perfil,
     iniciarSesion: vi.fn(),
     cerrarSesion: vi.fn(),
   }
-  return render(
+  return (
     <AuthContext.Provider value={valor}>
       <MemoryRouter initialEntries={['/bloqueo']}>
         <Routes>
@@ -34,8 +34,12 @@ function montar(perfil: Perfil | null = null) {
           <Route path="/login" element={<p>Login</p>} />
         </Routes>
       </MemoryRouter>
-    </AuthContext.Provider>,
+    </AuthContext.Provider>
   )
+}
+
+function montar(perfil: Perfil | null = null) {
+  return { ...render(arbol(perfil)), arbol }
 }
 
 async function elegir(nombre: RegExp) {
@@ -79,10 +83,13 @@ describe('BloqueoPage', () => {
 
   it('entra con el PIN correcto y va al inicio', async () => {
     api.entrarConPin.mockResolvedValue({ estado: 'OK' })
-    montar()
+    const { rerender } = montar()
     await elegir(/Luis Mora/)
     await escribirPinYEntrar('482913')
     expect(api.entrarConPin).toHaveBeenCalledWith('u2', '482913')
+    // Va al inicio cuando el perfil de la sesión nueva ya cargó (no antes: iría a /login).
+    expect(screen.queryByText('Inicio')).toBeNull()
+    rerender(arbol({ id: 'u2', nombre: 'Luis Mora', rol: 'tecnico' } as Perfil))
     expect(await screen.findByText('Inicio')).toBeInTheDocument()
   })
 

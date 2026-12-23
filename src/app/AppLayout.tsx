@@ -5,7 +5,6 @@ import { Lock, Menu, PanelLeftClose, PanelLeftOpen, UserRound } from 'lucide-rea
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/auth-context'
 import { AvisoAlertas } from '@/features/inventario/AvisoAlertas'
-import { bloquearSesion } from '@/features/auth/cambioUsuario'
 import { esRol, menuParaRol } from '@/features/auth/permisos'
 import { cn } from '@/lib/utils'
 import { ConmutadorTema } from '@/theme/ConmutadorTema'
@@ -44,13 +43,9 @@ export function AppLayout() {
     }
   }
 
-  // Primero se navega a la pantalla de bloqueo y luego se cierra la sesión, para que
-  // la ruta protegida no redirija a /login en medio. `bloqueando` evita que la pantalla
-  // de bloqueo devuelva a Inicio mientras la sesión todavía existe.
-  const bloquear = () => {
-    void navegar('/bloqueo', { replace: true, state: { bloqueando: true } })
-    void bloquearSesion()
-  }
+  // La pantalla de bloqueo cierra la sesión una vez montada (`bloqueando`): si se cerrara
+  // aquí, la ruta protegida redirigiría a /login antes de que termine la navegación.
+  const bloquear = () => void navegar('/bloqueo', { replace: true, state: { bloqueando: true } })
   const salir = () => void cerrarSesion()
   const marca = (
     <span className="flex items-center gap-2 font-semibold">
