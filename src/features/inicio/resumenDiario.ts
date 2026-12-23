@@ -12,6 +12,9 @@ export interface DatosResumenDiario {
   areas: { area: string; nombre: string; ingresos: number; ordenes: number; estudios: number }[]
   alertas: {
     atrasados: number
+    /** Ausentes en resúmenes guardados antes de TITA-259: se leen como 0. */
+    criticos?: number
+    criticos_sin_aviso?: number
     cajas_abiertas: number
     inventario: {
       lotes_vencidos: number
@@ -69,6 +72,14 @@ export function alertasResumen(a: DatosResumenDiario['alertas']): string[] {
     f.push(
       `${a.atrasados} estudio${a.atrasados === 1 ? '' : 's'} atrasado${a.atrasados === 1 ? '' : 's'}`,
     )
+  const criticos = a.criticos ?? 0
+  if (criticos > 0) {
+    const sinAviso = a.criticos_sin_aviso ?? 0
+    f.push(
+      `${criticos} estudio${criticos === 1 ? '' : 's'} con valores críticos` +
+        (sinAviso > 0 ? ` (${sinAviso} sin aviso registrado)` : ''),
+    )
+  }
   const lotes = i.lotes_vencidos + i.lotes_por_vencer
   if (lotes > 0)
     f.push(`${lotes} lote${lotes === 1 ? '' : 's'} vencido${lotes === 1 ? '' : 's'} o por vencer`)

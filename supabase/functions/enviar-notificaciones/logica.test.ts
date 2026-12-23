@@ -386,6 +386,22 @@ describe('RESUMEN_DIARIO (TITA-250)', () => {
     expect(c.html).toContain('<li>Laboratorio:')
   })
 
+  it('incluye los valores críticos y los lee como 0 si faltan', () => {
+    const con = leerSolicitud({
+      ...RESUMEN,
+      datos: {
+        ...RESUMEN.datos,
+        alertas: { ...RESUMEN.datos.alertas, criticos: 2, criticos_sin_aviso: 1 },
+      },
+    })
+    expect(armarCorreo(con as Solicitud).texto).toContain(
+      '2 estudio(s) con valores críticos (1 sin aviso registrado)',
+    )
+    const sin = leerSolicitud(RESUMEN)
+    expect(sin?.resumen?.criticos).toBe(0)
+    expect(armarCorreo(sin as Solicitud).texto).not.toContain('críticos')
+  })
+
   it('rechaza un resumen con cifras inválidas', () => {
     expect(leerSolicitud({ ...RESUMEN, datos: { ...RESUMEN.datos, ingresos: 'x' } })).toBeNull()
     expect(leerSolicitud({ ...RESUMEN, datos: { ...RESUMEN.datos, areas: null } })).toBeNull()
