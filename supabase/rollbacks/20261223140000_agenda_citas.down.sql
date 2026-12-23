@@ -1,6 +1,6 @@
--- Reversión de supabase/migrations/20261223130000_agenda_citas.sql (TITA-254).
--- Uso: psql "$DB_URL" -f supabase/rollbacks/20261223130000_agenda_citas.down.sql
--- y luego borrar la fila de supabase_migrations.schema_migrations con version = '20261223130000'.
+-- Reversión de supabase/migrations/20261223140000_agenda_citas.sql (TITA-254).
+-- Uso: psql "$DB_URL" -f supabase/rollbacks/20261223140000_agenda_citas.down.sql
+-- y luego borrar la fila de supabase_migrations.schema_migrations con version = '20261223140000'.
 -- ATENCIÓN: borra las citas, horarios y bloqueos.
 begin;
 
