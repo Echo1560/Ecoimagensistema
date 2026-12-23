@@ -1,14 +1,12 @@
--- Reversión manual de 20261222030000_exportar_reporte_medicos.sql (solo desarrollo).
--- Uso: psql "$DB_URL" -f supabase/rollbacks/20261222030000_exportar_reporte_medicos.down.sql
--- y luego borrar la fila de supabase_migrations.schema_migrations con version = '20261222030000'.
-begin;
-
-delete from public.exportacion_reporte where reporte = 'MEDICOS';
+-- TITA-257: exportar a Excel el reporte por médico (seguimiento de TITA-242).
+-- Amplía la bitácora de exportaciones (TITA-248) con el reporte 'MEDICOS', que exige
+-- el mismo rol que la pantalla (reporte_medicos: admin y dueño).
+-- Reversión: supabase/rollbacks/20261223120000_exportar_reporte_medicos.down.sql
 
 alter table public.exportacion_reporte
   drop constraint exportacion_reporte_reporte_valido,
   add constraint exportacion_reporte_reporte_valido
-    check (reporte in ('CAJA', 'EGRESOS', 'ESTADO_RESULTADOS', 'KARDEX', 'PANEL'));
+    check (reporte in ('CAJA', 'EGRESOS', 'ESTADO_RESULTADOS', 'KARDEX', 'PANEL', 'MEDICOS'));
 
 create or replace function public.registrar_exportacion(
   p_reporte text,
@@ -30,6 +28,7 @@ begin
     when 'EGRESOS' then perform app.exigir_rol('admin', 'recepcion');
     when 'ESTADO_RESULTADOS' then perform app.exigir_rol('admin');
     when 'PANEL' then perform app.exigir_rol('admin');
+    when 'MEDICOS' then perform app.exigir_rol('admin', 'dueno');
     when 'KARDEX' then perform app.exigir_rol('admin', 'tecnico');
     else
       raise exception using
@@ -52,6 +51,4 @@ begin
   return v_id;
 end;
 $$;
-comment on function public.registrar_exportacion(text, date, date, text) is 'Registra en la bitácora que el usuario exportó un reporte a Excel (CAJA, EGRESOS, ESTADO_RESULTADOS, KARDEX, PANEL). Exige el mismo rol que la pantalla del reporte. Devuelve el id.';
-
-commit;
+comment on function public.registrar_exportacion(text, date, date, text) is 'Registra en la bitácora que el usuario exportó un reporte a Excel (CAJA, EGRESOS, ESTADO_RESULTADOS, KARDEX, PANEL, MEDICOS). Exige el mismo rol que la pantalla del reporte. Devuelve el id.';
