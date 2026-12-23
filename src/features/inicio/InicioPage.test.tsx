@@ -15,6 +15,7 @@ vi.mock('./respaldo', async (orig) => ({
   ...(await orig<typeof import('./respaldo')>()),
   cargarEstadoRespaldo: respaldo.cargarEstadoRespaldo,
 }))
+vi.mock('./ResumenAyer', () => ({ ResumenAyer: () => <p>Resumen de ayer</p> }))
 vi.mock('@/features/panel/PanelNegocioPage', () => ({ PanelNegocioContenido: () => <p>Panel</p> }))
 
 function montar(rol: string) {

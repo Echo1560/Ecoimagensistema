@@ -70,7 +70,7 @@ export async function olvidarDispositivo(): Promise<void> {
 
 /** Bloquear: cierra la sesión sin olvidar el navegador; el sitio muestra la pantalla de bloqueo. */
 export async function bloquearSesion(): Promise<void> {
-  await clienteSupabase().auth.signOut()
+  await clienteSupabase().auth.signOut({ scope: 'local' })
 }
 
 async function llamarFuncion<T>(cuerpo: Record<string, unknown>): Promise<T> {

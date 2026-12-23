@@ -9,6 +9,8 @@ import { CajaPage } from '@/features/caja/CajaPage'
 import { RutaProtegida } from '@/features/auth/RutaProtegida'
 import { ImportarPage } from '@/features/importar/ImportarPage'
 import { DatosCentroPage } from '@/features/centro/DatosCentroPage'
+import { CriticosHoyPage } from '@/features/criticos/CriticosHoyPage'
+import { LimitesCriticosPage } from '@/features/criticos/LimitesCriticosPage'
 import { CatalogoPage } from '@/features/catalogo/CatalogoPage'
 import { EgresosPage } from '@/features/egresos/EgresosPage'
 import { EstadoResultadosPage } from '@/features/contabilidad/EstadoResultadosPage'
@@ -25,7 +27,10 @@ import { RecetaPage } from '@/features/inventario/RecetaPage'
 import { obtenerPaciente, type Paciente } from '@/features/pacientes/api'
 import { RecepcionPage } from '@/features/pacientes/RecepcionPage'
 import { ResultadosPacientePage } from '@/features/resultados-paciente/ResultadosPacientePage'
+import { MedicosPage } from '@/features/medicos/MedicosPage'
+import { ReporteMedicosPage } from '@/features/medicos/ReporteMedicosPage'
 import { PanelNegocioPage } from '@/features/panel/PanelNegocioPage'
+import { MiCuentaPage } from '@/features/cuenta/MiCuentaPage'
 import { InicioPage } from '@/features/inicio/InicioPage'
 import { UiShowcasePage } from '@/app/UiShowcasePage'
 import { SalaPage } from '@/features/sala/SalaPage'
@@ -98,11 +103,16 @@ export function AppRoutes() {
           <Route element={<RutaProtegida roles={['admin']} />}>
             <Route path="_ui" element={<UiShowcasePage />} />
             <Route path="usuarios" element={<UsuariosPage />} />
+            <Route path="configuracion/limites-criticos" element={<LimitesCriticosPage />} />
             <Route path="auditoria" element={<AuditoriaPage />} />
           </Route>
           <Route element={<RutaProtegida roles={['admin', 'dueno']} />}>
             <Route path="configuracion/importar" element={<ImportarPage />} />
+            <Route path="cuenta" element={<MiCuentaPage />} />
             <Route path="panel" element={<PanelNegocioPage />} />
+            <Route path="medicos" element={<MedicosPage />} />
+            <Route path="reporte-medicos" element={<ReporteMedicosPage />} />
+            <Route path="criticos" element={<CriticosHoyPage />} />
             <Route path="estado-resultados" element={<EstadoResultadosPage />} />
             <Route path="alertas" element={<AlertasPage />} />
             <Route path="proveedores" element={<ProveedoresPage />} />

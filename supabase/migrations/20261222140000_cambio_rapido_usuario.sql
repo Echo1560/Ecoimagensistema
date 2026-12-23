@@ -26,7 +26,7 @@
 --   * Las tablas viven en `app` (no expuesto en la API) y no usan el trigger de
 --     auditoría genérico para que el hash del PIN no se copie a audit_log.
 -- Sin Realtime ni servicios externos: funciona en deploy/local sin internet.
--- Reversión: supabase/rollbacks/20261221150000_cambio_rapido_usuario.down.sql
+-- Reversión: supabase/rollbacks/20261222140000_cambio_rapido_usuario.down.sql
 -- =============================================================================
 
 create extension if not exists pgcrypto with schema extensions;

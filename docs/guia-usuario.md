@@ -69,6 +69,7 @@ Sin caja abierta **no se puede cobrar**.
 1. En la ficha, botón **Nueva orden (F5)**.
 2. En **Buscar servicio**, escriba el código o el nombre (por ejemplo `LAB-BH`) y pulse Enter. Repita por cada estudio. El total se calcula solo. Para quitar uno, botón **Quitar**.
    - **Perfiles:** el buscador también muestra los perfiles (por ejemplo «Prenatal», marcados como **Perfil**). Al elegir uno se agregan todos sus servicios con el precio de hoy; luego puede quitar los que no necesite. Si algún servicio del perfil está desactivado, no se agrega y se le avisa.
+   - **Médico solicitante (opcional):** escriba el nombre y elija de la lista («Dr. Pérez» y «Dr Perez» son el mismo médico). Si no está, pulse **+ Agregar …** al final de la lista: se crea en el momento y queda elegido (un clic).
 3. **Descuento**: déjelo vacío. Si hay que dar uno, necesita la autorización del administrador.
 4. Escriba cómo paga el paciente (se pueden **combinar** las dos formas):
    - **Efectivo recibido (USD)**: lo que entrega el paciente. El sistema muestra el **Vuelto**.
@@ -147,6 +148,10 @@ Si dice **Pago pendiente en Recepción**, no puede iniciarlo todavía.
 5. Revise y pulse **Validar y firmar**. Queda **Completado**; si hace falta, **Devolver a en proceso**.
 6. Botón **Imprimir informe** (A4).
 
+**Resultado anterior.** Si el paciente ya tuvo ese examen validado antes (por ejemplo, controles repetidos de glucosa), la columna **Anterior** muestra su último valor con la fecha y una flecha: **↑** subió, **↓** bajó, **=** igual. Solo cuentan informes firmados y no anulados; si no hay resultado anterior, no aparece nada. En el informe impreso sale la columna **Resultado anterior**; para quitarla, desmarque **Incluir resultado anterior** antes de imprimir (viene marcada). En el **historial del paciente**, la sección **Tendencia de laboratorio** muestra una mini-gráfica con los últimos valores de cada parámetro numérico que tenga dos o más resultados.
+
+**Valores críticos.** Si el administrador definió límites críticos para un parámetro, un valor que los pasa se marca con una franja roja y la etiqueta **CRÍTICO bajo/alto**, distinta de «fuera de rango». Al pulsar **Validar y firmar** (o **Guardar y firmar corrección**) el sistema pide **a quién avisó**: nombre, medio (teléfono, presencial o WhatsApp) y hora. Sin ese aviso no se puede validar. El aviso queda en la auditoría y el informe impreso marca el valor con `**` y dice a quién se avisó. Los parámetros sin límites críticos funcionan igual que siempre.
+
 Si debe **corregir** un informe ya firmado: **Corregir informe**, escriba el **Motivo de la corrección**, edite y firme. La versión anterior no se pierde: se ve en **Versiones del informe**.
 
 ### 3. Ecografía, rayos X y dental
@@ -176,6 +181,12 @@ Menú **Inventario**: cada insumo tiene un **semáforo** (verde: bien; amarillo:
 ---
 
 ## Administrador
+
+### Médicos solicitantes y reporte por médico
+
+Menú **Médicos** (grupo Gestión; Administrador y Dueño): lista del catálogo con buscador, **Nuevo médico**, **Editar** y **Desactivar** (no se borra: sus órdenes se conservan). Si dos médicos son la misma persona, pulse **Fusionar** en el duplicado, elija el médico que se conserva y escriba el motivo: las órdenes pasan al elegido y queda en la auditoría.
+
+Menú **Reporte por médico**: elija el rango de fechas y verá, por médico, las órdenes, los estudios por área y los ingresos cobrados (misma regla de reparto del Panel; las órdenes anuladas no cuentan). Las órdenes sin médico salen en **Sin médico**. Pulse el título de una columna para ordenar.
 
 ### Usuarios
 
@@ -210,6 +221,11 @@ Menú **Catálogo** → **Nuevo servicio**: código, nombre, área y precio. Un 
 
 **Perfiles de laboratorio** (misma pantalla, debajo de la lista): agrupan servicios para elegirlos de un clic en Recepción. Administrador y Dueño usan **Nuevo perfil** o **Editar**: nombre, activo y los servicios que incluye (de cualquier área). El perfil no tiene precio propio ni descuento: cada servicio conserva su precio y el total es la suma. Recepción solo los consulta.
 
+### Valores críticos de laboratorio
+
+- **Límites críticos** (solo Administrador): menú **Configuración** → **Límites críticos**. Elija el parámetro numérico, el límite **bajo** y/o **alto** y, si quiere, sexo y edad en meses (12 meses = 1 año). **Desactivar** retira un límite sin afectar los informes ya firmados.
+- **Valores críticos** (Administrador y Dueño): menú **Resultados** → **Valores críticos** lista los de hoy; los que **no tienen aviso** salen primero en rojo. En **Inicio** aparece un aviso mientras haya estudios críticos sin avisar.
+
 ### Alertas, proveedores y recetas
 
 - **Alertas**: lotes por vencer, insumos bajo el mínimo y la **lista de reposición** (se puede imprimir).
@@ -234,6 +250,12 @@ Es la pantalla de inicio del **Dueño** y está en el menú **Gestión** para el
 - **Pacientes** nuevos y recurrentes, y **operación**: estudios pendientes, por validar y listos por área, y alertas de inventario.
 
 Los ingresos, egresos y utilidad coinciden con el Estado de resultados del mismo periodo. Cada bloque tiene un enlace a su pantalla. Con la demo recién reiniciada no hay órdenes ni cobros, así que las secciones de ventas salen en cero hasta que cobre algo.
+
+### Resumen diario (Administrador y Dueño)
+
+- **En Inicio:** la tarjeta **Resumen de ayer** muestra ingresos, egresos, utilidad, órdenes y estudios de la jornada anterior, los ingresos por forma de pago y por área, y lo que hay que revisar (estudios atrasados, lotes vencidos o por vencer, insumos bajo el mínimo, faltantes de consumo y cajas abiertas). Las cifras coinciden con el Panel del negocio.
+- **Por correo:** en **Mi cuenta** (enlace bajo su nombre, al final del menú) active **Recibir el resumen diario por correo**. Llega al cerrar la última caja del día o, como respaldo, a la hora configurada (por defecto 21:00). Si se reabre una caja y las cifras cambian, llega una versión actualizada; si no cambian, no se repite.
+- **Sin internet o sin correo configurado:** el aviso queda en cola y sale cuando vuelva la conexión (ver `docs/notificaciones.md`). La tarjeta de Inicio funciona igual.
 
 ### Estado de resultados (pérdidas y ganancias)
 

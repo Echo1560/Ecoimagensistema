@@ -11,6 +11,7 @@ import { LeyendaConfidencial } from '@/lib/LeyendaConfidencial'
 import { ArchivosEstudio } from '@/features/estudios/ArchivosEstudio'
 import { cambiarEstado } from '@/features/estudios/api'
 import { listarArchivosEstudios, type ArchivoEstudio } from '@/lib/almacenamiento'
+import { TendenciaLab } from './TendenciaLab'
 import { historialPaciente, type EstudioHistorial, type OrdenHistorial } from './api'
 
 const AREAS = [
@@ -182,6 +183,7 @@ export function HistorialPaciente({
           </button>
         )}
       </div>
+      <TendenciaLab pacienteId={pacienteId} />
       {rangoInvalido && (
         <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
           La fecha inicial no puede ser posterior a la final.

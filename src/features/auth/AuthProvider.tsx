@@ -98,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const cerrarSesion = useCallback(async () => {
     await olvidarDispositivo()
-    await clienteSupabase().auth.signOut()
+    await clienteSupabase().auth.signOut({ scope: 'local' })
   }, [])
 
   const valor = useMemo<EstadoAuth>(

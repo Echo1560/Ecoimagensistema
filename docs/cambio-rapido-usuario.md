@@ -50,4 +50,4 @@ Otros códigos: `400 DATO_INVALIDO`, `405`, `500 CONFIGURACION | DESCONOCIDO`, `
 
 - pgTAP: `supabase/tests/39_cambio_rapido_usuario_test.sql` (51 pruebas: PIN solo con sesión por contraseña, hash bcrypt, 12 h, 5 fallos = bloqueo, navegador ajeno no gasta intentos, desbloqueo con contraseña, auditoría, privilegios).
 - Vitest: `supabase/functions/cambiar-usuario/logica.test.ts`.
-- Reversión: `supabase/rollbacks/20261221150000_cambio_rapido_usuario.down.sql`.
+- Reversión: `supabase/rollbacks/20261222140000_cambio_rapido_usuario.down.sql`.

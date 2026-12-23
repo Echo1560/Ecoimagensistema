@@ -117,6 +117,7 @@ Si ese paciente ya existe porque hizo el recorrido antes, se abre su ficha: siga
 2. En **Buscar servicio** escriba `ECO-ABD` y pulse Enter.
 3. Escriba `LAB-BH` y pulse Enter. El total debe ser **$31,00**.
    - _Opcional:_ en vez de uno por uno, escriba `prenatal` y elija el resultado marcado **Perfil**: se agregan todos sus servicios de una vez y se pueden quitar uno a uno. Los perfiles se ven y editan en **Catálogo → Perfiles de laboratorio** (administrador o dueño).
+   - _Opcional:_ en **Médico solicitante** escriba `Dr. Demo`; como no existe, elija **+ Agregar Dr. Demo** (un clic) y queda seleccionado.
 4. Deje **Descuento** vacío.
 5. En **Transferencia (USD)** escriba `11`.
 6. En **Referencia de la transferencia** escriba `DEMO-001`.
@@ -140,6 +141,13 @@ Para imprimir en la impresora térmica real, siga la sección _Impresora térmic
 3. Entre como técnico, inicie un estudio y vuelva a esta pantalla: el turno pasa a **En atención** sin recargar.
 4. Abra `/sala` en otra pestaña (o en la TV), pulse **Activar sonido**, y en Turnos del día pulse **Llamar** en un turno: en menos de 5 segundos aparece en grande en la sala y suena el aviso. Pruebe **No se presentó** y **Deshacer**.
 5. Pruebe el botón **Listos para entregar**, las acciones de cada turno, el atajo **F8** y la tarjeta **En espera** del Inicio de Recepción.
+
+### Resultado anterior y tendencia (laboratorio)
+
+1. Cree y cobre dos órdenes del mismo examen de laboratorio para el mismo paciente. Como técnico de laboratorio, ingrese y **valide** la primera (por ejemplo, glucosa 150).
+2. En la segunda, **Ingresar resultados**: la columna **Anterior** muestra 150 con su fecha y, al escribir un valor (por ejemplo 120), la flecha **↓**. En la primera no aparece nada.
+3. Valide la segunda y pulse **Imprimir informe**: sale la columna **Resultado anterior**; desmarque **Incluir resultado anterior** para quitarla.
+4. Abra el historial del paciente: la sección **Tendencia de laboratorio** muestra la mini-gráfica. Funciona igual en claro y en noche.
 
 ### Informe de ecografía con plantilla
 
@@ -186,6 +194,13 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 3. En la caja de Recepción: **Ver reporte**, o **Reabrir** (pide un motivo, que queda registrado).
 4. Menú **Configuración** → **Datos del centro**: escriba un teléfono o la dirección, suba un logo y pulse **Guardar**. Vuelva a la orden del paso 4 e imprima el recibo: ya sale con esos datos (el logo, en blanco y negro). El Dueño también puede cambiarlos; Recepción y los técnicos solo los ven.
 
+### Opcional: valores críticos de laboratorio
+
+1. Como administrador, menú **Configuración** → **Límites críticos**: elija un parámetro numérico (por ejemplo, glucosa), ponga **Crítico alto** `400` y **Guardar límite**.
+2. Como técnico, ingrese un resultado de glucosa de `450`: la fila sale con franja roja y **CRÍTICO alto**. Envíe a validar.
+3. Pulse **Validar y firmar**: pide **a quién avisó** (nombre, medio y hora). Sin esos datos no deja validar.
+4. Como administrador o dueño, **Inicio** muestra el aviso de críticos y **Resultados** → **Valores críticos** lista el caso con el aviso registrado. El informe impreso lo marca con `**`.
+
 ### 9. Recorrido del dueño: Panel del negocio
 
 1. Cierre sesión y entre como **Dueño** con `dueno@ejemplo.test`.
@@ -194,6 +209,9 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 4. Anote **Ingresos**, **Egresos** y **Utilidad**. Abra **Estado de resultados** en **Gestión**, elija el mismo periodo y compruebe que las tres cifras **coinciden**.
 5. Si acaba de hacer el recorrido de arriba, verá en el panel el cobro de $31,00 y el faltante de $1,00 de la caja.
 6. Pulse **Exportar a Excel** en el panel: se descarga un archivo con las mismas cifras. Ábralo y compruebe que los totales coinciden con la pantalla.
+7. Abra **Médicos** (Gestión) y compruebe que «Dr. Demo» está en el catálogo; si lo escribe otra vez distinto («Dr Demo»), **Fusionar** une los duplicados. Luego abra **Reporte por médico**, elija el mes y vea las órdenes y los ingresos de cada médico.
+8. Mire la tarjeta **Resumen de ayer** en Inicio: son las cifras de la jornada anterior (si ayer no hubo movimiento, sale en cero).
+9. Abra **Mi cuenta** (enlace bajo su nombre en el menú) y active **Recibir el resumen diario por correo**. Sin correo configurado queda en cola, que es lo esperado en la demo.
 
 ## Apagar la demo y volver a empezar
 
