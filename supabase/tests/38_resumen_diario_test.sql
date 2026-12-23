@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(51);
+select plan(59);
 
 select is_empty(
   $$ select c.relname from pg_class c
@@ -227,7 +227,9 @@ select is(
   (select (p -> 'cifras' -> 'estudios' ->> 'actual')::bigint from t_r), 'la suma de estudios por área = estudios del Panel');
 select is(
   (select array_agg(k order by k) from t_r, jsonb_object_keys(r -> 'datos' -> 'alertas') k),
-  array['atrasados', 'atrasados_por_area', 'cajas_abiertas', 'inventario'], 'trae las alertas del día');
+  array['atrasados', 'atrasados_por_area', 'cajas_abiertas', 'criticos', 'criticos_sin_aviso', 'inventario'], 'trae las alertas del día');
+select is((select (r -> 'datos' -> 'alertas' ->> 'criticos') || '/' || (r -> 'datos' -> 'alertas' ->> 'criticos_sin_aviso') from t_r),
+  '0/0', 'un día sin críticos muestra 0 y 0');
 select is((select (public.resumen_diario(date '2020-05-11')) ->> 'guardado'), 'false',
   'un día sin resumen se calcula al vuelo');
 select is((select count(*)::int from public.resumen_diario where fecha = date '2020-05-11'), 0, 'y no se guarda');
@@ -269,6 +271,50 @@ select app.despachar_notificaciones(100);
 select is((select count(*)::int from public.notificacion where tipo = 'RESUMEN_DIARIO'
            and usuario_id = '00000000-0000-4000-d250-000000000002' and estado = 'PENDIENTE'), 0,
   'los avisos de quien ya no es admin ni dueño se cancelan');
+
+-- Valores críticos del día (TITA-259): hoy, con un estudio de laboratorio validado
+insert into public.servicio (codigo, nombre, area, precio, tiempo_entrega, horas_estimadas) values
+  ('TEST-T259-LAB', 'Química de prueba T259', 'LAB', 10.00, 'RUTINA', 4);
+insert into public.parametro_lab (servicio_id, codigo, nombre, unidad, tipo, decimales, posicion, obligatorio)
+select s.id, 'HGB', 'Hemoglobina', 'g/dL', 'NUMERICO', 1, 1, true from public.servicio s where s.codigo = 'TEST-T259-LAB';
+insert into public.limite_critico (parametro_id, critico_bajo, critico_alto)
+select p.id, 7.0, 20.0 from public.parametro_lab p join public.servicio s on s.id = p.servicio_id where s.codigo = 'TEST-T259-LAB';
+create temp table t_k (id bigint, orden_id bigint) on commit drop;
+grant select, insert, update on t_k to authenticated;
+set local role authenticated;
+select pg_temp.como('00000000-0000-4000-d250-000000000001');
+select public.reabrir_caja(pg_temp.sesion('caja_admin'), 'Críticos de prueba T259');
+insert into t_k select null, (public.crear_orden(pg_temp.pac('T250TEST01'), array[pg_temp.srv('TEST-T259-LAB')]) ->> 'orden_id')::bigint;
+select public.registrar_pagos((select orden_id from t_k), '[{"metodo":"EFECTIVO","monto":"10.00"}]');
+update t_k set id = (select e.id from public.estudio e where e.orden_id = t_k.orden_id);
+reset role;
+update public.perfil_usuario set area = 'LAB', registro_profesional = 'PRUEBA-LAB-259' where id = '00000000-0000-4000-d250-000000000004';
+set local role authenticated;
+select pg_temp.como('00000000-0000-4000-d250-000000000004');
+select public.cambiar_estado((select id from t_k), 'EN_PROCESO');
+select public.guardar_resultados((select id from t_k), '[{"codigo":"HGB","valor":"5.0"}]');
+select public.cambiar_estado((select id from t_k), 'POR_VALIDAR');
+select public.validar_estudio((select id from t_k), 'Dr. Médico Ficticio', 'TELEFONO');
+reset role;
+select pg_temp.como('00000000-0000-4000-d250-000000000001');
+select is((select (app.resumen_diario_datos(app.hoy()) -> 'alertas' ->> 'criticos')::int), 1,
+  'un estudio crítico validado hoy: criticos = 1');
+select is((select (app.resumen_diario_datos(app.hoy()) -> 'alertas' ->> 'criticos_sin_aviso')::int), 0,
+  'validado con aviso registrado: criticos_sin_aviso = 0');
+set local session_replication_role = replica; -- la auditoría bloquea los DELETE
+delete from public.notificacion_critico where estudio_id = (select id from t_k);
+set local session_replication_role = origin;
+select is((select (app.resumen_diario_datos(app.hoy()) -> 'alertas' ->> 'criticos_sin_aviso')::int), 1,
+  'sin aviso registrado: criticos_sin_aviso = 1');
+insert into public.notificacion_critico (estudio_id, correccion_id, notificado_a, medio, notificado_at, registrado_por)
+values ((select id from t_k), null, 'Dr. Médico Ficticio', 'TELEFONO', now(), '00000000-0000-4000-d250-000000000001');
+select is((select (app.resumen_diario_datos(app.hoy()) -> 'alertas' ->> 'criticos_sin_aviso')::int), 0,
+  'al registrar el aviso pasa a 0');
+select is((select (app.resumen_diario_datos(app.hoy() - 1) -> 'alertas' ->> 'criticos')::int), 0,
+  'el día anterior sigue en 0');
+select is((select count(*)::int from app.criticos_dia(app.hoy())), 1, 'criticos_dia cuenta estudios, no valores');
+select is(has_function_privilege('authenticated', 'app.criticos_dia(date)', 'execute'), false,
+  'criticos_dia no se ejecuta desde la API');
 
 select * from finish();
 rollback;
