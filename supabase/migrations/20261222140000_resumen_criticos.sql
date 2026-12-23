@@ -6,7 +6,7 @@
 --   * app.resumen_diario_datos añade a «alertas»: criticos y criticos_sin_aviso.
 --     Las alertas son foto fuera de la huella: no crean versión nueva por sí solas.
 --     Los resúmenes ya guardados no traen estas claves: se leen como 0.
--- Reversión: supabase/rollbacks/20261222130000_resumen_criticos.down.sql
+-- Reversión: supabase/rollbacks/20261222140000_resumen_criticos.down.sql
 -- =============================================================================
 create function app.criticos_dia(p_fecha date)
 returns table (estudio_id bigint, notificado boolean)

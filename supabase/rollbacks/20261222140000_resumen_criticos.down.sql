@@ -1,4 +1,4 @@
--- Reversión de supabase/migrations/20261222130000_resumen_criticos.sql (TITA-259). Solo desarrollo.
+-- Reversión de supabase/migrations/20261222140000_resumen_criticos.sql (TITA-259). Solo desarrollo.
 -- Repone resumen_diario_datos como estaba en 20261222010000 y borra app.criticos_dia.
 begin;
 create or replace function app.resumen_diario_datos(p_fecha date)
