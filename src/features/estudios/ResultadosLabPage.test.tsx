@@ -7,6 +7,7 @@ import type { ResultadosEstudio } from './resultados'
 
 const api = vi.hoisted(() => ({
   obtenerResultados: vi.fn(),
+  obtenerPrevios: vi.fn(),
   cabeceraEstudio: vi.fn(),
   guardarResultados: vi.fn(),
   iniciarCorreccion: vi.fn(),
@@ -80,6 +81,7 @@ function montar(rol: Perfil['rol'] = 'tecnico') {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.obtenerPrevios.mockResolvedValue({})
   api.cabeceraEstudio.mockResolvedValue({
     id: 1,
     estado: 'EN_PROCESO',
@@ -91,6 +93,36 @@ beforeEach(() => {
 })
 
 describe('ResultadosLabPage', () => {
+  it('muestra el resultado anterior con fecha y flecha, y nada si no hay', async () => {
+    api.obtenerResultados.mockResolvedValue(
+      datos({ parametros: [param('HGB', '5'), param('GLU', '7')] as never }),
+    )
+    api.obtenerPrevios.mockResolvedValue({
+      HGB: [
+        {
+          estudio_id: 9,
+          validado_at: '2026-12-01T15:00:00Z',
+          valor: '8',
+          valor_numerico: 8,
+          fuera_rango: null,
+          bandera: null,
+        },
+      ],
+    })
+    montar()
+    const previo = await screen.findByText(/8/, { selector: '[data-previo]' })
+    expect(previo).toHaveTextContent('1/12/26')
+    expect(previo).toHaveTextContent('bajó respecto al anterior')
+    expect(document.querySelectorAll('[data-previo]')).toHaveLength(1)
+  })
+
+  it('sigue funcionando si los anteriores fallan', async () => {
+    api.obtenerResultados.mockResolvedValue(datos({}))
+    api.obtenerPrevios.mockRejectedValue(new Error('sin permiso'))
+    montar()
+    expect(await screen.findByRole('button', { name: 'Guardar y enviar a validar' })).toBeDisabled()
+  })
+
   it('deshabilita enviar a validar mientras falte un obligatorio', async () => {
     api.obtenerResultados.mockResolvedValue(datos({}))
     montar()
