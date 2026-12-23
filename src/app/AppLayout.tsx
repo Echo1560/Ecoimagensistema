@@ -45,9 +45,10 @@ export function AppLayout() {
   }
 
   // Primero se navega a la pantalla de bloqueo y luego se cierra la sesión, para que
-  // la ruta protegida no redirija a /login en medio.
+  // la ruta protegida no redirija a /login en medio. `bloqueando` evita que la pantalla
+  // de bloqueo devuelva a Inicio mientras la sesión todavía existe.
   const bloquear = () => {
-    void navegar('/bloqueo', { replace: true })
+    void navegar('/bloqueo', { replace: true, state: { bloqueando: true } })
     void bloquearSesion()
   }
   const salir = () => void cerrarSesion()

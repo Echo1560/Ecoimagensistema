@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Lock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,6 +14,7 @@ const MENSAJE_CONTRASENA = 'Use su correo y contraseña para entrar.'
 export function BloqueoPage() {
   const { cargando, perfil } = useAuth()
   const navegar = useNavigate()
+  const bloqueando = (useLocation().state as { bloqueando?: boolean } | null)?.bloqueando === true
   const [usuarios, setUsuarios] = useState<UsuarioTarjeta[] | null>(null)
   const [elegido, setElegido] = useState<UsuarioTarjeta | null>(null)
   const [pin, setPin] = useState('')
@@ -34,7 +35,7 @@ export function BloqueoPage() {
     }
   }, [])
 
-  if (!cargando && perfil) return <Navigate to="/" replace />
+  if (!cargando && perfil && !bloqueando) return <Navigate to="/" replace />
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
