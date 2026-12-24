@@ -16,6 +16,7 @@ import { useAuth } from '@/features/auth/auth-context'
 import { esAdminONegocio } from '@/features/auth/permisos'
 import { mensajeDeError } from '@/lib/errores'
 import { formatearFechaHora } from '@/lib/fechas'
+import { quitarPaso } from '@/lib/notificaciones'
 import { useCambiosSinGuardar, useSalirCon } from '@/lib/salida'
 import { cn } from '@/lib/utils'
 import { cambiarEstado, validarEstudio, type AvisoCritico } from './api'
@@ -112,6 +113,8 @@ export function ResultadosLabPage() {
       vigente = false
     }
   }, [id, verVersion, recarga, puedeEditar])
+
+  useEffect(quitarPaso, [])
 
   const recargar = useCallback(() => setRecarga((v) => v + 1), [])
 

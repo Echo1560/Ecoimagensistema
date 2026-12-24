@@ -25,19 +25,23 @@ export function FranjaPaciente({
   className?: string
 }) {
   // Lo pegajoso de más abajo (la cabecera de `Tabla`) y el foco se colocan bajo la franja, que puede
-  // ocupar más de una línea.
+  // ocupar más de una línea. La franja solo se pega dentro de su contenedor: ahí va la variable.
   const franja = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     const el = franja.current
-    if (!el || typeof ResizeObserver === 'undefined') return
+    const contenedor = el?.parentElement
+    if (!el || !contenedor || typeof ResizeObserver === 'undefined') return
     const raiz = document.documentElement
-    const observador = new ResizeObserver(() =>
-      raiz.style.setProperty('--alto-franja', `${el.offsetHeight}px`),
-    )
+    const observador = new ResizeObserver(() => {
+      const alto = `${el.offsetHeight}px`
+      contenedor.style.setProperty('--alto-franja', alto)
+      raiz.style.scrollPaddingTop = `calc(var(--alto-barra) + ${alto} + 0.5rem)`
+    })
     observador.observe(el)
     return () => {
       observador.disconnect()
-      raiz.style.removeProperty('--alto-franja')
+      contenedor.style.removeProperty('--alto-franja')
+      raiz.style.scrollPaddingTop = ''
     }
   }, [])
 

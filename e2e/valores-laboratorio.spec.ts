@@ -44,7 +44,11 @@ async function rpc<T>(c: SupabaseClient, nombre: string, args?: object): Promise
 /** Orden pagada por transferencia (no mueve el efectivo) con el estudio ya iniciado. */
 async function estudioIniciado(servicio: string): Promise<{ id: number; codigo: string }> {
   const c = await api('admin@ejemplo.test')
-  if (!(await rpc(c, 'caja_actual'))) await rpc(c, 'abrir_caja', { p_fondo_inicial: 50 })
+  // `informes-imagen` abre y cierra la caja del administrador: si ya está cerrada, se reabre.
+  const caja = await rpc<{ sesion_id: number; estado: string } | null>(c, 'caja_actual')
+  if (!caja) await rpc(c, 'abrir_caja', { p_fondo_inicial: 50 })
+  else if (caja.estado === 'CERRADA')
+    await rpc(c, 'reabrir_caja', { p_sesion_id: caja.sesion_id, p_motivo: 'Prueba e2e' })
   const p = await c
     .from('paciente')
     .select('id')

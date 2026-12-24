@@ -75,7 +75,14 @@ test('Eco: redactar con plantilla → firmar → corregir → Recepción imprime
   await tarjeta.getByRole('link', { name: /Informe del estudio/ }).click()
   await expect(page.getByRole('heading', { name: 'Informe del estudio', level: 1 })).toBeVisible()
   await page.getByLabel('Plantilla del informe').selectOption({ label: 'Abdomen completo' })
-  await page.getByRole('button', { name: 'Redactar informe' }).click()
+  // Dentro de la pantalla: la notificación de «Iniciar» ofrece un botón con el mismo nombre.
+  await page
+    .getByRole('region', { name: 'Informe del estudio' })
+    .getByRole('button', { name: 'Redactar informe' })
+    .click()
+  await expect(
+    page.getByRole('button', { name: 'Redactar informe', includeHidden: true }),
+  ).toHaveCount(0)
   await expect(page.getByLabel('Hígado')).toContainText('ecogenicidad normales')
   await page.getByLabel(/Conclusión/).fill('Estudio ecográfico abdominal sin alteraciones.')
   await page.getByRole('button', { name: 'Guardar borrador' }).click()

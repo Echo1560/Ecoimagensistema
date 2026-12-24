@@ -247,7 +247,7 @@
 @layer base {
   /* Lo que recibe el foco no queda debajo de la barra fija. */
   html {
-    scroll-padding-top: calc(var(--alto-barra) + var(--alto-franja) + 0.5rem);
+    scroll-padding-top: calc(var(--alto-barra) + 0.5rem);
   }
   /* Ni debajo de la barra de cobro, que en pantallas angostas va fija al pie. */
   @media (width < 64rem) {

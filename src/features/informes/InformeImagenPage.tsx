@@ -18,6 +18,7 @@ import { BarraAcciones } from '@/features/estudios/BarraAcciones'
 import { cabeceraEstudio, type CabeceraEstudio } from '@/features/estudios/resultadosApi'
 import { mensajeDeError } from '@/lib/errores'
 import { formatearFechaHora } from '@/lib/fechas'
+import { quitarPaso } from '@/lib/notificaciones'
 import { useCambiosSinGuardar, useSalirCon } from '@/lib/salida'
 import {
   descartarCorreccionInforme,
@@ -121,6 +122,8 @@ export function InformeImagenPage() {
       vigente = false
     }
   }, [id, verVersion, recarga, puedeEditar])
+
+  useEffect(quitarPaso, [])
 
   const recargar = useCallback(() => setRecarga((v) => v + 1), [])
 
