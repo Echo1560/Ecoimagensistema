@@ -8,12 +8,23 @@ Esta guía explica cómo usar cada módulo del sistema, **por rol**. Está escri
 
 1. Abra la dirección del sistema en Chrome o Edge.
 2. Escriba su **Correo** y su **Contraseña** y pulse **Ingresar**.
-3. Para salir, botón **Cerrar sesión** (al pie del menú lateral). Hágalo siempre al dejar el puesto.
-4. **Cambio rápido de usuario (PC compartido):** en «Mi cuenta» (barra superior) defina un PIN de 4 a 6 dígitos. Después, el botón **Cambiar usuario** (candado) bloquea la sesión y muestra una tarjeta por cada persona que entró con contraseña en este equipo en las últimas 12 h; elija su tarjeta y escriba el PIN. 5 PIN incorrectos seguidos bloquean el PIN y hay que entrar con correo y contraseña. **Cerrar sesión** olvida este equipo para usted.
+3. Para salir, pulse el círculo con sus iniciales (arriba a la derecha) → **Cerrar sesión**. Hágalo siempre al dejar el puesto.
+4. **Cambio rápido de usuario (PC compartido):** en sus iniciales → **Mi cuenta** defina un PIN de 4 a 6 dígitos. Después, el **candado** de la barra (o la tecla **F9**) bloquea la sesión y muestra una tarjeta por cada persona que entró con contraseña en este equipo en las últimas 12 h; elija su tarjeta y escriba el PIN. 5 PIN incorrectos seguidos bloquean el PIN y hay que entrar con correo y contraseña. **Cerrar sesión** olvida este equipo para usted.
 
-El menú está a la izquierda, agrupado en **Atención**, **Resultados**, **Gestión** y **Configuración**, con **Inicio** suelto arriba. Solo muestra lo que su rol puede usar. El botón de arriba lo contrae. En una pantalla pequeña se abre con el botón de menú.
+El menú es la **barra de arriba**, siempre a la vista. Solo muestra lo que su rol puede usar:
 
-Desde cualquier pantalla, **Ctrl + K** (o **F2**) abre el buscador de pacientes por cédula o nombre. **?** muestra todos los atajos.
+- **Recepción y Técnico:** todos sus módulos están en la barra, a un clic. **Datos del centro** está en el menú de sus iniciales.
+- **Dueño y Administrador:** **Inicio** y cinco grupos que se abren con un clic: **Atención**, **Resultados**, **Inventario**, **Negocio** y **Configuración**. Debajo sale una segunda fila con los módulos del grupo en el que está, para pasar de uno a otro con un solo clic.
+- **Tableta:** Negocio y Configuración se juntan en **Más**. **Celular:** todo está en el botón de tres rayas (**Menú**).
+
+A la derecha están el **buscador**, la **campana de avisos** (Dueño y Administrador), el **candado** para cambiar de usuario y sus **iniciales**, con Mi cuenta, el tema, los atajos y Cerrar sesión.
+
+![Barra del administrador con un grupo abierto](capturas/barra-administrador.png)
+![Menú en el celular](capturas/barra-celular.png)
+
+**Campana de avisos (Dueño y Administrador).** El número rojo suma los estudios con valores críticos sin avisar, un respaldo fallido o atrasado y las alertas de inventario **nuevas**. Las de inventario dejan de contar cuando abre la campana; los críticos y el respaldo cuentan hasta que se resuelven. Se actualiza sola cada 5 minutos.
+
+Desde cualquier pantalla, **Ctrl + K** (o **F2**) abre el buscador: pacientes por cédula o nombre, pantallas (por ejemplo, «caja») y acciones como **Nuevo paciente**. En Recepción, **F2** va a su propia búsqueda. **?** muestra todos los atajos.
 
 | Rol               | Menú                                                                                                                                                                                                         | Para qué                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
@@ -24,7 +35,7 @@ Desde cualquier pantalla, **Ctrl + K** (o **F2**) abre el buscador de pacientes 
 
 Los técnicos solo ven los datos del paciente que necesitan para hacer su estudio (no su teléfono ni su correo).
 
-Todos los roles ven **Configuración → Datos del centro** (nombre, RUC, dirección, teléfonos, correo y logo que encabezan los impresos). Solo el Administrador y el Dueño pueden cambiarlos.
+Todos los roles ven **Datos del centro** (nombre, RUC, dirección, teléfonos, correo y logo que encabezan los impresos). Solo el Administrador y el Dueño pueden cambiarlos.
 
 ---
 
@@ -39,10 +50,11 @@ Los avisos breves, como «Guardado», salen **abajo a la izquierda** y se cierra
 ![Inicio en tema claro](capturas/inicio-claro.png)
 ![Inicio en tema noche](capturas/inicio-noche.png)
 
-- **Interruptor de tema:** botón con sol, luna o pantalla, arriba a la derecha. Cada clic pasa a la siguiente opción: **Claro → Noche → Sistema** (sigue el modo de Windows). Se recuerda por usuario en cada PC.
+- **Tema:** en el menú de sus iniciales elija **Claro**, **Noche** o **Sistema** (sigue el modo de Windows). Se recuerda por usuario en cada PC.
 - **Impresión:** recibos, informes y el reporte de cierre salen siempre **en blanco y negro sobre papel blanco**, aunque la pantalla esté en tema noche.
 - **Animaciones:** si Windows tiene activado _Mostrar animaciones_ en apagado (Accesibilidad → Efectos visuales), el sistema no anima nada.
-- **Buscador global:** **Ctrl + K** desde cualquier pantalla busca un paciente por cédula o nombre.
+- **Buscador global:** **Ctrl + K** desde cualquier pantalla busca un paciente por cédula o nombre, o abre una pantalla.
+- **Bloquear / Cambiar usuario:** **F9**.
 - **Ventanilla (Recepción):** **F2** buscar · **F3** nuevo paciente · **F4** editar ficha · **F5** nueva orden · **Esc** volver.
 
 ![Pantalla de ingreso en tema claro](capturas/login-claro.png)
@@ -198,7 +210,7 @@ Menú **Inventario**: cada insumo tiene un **semáforo** (verde: bien; amarillo:
 
 ### Médicos solicitantes y reporte por médico
 
-Menú **Médicos** (grupo Gestión; Administrador y Dueño): lista del catálogo con buscador, **Nuevo médico**, **Editar** y **Desactivar** (no se borra: sus órdenes se conservan). Si dos médicos son la misma persona, pulse **Fusionar** en el duplicado, elija el médico que se conserva y escriba el motivo: las órdenes pasan al elegido y queda en la auditoría.
+Menú **Médicos** (grupo Configuración; Administrador y Dueño): lista del catálogo con buscador, **Nuevo médico**, **Editar** y **Desactivar** (no se borra: sus órdenes se conservan). Si dos médicos son la misma persona, pulse **Fusionar** en el duplicado, elija el médico que se conserva y escriba el motivo: las órdenes pasan al elegido y queda en la auditoría.
 
 Menú **Reporte por médico**: elija el rango de fechas y verá, por médico, las órdenes, los estudios por área y los ingresos cobrados (misma regla de reparto del Panel; las órdenes anuladas no cuentan). Las órdenes sin médico salen en **Sin médico**. Pulse el título de una columna para ordenar.
 
@@ -223,7 +235,7 @@ Volver a subir el mismo archivo no duplica nada: lo que ya existe se actualiza o
 
 ### Plantillas de informe (ecografía, rayos X y dental)
 
-Menú **Gestión → Plantillas de informe** (Administrador y Dueño). Cada plantilla tiene un **título**, **secciones** con texto predefinido y una **conclusión** opcional; los datos que el técnico debe rellenar se marcan con `___`. Ya vienen plantillas para abdomen, pélvica, obstétrica, tiroides, mamas, renal, partes blandas, tórax PA, columnas, extremidades, periapical y panorámica.
+Menú **Configuración → Plantillas de informe** (Administrador y Dueño). Cada plantilla tiene un **título**, **secciones** con texto predefinido y una **conclusión** opcional; los datos que el técnico debe rellenar se marcan con `___`. Ya vienen plantillas para abdomen, pélvica, obstétrica, tiroides, mamas, renal, partes blandas, tórax PA, columnas, extremidades, periapical y panorámica.
 
 - **Nueva plantilla**: elija el área y, si quiere, un servicio concreto (si lo deja en «Todos los servicios del área», se ofrece en todos). Agregue, ordene o quite secciones y **Guardar plantilla**.
 - **Editar**: cambie los textos cuando quiera, sin ayuda técnica. Los informes ya firmados **no cambian**.
@@ -256,7 +268,7 @@ Los botones **Exportar a Excel** están en **Caja** (sesiones de caja, con rango
 
 ### Panel del negocio
 
-Es la pantalla de inicio del **Dueño** y está en el menú **Gestión** para el Dueño y el Administrador. Elija el periodo (Hoy, Semana, Mes, Año o un rango libre) y verá, comparado con el periodo anterior:
+Es la pantalla de inicio del **Dueño** y está en el menú **Negocio** para el Dueño y el Administrador. Elija el periodo (Hoy, Semana, Mes, Año o un rango libre) y verá, comparado con el periodo anterior:
 
 - **Cifras clave:** ingresos cobrados, egresos, utilidad, estudios atendidos y ticket promedio. La flecha y el porcentaje muestran la diferencia.
 - **Ingresos por área**, **tendencia** de ingresos y estudios, **servicios más vendidos**, **formas de pago** y **egresos por categoría**.
@@ -268,7 +280,7 @@ Los ingresos, egresos y utilidad coinciden con el Estado de resultados del mismo
 ### Resumen diario (Administrador y Dueño)
 
 - **En Inicio:** la tarjeta **Resumen de ayer** muestra ingresos, egresos, utilidad, órdenes y estudios de la jornada anterior, los ingresos por forma de pago y por área, y lo que hay que revisar (estudios atrasados, lotes vencidos o por vencer, insumos bajo el mínimo, faltantes de consumo y cajas abiertas). Las cifras coinciden con el Panel del negocio.
-- **Por correo:** en **Mi cuenta** (enlace bajo su nombre, al final del menú) active **Recibir el resumen diario por correo**. Llega al cerrar la última caja del día o, como respaldo, a la hora configurada (por defecto 21:00). Si se reabre una caja y las cifras cambian, llega una versión actualizada; si no cambian, no se repite.
+- **Por correo:** en **Mi cuenta** (en el menú de sus iniciales) active **Recibir el resumen diario por correo**. Llega al cerrar la última caja del día o, como respaldo, a la hora configurada (por defecto 21:00). Si se reabre una caja y las cifras cambian, llega una versión actualizada; si no cambian, no se repite.
 - **Sin internet o sin correo configurado:** el aviso queda en cola y sale cuando vuelva la conexión (ver `docs/notificaciones.md`). La tarjeta de Inicio funciona igual.
 
 ### Estado de resultados (pérdidas y ganancias)

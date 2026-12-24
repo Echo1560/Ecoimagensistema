@@ -80,11 +80,11 @@ La contraseña de todos es **`Demo2026!`**. Es inventada y solo sirve en su PC.
 
 ## Recorrido paso a paso
 
-El menú está a la **izquierda**, agrupado en **Atención** (Recepción, Caja, Egresos), **Resultados** (Estudios, Bandeja) y **Gestión** (Catálogo, Inventario, Panel del negocio, etc.). **Inicio** va suelto arriba. Cada rol solo ve lo que le toca. El botón de la esquina superior izquierda contrae el menú, y **Cerrar sesión** está al pie. En la barra superior están **Mi cuenta** (definir el PIN) y **Cambiar usuario** (candado): bloquea la sesión y permite entrar a otro usuario ya conectado en este equipo con su PIN de 4 a 6 dígitos, sin escribir contraseña (válido 12 h).
+El menú es la **barra de arriba**. Recepción y los técnicos ven ahí todos sus módulos. El Administrador y el Dueño ven cinco grupos que se abren con un clic: **Atención**, **Resultados**, **Inventario**, **Negocio** y **Configuración**; debajo, una segunda fila muestra los módulos del grupo en el que está. Cada rol solo ve lo que le toca. A la derecha están el buscador, la campana de avisos (Administrador y Dueño), el **candado** y sus **iniciales**, con **Mi cuenta** (definir el PIN), el tema y **Cerrar sesión**. El candado, o la tecla **F9**, bloquea la sesión y permite entrar a otro usuario ya conectado en este equipo con su PIN de 4 a 6 dígitos, sin escribir contraseña (válido 12 h).
 
 La pantalla **Inicio** cambia según el rol: Recepción ve el estado de su caja, los turnos de hoy y los resultados listos; el Técnico, sus estudios pendientes; el Administrador, cifras del día y alertas; el Dueño, el **Panel del negocio** completo. En la demo, Administrador y Dueño ven además «Respaldos locales: No aplica (demo en la nube)». Con la demo recién iniciada hay pocos datos: es normal.
 
-**Atajo útil:** pulse **Ctrl + K** (o **F2**) en cualquier pantalla para buscar un paciente por cédula o nombre y abrir su ficha. Con **?** se ve la lista de atajos.
+**Atajo útil:** pulse **Ctrl + K** (o **F2**) en cualquier pantalla para buscar un paciente por cédula o nombre y abrir su ficha, o para ir a una pantalla escribiendo su nombre. Con **?** se ve la lista de atajos.
 
 ### 1. Entrar
 
@@ -92,7 +92,7 @@ Camino B: correo `recepcion@ejemplo.test`, contraseña `Demo2026!`, botón **Ing
 
 ### 2. Abrir la caja
 
-1. Menú lateral **Atención** → **Caja**.
+1. Menú **Caja**, en la barra de arriba.
 2. En **Fondo inicial (USD)** escriba `50`. Es el dinero para dar vueltos con el que empieza el día.
 3. Botón **Abrir caja**.
 
@@ -168,7 +168,7 @@ Para imprimir en la impresora térmica real, siga la sección _Impresora térmic
 
 ### Tema claro o noche y atajos
 
-Arriba a la derecha hay un botón con sol, luna o pantalla: cambia el tema entre **Claro**, **Noche** y **Sistema**. Lo impreso siempre sale en blanco y negro. Con **Ctrl + K** busca un paciente desde cualquier pantalla; en Recepción: **F2** buscar, **F3** nuevo paciente, **F4** editar ficha, **F5** nueva orden, **Esc** volver. Más detalle y capturas en la [guía de usuario](guia-usuario.md#tema-claro-y-noche-y-atajos-de-teclado).
+Pulse sus iniciales, arriba a la derecha, y elija el tema: **Claro**, **Noche** o **Sistema**. Lo impreso siempre sale en blanco y negro. Con **Ctrl + K** busca un paciente desde cualquier pantalla; en Recepción: **F2** buscar, **F3** nuevo paciente, **F4** editar ficha, **F5** nueva orden, **Esc** volver. Más detalle y capturas en la [guía de usuario](guia-usuario.md#tema-claro-y-noche-y-atajos-de-teclado).
 
 ![Inicio en tema noche](capturas/inicio-noche.png)
 
@@ -197,7 +197,7 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 
 ### 8. Opcional: lo que hace el administrador
 
-1. Botón **Cerrar sesión** (al pie del menú) y entre con `admin@ejemplo.test`.
+1. Pulse sus iniciales → **Cerrar sesión** y entre con `admin@ejemplo.test`.
 2. Menú **Caja**, sección **Sesiones de caja**. La pantalla también le ofrece abrir su propia caja: no hace falta.
 3. En la caja de Recepción: **Ver reporte**, o **Reabrir** (pide un motivo, que queda registrado).
 4. Menú **Configuración** → **Datos del centro**: escriba un teléfono o la dirección, suba un logo y pulse **Guardar**. Vuelva a la orden del paso 4 e imprima el recibo: ya sale con esos datos (el logo, en blanco y negro). El Dueño también puede cambiarlos; Recepción y los técnicos solo los ven.
@@ -214,12 +214,12 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 1. Cierre sesión y entre como **Dueño** con `dueno@ejemplo.test`.
 2. Su **Inicio** es el **Panel del negocio**. No ve **Usuarios** ni **Auditoría** en el menú.
 3. Cambie el **periodo** (por ejemplo de **Hoy** a **Mes**) y vea cómo cambian las cifras y la comparación con el periodo anterior.
-4. Anote **Ingresos**, **Egresos** y **Utilidad**. Abra **Estado de resultados** en **Gestión**, elija el mismo periodo y compruebe que las tres cifras **coinciden**.
+4. Anote **Ingresos**, **Egresos** y **Utilidad**. Abra **Estado de resultados** en **Negocio**, elija el mismo periodo y compruebe que las tres cifras **coinciden**.
 5. Si acaba de hacer el recorrido de arriba, verá en el panel el cobro de $31,00 y el faltante de $1,00 de la caja.
 6. Pulse **Exportar a Excel** en el panel: se descarga un archivo con las mismas cifras. Ábralo y compruebe que los totales coinciden con la pantalla.
-7. Abra **Médicos** (Gestión) y compruebe que «Dr. Demo» está en el catálogo; si lo escribe otra vez distinto («Dr Demo»), **Fusionar** une los duplicados. Luego abra **Reporte por médico**, elija el mes y vea las órdenes y los ingresos de cada médico.
+7. Abra **Médicos** (Configuración) y compruebe que «Dr. Demo» está en el catálogo; si lo escribe otra vez distinto («Dr Demo»), **Fusionar** une los duplicados. Luego abra **Reporte por médico** (Negocio), elija el mes y vea las órdenes y los ingresos de cada médico.
 8. Mire la tarjeta **Resumen de ayer** en Inicio: son las cifras de la jornada anterior (si ayer no hubo movimiento, sale en cero).
-9. Abra **Mi cuenta** (enlace bajo su nombre en el menú) y active **Recibir el resumen diario por correo**. Sin correo configurado queda en cola, que es lo esperado en la demo.
+9. Abra **Mi cuenta** (en el menú de sus iniciales) y active **Recibir el resumen diario por correo**. Sin correo configurado queda en cola, que es lo esperado en la demo.
 
 ## Apagar la demo y volver a empezar
 

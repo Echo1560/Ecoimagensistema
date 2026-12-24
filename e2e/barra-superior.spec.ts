@@ -81,6 +81,8 @@ for (const rol of Object.keys(ROLES) as (keyof typeof ROLES)[]) {
         expect(c.x).toBeGreaterThanOrEqual(0)
         expect(c.x + c.width).toBeLessThanOrEqual(width)
         await page.keyboard.press('Escape')
+        // Sin restos del panel que se cierra: la medida siguiente es solo de la barra.
+        await expect(barra.locator('[data-state]')).toHaveCount(0)
       }
     }
   })
