@@ -1,8 +1,28 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { mensajeDeError } from '@/lib/errores'
+import { esAdminONegocio } from '@/features/auth/permisos'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Pencil, Plus, Tags } from 'lucide-react'
+import { toast } from 'sonner'
+import { Aviso, AvisoReintentar } from '@/components/ui/aviso'
+import { BarraFiltros } from '@/components/ui/barra-filtros'
+import { Button } from '@/components/ui/button'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { Campo } from '@/components/ui/campo'
+import { Casilla } from '@/components/ui/casilla'
+import { DialogoFormulario, DosColumnas } from '@/components/ui/dialogo-formulario'
+import { EmptyState } from '@/components/ui/empty-state'
+import { EstadoCarga } from '@/components/ui/estado-carga'
+import { Input } from '@/components/ui/input'
+import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '@/components/ui/pestanas'
+import { SelectNativo } from '@/components/ui/select-nativo'
+import { Tabla, type ColumnaTabla } from '@/components/ui/tabla'
+import { useAlternarActivo } from '@/lib/alternarActivo'
 import { aMonto, esMontoValido, formatearUSD } from '@/lib/dinero'
+import { mensajeDeError } from '@/lib/errores'
+import { useFormularioDialogo } from '@/lib/formulario'
+import { contar } from '@/lib/utils'
 import { useAuth } from '@/features/auth/auth-context'
 import { listarAreas, type Area } from '@/features/usuarios/api'
+import { PerfilesCatalogo } from './PerfilesCatalogo'
 import {
   actualizarServicio,
   cambiarActivoServicio,
@@ -34,21 +54,25 @@ const VACIO: Formulario = {
   activo: true,
 }
 
-const CLASE_CAMPO = 'w-full rounded border px-3 py-2'
 const ETIQUETA_ENTREGA: Record<string, string> = { RUTINA: 'Rutina', ESPECIAL: 'Especial' }
 
 export function CatalogoPage() {
   const { perfil } = useAuth()
-  const esAdmin = perfil?.rol === 'admin'
+  const esAdmin = esAdminONegocio(perfil?.rol)
   const [servicios, setServicios] = useState<Servicio[]>([])
   const [areas, setAreas] = useState<Area[]>([])
   const [cargando, setCargando] = useState(true)
-  const [error, setError] = useState('')
+  const [errorCarga, setErrorCarga] = useState('')
   const [busqueda, setBusqueda] = useState('')
   const [filtroArea, setFiltroArea] = useState('')
-  const [form, setForm] = useState<Formulario | null>(null)
+  const [pestana, setPestana] = useState('servicios')
+  const [errores, setErrores] = useState<{ precio?: string; horas?: string }>({})
+  const [errorGuardar, setErrorGuardar] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [version, setVersion] = useState(0)
+  const form = useFormularioDialogo(VACIO)
+  const recargar = useCallback(() => setVersion((v) => v + 1), [])
+  const { alternar, errorAlternar, limpiarError } = useAlternarActivo(recargar)
 
   useEffect(() => {
     let vigente = true
@@ -57,10 +81,10 @@ export function CatalogoPage() {
         if (!vigente) return
         setServicios(s)
         setAreas(a)
-        setError('')
+        setErrorCarga('')
       })
       .catch((e: unknown) => {
-        if (vigente) setError(mensajeDeError(e))
+        if (vigente) setErrorCarga(mensajeDeError(e))
       })
       .finally(() => {
         if (vigente) setCargando(false)
@@ -69,8 +93,6 @@ export function CatalogoPage() {
       vigente = false
     }
   }, [version])
-
-  const recargar = () => setVersion((v) => v + 1)
 
   const visibles = useMemo(() => {
     const q = busqueda.trim().toLowerCase()
@@ -83,14 +105,22 @@ export function CatalogoPage() {
   }, [servicios, busqueda, filtroArea, esAdmin])
 
   const nombreArea = (codigo: string) => areas.find((a) => a.codigo === codigo)?.nombre ?? codigo
+  const hayFiltros = busqueda !== '' || filtroArea !== ''
 
-  function cambiar<K extends keyof Formulario>(campo: K, valor: Formulario[K]) {
-    setForm((f) => (f ? { ...f, [campo]: valor } : f))
+  function limpiarFiltros() {
+    setBusqueda('')
+    setFiltroArea('')
+  }
+
+  function abrir(datos: Formulario) {
+    limpiarError()
+    setErrores({})
+    setErrorGuardar('')
+    form.abrir(datos)
   }
 
   function editar(s: Servicio) {
-    setError('')
-    setForm({
+    abrir({
       id: s.id,
       codigo: s.codigo,
       nombre: s.nombre,
@@ -102,279 +132,307 @@ export function CatalogoPage() {
     })
   }
 
-  async function guardar(e: FormEvent) {
-    e.preventDefault()
-    if (!form) return
-    const precio = form.precio.trim()
-    const horas = Number(form.horas)
+  async function guardar() {
+    const f = form.valores
+    const precio = f.precio.trim()
+    const horas = Number(f.horas)
+    const nuevos: typeof errores = {}
     if (!esMontoValido(precio) || precio.startsWith('-')) {
-      setError('El precio debe ser un monto válido con hasta 2 decimales, por ejemplo 12.50.')
-      return
+      nuevos.precio = 'El precio debe ser un monto válido con hasta 2 decimales, por ejemplo 12.50.'
     }
     if (!Number.isInteger(horas) || horas < 1 || horas > 720) {
-      setError('Las horas estimadas deben ser un número entero entre 1 y 720.')
-      return
+      nuevos.horas = 'Las horas estimadas deben ser un número entero entre 1 y 720.'
     }
+    setErrores(nuevos)
+    setErrorGuardar('')
+    if (nuevos.precio || nuevos.horas) return
     const datos: DatosServicio = {
-      codigo: form.codigo.trim().toUpperCase(),
-      nombre: form.nombre.trim(),
-      area: form.area,
+      codigo: f.codigo.trim().toUpperCase(),
+      nombre: f.nombre.trim(),
+      area: f.area,
       precio,
-      tiempo_entrega: form.tiempo_entrega,
+      tiempo_entrega: f.tiempo_entrega,
       horas_estimadas: horas,
-      activo: form.activo,
+      activo: f.activo,
     }
     setGuardando(true)
-    setError('')
     try {
-      if (form.id === null) await crearServicio(datos)
-      else await actualizarServicio(form.id, datos)
-      setForm(null)
+      if (f.id === null) await crearServicio(datos)
+      else await actualizarServicio(f.id, datos)
+      form.cerrar()
+      toast.success('Servicio guardado.')
       recargar()
     } catch (err) {
-      setError(mensajeDeError(err))
+      setErrorGuardar(mensajeDeError(err))
     } finally {
       setGuardando(false)
     }
   }
 
-  async function alternar(s: Servicio) {
-    setError('')
-    try {
-      await cambiarActivoServicio(s.id, !s.activo)
-      recargar()
-    } catch (err) {
-      setError(mensajeDeError(err))
-    }
+  const columnas: ColumnaTabla<Servicio>[] = [
+    {
+      clave: 'codigo',
+      titulo: 'Código',
+      className: 'font-mono text-xs whitespace-nowrap',
+      celda: (s) => s.codigo,
+    },
+    { clave: 'nombre', titulo: 'Servicio', className: 'font-medium', celda: (s) => s.nombre },
+    { clave: 'area', titulo: 'Área', celda: (s) => nombreArea(s.area) },
+    {
+      clave: 'precio',
+      titulo: 'Precio',
+      numerica: true,
+      celda: (s) => formatearUSD(s.precio),
+    },
+    {
+      clave: 'entrega',
+      titulo: 'Entrega',
+      className: 'whitespace-nowrap',
+      celda: (s) =>
+        `${ETIQUETA_ENTREGA[s.tiempo_entrega] ?? s.tiempo_entrega} · ${s.horas_estimadas} h`,
+    },
+  ]
+  if (esAdmin) {
+    columnas.push({
+      clave: 'estado',
+      titulo: 'Estado',
+      celda: (s) => (s.activo ? 'Activo' : 'Inactivo'),
+    })
   }
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Catálogo de servicios</h1>
-        {esAdmin && (
-          <button
-            type="button"
-            onClick={() => setForm({ ...VACIO, area: areas[0]?.codigo ?? '' })}
-            className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white"
+      <CabeceraPagina
+        titulo="Catálogo de servicios"
+        ayuda="Lo que se ofrece en Recepción, con su precio y tiempo de entrega."
+        acciones={
+          esAdmin &&
+          pestana === 'servicios' && (
+            <Button onClick={() => abrir({ ...VACIO, area: areas[0]?.codigo ?? '' })}>
+              <Plus aria-hidden />
+              Nuevo servicio
+            </Button>
+          )
+        }
+      />
+
+      {errorCarga && <AvisoReintentar alReintentar={recargar}>{errorCarga}</AvisoReintentar>}
+      {errorAlternar && <Aviso tipo="error">{errorAlternar}</Aviso>}
+
+      <Pestanas value={pestana} onValueChange={setPestana}>
+        <ListaPestanas aria-label="Secciones del catálogo">
+          <Pestana value="servicios">Servicios</Pestana>
+          <Pestana value="perfiles">Perfiles de laboratorio</Pestana>
+        </ListaPestanas>
+
+        <PanelPestana value="servicios" className="space-y-4">
+          <BarraFiltros
+            etiqueta="Filtrar servicios"
+            busqueda={{
+              etiqueta: 'Buscar servicio',
+              valor: busqueda,
+              alCambiar: setBusqueda,
+              placeholder: 'Nombre o código',
+            }}
+            activos={hayFiltros}
+            alLimpiar={limpiarFiltros}
+            resultados={cargando ? undefined : contar(visibles.length, 'servicio', 'servicios')}
           >
-            Nuevo servicio
-          </button>
-        )}
-      </div>
+            <Campo etiqueta="Filtrar por área" className="max-sm:w-full">
+              {(c) => (
+                <SelectNativo
+                  {...c}
+                  value={filtroArea}
+                  onChange={(e) => setFiltroArea(e.target.value)}
+                >
+                  <option value="">Todas las áreas</option>
+                  {areas.map((a) => (
+                    <option key={a.codigo} value={a.codigo}>
+                      {a.nombre}
+                    </option>
+                  ))}
+                </SelectNativo>
+              )}
+            </Campo>
+          </BarraFiltros>
 
-      {error && (
-        <p
-          role="alert"
-          className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800"
-        >
-          {error}
-        </p>
-      )}
-
-      {esAdmin && form && (
-        <form
-          onSubmit={(e) => void guardar(e)}
-          aria-label={form.id === null ? 'Nuevo servicio' : 'Editar servicio'}
-          className="grid max-w-xl gap-3 rounded-lg border bg-white p-4"
-        >
-          <h2 className="font-semibold">
-            {form.id === null ? 'Nuevo servicio' : 'Editar servicio'}
-          </h2>
-          <label className="space-y-1 text-sm font-medium">
-            Código
-            <input
-              required
-              maxLength={30}
-              pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*"
-              title="Letras y números separados por guiones, por ejemplo ECO-ABD"
-              value={form.codigo}
-              onChange={(e) => cambiar('codigo', e.target.value)}
-              className={CLASE_CAMPO}
+          {cargando ? (
+            <EstadoCarga filas={8} />
+          ) : errorCarga && servicios.length === 0 ? null : (
+            <Tabla
+              titulo="Servicios"
+              tarjetas
+              columnas={columnas}
+              filas={visibles}
+              claveFila={(s) => s.id}
+              acciones={
+                esAdmin
+                  ? (s) => (
+                      <>
+                        <Button
+                          variant="contorno"
+                          size="sm"
+                          aria-label={`Editar ${s.nombre}`}
+                          onClick={() => editar(s)}
+                        >
+                          <Pencil aria-hidden />
+                          Editar
+                        </Button>
+                        <Button
+                          variant="fantasma"
+                          size="sm"
+                          aria-label={`${s.activo ? 'Desactivar' : 'Activar'} ${s.nombre}`}
+                          onClick={() =>
+                            void alternar({
+                              clave: s.id,
+                              activar: !s.activo,
+                              ejecutar: (activo) => cambiarActivoServicio(s.id, activo),
+                              activado: `${s.nombre} activado.`,
+                              desactivado: `${s.nombre} desactivado.`,
+                            })
+                          }
+                        >
+                          {s.activo ? 'Desactivar' : 'Activar'}
+                        </Button>
+                      </>
+                    )
+                  : undefined
+              }
+              vacio={
+                hayFiltros ? (
+                  <EmptyState
+                    titulo="No hay servicios que coincidan."
+                    descripcion="Pruebe con otro nombre, código o área."
+                    accion={
+                      <Button variant="contorno" onClick={limpiarFiltros}>
+                        Limpiar filtros
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <EmptyState
+                    icono={<Tags aria-hidden />}
+                    titulo="Aún no hay servicios"
+                    descripcion={
+                      esAdmin
+                        ? 'Agregue el primero con «Nuevo servicio» o impórtelos desde Excel.'
+                        : 'Pida al administrador que agregue los servicios.'
+                    }
+                  />
+                )
+              }
             />
-          </label>
-          <label className="space-y-1 text-sm font-medium">
-            Nombre
-            <input
+          )}
+        </PanelPestana>
+
+        <PanelPestana value="perfiles">
+          <PerfilesCatalogo servicios={servicios} esAdmin={esAdmin} />
+        </PanelPestana>
+      </Pestanas>
+
+      <DialogoFormulario
+        abierto={form.abierto}
+        alCerrar={form.cerrar}
+        titulo={form.valores.id === null ? 'Nuevo servicio' : 'Editar servicio'}
+        conCambios={form.conCambios}
+        guardando={guardando}
+        error={errorGuardar}
+        alEnviar={() => void guardar()}
+      >
+        <DosColumnas>
+          <Campo etiqueta="Código">
+            {(c) => (
+              <Input
+                {...c}
+                required
+                maxLength={30}
+                pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*"
+                title="Letras y números separados por guiones, por ejemplo ECO-ABD"
+                value={form.valores.codigo}
+                onChange={(e) => form.cambiar({ codigo: e.target.value })}
+              />
+            )}
+          </Campo>
+          <Campo etiqueta="Área">
+            {(c) => (
+              <SelectNativo
+                {...c}
+                required
+                value={form.valores.area}
+                onChange={(e) => form.cambiar({ area: e.target.value })}
+              >
+                <option value="">Seleccione un área</option>
+                {areas.map((a) => (
+                  <option key={a.codigo} value={a.codigo}>
+                    {a.nombre}
+                  </option>
+                ))}
+              </SelectNativo>
+            )}
+          </Campo>
+        </DosColumnas>
+        <Campo etiqueta="Nombre">
+          {(c) => (
+            <Input
+              {...c}
               required
               maxLength={120}
-              value={form.nombre}
-              onChange={(e) => cambiar('nombre', e.target.value)}
-              className={CLASE_CAMPO}
+              value={form.valores.nombre}
+              onChange={(e) => form.cambiar({ nombre: e.target.value })}
             />
-          </label>
-          <label className="space-y-1 text-sm font-medium">
-            Área
-            <select
-              required
-              value={form.area}
-              onChange={(e) => cambiar('area', e.target.value)}
-              className={CLASE_CAMPO}
-            >
-              <option value="">Seleccione un área</option>
-              {areas.map((a) => (
-                <option key={a.codigo} value={a.codigo}>
-                  {a.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="space-y-1 text-sm font-medium">
-            Precio (USD)
-            <input
+          )}
+        </Campo>
+        <Campo
+          etiqueta="Precio (USD)"
+          error={errores.precio}
+          ayuda="El nuevo precio se aplica solo a órdenes nuevas; las anteriores conservan el suyo."
+        >
+          {(c) => (
+            <Input
+              {...c}
               required
               inputMode="decimal"
-              value={form.precio}
-              onChange={(e) => cambiar('precio', e.target.value)}
-              className={CLASE_CAMPO}
+              className="tabular-nums"
+              value={form.valores.precio}
+              onChange={(e) => form.cambiar({ precio: e.target.value })}
             />
-          </label>
-          <p className="-mt-2 text-xs text-slate-600">
-            El nuevo precio se aplica solo a órdenes nuevas; las anteriores conservan el suyo.
-          </p>
-          <label className="space-y-1 text-sm font-medium">
-            Tiempo de entrega
-            <select
-              value={form.tiempo_entrega}
-              onChange={(e) => cambiar('tiempo_entrega', e.target.value)}
-              className={CLASE_CAMPO}
-            >
-              <option value="RUTINA">Rutina</option>
-              <option value="ESPECIAL">Especial</option>
-            </select>
-          </label>
-          <label className="space-y-1 text-sm font-medium">
-            Horas estimadas de entrega
-            <input
-              required
-              type="number"
-              min={1}
-              max={720}
-              step={1}
-              value={form.horas}
-              onChange={(e) => cambiar('horas', e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </label>
-          <label className="flex items-center gap-2 text-sm font-medium">
-            <input
-              type="checkbox"
-              checked={form.activo}
-              onChange={(e) => cambiar('activo', e.target.checked)}
-            />
-            Activo (se ofrece en órdenes nuevas)
-          </label>
-          <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={guardando}
-              className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
-            >
-              {guardando ? 'Guardando…' : 'Guardar'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setForm(null)}
-              className="rounded border px-3 py-2 text-sm font-medium"
-            >
-              Cancelar
-            </button>
-          </div>
-        </form>
-      )}
-
-      <div className="flex flex-wrap gap-3">
-        <label className="text-sm font-medium">
-          <span className="sr-only">Buscar servicio</span>
-          <input
-            type="search"
-            placeholder="Buscar por nombre o código"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            className="w-72 rounded border px-3 py-2"
-          />
-        </label>
-        <label className="text-sm font-medium">
-          <span className="sr-only">Filtrar por área</span>
-          <select
-            value={filtroArea}
-            onChange={(e) => setFiltroArea(e.target.value)}
-            className="rounded border px-3 py-2"
-          >
-            <option value="">Todas las áreas</option>
-            {areas.map((a) => (
-              <option key={a.codigo} value={a.codigo}>
-                {a.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      {cargando ? (
-        <p role="status">Cargando…</p>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-slate-100">
-              <tr>
-                <th className="p-2">Código</th>
-                <th className="p-2">Servicio</th>
-                <th className="p-2">Área</th>
-                <th className="p-2 text-right">Precio</th>
-                <th className="p-2">Entrega</th>
-                {esAdmin && <th className="p-2">Estado</th>}
-                {esAdmin && (
-                  <th className="p-2">
-                    <span className="sr-only">Acciones</span>
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {visibles.length === 0 && (
-                <tr>
-                  <td colSpan={esAdmin ? 7 : 5} className="p-3 text-slate-600">
-                    No hay servicios que coincidan.
-                  </td>
-                </tr>
-              )}
-              {visibles.map((s) => (
-                <tr key={s.id} className="border-b last:border-0">
-                  <td className="p-2 font-mono text-xs">{s.codigo}</td>
-                  <td className="p-2">{s.nombre}</td>
-                  <td className="p-2">{nombreArea(s.area)}</td>
-                  <td className="p-2 text-right">{formatearUSD(s.precio)}</td>
-                  <td className="p-2">
-                    {ETIQUETA_ENTREGA[s.tiempo_entrega] ?? s.tiempo_entrega} · {s.horas_estimadas} h
-                  </td>
-                  {esAdmin && <td className="p-2">{s.activo ? 'Activo' : 'Inactivo'}</td>}
-                  {esAdmin && (
-                    <td className="space-x-2 p-2 text-right">
-                      <button
-                        type="button"
-                        onClick={() => editar(s)}
-                        aria-label={`Editar ${s.nombre}`}
-                        className="rounded border px-2 py-1"
-                      >
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void alternar(s)}
-                        aria-label={`${s.activo ? 'Desactivar' : 'Activar'} ${s.nombre}`}
-                        className="rounded border px-2 py-1"
-                      >
-                        {s.activo ? 'Desactivar' : 'Activar'}
-                      </button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+          )}
+        </Campo>
+        <DosColumnas>
+          <Campo etiqueta="Tiempo de entrega">
+            {(c) => (
+              <SelectNativo
+                {...c}
+                value={form.valores.tiempo_entrega}
+                onChange={(e) => form.cambiar({ tiempo_entrega: e.target.value })}
+              >
+                <option value="RUTINA">Rutina</option>
+                <option value="ESPECIAL">Especial</option>
+              </SelectNativo>
+            )}
+          </Campo>
+          <Campo etiqueta="Horas estimadas de entrega" error={errores.horas}>
+            {(c) => (
+              <Input
+                {...c}
+                required
+                type="number"
+                min={1}
+                max={720}
+                step={1}
+                value={form.valores.horas}
+                onChange={(e) => form.cambiar({ horas: e.target.value })}
+              />
+            )}
+          </Campo>
+        </DosColumnas>
+        <Casilla
+          checked={form.valores.activo}
+          onChange={(e) => form.cambiar({ activo: e.target.checked })}
+        >
+          Activo (se ofrece en órdenes nuevas)
+        </Casilla>
+      </DialogoFormulario>
     </section>
   )
 }

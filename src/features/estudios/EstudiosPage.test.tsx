@@ -79,12 +79,15 @@ describe('EstudiosPage', () => {
     await waitFor(() => expect(api.cambiarEstado).toHaveBeenCalledWith(5, 'EN_PROCESO'))
   })
 
-  it('EN_PROCESO sin archivos: Enviar a validar desactivado y avisa', async () => {
-    api.listarEstudiosTrabajo.mockResolvedValue([estudio({ estado: 'EN_PROCESO' })])
+  it('EN_PROCESO sin archivos: avisa y ofrece Redactar informe (el servidor decide si hay informe)', async () => {
+    api.listarEstudiosTrabajo.mockResolvedValue([estudio({ id: 8, estado: 'EN_PROCESO' })])
     montar()
     const b = await screen.findByRole('button', { name: 'Enviar a validar' })
-    expect((b as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByText(/Suba al menos un archivo/)).toBeTruthy()
+    expect((b as HTMLButtonElement).disabled).toBe(false)
+    expect(screen.getByText(/o redacte el informe con su conclusión/)).toBeTruthy()
+    const enlace = screen.getByRole('link', { name: 'Informe del estudio 8' })
+    expect(enlace.getAttribute('href')).toBe('/informe/8')
+    expect(enlace.textContent).toBe('Redactar informe')
     expect(boton('Iniciar')).toBeNull()
   })
 
@@ -117,11 +120,14 @@ describe('EstudiosPage', () => {
     expect(boton('Validar y completar')).toBeNull()
   })
 
-  it('Validar y completar está desactivado si no hay archivos', async () => {
-    api.listarEstudiosTrabajo.mockResolvedValue([estudio({ estado: 'POR_VALIDAR' })])
+  it('POR_VALIDAR sin archivos (informe redactado): Validar y completar sigue activo y hay Ver informe', async () => {
+    api.listarEstudiosTrabajo.mockResolvedValue([estudio({ id: 9, estado: 'POR_VALIDAR' })])
     montar('tecnico')
     const b = await screen.findByRole('button', { name: 'Validar y completar' })
-    expect((b as HTMLButtonElement).disabled).toBe(true)
+    expect((b as HTMLButtonElement).disabled).toBe(false)
+    expect(screen.getByRole('link', { name: 'Informe del estudio 9' }).textContent).toBe(
+      'Ver informe',
+    )
   })
 
   it('Archivos muestra la carga en EN_PROCESO y la oculta al cerrar', async () => {

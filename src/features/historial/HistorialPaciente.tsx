@@ -1,10 +1,20 @@
+import { Aviso } from '@/components/ui/aviso'
+import { EstadoCarga } from '@/components/ui/estado-carga'
+import { campoBase } from '@/components/ui/input'
+import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { BadgeEstudio } from '@/components/ui/badge-estado'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { mensajeDeError } from '@/lib/errores'
+import { formatearFecha, formatearFechaHora } from '@/lib/fechas'
+import { Membrete } from '@/features/centro/Membrete'
+import { useDatosCentro } from '@/features/centro/useDatosCentro'
 import { LeyendaConfidencial } from '@/lib/LeyendaConfidencial'
 import { ArchivosEstudio } from '@/features/estudios/ArchivosEstudio'
 import { cambiarEstado } from '@/features/estudios/api'
 import { listarArchivosEstudios, type ArchivoEstudio } from '@/lib/almacenamiento'
+import { TendenciaLab } from './TendenciaLab'
 import { historialPaciente, type EstudioHistorial, type OrdenHistorial } from './api'
 
 const AREAS = [
@@ -14,27 +24,10 @@ const AREAS = [
   { codigo: 'DEN', nombre: 'Radiología Dental' },
 ]
 
-const ETIQUETA_ESTUDIO: Record<string, string> = {
-  PENDIENTE: 'Pendiente',
-  EN_PROCESO: 'En proceso',
-  POR_VALIDAR: 'Por validar',
-  COMPLETADO: 'Completado',
-  ENTREGADO: 'Entregado',
-  ANULADO: 'Anulado',
-}
-
 const ETIQUETA_PAGO: Record<string, string> = {
   PENDIENTE: 'Pendiente de pago',
   PAGADO: 'Pagada',
   ANULADO: 'Anulada',
-}
-
-function fechaHora(iso: string): string {
-  return new Date(iso).toLocaleString('es-EC', {
-    timeZone: 'America/Guayaquil',
-    dateStyle: 'short',
-    timeStyle: 'short',
-  })
 }
 
 /** Hitos del estudio en orden cronológico. */
@@ -63,6 +56,7 @@ export function HistorialPaciente({
   /** Recepción: ve los resultados completados y marca la entrega al paciente (solo lectura). */
   puedeEntregar?: boolean
 }) {
+  const centro = useDatosCentro()
   const [area, setArea] = useState('')
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
@@ -132,6 +126,9 @@ export function HistorialPaciente({
   return (
     <section aria-label="Historial clínico" className="space-y-3">
       <LeyendaConfidencial className="hidden print:block" />
+      <div className="hidden print:block">
+        <Membrete datos={centro} variante="a4" />
+      </div>
       <h3 className="text-lg font-semibold">Historial clínico</h3>
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">
@@ -139,7 +136,7 @@ export function HistorialPaciente({
           <select
             value={area}
             onChange={(e) => setArea(e.target.value)}
-            className="rounded border px-2 py-1"
+            className={`${campoBase} min-h-10 w-auto`}
           >
             <option value="">Todas</option>
             {AREAS.map((a) => (
@@ -155,7 +152,7 @@ export function HistorialPaciente({
             type="date"
             value={desde}
             onChange={(e) => setDesde(e.target.value)}
-            className="rounded border px-2 py-1"
+            className={`${campoBase} min-h-10 w-auto`}
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -164,7 +161,7 @@ export function HistorialPaciente({
             type="date"
             value={hasta}
             onChange={(e) => setHasta(e.target.value)}
-            className="rounded border px-2 py-1"
+            className={`${campoBase} min-h-10 w-auto`}
           />
         </label>
         {hayFiltros && (
@@ -175,63 +172,70 @@ export function HistorialPaciente({
               setDesde('')
               setHasta('')
             }}
-            className="rounded border px-3 py-1 font-medium hover:bg-slate-100"
+            className={buttonVariants({ variant: 'contorno', size: 'sm' })}
           >
             Quitar filtros
           </button>
         )}
       </div>
+      <TendenciaLab pacienteId={pacienteId} />
       {rangoInvalido && (
-        <p role="alert" className="text-sm text-red-700">
-          La fecha inicial no puede ser posterior a la final.
-        </p>
+        <Aviso tipo="error">La fecha inicial no puede ser posterior a la final.</Aviso>
       )}
-      {aviso && (
-        <p role="status" className="rounded border border-emerald-300 bg-emerald-50 p-2 text-sm">
-          {aviso}
-        </p>
-      )}
+      {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <Aviso
+          tipo="error"
+          accion={
+            ordenes === null && (
+              <button
+                type="button"
+                className={buttonVariants({ variant: 'contorno', size: 'sm' })}
+                onClick={() => setVersion((v) => v + 1)}
+              >
+                Reintentar
+              </button>
+            )
+          }
+        >
           {error}
-        </p>
+        </Aviso>
       )}
       {!rangoInvalido && ordenes === null && !error && (
-        <p className="text-sm text-slate-600">Cargando historial…</p>
+        <EstadoCarga forma="ficha" filas={3} etiqueta="Cargando historial…" />
       )}
       {!rangoInvalido && ordenes?.length === 0 && (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           {hayFiltros
             ? 'No hay registros con esos filtros.'
             : 'El paciente no tiene historial todavía.'}
         </p>
       )}
       {!rangoInvalido && (
-        <ol className="space-y-3 border-l-2 border-slate-300 pl-4">
+        <ol className="space-y-3 border-l-2 border-border pl-4">
           {ordenes?.map((o) => (
             <li
               key={o.orden_id}
               aria-label={`Historial de la orden ${o.codigo}`}
-              className={`space-y-2 text-sm ${o.estado_pago === 'ANULADO' ? 'text-slate-600' : ''}`}
+              className={`space-y-2 text-sm ${o.estado_pago === 'ANULADO' ? 'text-muted-foreground' : ''}`}
             >
               <p className="font-medium">
-                {o.fecha} · Orden {o.codigo} · {ETIQUETA_PAGO[o.estado_pago] ?? o.estado_pago}
-                {o.anulada_at && ` el ${fechaHora(o.anulada_at)}`}
+                {formatearFecha(o.fecha)} · Orden {o.codigo} ·{' '}
+                {ETIQUETA_PAGO[o.estado_pago] ?? o.estado_pago}
+                {o.anulada_at && ` el ${formatearFechaHora(o.anulada_at)}`}
               </p>
               <ul className="space-y-2">
                 {o.estudios.map((e) => (
-                  <li key={e.id} className="rounded border bg-white p-2">
+                  <li key={e.id} className="rounded-lg border bg-card p-3">
                     <p>
                       <span className="font-medium">{e.servicio}</span>{' '}
-                      <span className="text-slate-600">({e.area})</span> ·{' '}
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium">
-                        {ETIQUETA_ESTUDIO[e.estado] ?? e.estado}
-                      </span>
+                      <span className="text-muted-foreground">({e.area})</span> ·{' '}
+                      <BadgeEstudio estado={e.estado} />
                     </p>
-                    <ul className="mt-1 text-slate-600">
+                    <ul className="mt-1 text-muted-foreground">
                       {hitos(e).map((h) => (
                         <li key={h.texto}>
-                          {h.texto}: {fechaHora(h.at)}
+                          {h.texto}: {formatearFechaHora(h.at)}
                         </li>
                       ))}
                     </ul>
@@ -239,9 +243,19 @@ export function HistorialPaciente({
                       <p className="mt-1">
                         <Link
                           to={`/laboratorio/${e.id}`}
-                          className="font-medium text-emerald-800 underline"
+                          className="font-medium text-primary underline"
                         >
                           Ver resultados de {e.servicio}
+                        </Link>
+                      </p>
+                    )}
+                    {e.tiene_informe && (
+                      <p className="mt-1">
+                        <Link
+                          to={`/informe/${e.id}`}
+                          className="font-medium text-primary underline"
+                        >
+                          Ver informe de {e.servicio}
                         </Link>
                       </p>
                     )}
@@ -251,7 +265,7 @@ export function HistorialPaciente({
                         {archivos ? (
                           <ArchivosEstudio estudioId={e.id} archivos={archivos[e.id] ?? []} />
                         ) : (
-                          <p className="text-sm text-slate-600">Cargando archivos…</p>
+                          <p className="text-sm text-muted-foreground">Cargando archivos…</p>
                         )}
                       </div>
                     )}
@@ -261,7 +275,7 @@ export function HistorialPaciente({
                         disabled={entregando === e.id}
                         onClick={() => void entregar(e)}
                         aria-label={`Marcar entregado ${e.servicio}`}
-                        className="mt-2 rounded border px-3 py-1 font-medium hover:bg-slate-100 disabled:opacity-50"
+                        className={cn(buttonVariants({ variant: 'contorno', size: 'sm' }), 'mt-2')}
                       >
                         {entregando === e.id ? 'Guardando…' : 'Marcar entregado'}
                       </button>

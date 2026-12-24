@@ -441,3 +441,9 @@ verify_jwt = false
 # base (ver docs/enlace-resultados.md).
 [functions.resultados-paciente]
 verify_jwt = false
+
+# Cambio rápido de usuario con PIN (TITA-246): la usa la pantalla de bloqueo,
+# sin sesión. La seguridad está en el secreto del navegador + el PIN, que valida
+# la base con 5 intentos (ver docs/cambio-rapido-usuario.md).
+[functions.cambiar-usuario]
+verify_jwt = false
