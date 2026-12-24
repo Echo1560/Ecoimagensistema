@@ -1,5 +1,6 @@
 import { esAdminONegocio } from '@/features/auth/permisos'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/features/auth/auth-context'
 import { aMonto, comparar, esMontoValido, formatearUSD } from '@/lib/dinero'
 import { mensajeDeError } from '@/lib/errores'
@@ -73,6 +74,9 @@ function AbrirCaja({ onAbierta }: { onAbierta: () => void }) {
 /** Caja del día: apertura, arqueo y cierre; con la caja cerrada, solo el reporte (M2-02). */
 export function CajaPage() {
   const { perfil } = useAuth()
+  // Quien llega desde «Cajas abiertas» de Inicio ve primero la lista, no su propia caja.
+  const [enlace] = useSearchParams()
+  const [listaPrimero] = useState(() => enlace.get('sesiones') === 'abiertas')
   // undefined = cargando; null = sin caja hoy.
   const [caja, setCaja] = useState<CajaActual | null | undefined>(undefined)
   const [error, setError] = useState('')
@@ -103,10 +107,20 @@ export function CajaPage() {
     void cargar()
   }
 
+  const sesiones = caja !== undefined && (
+    <SesionesCaja
+      key={version}
+      esAdmin={esAdminONegocio(perfil?.rol)}
+      sesionActualId={caja?.sesion_id ?? null}
+      onCambio={() => void cargar()}
+    />
+  )
+
   return (
     <div className="space-y-4">
       <CabeceraPagina titulo="Caja" />
       {error && <Aviso tipo="error">{error}</Aviso>}
+      {listaPrimero && sesiones}
       {caja === undefined ? (
         !error && <EstadoCarga forma="ficha" etiqueta="Cargando caja…" />
       ) : caja === null ? (
@@ -129,14 +143,7 @@ export function CajaPage() {
           />
         </div>
       )}
-      {caja !== undefined && (
-        <SesionesCaja
-          key={version}
-          esAdmin={esAdminONegocio(perfil?.rol)}
-          sesionActualId={caja?.sesion_id ?? null}
-          onCambio={() => void cargar()}
-        />
-      )}
+      {!listaPrimero && sesiones}
     </div>
   )
 }

@@ -3,17 +3,21 @@ import { BotonExportarExcel } from '@/components/BotonExportarExcel'
 import { formatearUSD } from '@/lib/dinero'
 import { mensajeDeError } from '@/lib/errores'
 import { formatearFecha } from '@/lib/fechas'
+import { useFiltroUrl } from '@/lib/useFiltroUrl'
+import { contar } from '@/lib/utils'
 import { datosCajaRango, listarSesiones, reabrirCaja, type SesionCaja } from './api'
 import { hojasCaja } from './exportar'
 import { ReporteSesion } from './ReporteSesion'
 import { ArqueoForm } from './ArqueoForm'
 import { Aviso } from '@/components/ui/aviso'
+import { BarraFiltros } from '@/components/ui/barra-filtros'
 import { Button } from '@/components/ui/button'
 import { Campo } from '@/components/ui/campo'
 import { DialogoConfirmar } from '@/components/ui/dialogo-confirmar'
 import { EmptyState } from '@/components/ui/empty-state'
 import { EstadoCarga } from '@/components/ui/estado-carga'
 import { Input } from '@/components/ui/input'
+import { SelectNativo } from '@/components/ui/select-nativo'
 import { Tabla } from '@/components/ui/tabla'
 import { Textarea } from '@/components/ui/textarea'
 
@@ -40,6 +44,7 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
   const [arqueando, setArqueando] = useState<SesionCaja | null>(null)
   const [reabriendo, setReabriendo] = useState<SesionCaja | null>(null)
   const [motivo, setMotivo] = useState('')
+  const [filtro, setFiltro] = useFiltroUrl('sesiones', ['abiertas'])
   const [desdeExp, setDesdeExp] = useState('')
   const [hastaExp, setHastaExp] = useState('')
 
@@ -73,7 +78,7 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
   }
 
   const visibles = esAdmin
-    ? sesiones
+    ? (sesiones?.filter((x) => !filtro || x.estado !== 'CERRADA') ?? null)
     : (sesiones?.filter((x) => x.estado !== 'CERRADA' && x.id !== sesionActualId) ?? null)
   if (!esAdmin && !error && !viendo && !arqueando && !visibles?.length) return null
   const titulo = esAdmin ? 'Sesiones de caja' : 'Cajas de otros días sin cerrar'
@@ -122,6 +127,29 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
             }
           />
         </fieldset>
+      )}
+
+      {esAdmin && (
+        <BarraFiltros
+          etiqueta="Filtrar sesiones de caja"
+          activos={filtro !== ''}
+          alLimpiar={() => setFiltro('')}
+          resultados={visibles ? contar(visibles.length, 'sesión', 'sesiones') : undefined}
+        >
+          <Campo etiqueta="Estado">
+            {(c) => (
+              <SelectNativo
+                {...c}
+                className="w-auto"
+                value={filtro}
+                onChange={(e) => setFiltro(e.target.value)}
+              >
+                <option value="">Todas</option>
+                <option value="abiertas">Sin cerrar</option>
+              </SelectNativo>
+            )}
+          </Campo>
+        </BarraFiltros>
       )}
 
       {!visibles ? (
@@ -191,10 +219,17 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
             </>
           )}
           vacio={
-            <EmptyState
-              titulo="Todavía no hay sesiones de caja."
-              descripcion="Cuando se abra una caja, aparecerá aquí."
-            />
+            filtro ? (
+              <EmptyState
+                titulo="No hay cajas sin cerrar."
+                descripcion="Pulse «Limpiar» para ver todas las sesiones."
+              />
+            ) : (
+              <EmptyState
+                titulo="Todavía no hay sesiones de caja."
+                descripcion="Cuando se abra una caja, aparecerá aquí."
+              />
+            )
           }
         />
       )}

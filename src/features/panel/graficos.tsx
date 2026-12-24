@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 
 /** Tarjeta de un bloque del panel: título, enlace a su pantalla y contenido. */
 export function Bloque({
@@ -105,10 +106,11 @@ export function BarrasHorizontales({
               </span>
             </div>
             <div className="h-2.5 overflow-hidden rounded-full bg-muted">
+              {/* Se desliza en vez de ensancharse: solo se animan `transform`, color y opacidad. */}
               <div
-                className="h-full rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none"
+                className="h-full rounded-full bg-primary transition-transform duration-panel ease-estandar"
                 style={{
-                  width: `${maximo > 0 ? Math.max((f.valor / maximo) * 100, f.valor > 0 ? 2 : 0) : 0}%`,
+                  transform: `translateX(${(maximo > 0 ? Math.max((f.valor / maximo) * 100, f.valor > 0 ? 2 : 0) : 0) - 100}%)`,
                 }}
               />
             </div>
@@ -143,11 +145,19 @@ export function Columnas({
   columnas: [string, string]
 }) {
   const maximo = Math.max(...puntos.map((p) => p.valor), 0)
+  const mayor = maximo > 0 ? puntos.find((p) => p.valor === maximo) : undefined
   const ancho = Math.max(puntos.length, 1) * 12
   const primero = puntos[0]
   const ultimo = puntos[puntos.length - 1]
   return (
     <figure aria-label={titulo} className="space-y-1">
+      {mayor && (
+        // La escala, escrita: la altura de las columnas se lee sin pasar el cursor.
+        <p aria-hidden className="text-xs text-muted-foreground tabular-nums">
+          Mayor: <span className="font-medium text-foreground">{mayor.texto}</span> (
+          {mayor.etiqueta})
+        </p>
+      )}
       <svg
         role="img"
         aria-label={`${titulo}: ${puntos.length} puntos`}
@@ -186,5 +196,44 @@ export function Columnas({
         filas={puntos.map((p) => [p.etiqueta, p.texto])}
       />
     </figure>
+  )
+}
+
+/** Esqueletos con la forma de cada gráfico (docs/diseno-ui.md, sección 7). */
+export function EsqueletoBloque({ children }: { children: ReactNode }) {
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <Skeleton className="h-5 w-1/3" />
+      </CardHeader>
+      <CardContent className="space-y-4">{children}</CardContent>
+    </Card>
+  )
+}
+
+const ANCHOS = ['w-full', 'w-4/5', 'w-3/5', 'w-2/5', 'w-1/4']
+
+export function EsqueletoBarras({ filas = 5 }: { filas?: number }) {
+  return (
+    <div className="space-y-3">
+      {ANCHOS.slice(0, filas).map((ancho) => (
+        <div key={ancho} className="space-y-1.5">
+          <Skeleton className="h-4 w-1/3" />
+          <Skeleton className={`h-2.5 rounded-full ${ancho}`} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+const ALTOS = ['h-1/3', 'h-2/3', 'h-1/2', 'h-full', 'h-3/4', 'h-2/5', 'h-4/5', 'h-1/2', 'h-1/4']
+
+export function EsqueletoColumnas() {
+  return (
+    <div className="flex h-32 items-end gap-2">
+      {ALTOS.map((alto, i) => (
+        <Skeleton key={i} className={`flex-1 rounded-sm ${alto}`} />
+      ))}
+    </div>
   )
 }

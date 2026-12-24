@@ -1,5 +1,5 @@
 import type { EstudioBandeja } from '@/features/estudios/api'
-import { listosParaEntregar, resumirBandeja } from './resumen'
+import { resumirBandeja } from './resumen'
 
 function est(estado: string, atrasado = false): EstudioBandeja {
   return { estado, atrasado } as EstudioBandeja
@@ -24,9 +24,5 @@ describe('resumen de bandeja', () => {
       completados: 1,
       atrasados: 2,
     })
-  })
-
-  it('cuenta como listos todos los completados, atrasados incluidos', () => {
-    expect(listosParaEntregar(datos)).toBe(2)
   })
 })

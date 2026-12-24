@@ -1,20 +1,28 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle,
+  ArrowRight,
+  CircleCheck,
   ClipboardList,
   FilePlus2,
+  FileCheck,
   Inbox,
   LayoutDashboard,
+  Loader,
+  PackageX,
   Users,
   Wallet,
 } from 'lucide-react'
+import { AvisoReintentar } from '@/components/ui/aviso'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/auth-context'
-import { esRol, ETIQUETA_ROL } from '@/features/auth/permisos'
+import { esAdminONegocio, esRol, ETIQUETA_ROL, type Rol } from '@/features/auth/permisos'
 import { mensajeDeError } from '@/lib/errores'
+import { cn } from '@/lib/utils'
 import {
   cargarInicioAdmin,
   cargarInicioRecepcion,
@@ -29,12 +37,13 @@ import { ResumenAyer } from './ResumenAyer'
 import { Cifra } from './Cifra'
 import type { ResumenBandeja } from './resumen'
 
-/** Carga una vez y expone `datos`, `error` y el estado de carga (esqueletos). */
+/** Carga una vez y expone `datos`, `error`, `reintentar` y el estado de carga (esqueletos). */
 function useCarga<T>(cargar: () => Promise<T>) {
   const [estado, setEstado] = useState<{ datos: T | null; error: string | null }>({
     datos: null,
     error: null,
   })
+  const [version, setVersion] = useState(0)
   useEffect(() => {
     let vigente = true
     cargar().then(
@@ -46,117 +55,207 @@ function useCarga<T>(cargar: () => Promise<T>) {
     }
     // `cargar` es una función de módulo estable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version])
+  const reintentar = useCallback(() => {
+    setEstado({ datos: null, error: null })
+    setVersion((v) => v + 1)
   }, [])
-  return { ...estado, cargando: !estado.datos && !estado.error }
+  return { ...estado, cargando: !estado.datos && !estado.error, reintentar }
 }
 
+/** Cifra que lleva a su pantalla ya filtrada: allí se ven esos mismos registros. */
 function Tarjeta({
   titulo,
+  a,
   icono,
   cargando,
+  atencion = false,
   children,
 }: {
   titulo: string
+  a: string
   icono: ReactNode
   cargando: boolean
+  /** Hay algo que resolver: borde y cifra resaltados (el título ya lo dice con palabras). */
+  atencion?: boolean
+  /** Sin contenido (no se pudo cargar) muestra «—», nunca un cero. */
   children: ReactNode
 }) {
-  const cuerpo = (
-    <Card className="h-full transition-colors duration-rapido ease-estandar hover:border-primary/40">
-      <CardHeader className="flex-row items-center gap-2 pb-2 text-muted-foreground [&_svg]:size-4">
-        {icono}
-        <CardTitle className="text-sm font-medium">{titulo}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {cargando ? (
-          <Skeleton data-testid="esqueleto" className="h-9 w-28" />
-        ) : (
-          <div className="text-3xl font-semibold text-foreground">{children}</div>
+  return (
+    <Link to={a} className="group rounded-lg">
+      <Card
+        className={cn(
+          'h-full transition-colors duration-rapido ease-estandar group-hover:border-primary group-hover:bg-muted/50',
+          atencion && 'border-destructive/60',
         )}
-      </CardContent>
-    </Card>
+      >
+        <CardHeader className="flex-row items-center gap-2 pb-2 text-muted-foreground [&_svg]:size-4 [&_svg]:shrink-0">
+          {icono}
+          <h2 className="text-sm leading-tight font-medium">{titulo}</h2>
+          <ArrowRight
+            aria-hidden
+            className="ml-auto opacity-60 transition-opacity duration-rapido ease-estandar group-hover:opacity-100"
+          />
+        </CardHeader>
+        <CardContent>
+          {cargando ? (
+            <Skeleton data-testid="esqueleto" className="h-9 w-28" />
+          ) : (
+            <div
+              className={cn(
+                'text-3xl font-semibold',
+                atencion ? 'text-destructive' : 'text-foreground',
+              )}
+            >
+              {children ?? '—'}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </Link>
   )
-  return cuerpo
 }
 
-function Rejilla({ children }: { children: ReactNode }) {
-  return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
+/** En el PC, todas las tarjetas del rol en una sola fila. */
+function Rejilla({ columnas, children }: { columnas: 4 | 5; children: ReactNode }) {
+  return (
+    <div
+      className={cn(
+        'grid gap-4 sm:grid-cols-2',
+        columnas === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3 xl:grid-cols-5',
+      )}
+    >
+      {children}
+    </div>
+  )
 }
 
-function Recepcion() {
-  const { datos, error, cargando } = useCarga<InicioRecepcion>(cargarInicioRecepcion)
-  const caja = datos?.caja
+function ErrorResumen({ error, reintentar }: { error: string; reintentar: () => void }) {
+  return (
+    <AvisoReintentar alReintentar={reintentar}>
+      No se pudo cargar parte del resumen: {error}
+    </AvisoReintentar>
+  )
+}
+
+function EstadoDeCaja({ caja }: { caja: InicioRecepcion['caja'] }) {
+  if (!caja || caja.estado === 'CERRADA') {
+    return (
+      <>
+        <span className="text-base font-medium text-muted-foreground">Cerrada</span>
+        <p className="text-sm font-normal text-muted-foreground">
+          {caja ? 'El cierre de hoy ya está hecho.' : 'Ábrala para poder cobrar.'}
+        </p>
+      </>
+    )
+  }
   return (
     <>
-      {error && <Aviso texto={error} />}
-      <Rejilla>
-        <Tarjeta titulo="Caja" icono={<Wallet />} cargando={cargando}>
-          {caja ? (
-            <>
-              <span className="text-base font-medium text-estado-completado-fg">
-                {caja.estado === 'REABIERTA' ? 'Reabierta' : 'Abierta'}
-              </span>
-              <div>
-                <span className="mr-1 text-sm font-normal text-muted-foreground">fondo</span>
-                <Cifra valor={caja.fondo_inicial} usd />
-              </div>
-            </>
-          ) : (
-            <span className="text-base font-medium text-muted-foreground">Cerrada</span>
-          )}
-        </Tarjeta>
-        <Tarjeta titulo="Turnos de hoy" icono={<ClipboardList />} cargando={cargando}>
-          <Cifra valor={datos?.turnos ?? 0} />
-        </Tarjeta>
-        <Link
-          to="/turnos"
-          className="rounded-xl focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          <Tarjeta titulo="En espera" icono={<Users />} cargando={cargando}>
-            <span className="text-base font-medium">
-              {['LAB', 'ECO', 'RX', 'DEN'].map((a, i) => (
-                <span key={a}>
-                  {i > 0 && ' · '}
-                  {a} <Cifra valor={datos?.espera?.[a] ?? 0} />
-                </span>
-              ))}
-            </span>
-          </Tarjeta>
-        </Link>
-        <Tarjeta titulo="Resultados listos para entregar" icono={<Inbox />} cargando={cargando}>
-          <Cifra valor={datos?.listos ?? 0} />
-        </Tarjeta>
-      </Rejilla>
-      <Button asChild size="lg" className="w-fit">
-        <Link to="/recepcion">
-          <FilePlus2 aria-hidden /> Nueva orden
-        </Link>
-      </Button>
+      <span className="text-base font-medium text-estado-completado-fg">
+        {caja.estado === 'REABIERTA' ? 'Reabierta' : 'Abierta'}
+      </span>
+      <div>
+        <span className="mr-1 text-sm font-normal text-muted-foreground">fondo</span>
+        <Cifra valor={caja.fondo_inicial} usd />
+      </div>
     </>
   )
 }
 
-function Tecnico() {
-  const { datos, error, cargando } = useCarga<ResumenBandeja>(cargarInicioTecnico)
-  const filas: [string, keyof ResumenBandeja][] = [
-    ['Pendientes', 'pendientes'],
-    ['En proceso', 'enProceso'],
-    ['Por validar', 'porValidar'],
-    ['Completados', 'completados'],
-    ['Atrasados', 'atrasados'],
-  ]
+function Recepcion() {
+  const { datos, error, cargando, reintentar } = useCarga<InicioRecepcion>(cargarInicioRecepcion)
   return (
     <>
-      {error && <Aviso texto={error} />}
-      <Rejilla>
-        {filas.map(([titulo, clave]) => (
+      {error && <ErrorResumen error={error} reintentar={reintentar} />}
+      <Rejilla columnas={4}>
+        <Tarjeta
+          titulo="En espera"
+          a="/turnos?estado=EN_ESPERA"
+          icono={<Users aria-hidden />}
+          cargando={cargando}
+        >
+          {datos && (
+            <>
+              <Cifra valor={datos.enEspera} />
+              <p className="text-sm font-medium text-muted-foreground">
+                {['LAB', 'ECO', 'RX', 'DEN'].map((a, i) => (
+                  <span key={a}>
+                    {i > 0 && ' · '}
+                    {a} <span className="tabular-nums">{datos.espera?.[a] ?? 0}</span>
+                  </span>
+                ))}
+              </p>
+            </>
+          )}
+        </Tarjeta>
+        <Tarjeta
+          titulo="Turnos listos para entregar"
+          a="/turnos?estado=LISTO"
+          icono={<FileCheck aria-hidden />}
+          cargando={cargando}
+        >
+          {datos && <Cifra valor={datos.listos} />}
+        </Tarjeta>
+        <Tarjeta titulo="Caja" a="/caja" icono={<Wallet aria-hidden />} cargando={cargando}>
+          {datos && <EstadoDeCaja caja={datos.caja} />}
+        </Tarjeta>
+        <Tarjeta
+          titulo="Turnos de hoy"
+          a="/turnos"
+          icono={<ClipboardList aria-hidden />}
+          cargando={cargando}
+        >
+          {datos && <Cifra valor={datos.turnos} />}
+        </Tarjeta>
+      </Rejilla>
+    </>
+  )
+}
+
+const FILAS_TECNICO: {
+  titulo: string
+  clave: keyof ResumenBandeja
+  estado: string
+  icono: ReactNode
+}[] = [
+  {
+    titulo: 'Atrasados',
+    clave: 'atrasados',
+    estado: 'ATRASADO',
+    icono: <AlertTriangle aria-hidden />,
+  },
+  { titulo: 'Pendientes', clave: 'pendientes', estado: 'PENDIENTE', icono: <Inbox aria-hidden /> },
+  { titulo: 'En proceso', clave: 'enProceso', estado: 'EN_PROCESO', icono: <Loader aria-hidden /> },
+  {
+    titulo: 'Por validar',
+    clave: 'porValidar',
+    estado: 'POR_VALIDAR',
+    icono: <FileCheck aria-hidden />,
+  },
+  {
+    titulo: 'Completados',
+    clave: 'completados',
+    estado: 'COMPLETADO',
+    icono: <CircleCheck aria-hidden />,
+  },
+]
+
+function Tecnico() {
+  const { datos, error, cargando, reintentar } = useCarga<ResumenBandeja>(cargarInicioTecnico)
+  return (
+    <>
+      {error && <ErrorResumen error={error} reintentar={reintentar} />}
+      <Rejilla columnas={5}>
+        {FILAS_TECNICO.map(({ titulo, clave, estado, icono }) => (
           <Tarjeta
             key={clave}
             titulo={titulo}
-            icono={clave === 'atrasados' ? <AlertTriangle /> : <Inbox />}
+            a={`/bandeja?estado=${estado}`}
+            icono={icono}
             cargando={cargando}
+            atencion={clave === 'atrasados' && (datos?.atrasados ?? 0) > 0}
           >
-            <Cifra valor={datos?.[clave] ?? 0} />
+            {datos && <Cifra valor={datos[clave]} />}
           </Tarjeta>
         ))}
       </Rejilla>
@@ -164,68 +263,98 @@ function Tecnico() {
   )
 }
 
-function Admin() {
-  const { datos, error, cargando } = useCarga<InicioAdmin>(cargarInicioAdmin)
+/** Cifras de hoy para Administrador y Dueño. */
+function Negocio() {
+  const { datos, error, cargando, reintentar } = useCarga<InicioAdmin>(cargarInicioAdmin)
   const a = datos?.alertas
   return (
     <>
-      {error && <Aviso texto={error} />}
-      <Button asChild variant="contorno" className="w-fit">
-        <Link to="/panel">
-          <LayoutDashboard aria-hidden /> Panel del negocio
-        </Link>
-      </Button>
-      <Rejilla>
-        <Tarjeta titulo="Ingresos de hoy" icono={<Wallet />} cargando={cargando}>
-          <Cifra valor={datos?.ingresosDia ?? 0} usd />
+      {error && <ErrorResumen error={error} reintentar={reintentar} />}
+      <Rejilla columnas={5}>
+        <Tarjeta
+          titulo="Ingresos de hoy"
+          a="/estado-resultados?periodo=HOY"
+          icono={<Wallet aria-hidden />}
+          cargando={cargando}
+        >
+          {datos && <Cifra valor={datos.ingresosDia} usd />}
         </Tarjeta>
-        <Tarjeta titulo="Ingresos de la semana" icono={<Wallet />} cargando={cargando}>
-          <Cifra valor={datos?.ingresosSemana ?? 0} usd />
+        <Tarjeta
+          titulo="Ingresos de la semana"
+          a="/estado-resultados?periodo=SEMANA"
+          icono={<Wallet aria-hidden />}
+          cargando={cargando}
+        >
+          {datos && <Cifra valor={datos.ingresosSemana} usd />}
         </Tarjeta>
-        <Tarjeta titulo="Cajas abiertas" icono={<Wallet />} cargando={cargando}>
-          <Cifra valor={datos?.cajasAbiertas ?? 0} />
+        <Tarjeta
+          titulo="Cajas abiertas"
+          a="/caja?sesiones=abiertas"
+          icono={<Wallet aria-hidden />}
+          cargando={cargando}
+        >
+          {datos && <Cifra valor={datos.cajasAbiertas} />}
         </Tarjeta>
-        <Tarjeta titulo="Alertas de stock" icono={<AlertTriangle />} cargando={cargando}>
-          <Cifra valor={(a?.lotes ?? 0) + (a?.reposicion ?? 0)} />
+        <Tarjeta
+          titulo="Alertas de stock"
+          a="/alertas?tipo=stock"
+          icono={<AlertTriangle aria-hidden />}
+          cargando={cargando}
+        >
+          {a && <Cifra valor={a.lotes + a.reposicion} />}
         </Tarjeta>
-        <Tarjeta titulo="Faltantes de consumo" icono={<AlertTriangle />} cargando={cargando}>
-          <Cifra valor={a?.faltantes ?? 0} />
+        <Tarjeta
+          titulo="Faltantes de consumo"
+          a="/alertas?tipo=faltantes"
+          icono={<PackageX aria-hidden />}
+          cargando={cargando}
+        >
+          {a && <Cifra valor={a.faltantes} />}
         </Tarjeta>
       </Rejilla>
     </>
   )
 }
 
-function Aviso({ texto }: { texto: string }) {
-  return (
-    <p
-      role="alert"
-      className="rounded-md border border-error-fg/40 bg-error p-3 text-sm text-error-fg"
-    >
-      No se pudo cargar parte del resumen: {texto}
-    </p>
-  )
+const PANEL = { a: '/panel', etiqueta: 'Panel del negocio', icono: <LayoutDashboard aria-hidden /> }
+
+/** Lo primero que hace cada rol al empezar. */
+const ACCION: Record<Rol, { a: string; etiqueta: string; icono: ReactNode }> = {
+  recepcion: { a: '/recepcion', etiqueta: 'Nueva orden', icono: <FilePlus2 aria-hidden /> },
+  tecnico: { a: '/bandeja', etiqueta: 'Abrir bandeja', icono: <Inbox aria-hidden /> },
+  admin: PANEL,
+  dueno: PANEL,
 }
 
 export function InicioPage() {
   const { perfil } = useAuth()
   if (!perfil || !esRol(perfil.rol)) return null
   const rol = perfil.rol
+  const accion = ACCION[rol]
   return (
-    <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Inicio</h1>
-        <p className="text-sm text-muted-foreground">
-          {ETIQUETA_ROL[rol]} · {perfil.nombre}
-        </p>
-      </header>
-      {(rol === 'admin' || rol === 'dueno') && <AvisoCriticos />}
-      {(rol === 'admin' || rol === 'dueno') && <AvisoRespaldo />}
+    <div className="flex flex-col gap-4">
+      <CabeceraPagina
+        titulo="Inicio"
+        ayuda={`${ETIQUETA_ROL[rol]} · ${perfil.nombre}`}
+        acciones={
+          <Button asChild>
+            <Link to={accion.a}>
+              {accion.icono} {accion.etiqueta}
+            </Link>
+          </Button>
+        }
+      />
       {rol === 'recepcion' && <Recepcion />}
       {rol === 'tecnico' && <Tecnico />}
-      {(rol === 'admin' || rol === 'dueno') && <ResumenAyer />}
-      {rol === 'admin' && <Admin />}
-      {rol === 'dueno' && <PanelNegocioContenido />}
+      {esAdminONegocio(rol) && (
+        <>
+          <AvisoCriticos />
+          <AvisoRespaldo />
+          <Negocio />
+          {rol === 'dueno' && <PanelNegocioContenido enInicio />}
+          <ResumenAyer />
+        </>
+      )}
     </div>
   )
 }
