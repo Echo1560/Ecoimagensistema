@@ -111,31 +111,32 @@ También puede enviar los turnos o el aviso por **WhatsApp** al celular del paci
 
 El menú **Turnos del día** (grupo Atención) muestra los turnos de hoy de todas las áreas, atendidos o no. Lo ven Recepción, Dueño y Administrador.
 
-- **Lista:** turno, hora, paciente, área, servicios y estado. Arriba están los contadores (total, en espera, en atención, listos y entregados). Puede buscar por paciente o turno y filtrar por área y estado. Los turnos anulados salen marcados como **Anulado**.
+- **Lista:** cada fila muestra el código, la hora y la espera en una línea, y después el paciente, el área con sus servicios y el estado. Puede buscar por paciente o turno y filtrar por área y estado; **Limpiar** quita los filtros. Los turnos anulados salen marcados como **Anulado**.
+- **Contadores:** arriba están el total, en espera, en atención, listos para entregar y entregados (y, si hay, por pagar y no se presentaron). Al pulsar uno, la lista muestra solo esos turnos; al repetir, vuelven todos.
 - **Cola:** una columna por área. Arriba, **En atención**. Debajo, **En espera** por número: el primero lleva la marca **Siguiente**. Los turnos con el pago pendiente salen aparte, en **Por pagar**, y no se atienden hasta cobrar la orden completa. Los ya atendidos están plegados en **Ya atendidos**.
 
 Además:
 
 - **Tiempo de espera:** cada turno muestra los minutos desde que se entregó. A los 20 min se pone ámbar («Demorado») y a los 40 min rojo («Muy demorado»).
-- **Acciones en cada turno:** **Cobrar** si está por pagar, **Entregar resultado** si está listo y **Reimprimir ticket**. Cada una abre la ficha del paciente en Recepción.
-- **Listos para entregar:** botón de un clic que deja en la lista solo los turnos listos, con su contador.
+- **Acciones en cada turno:** a la vista, **Llamar** y lo que toca: **Cobrar** si está por pagar o **Entregar resultado** si está listo. En **⋯** están **No se presentó** y **Reimprimir ticket**. Cobrar, entregar y reimprimir abren la ficha del paciente en Recepción.
+- **Listos para entregar:** pulse ese contador y la lista deja solo los turnos listos.
 - **Colores por área:** el código del turno (`LAB-003`) lleva el color de su área, también en el ticket. El nombre del área siempre está escrito.
-- **Llamar y «No se presentó»:** **Llamar** avisa en la pantalla de la sala (se puede repetir con **Volver a llamar**) y el turno muestra «Llamado hace X min». **No se presentó** saca el turno de la cola y lo deja aparte, en «No se presentaron»; **Deshacer** lo devuelve a la cola. Todo queda auditado. El técnico también tiene **Llamar** en su Bandeja.
+- **Llamar y «No se presentó»:** **Llamar** avisa en la pantalla de la sala (se puede repetir con **Volver a llamar**) y el turno muestra «Llamado hace X min». **No se presentó** (en **⋯**) saca el turno de la cola y lo deja aparte, en «No se presentaron»; **Deshacer** lo devuelve a la cola. Todo queda auditado. El técnico también tiene **Llamar** en su Bandeja.
 - **Pantalla de sala (`/sala`):** abra esa dirección en la TV con una cuenta de Recepción. Muestra en grande el último turno llamado, con su área y color, más los 5 últimos. **Nunca muestra nombres**, solo códigos. Se actualiza sola cada 4 segundos. Pulse **Activar sonido** una vez (el navegador lo exige) y sonará un aviso en cada llamado nuevo. Funciona sin internet.
 - **Atajo F8:** abre Turnos del día desde cualquier pantalla (**?** muestra todos los atajos). En el **Inicio** de Recepción, la tarjeta **En espera** muestra cuántos esperan en cada área y lleva a esta pantalla.
 
-La pantalla se actualiza sola cada pocos segundos; no hace falta recargar.
+La pantalla se actualiza sola cada pocos segundos; no hace falta recargar. Al actualizarse no cierra el menú que tenga abierto ni borra los filtros.
 
 ### Agenda de citas (Ecografía y Rayos X)
 
 El menú **Agenda de citas** (grupo Atención) organiza las citas de **Ecografía** y **Radiología Ósea**. La ven Recepción, Dueño, Administrador y el técnico (este solo mira las citas de su área).
 
-- **Día y Semana:** elija el área y la fecha. En **Día** cada fila es un cupo (hora) y muestra la cita o **Libre**. En **Semana** se ven los siete días; **Ver día** abre ese día.
+- **Día y Semana:** elija el área y la fecha. En **Día** cada fila es un cupo (hora) y muestra la cita o **Libre**. En **Semana** se ven los siete días; **Ver día** abre ese día. Las flechas **‹** y **›** pasan al día (o a la semana) anterior y siguiente, y **Hoy** vuelve a la fecha actual.
 - **Agendar:** en un cupo libre, **Agendar**. Busque al paciente por cédula o apellidos, o marque **Registro rápido** (nombre y teléfono, obligatorios). Elija el servicio y, si quiere, escriba una nota.
 - **Cupo ocupado, bloqueado o fuera de horario:** el botón pasa a **Forzar cita** y pide un **motivo**. La cita queda marcada **Forzada**.
-- **Estados:** Agendada → **Confirmar** → **Llegó**. También **No asistió** y **Cancelar** (con motivo opcional). Una cita cancelada o que no asistió libera el cupo.
+- **Estados:** Agendada → **Confirmar** → **Llegó**. En **⋯** están **No asistió** y **Cancelar cita** (pide confirmación, con motivo opcional). Una cita cancelada o que no asistió libera el cupo.
 - **Llegó → Crear orden:** crea la orden con el servicio de la cita y abre el cobro de esa orden (efectivo o transferencia). Si la cita fue de registro rápido, primero se completa la ficha del paciente. La cita queda vinculada a la orden y **no se puede crear una segunda orden** ni cobrar dos veces. Al cobrar sale el turno, que en **Turnos del día** y en la cola lleva la marca **Con cita**.
-- **Recordar:** abre WhatsApp con el texto de la cita listo; usted confirma el envío. No hay envío automático.
+- **Recordar por WhatsApp** (en **⋯**): abre WhatsApp con el texto de la cita listo; usted confirma el envío. No hay envío automático.
 - **Horario y bloqueos (Administrador y Dueño):** al pie de la pantalla, **Horario y bloqueos**. Agregue los días y horas de atención con los minutos de cada cupo, y los feriados o cierres (día completo u horas; de un área o de todas).
 
 ### 5. Entregar los resultados
@@ -150,12 +151,12 @@ En la ficha del paciente, en la orden, use **Anular** y escriba el motivo. Si ya
 
 ### 7. Caja chica (gastos pequeños)
 
-Menú **Egresos** → **Nuevo egreso**: monto, categoría y descripción. Sale del efectivo de la caja y se descuenta en el cuadre.
+Menú **Egresos** → **Nuevo gasto de caja chica** (Administrador y Dueño: **Nuevo egreso**, categoría Caja chica): concepto y monto. Sale del efectivo de la caja y se descuenta en el cuadre.
 
 ### 8. Cerrar la caja (cada noche)
 
 1. Menú **Caja**. En **Cuadre** vea el **Efectivo esperado**: fondo + cobros en efectivo − devoluciones − caja chica. La transferencia no cuenta.
-2. En **Contar el efectivo** escriba **cuántos billetes y monedas** hay de cada valor. Abajo aparece **La caja cuadra**, **Faltante de $…** o **Sobrante de $…**.
+2. En **Contar el efectivo** escriba **cuántos billetes y monedas** hay de cada valor. **Enter** pasa al valor siguiente y **Mayús + Enter** al anterior; Enter nunca cierra la caja. Junto al conteo (arriba, en el celular) se ve siempre **La caja cuadra**, **Faltante de $…** o **Sobrante de $…**.
 3. Botón **Cerrar caja** y confirme con **Sí, cerrar caja**.
 4. Aparece el reporte **CIERRE DE CAJA**. Botón **Imprimir reporte (80 mm)**.
 
@@ -269,7 +270,7 @@ Menú **Catálogo** → **Nuevo servicio**: código, nombre, área y precio. Un 
 
 ### Egresos e ingresos
 
-Menú **Egresos**: **Nuevo egreso** (gastos fijos, insumos, etc.) y **Nuevo ingreso extraordinario**. Se pueden **anular** con motivo.
+Menú **Egresos**: **Nuevo egreso** (gastos fijos, insumos, etc.) y **Nuevo ingreso extraordinario**. Se abren en un recuadro sobre la lista. Se pueden **anular** con motivo. Arriba se filtra por fechas, categoría y estado.
 
 ### Exportar a Excel
 
