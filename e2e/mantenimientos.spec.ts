@@ -317,10 +317,9 @@ test('la lista de reposición se imprime sola y completa, aunque haya una búsqu
 }) => {
   await entrar(page)
   await ir(page, '/alertas', 'Alertas de inventario')
-  const filas = await page
-    .getByRole('table', { name: 'Lista de reposición' })
-    .getByRole('row')
-    .count()
+  const lista = page.getByRole('table', { name: 'Lista de reposición' })
+  await expect(lista).toBeVisible()
+  const filas = await lista.getByRole('row').count()
   expect(filas).toBeGreaterThan(1)
   await page.getByLabel('Buscar en las alertas').fill('zzz')
   await expect(page.getByRole('table', { name: 'Lista de reposición' })).toHaveCount(0)

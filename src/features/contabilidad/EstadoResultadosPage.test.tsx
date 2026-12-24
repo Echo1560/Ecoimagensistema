@@ -81,10 +81,10 @@ function auth(rol: Rol): EstadoAuth {
 }
 
 /** Replica la ruta real: /estado-resultados solo para el Admin. */
-function montar(rol: Rol = 'admin') {
+function montar(rol: Rol = 'admin', ruta = '/estado-resultados') {
   render(
     <AuthContext.Provider value={auth(rol)}>
-      <MemoryRouter initialEntries={['/estado-resultados']}>
+      <MemoryRouter initialEntries={[ruta]}>
         <Routes>
           <Route path="/" element={<p>Inicio</p>} />
           <Route element={<RutaProtegida roles={['admin']} />}>
@@ -96,8 +96,8 @@ function montar(rol: Rol = 'admin') {
   )
 }
 
-function elegirPeriodo(valor: string) {
-  fireEvent.change(screen.getByLabelText('Período'), { target: { value: valor } })
+function elegirPeriodo(nombre: 'Hoy' | 'Semana' | 'Mes' | 'Rango libre') {
+  fireEvent.click(screen.getByRole('button', { name: nombre }))
 }
 
 function ultimaLlamada() {
@@ -139,27 +139,27 @@ describe('EstadoResultadosPage — rangos en hora Ecuador', () => {
     expect(api.cargarCostoConsumo).toHaveBeenCalledWith('2026-12-01', '2026-12-31')
   })
 
-  it('Día consulta solo hoy', async () => {
+  it('Hoy consulta solo hoy', async () => {
     montar()
     await screen.findByText('Total ingresos')
-    elegirPeriodo('DIA')
+    elegirPeriodo('Hoy')
     await waitFor(() => expect(ultimaLlamada()).toEqual(['2026-12-14', '2026-12-14']))
-    expect(screen.getByText('2026-12-14')).toBeInTheDocument()
+    expect(screen.getByText('14/12/2026')).toBeInTheDocument()
   })
 
   it('Semana va de lunes a domingo', async () => {
     montar()
     await screen.findByText('Total ingresos')
-    elegirPeriodo('SEMANA')
+    elegirPeriodo('Semana')
     await waitFor(() => expect(ultimaLlamada()).toEqual(['2026-12-14', '2026-12-20']))
-    expect(screen.getByText('2026-12-14 al 2026-12-20')).toBeInTheDocument()
+    expect(screen.getByText('14/12/2026 al 20/12/2026')).toBeInTheDocument()
   })
 
   it('el domingo la semana todavía empieza el lunes anterior', async () => {
     vi.setSystemTime(new Date('2026-12-20T17:00:00Z'))
     montar()
     await screen.findByText('Total ingresos')
-    elegirPeriodo('SEMANA')
+    elegirPeriodo('Semana')
     await waitFor(() => expect(ultimaLlamada()).toEqual(['2026-12-14', '2026-12-20']))
   })
 
@@ -167,7 +167,7 @@ describe('EstadoResultadosPage — rangos en hora Ecuador', () => {
     vi.setSystemTime(new Date('2026-12-15T04:30:00Z'))
     montar()
     await screen.findByText('Total ingresos')
-    elegirPeriodo('DIA')
+    elegirPeriodo('Hoy')
     await waitFor(() => expect(ultimaLlamada()).toEqual(['2026-12-14', '2026-12-14']))
   })
 
@@ -175,7 +175,7 @@ describe('EstadoResultadosPage — rangos en hora Ecuador', () => {
     vi.setSystemTime(new Date('2026-12-15T05:30:00Z'))
     montar()
     await screen.findByText('Total ingresos')
-    elegirPeriodo('DIA')
+    elegirPeriodo('Hoy')
     await waitFor(() => expect(ultimaLlamada()).toEqual(['2026-12-15', '2026-12-15']))
   })
 
@@ -186,22 +186,33 @@ describe('EstadoResultadosPage — rangos en hora Ecuador', () => {
     expect(ultimaLlamada()).toEqual(['2026-12-01', '2026-12-31'])
   })
 
-  it('Personalizado usa las fechas elegidas', async () => {
+  it.each([
+    ['?periodo=HOY', '2026-12-14', '2026-12-14'],
+    ['?desde=2026-11-05&hasta=2026-11-20', '2026-11-05', '2026-11-20'],
+    ['?periodo=OTRO', '2026-12-01', '2026-12-31'],
+  ])('el enlace %s abre ese período', async (consulta, desde, hasta) => {
+    montar('admin', `/estado-resultados${consulta}`)
+    await screen.findByText('Total ingresos')
+    expect(ultimaLlamada()).toEqual([desde, hasta])
+  })
+
+  it('Rango libre usa las fechas elegidas', async () => {
     montar()
     await screen.findByText('Total ingresos')
-    elegirPeriodo('RANGO')
+    elegirPeriodo('Rango libre')
     fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-11-05' } })
     fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-11-20' } })
     await waitFor(() => expect(ultimaLlamada()).toEqual(['2026-11-05', '2026-11-20']))
   })
 
-  it('Personalizado con Desde posterior a Hasta avisa y no consulta', async () => {
+  it('Rango libre con Desde posterior a Hasta avisa y no consulta', async () => {
     montar()
     await screen.findByText('Total ingresos')
-    elegirPeriodo('RANGO')
-    await waitFor(() => expect(ultimaLlamada()).toEqual(['2026-12-14', '2026-12-14']))
+    elegirPeriodo('Rango libre')
+    // Parte del rango que estaba a la vista.
+    expect(screen.getByLabelText('Hasta')).toHaveValue('2026-12-31')
     const llamadas = api.cargarEstadoResultados.mock.calls.length
-    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-12-20' } })
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2027-01-02' } })
     expect(
       await screen.findByText('La fecha «Desde» no puede ser posterior a «Hasta».'),
     ).toBeInTheDocument()
@@ -298,7 +309,7 @@ describe('EstadoResultadosPage — resultados', () => {
         resolverCosto = r
       }),
     )
-    elegirPeriodo('DIA')
+    elegirPeriodo('Hoy')
     await waitFor(() => expect(ultimaLlamada()).toEqual(['2026-12-14', '2026-12-14']))
 
     expect(screen.queryByText('Total ingresos')).toBeNull()

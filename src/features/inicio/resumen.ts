@@ -20,8 +20,3 @@ export function resumirBandeja(estudios: EstudioBandeja[]): ResumenBandeja {
     atrasados: g.atrasados.length,
   }
 }
-
-/** Resultados listos para entregar: completados, atrasados incluidos (ya validados). */
-export function listosParaEntregar(estudios: EstudioBandeja[]): number {
-  return estudios.filter((e) => e.estado === 'COMPLETADO').length
-}

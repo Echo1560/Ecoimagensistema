@@ -1,55 +1,40 @@
-import { clienteSupabase } from '@/lib/supabase'
 import { cajaActual, listarSesiones, type CajaActual } from '@/features/caja/api'
 import { cargarEstadoResultados, hoyEcuador, rangoDePeriodo } from '@/features/contabilidad/api'
-import { listarBandeja, type EstudioBandeja } from '@/features/estudios/api'
+import { listarBandeja } from '@/features/estudios/api'
 import { cargarAlertas } from '@/features/inventario/alertas'
-import { esperaPorArea } from '@/features/turnos/turnos'
-import { listosParaEntregar, resumirBandeja, type ResumenBandeja } from './resumen'
+import { listarTurnosDia } from '@/features/turnos/api'
+import { contarTurnos, esperaPorArea } from '@/features/turnos/turnos'
+import { resumirBandeja, type ResumenBandeja } from './resumen'
 
-/** Solo lecturas con las políticas RLS de cada pantalla de origen: nada nuevo en la base. */
-
-async function turnosDelDia(): Promise<number> {
-  const r = await clienteSupabase()
-    .from('turno')
-    .select('id', { count: 'exact', head: true })
-    .eq('fecha', hoyEcuador())
-  if (r.error) throw r.error
-  return r.count ?? 0
-}
-
-async function bandejaCompleta(): Promise<EstudioBandeja[]> {
-  return listarBandeja({ fecha: hoyEcuador() })
-}
+/**
+ * Cada cifra sale de la misma consulta y la misma cuenta que la pantalla a la que lleva su
+ * tarjeta: así el número de la tarjeta es el de los registros que se ven al entrar.
+ */
 
 export interface InicioRecepcion {
   caja: CajaActual | null
   turnos: number
+  enEspera: number
+  /** Turnos con todos sus resultados listos. */
   listos: number
   /** Turnos pagados en espera por área (LAB, ECO, RX, DEN). */
   espera: Record<string, number>
 }
 
-async function esperaDelDia(): Promise<Record<string, number>> {
-  const r = await clienteSupabase()
-    .from('turno_dia')
-    .select('area, estado')
-    .eq('estado', 'EN_ESPERA')
-  if (r.error) throw r.error
-  return esperaPorArea(r.data ?? [])
-}
-
 export async function cargarInicioRecepcion(): Promise<InicioRecepcion> {
-  const [caja, turnos, bandeja, espera] = await Promise.all([
-    cajaActual(),
-    turnosDelDia(),
-    bandejaCompleta(),
-    esperaDelDia(),
-  ])
-  return { caja, turnos, listos: listosParaEntregar(bandeja), espera }
+  const [caja, turnos] = await Promise.all([cajaActual(), listarTurnosDia()])
+  const c = contarTurnos(turnos)
+  return {
+    caja,
+    turnos: c.total,
+    enEspera: c.enEspera,
+    listos: c.listos,
+    espera: esperaPorArea(turnos),
+  }
 }
 
 export async function cargarInicioTecnico(): Promise<ResumenBandeja> {
-  return resumirBandeja(await bandejaCompleta())
+  return resumirBandeja(await listarBandeja({ fecha: hoyEcuador() }))
 }
 
 export interface InicioAdmin {
@@ -65,7 +50,8 @@ export async function cargarInicioAdmin(): Promise<InicioAdmin> {
   const [dia, semana, alertas, sesiones] = await Promise.all([
     cargarEstadoResultados(hoy, hoy),
     cargarEstadoResultados(semDesde, semHasta),
-    cargarAlertas(false),
+    // Con `true`, como la pantalla de Alertas: recoge antes los insumos que bajaron del mínimo.
+    cargarAlertas(true),
     listarSesiones(),
   ])
   return {

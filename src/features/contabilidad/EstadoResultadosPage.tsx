@@ -1,32 +1,31 @@
-import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Printer } from 'lucide-react'
 import { BotonExportarExcel } from '@/components/BotonExportarExcel'
+import { AvisoReintentar } from '@/components/ui/aviso'
+import { Button } from '@/components/ui/button'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { EstadoCarga } from '@/components/ui/estado-carga'
+import { FiltroPeriodo } from '@/features/panel/FiltroPeriodo'
+import { useDatosDePeriodo, usePeriodo } from '@/features/panel/periodo'
 import { formatearUSD } from '@/lib/dinero'
-import { mensajeDeError } from '@/lib/errores'
 import { ETIQUETA_CATEGORIA } from '@/features/egresos/api'
-import {
-  cargarCostoConsumo,
-  cargarEstadoResultados,
-  hoyEcuador,
-  rangoDePeriodo,
-  type CostoConsumo,
-  type EstadoResultados,
-  type Periodo,
-} from './api'
+import { cargarCostoConsumo, cargarEstadoResultados } from './api'
 import { hojasEstadoResultados } from './exportar'
 
-const PERIODOS: { valor: Periodo; etiqueta: string }[] = [
-  { valor: 'DIA', etiqueta: 'Día' },
-  { valor: 'SEMANA', etiqueta: 'Semana' },
-  { valor: 'MES', etiqueta: 'Mes' },
-  { valor: 'RANGO', etiqueta: 'Personalizado' },
-]
 const CATEGORIAS_EGRESO = [
   'GASTOS_FIJOS',
   'INSUMOS_REACTIVOS',
   'MANTENIMIENTO',
   'CAJA_CHICA',
 ] as const
-const CLASE_CAMPO = 'rounded border px-3 py-2'
+
+const cargarReporte = async (desde: string, hasta: string) => {
+  const [estado, costo] = await Promise.all([
+    cargarEstadoResultados(desde, hasta),
+    cargarCostoConsumo(desde, hasta),
+  ])
+  return { estado, costo }
+}
 
 function Fila({
   etiqueta,
@@ -47,123 +46,50 @@ function Fila({
 
 /** Estado de resultados en base a caja y costo de consumo (Admin, RF-25). */
 export function EstadoResultadosPage() {
-  const [periodo, setPeriodo] = useState<Periodo>('MES')
-  const [desdeLibre, setDesdeLibre] = useState(hoyEcuador())
-  const [hastaLibre, setHastaLibre] = useState(hoyEcuador())
-  const [estado, setEstado] = useState<EstadoResultados | null>(null)
-  const [costo, setCosto] = useState<CostoConsumo | null>(null)
-  const [cargando, setCargando] = useState(true)
-  const [error, setError] = useState('')
-
-  const [desde, hasta] =
-    periodo === 'RANGO' ? [desdeLibre, hastaLibre] : rangoDePeriodo(periodo, hoyEcuador())
-  const rangoValido = desde !== '' && hasta !== '' && desde <= hasta
-
-  useEffect(() => {
-    if (!rangoValido) return
-    let vigente = true
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- indicador de carga
-    setCargando(true)
-    setEstado(null)
-    setCosto(null)
-    Promise.all([cargarEstadoResultados(desde, hasta), cargarCostoConsumo(desde, hasta)])
-      .then(([e, c]) => {
-        if (!vigente) return
-        setEstado(e)
-        setCosto(c)
-        setError('')
-      })
-      .catch((err: unknown) => {
-        if (vigente) setError(mensajeDeError(err))
-      })
-      .finally(() => {
-        if (vigente) setCargando(false)
-      })
-    return () => {
-      vigente = false
-    }
-  }, [desde, hasta, rangoValido])
+  const [enlace] = useSearchParams()
+  const periodo = usePeriodo(enlace)
+  const { desde, hasta } = periodo
+  const { datos, alDia, cargando, error, reintentar } = useDatosDePeriodo(cargarReporte, periodo)
+  // Se imprime lo que se ve: nunca quedan cifras de un período con el título de otro.
+  const reporte = alDia ? datos : null
+  const estado = reporte?.estado
+  const costo = reporte?.costo
 
   const titulo = `Ecoimagen Rocafuerte — Estado de resultados del ${desde} al ${hasta}`
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold print:hidden">Estado de resultados</h1>
-
-      <div className="flex flex-wrap items-end gap-3 print:hidden">
-        <label className="space-y-1 text-sm font-medium">
-          Período
-          <select
-            className={`${CLASE_CAMPO} block`}
-            value={periodo}
-            onChange={(e) => setPeriodo(e.target.value as Periodo)}
-          >
-            {PERIODOS.map((p) => (
-              <option key={p.valor} value={p.valor}>
-                {p.etiqueta}
-              </option>
-            ))}
-          </select>
-        </label>
-        {periodo === 'RANGO' ? (
+      <CabeceraPagina
+        titulo="Estado de resultados"
+        className="print:hidden"
+        acciones={
           <>
-            <label className="space-y-1 text-sm font-medium">
-              Desde
-              <input
-                type="date"
-                className={`${CLASE_CAMPO} block`}
-                value={desdeLibre}
-                onChange={(e) => setDesdeLibre(e.target.value)}
-              />
-            </label>
-            <label className="space-y-1 text-sm font-medium">
-              Hasta
-              <input
-                type="date"
-                className={`${CLASE_CAMPO} block`}
-                value={hastaLibre}
-                onChange={(e) => setHastaLibre(e.target.value)}
-              />
-            </label>
+            <Button variant="contorno" disabled={!reporte} onClick={() => window.print()}>
+              <Printer aria-hidden />
+              Imprimir / exportar PDF
+            </Button>
+            <BotonExportarExcel
+              reporte="ESTADO_RESULTADOS"
+              archivo="estado_de_resultados"
+              desde={desde}
+              hasta={hasta}
+              disabled={!reporte}
+              obtenerHojas={() =>
+                estado && costo ? hojasEstadoResultados(estado, costo, [titulo]) : []
+              }
+            />
           </>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {desde === hasta ? desde : `${desde} al ${hasta}`}
-          </p>
-        )}
-        <button
-          type="button"
-          onClick={() => window.print()}
-          disabled={cargando || !estado || !rangoValido}
-          className="rounded border px-3 py-2 text-sm font-medium disabled:opacity-50"
-        >
-          Imprimir / exportar PDF
-        </button>
-        <BotonExportarExcel
-          reporte="ESTADO_RESULTADOS"
-          archivo="estado_de_resultados"
-          desde={desde}
-          hasta={hasta}
-          disabled={cargando || !estado || !costo || !rangoValido}
-          obtenerHojas={() =>
-            estado && costo ? hojasEstadoResultados(estado, costo, [titulo]) : []
-          }
-        />
-      </div>
-
-      {!rangoValido && (
-        <p role="alert" className="text-sm text-destructive print:hidden">
-          La fecha «Desde» no puede ser posterior a «Hasta».
-        </p>
-      )}
+        }
+      />
+      <FiltroPeriodo periodo={periodo} className="print:hidden" />
       {error && (
-        <p role="alert" className="text-sm text-destructive print:hidden">
-          {error}
-        </p>
+        <div className="print:hidden">
+          <AvisoReintentar alReintentar={reintentar}>{error}</AvisoReintentar>
+        </div>
       )}
-      {cargando && rangoValido && <p className="text-sm text-muted-foreground">Cargando…</p>}
+      {cargando && <EstadoCarga filas={10} className="print:hidden" />}
 
-      {estado && costo && rangoValido && (
+      {estado && costo && (
         <div
           role="region"
           aria-label="Estado de resultados imprimible"

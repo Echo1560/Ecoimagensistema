@@ -15,6 +15,7 @@ import { hoyEcuador } from '@/features/pacientes/valores'
 import { mensajeDeError } from '@/lib/errores'
 import { formatearFechaHora } from '@/lib/fechas'
 import { notificarConPaso } from '@/lib/notificaciones'
+import { useFiltroUrl } from '@/lib/useFiltroUrl'
 import { cn } from '@/lib/utils'
 import { llamarTurno, turnoIdDe } from '@/features/turnos/api'
 import { cambiarEstado, listarBandeja, type EstadoDestino, type EstudioBandeja } from './api'
@@ -27,6 +28,16 @@ const AREAS = [
   { codigo: 'RX', nombre: 'Radiología Ósea' },
   { codigo: 'DEN', nombre: 'Radiología Dental' },
 ]
+
+/** Columnas de la bandeja; el código es el valor de `?estado=` en la dirección. */
+const COLUMNAS = [
+  { codigo: 'ATRASADO', titulo: 'Atrasados', grupo: 'atrasados', conLlamar: false },
+  { codigo: 'PENDIENTE', titulo: 'Pendientes', grupo: 'pendientes', conLlamar: true },
+  { codigo: 'EN_PROCESO', titulo: 'En proceso', grupo: 'enProceso', conLlamar: true },
+  { codigo: 'POR_VALIDAR', titulo: 'Por validar', grupo: 'porValidar', conLlamar: false },
+  { codigo: 'COMPLETADO', titulo: 'Completados', grupo: 'completados', conLlamar: false },
+] as const
+const CODIGOS = COLUMNAS.map((c) => c.codigo)
 
 interface PropsAcciones {
   ocupado: boolean
@@ -153,8 +164,9 @@ function Tarjeta({ e, ocupado, onAccion, onLlamar }: PropsAcciones & { e: Estudi
 function Columna({
   titulo,
   items,
+  sola,
   ...acciones
-}: PropsAcciones & { titulo: string; items: EstudioBandeja[] }) {
+}: PropsAcciones & { titulo: string; items: EstudioBandeja[]; sola: boolean }) {
   return (
     <section aria-label={titulo} className="min-w-0 space-y-2">
       <h2 className="font-semibold">
@@ -163,7 +175,7 @@ function Columna({
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">Sin estudios.</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className={sola ? 'grid items-start gap-2 md:grid-cols-2 xl:grid-cols-3' : 'space-y-2'}>
           {items.map((e) => (
             <Tarjeta key={e.id} e={e} {...acciones} />
           ))}
@@ -181,6 +193,7 @@ export function BandejaPage() {
   const [fecha, setFecha] = useState(hoyEcuador())
   const [area, setArea] = useState('')
   const [turno, setTurno] = useState('')
+  const [estado, setEstado] = useFiltroUrl('estado', CODIGOS)
   const [estudios, setEstudios] = useState<EstudioBandeja[] | null>(null)
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -204,13 +217,10 @@ export function BandejaPage() {
   }, [fecha, area, esTecnico, version])
 
   const g = agruparBandeja(estudios ?? [], turno)
-  const columnas = [
-    { titulo: 'Atrasados', items: g.atrasados },
-    { titulo: 'Pendientes', items: g.pendientes, conLlamar: true },
-    { titulo: 'En proceso', items: g.enProceso, conLlamar: true },
-    { titulo: 'Por validar', items: g.porValidar },
-    { titulo: 'Completados', items: g.completados },
-  ]
+  const columnas = COLUMNAS.filter((c) => !estado || c.codigo === estado).map((c) => ({
+    ...c,
+    items: g[c.grupo],
+  }))
   const total = columnas.reduce((n, c) => n + c.items.length, 0)
   // Las columnas vacías se estrechan y dejan el sitio a las que tienen trabajo.
   const anchos = columnas
@@ -262,10 +272,11 @@ export function BandejaPage() {
           alCambiar: setTurno,
           placeholder: 'Ej. L-003',
         }}
-        activos={turno !== '' || area !== '' || fecha !== hoyEcuador()}
+        activos={turno !== '' || area !== '' || estado !== '' || fecha !== hoyEcuador()}
         alLimpiar={() => {
           setTurno('')
           setArea('')
+          setEstado('')
           setFecha(hoyEcuador())
         }}
         resultados={
@@ -301,6 +312,23 @@ export function BandejaPage() {
             )}
           </Campo>
         )}
+        <Campo etiqueta="Estado">
+          {(c) => (
+            <select
+              {...c}
+              value={estado}
+              onChange={(ev) => setEstado(ev.target.value)}
+              className={`${campoBase} min-h-10 w-auto`}
+            >
+              <option value="">Todos los estados</option>
+              {COLUMNAS.map((k) => (
+                <option key={k.codigo} value={k.codigo}>
+                  {k.titulo}
+                </option>
+              ))}
+            </select>
+          )}
+        </Campo>
       </BarraFiltros>
       <p role="status" className="text-sm font-medium empty:hidden">
         {aviso}
@@ -331,7 +359,7 @@ export function BandejaPage() {
         )
       ) : (
         <div
-          className="grid gap-4 md:grid-cols-2 xl:grid-cols-(--columnas)"
+          className={cn('grid gap-4', !estado && 'md:grid-cols-2 xl:grid-cols-(--columnas)')}
           style={{ '--columnas': anchos } as CSSProperties}
         >
           {columnas.map((c) => (
@@ -339,6 +367,7 @@ export function BandejaPage() {
               key={c.titulo}
               titulo={c.titulo}
               items={c.items}
+              sola={estado !== ''}
               ocupado={ocupado}
               onAccion={cambiar}
               onLlamar={c.conLlamar ? llamar : undefined}
