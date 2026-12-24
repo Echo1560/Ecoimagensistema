@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react'
+import { AuthContext, type EstadoAuth } from '@/features/auth/auth-context'
 import { TendenciaLab } from './TendenciaLab'
 
 const api = vi.hoisted(() => ({ tendenciaLabPaciente: vi.fn() }))
@@ -38,5 +39,16 @@ describe('TendenciaLab', () => {
     rerender(<TendenciaLab pacienteId={2} />)
     await waitFor(() => expect(api.tendenciaLabPaciente).toHaveBeenCalledTimes(2))
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('no pide nada para un técnico de otra área', () => {
+    api.tendenciaLabPaciente.mockClear()
+    const valor = { perfil: { rol: 'tecnico', area: 'ECO' } } as EstadoAuth
+    render(
+      <AuthContext.Provider value={valor}>
+        <TendenciaLab pacienteId={1} />
+      </AuthContext.Provider>,
+    )
+    expect(api.tendenciaLabPaciente).not.toHaveBeenCalled()
   })
 })

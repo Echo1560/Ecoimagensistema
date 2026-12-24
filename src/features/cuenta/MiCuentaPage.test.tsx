@@ -7,10 +7,10 @@ const api = vi.hoisted(() => ({ cargarMiResumenDiario: vi.fn(), suscribirResumen
 vi.mock('@/features/inicio/resumenDiario', () => api)
 vi.mock('@/features/auth/PinCuenta', () => ({ PinCuenta: () => null }))
 
-function montar() {
+function montar(rol = 'dueno') {
   const valor: EstadoAuth = {
     cargando: false,
-    perfil: { id: 'u1', nombre: 'Ana', rol: 'dueno' } as Perfil,
+    perfil: { id: 'u1', nombre: 'Ana', rol } as Perfil,
     iniciarSesion: vi.fn(),
     cerrarSesion: vi.fn(),
   }
@@ -52,5 +52,11 @@ describe('MiCuentaPage', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(screen.getByRole('switch')).toBeChecked()
     expect(screen.getByText(/no tiene correo/)).toBeInTheDocument()
+  })
+
+  it('a recepción no le ofrece el resumen diario ni lo pide', () => {
+    montar('recepcion')
+    expect(screen.queryByText(/resumen diario/i)).not.toBeInTheDocument()
+    expect(api.cargarMiResumenDiario).not.toHaveBeenCalled()
   })
 })

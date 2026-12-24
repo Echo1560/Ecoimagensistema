@@ -21,8 +21,11 @@ export function MiCuentaPage() {
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
   const [guardando, setGuardando] = useState(false)
+  // El resumen diario es solo del administrador y el dueño: para los demás roles ni se pide.
+  const recibeResumen = perfil?.rol === 'admin' || perfil?.rol === 'dueno'
 
   useEffect(() => {
+    if (!recibeResumen) return
     let vigente = true
     cargarMiResumenDiario().then(
       (x) => {
@@ -35,7 +38,7 @@ export function MiCuentaPage() {
     return () => {
       vigente = false
     }
-  }, [version])
+  }, [version, recibeResumen])
 
   async function cambiar(activo: boolean) {
     setGuardando(true)
@@ -56,46 +59,48 @@ export function MiCuentaPage() {
         titulo="Mi cuenta"
         ayuda={`${perfil.nombre} · ${esRol(perfil.rol) ? ETIQUETA_ROL[perfil.rol] : perfil.rol}`}
       />
-      <Card>
-        <CardHeader>
-          <CardTitle>Resumen diario por correo</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 text-sm">
-          {errorCarga && (
-            <AvisoReintentar alReintentar={() => setVersion((v) => v + 1)}>
-              {errorCarga}
-            </AvisoReintentar>
-          )}
-          {error && <Aviso tipo="error">{error}</Aviso>}
-          {!r && !errorCarga && (
-            <div role="status" className="animate-aparecer-tarde">
-              <span className="sr-only">Cargando…</span>
-              <Skeleton className="h-6 w-48" />
-            </div>
-          )}
-          {r && (
-            <>
-              <label className="flex min-h-10 items-center gap-3 font-medium">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  className="size-5 accent-primary"
-                  checked={r.suscrito}
-                  disabled={guardando}
-                  onChange={(e) => void cambiar(e.target.checked)}
-                />
-                Recibir el resumen diario por correo
-              </label>
-              <p className="text-muted-foreground">
-                Ingresos, egresos, utilidad, estudios y alertas de la jornada
-                {r.hora ? `, al cerrar la última caja o a las ${r.hora} como respaldo` : ''}.{' '}
-                {r.correo ? `Se envía a ${r.correo}.` : 'Su cuenta no tiene correo.'} Sin internet
-                queda en cola y sale cuando vuelva la conexión.
-              </p>
-            </>
-          )}
-        </CardContent>
-      </Card>
+      {recibeResumen && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Resumen diario por correo</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 text-sm">
+            {errorCarga && (
+              <AvisoReintentar alReintentar={() => setVersion((v) => v + 1)}>
+                {errorCarga}
+              </AvisoReintentar>
+            )}
+            {error && <Aviso tipo="error">{error}</Aviso>}
+            {!r && !errorCarga && (
+              <div role="status" className="animate-aparecer-tarde">
+                <span className="sr-only">Cargando…</span>
+                <Skeleton className="h-6 w-48" />
+              </div>
+            )}
+            {r && (
+              <>
+                <label className="flex min-h-10 items-center gap-3 font-medium">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    className="size-5 accent-primary"
+                    checked={r.suscrito}
+                    disabled={guardando}
+                    onChange={(e) => void cambiar(e.target.checked)}
+                  />
+                  Recibir el resumen diario por correo
+                </label>
+                <p className="text-muted-foreground">
+                  Ingresos, egresos, utilidad, estudios y alertas de la jornada
+                  {r.hora ? `, al cerrar la última caja o a las ${r.hora} como respaldo` : ''}.{' '}
+                  {r.correo ? `Se envía a ${r.correo}.` : 'Su cuenta no tiene correo.'} Sin internet
+                  queda en cola y sale cuando vuelva la conexión.
+                </p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
       <PinCuenta />
     </section>
   )

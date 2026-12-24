@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
+import { AuthContext } from '@/features/auth/auth-context'
 import { tendenciaLabPaciente, type ParametroTendencia } from './api'
 import { MiniGrafica } from './MiniGrafica'
 
@@ -8,7 +9,11 @@ import { MiniGrafica } from './MiniGrafica'
  */
 export function TendenciaLab({ pacienteId }: { pacienteId: number }) {
   const [lista, setLista] = useState<ParametroTendencia[]>([])
+  // Un técnico de otra área no tiene acceso: ni se pide (sería un 403 en la consola).
+  const perfil = useContext(AuthContext)?.perfil
+  const sinAcceso = perfil?.rol === 'tecnico' && perfil.area !== 'LAB'
   useEffect(() => {
+    if (sinAcceso) return
     let vigente = true
     tendenciaLabPaciente(pacienteId)
       .then((l) => {
@@ -20,7 +25,7 @@ export function TendenciaLab({ pacienteId }: { pacienteId: number }) {
     return () => {
       vigente = false
     }
-  }, [pacienteId])
+  }, [pacienteId, sinAcceso])
   if (lista.length === 0) return null
   return (
     <section aria-label="Tendencia de laboratorio" className="space-y-2 print:hidden">
