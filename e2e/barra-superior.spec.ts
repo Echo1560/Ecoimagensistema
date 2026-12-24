@@ -94,6 +94,9 @@ test('la segunda fila más larga (Configuración del administrador) cabe desde 1
   await entrar(page, 'admin')
   await irA(page, 'Usuarios')
   const fila = page.getByRole('navigation', { name: 'Módulos de Configuración' })
+  // `irA` abrió el grupo: su panel sigue en la página mientras se desvanece y sus enlaces,
+  // apilados, contarían como si se pisaran.
+  await expect(page.getByRole('banner').locator('[data-state]')).toHaveCount(0)
   for (const width of ANCHOS.filter((a) => a >= 1024)) {
     await page.setViewportSize({ width, height: 768 })
     await expect(fila.getByRole('link')).toHaveCount(8)

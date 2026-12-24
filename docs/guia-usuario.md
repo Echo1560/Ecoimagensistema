@@ -81,15 +81,19 @@ Sin caja abierta **no se puede cobrar**.
 ### 3. Crear la orden y cobrar
 
 1. En la ficha, botón **Nueva orden (F5)**.
-2. En **Buscar servicio**, escriba el código o el nombre (por ejemplo `LAB-BH`) y pulse Enter. Repita por cada estudio. El total se calcula solo. Para quitar uno, botón **Quitar**.
+2. En **Buscar servicio**, escriba el código o el nombre (por ejemplo `LAB-BH`) y pulse Enter. Repita por cada estudio. Con las **flechas** elige otra sugerencia. El total se calcula solo y queda siempre a la vista, con **Cobrar**: a la derecha en el PC, abajo en el celular. Para quitar uno, botón **Quitar**.
    - **Perfiles:** el buscador también muestra los perfiles (por ejemplo «Prenatal», marcados como **Perfil**). Al elegir uno se agregan todos sus servicios con el precio de hoy; luego puede quitar los que no necesite. Si algún servicio del perfil está desactivado, no se agrega y se le avisa.
    - **Médico solicitante (opcional):** escriba el nombre y elija de la lista («Dr. Pérez» y «Dr Perez» son el mismo médico). Si no está, pulse **+ Agregar …** al final de la lista: se crea en el momento y queda elegido (un clic).
-3. **Descuento**: déjelo vacío. Si hay que dar uno, necesita la autorización del administrador.
+3. **Descuento** está plegado. Si hay que dar uno, ábralo con un clic: necesita la autorización del administrador.
 4. Escriba cómo paga el paciente (se pueden **combinar** las dos formas):
-   - **Efectivo recibido (USD)**: lo que entrega el paciente. El sistema muestra el **Vuelto**.
+   - **Efectivo recibido (USD)**: lo que entrega el paciente. El sistema muestra el **Vuelto**. El botón **Exacto** lo llena con lo que falta por pagar.
    - **Transferencia (USD)**: el monto, y la **Referencia de la transferencia** (número del comprobante).
 5. Cuando **Saldo** sea $0,00, botón **Cobrar**.
 6. Aparece **Orden pagada** con el **número de recibo** y los **turnos** (uno por área: laboratorio, ecografía, rayos X…).
+
+**Sin ratón:** en la búsqueda, con el campo vacío, **Enter** pasa al efectivo; **Tab** y **Enter** para **Exacto**; **Ctrl + Enter** cobra; **Enter** en **Terminar**. **Esc** borra la búsqueda y, si está vacía, cancela la orden.
+
+![Nueva orden con el cobro a la derecha](capturas/nueva-orden.png)
 
 Si el paciente paga solo una parte, queda un **abono** y la orden sigue pendiente de pago. Los técnicos **no pueden iniciar** un estudio hasta que se pague.
 

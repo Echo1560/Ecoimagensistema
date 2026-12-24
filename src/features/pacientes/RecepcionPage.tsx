@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { OrdenesPaciente } from '@/features/ordenes/OrdenesPaciente'
 import { HistorialPaciente } from '@/features/historial/HistorialPaciente'
 import { mensajeDeError } from '@/lib/errores'
+import { formatearFecha } from '@/lib/fechas'
 import { NuevaOrden, type OrdenDeCita } from '@/features/ordenes/NuevaOrden'
 import { buscarPacientes, type Paciente } from './api'
 import { PacienteForm } from './PacienteForm'
@@ -13,8 +14,13 @@ import {
   tipoSugerido,
   type TipoIdentificacion,
 } from './validaciones'
+import { Aviso } from '@/components/ui/aviso'
 import { Button } from '@/components/ui/button'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
 
 type Vista =
   | { tipo: 'buscar' }
@@ -31,6 +37,7 @@ interface Resultado {
 
 const ATAJOS =
   'Atajos: F2 buscar · F3 nuevo paciente · F4 editar ficha · F5 nueva orden · Esc volver'
+const ATAJOS_ORDEN = 'Atajos: Enter agrega el servicio · Ctrl + Enter cobra · Esc cancela'
 
 /** `pacienteInicial`: ficha que se abre directo (viene del buscador global Ctrl+K). */
 export function RecepcionPage({
@@ -69,6 +76,14 @@ export function RecepcionPage({
   // Foco al abrir la pantalla y cada vez que se vuelve a la búsqueda.
   useEffect(() => {
     if (vista.tipo === 'buscar') entrada.current?.focus()
+  }, [vista.tipo])
+
+  // Cada vista empieza arriba, aunque la anterior estuviera desplazada (H11).
+  const vistaAnterior = useRef(vista.tipo)
+  useEffect(() => {
+    if (vistaAnterior.current === vista.tipo) return
+    vistaAnterior.current = vista.tipo
+    window.scrollTo(0, 0)
   }, [vista.tipo])
 
   const abrirAlta = useCallback((identificacion = '') => {
@@ -141,12 +156,18 @@ export function RecepcionPage({
     setVista({ tipo: 'ficha', paciente: p })
   }
 
+  const sinPacientes = resultado?.pacientes.length === 0
+
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Recepción</h1>
-        <p className="text-sm text-muted-foreground">{ATAJOS}</p>
-      </div>
+      <CabeceraPagina
+        titulo="Recepción"
+        acciones={
+          <p className="text-sm text-muted-foreground max-sm:hidden">
+            {vista.tipo === 'orden' ? ATAJOS_ORDEN : ATAJOS}
+          </p>
+        }
+      />
 
       {vista.tipo === 'buscar' && (
         <>
@@ -155,7 +176,7 @@ export function RecepcionPage({
               Identificación o apellidos del paciente
             </label>
             <div className="flex gap-2">
-              <input
+              <Input
                 id="busqueda-paciente"
                 ref={entrada}
                 autoFocus
@@ -167,9 +188,17 @@ export function RecepcionPage({
                   setError('')
                 }}
                 placeholder="Cédula o apellidos y presione Enter"
-                className="w-full rounded border px-3 py-2 text-lg"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'busqueda-paciente-error' : undefined}
+                className="min-h-11 text-lg sm:text-lg"
               />
-              <Button type="submit" disabled={buscando}>
+              <Button
+                type="submit"
+                size="lg"
+                // Un solo botón principal: si no hay nadie, pasa a serlo «Crear paciente».
+                variant={sinPacientes ? 'contorno' : 'principal'}
+                cargando={buscando}
+              >
                 {buscando ? 'Buscando…' : 'Buscar'}
               </Button>
             </div>
@@ -184,12 +213,9 @@ export function RecepcionPage({
           )}
 
           {error && (
-            <p
-              role="alert"
-              className="max-w-xl rounded border border-error-fg/40 bg-error p-3 text-sm text-error-fg"
-            >
+            <Aviso tipo="error" id="busqueda-paciente-error" className="max-w-xl">
               {error}
-            </p>
+            </Aviso>
           )}
 
           {resultado && (
@@ -214,7 +240,9 @@ export function RecepcionPage({
                           <span className="font-medium">
                             {p.apellidos} {p.nombres}
                           </span>
-                          <span className="text-sm text-muted-foreground">{p.identificacion}</span>
+                          <span className="text-sm text-muted-foreground tabular-nums">
+                            {p.identificacion}
+                          </span>
                           <span className="text-sm text-muted-foreground">{p.edad}</span>
                         </Button>
                       </li>
@@ -230,7 +258,7 @@ export function RecepcionPage({
                       : `¿No es ninguno de ellos? No hay un paciente con la identificación «${normalizarIdentificacion(resultado.texto)}».`}
                   </p>
                   <Button
-                    type="button"
+                    variant={sinPacientes ? 'principal' : 'contorno'}
                     onClick={() =>
                       abrirAlta(pareceIdentificacion(resultado.texto) ? resultado.texto : '')
                     }
@@ -280,11 +308,20 @@ export function RecepcionPage({
   )
 }
 
-function Dato({ etiqueta, valor }: { etiqueta: string; valor: string | null }) {
+function Dato({
+  etiqueta,
+  valor,
+  ancho = false,
+}: {
+  etiqueta: string
+  valor: string | null
+  /** Ocupa toda la fila: textos largos. */
+  ancho?: boolean
+}) {
   return (
-    <div>
+    <div className={cn('min-w-0', ancho && 'sm:col-span-2')}>
       <dt className="text-sm text-muted-foreground">{etiqueta}</dt>
-      <dd className="font-medium">{valor || '—'}</dd>
+      <dd className="font-medium break-words">{valor || '—'}</dd>
     </div>
   )
 }
@@ -301,41 +338,56 @@ function FichaPaciente({
   onVolver: () => void
 }) {
   const tipo = ETIQUETA_TIPO[p.tipo_identificacion as TipoIdentificacion] ?? p.tipo_identificacion
+  const titulo = useRef<HTMLHeadingElement>(null)
+
+  // Se llega desde un campo o un botón que ya no existe: el foco pasa al nombre del paciente.
+  useEffect(() => {
+    if (document.activeElement === document.body) titulo.current?.focus({ preventScroll: true })
+  }, [])
+
   return (
-    <article
-      aria-label="Ficha del paciente"
-      className="max-w-2xl space-y-4 rounded-lg border bg-surface p-4"
-    >
-      <h2 className="text-xl font-semibold">
-        {p.apellidos} {p.nombres}
-      </h2>
-      <dl className="grid gap-3 sm:grid-cols-2">
-        <Dato etiqueta={tipo} valor={p.identificacion} />
-        <Dato etiqueta="Edad" valor={p.edad} />
-        <Dato etiqueta="Sexo" valor={p.sexo === 'F' ? 'Femenino' : 'Masculino'} />
-        <Dato etiqueta="Fecha de nacimiento" valor={p.fecha_nacimiento} />
-        <Dato etiqueta="Celular" valor={p.telefono} />
-        <Dato etiqueta="Correo electrónico" valor={p.correo} />
-        <Dato etiqueta="Dirección" valor={p.direccion} />
-        <Dato etiqueta="Representante" valor={p.representante} />
-      </dl>
-      <div className="flex gap-2">
-        <Button
-          className="bg-estado-completado-fg hover:bg-estado-completado-fg/90"
-          type="button"
-          onClick={onNuevaOrden}
+    <article aria-label="Ficha del paciente" className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <h2
+          ref={titulo}
+          tabIndex={-1}
+          className="min-w-0 text-lg font-semibold break-words outline-none"
         >
-          Nueva orden (F5)
-        </Button>
-        <Button variant="contorno" type="button" onClick={onEditar}>
-          Editar (F4)
-        </Button>
-        <Button type="button" onClick={onVolver}>
-          Nueva búsqueda (F2)
-        </Button>
+          {p.apellidos} {p.nombres}
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={onNuevaOrden}>Nueva orden (F5)</Button>
+          <Button variant="contorno" onClick={onEditar}>
+            Editar (F4)
+          </Button>
+          <Button variant="fantasma" onClick={onVolver}>
+            Nueva búsqueda (F2)
+          </Button>
+        </div>
       </div>
-      <OrdenesPaciente pacienteId={p.id} telefono={p.telefono} />
-      <HistorialPaciente pacienteId={p.id} puedeEntregar />
+      <div className="grid items-start gap-4 xl:grid-cols-[22rem_minmax(0,1fr)]">
+        <Card className="min-w-0 p-4">
+          <h3 className="mb-3 text-lg font-semibold">Datos</h3>
+          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-2">
+            <Dato etiqueta={tipo} valor={p.identificacion} />
+            <Dato etiqueta="Edad" valor={p.edad} />
+            <Dato etiqueta="Sexo" valor={p.sexo === 'F' ? 'Femenino' : 'Masculino'} />
+            <Dato etiqueta="Fecha de nacimiento" valor={formatearFecha(p.fecha_nacimiento)} />
+            <Dato etiqueta="Celular" valor={p.telefono} />
+            <Dato etiqueta="Representante" valor={p.representante} />
+            <Dato etiqueta="Correo electrónico" valor={p.correo} ancho />
+            <Dato etiqueta="Dirección" valor={p.direccion} ancho />
+          </dl>
+        </Card>
+        <div className="min-w-0 space-y-4">
+          <Card className="p-4">
+            <OrdenesPaciente pacienteId={p.id} telefono={p.telefono} />
+          </Card>
+          <Card className="p-4">
+            <HistorialPaciente pacienteId={p.id} puedeEntregar />
+          </Card>
+        </div>
+      </div>
     </article>
   )
 }
