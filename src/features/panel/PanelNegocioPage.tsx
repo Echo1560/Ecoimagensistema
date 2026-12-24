@@ -1,39 +1,40 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Minus } from 'lucide-react'
 import { BotonExportarExcel } from '@/components/BotonExportarExcel'
+import { AvisoReintentar } from '@/components/ui/aviso'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Cifra } from '@/features/inicio/Cifra'
 import { ETIQUETA_CATEGORIA, ETIQUETA_FORMA_PAGO } from '@/features/egresos/api'
 import { formatearUSD } from '@/lib/dinero'
-import { mensajeDeError } from '@/lib/errores'
-import {
-  cargarPanelNegocio,
-  hoyEcuador,
-  rangoPanel,
-  type Comparativo,
-  type PanelNegocio,
-  type PeriodoPanel,
-} from './api'
+import { formatearFecha } from '@/lib/fechas'
+import { cn } from '@/lib/utils'
+import { cargarPanelNegocio, type Comparativo, type PanelNegocio } from './api'
 import { hojasPanel } from './exportar'
-import { BarrasHorizontales, Bloque, Columnas, TablaAlternativa } from './graficos'
-
-const PERIODOS: { valor: PeriodoPanel; etiqueta: string }[] = [
-  { valor: 'HOY', etiqueta: 'Hoy' },
-  { valor: 'SEMANA', etiqueta: 'Semana' },
-  { valor: 'MES', etiqueta: 'Mes' },
-  { valor: 'ANIO', etiqueta: 'Año' },
-  { valor: 'RANGO', etiqueta: 'Rango libre' },
-]
-const CLASE_CAMPO = 'rounded border px-3 py-2'
+import { FiltroPeriodo } from './FiltroPeriodo'
+import {
+  BarrasHorizontales,
+  Bloque,
+  Columnas,
+  EsqueletoBarras,
+  EsqueletoBloque,
+  EsqueletoColumnas,
+  TablaAlternativa,
+} from './graficos'
+import { rutaConPeriodo, useDatosDePeriodo, usePeriodo } from './periodo'
 
 const pct = (n: number) =>
   `${new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 }).format(n)} %`
 const num = (n: number) => new Intl.NumberFormat('es-EC').format(n)
 const usd = (n: string | number) => formatearUSD(n)
-const fechaCorta = (f: string) => f.split('-').reverse().slice(0, 2).join('/')
+/** `24/12` en los ejes; `12/2026` si los puntos son meses. */
+const fechaEje = (f: string, mensual: boolean) => {
+  const [a, m, d] = f.split('-')
+  return mensual ? `${m}/${a}` : `${d}/${m}`
+}
 
 function Delta({
   c,
@@ -72,13 +73,12 @@ function CifraClave({
   c,
   usdValor,
   masEsMalo,
-  cargando,
 }: {
   titulo: string
+  /** Sin dato: esqueleto. */
   c?: Comparativo
   usdValor: boolean
   masEsMalo?: boolean
-  cargando: boolean
 }) {
   return (
     <Card>
@@ -86,14 +86,14 @@ function CifraClave({
         <CardTitle className="text-sm font-medium text-muted-foreground">{titulo}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-1">
-        {cargando || !c ? (
+        {!c ? (
           <>
-            <Skeleton data-testid="esqueleto" className="h-9 w-28" />
-            <Skeleton className="h-4 w-40" />
+            <Skeleton data-testid="esqueleto" className="h-8 w-28 max-w-full" />
+            <Skeleton className="h-4 w-40 max-w-full" />
           </>
         ) : (
           <>
-            <div className="break-words text-3xl font-semibold">
+            <div className="text-2xl font-semibold break-words">
               <Cifra valor={c.actual} usd={usdValor} />
             </div>
             <Delta c={c} usdValor={usdValor} masEsMalo={masEsMalo} />
@@ -117,10 +117,10 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode })
   )
 }
 
-function Cuerpo({ p }: { p: PanelNegocio }) {
+function Cuerpo({ p, verResultados }: { p: PanelNegocio; verResultados: string }) {
   const sinVentas = Number(p.cifras.ingresos.actual) === 0 && p.cifras.estudios.actual === 0
   const mensual = p.tendencia.granularidad === 'mes'
-  const etiquetaPunto = (f: string) => (mensual ? f.slice(0, 7) : fechaCorta(f))
+  const etiquetaPunto = (f: string) => fechaEje(f, mensual)
   const puntos = p.tendencia.puntos
   const ctl = p.control
   const inv = p.operacion.inventario
@@ -137,7 +137,7 @@ function Cuerpo({ p }: { p: PanelNegocio }) {
         </div>
       )}
 
-      <Bloque titulo="Ingresos por área" enlace="/estado-resultados">
+      <Bloque titulo="Ingresos por área" enlace={verResultados}>
         <BarrasHorizontales
           titulo="Ingresos por área"
           columnas={['Área', 'Monto']}
@@ -150,10 +150,7 @@ function Cuerpo({ p }: { p: PanelNegocio }) {
         />
       </Bloque>
 
-      <Bloque
-        titulo={mensual ? 'Tendencia mensual' : 'Tendencia diaria'}
-        enlace="/estado-resultados"
-      >
+      <Bloque titulo={mensual ? 'Tendencia mensual' : 'Tendencia diaria'} enlace={verResultados}>
         {puntos.length === 0 ? (
           <Vacio texto="Sin datos en el periodo." />
         ) : (
@@ -295,7 +292,9 @@ function Cuerpo({ p }: { p: PanelNegocio }) {
             <tbody>
               {ctl.arqueos.detalle.map((d) => (
                 <tr key={d.sesion_id} className="border-t">
-                  <td className="py-1">{d.jornada}</td>
+                  <td className="py-1 whitespace-nowrap tabular-nums">
+                    {formatearFecha(d.jornada)}
+                  </td>
                   <td className="py-1">{d.cajero}</td>
                   <td className="py-1 text-right tabular-nums">{usd(d.diferencia)}</td>
                 </tr>
@@ -307,7 +306,8 @@ function Cuerpo({ p }: { p: PanelNegocio }) {
           <ul className="mt-3 space-y-1 text-sm">
             {ctl.cajas_abiertas.map((c) => (
               <li key={c.sesion_id}>
-                Caja de {c.cajero} ({c.jornada}){c.de_dias_anteriores && ' — de un día anterior'}
+                Caja de {c.cajero} ({formatearFecha(c.jornada)})
+                {c.de_dias_anteriores && ' — de un día anterior'}
               </li>
             ))}
           </ul>
@@ -429,170 +429,112 @@ function Cuerpo({ p }: { p: PanelNegocio }) {
   )
 }
 
+/** Con la forma de lo que va a salir: barras, columnas y tabla. */
 function EsqueletoCuerpo() {
   return (
-    <div className="grid gap-4 lg:grid-cols-2" aria-hidden>
-      {[0, 1, 2, 3].map((i) => (
-        <Skeleton key={i} className="h-56 w-full" />
-      ))}
+    <div role="status" className="grid animate-aparecer-tarde gap-4 lg:grid-cols-2">
+      <span className="sr-only">Cargando el panel…</span>
+      <EsqueletoBloque>
+        <EsqueletoBarras />
+      </EsqueletoBloque>
+      <EsqueletoBloque>
+        <EsqueletoColumnas />
+        <EsqueletoColumnas />
+      </EsqueletoBloque>
+      <EsqueletoBloque>
+        <EsqueletoBarras />
+      </EsqueletoBloque>
+      <EsqueletoBloque>
+        <EsqueletoBarras filas={3} />
+      </EsqueletoBloque>
     </div>
   )
 }
 
-/** Contenido del panel (selector de periodo, cifras y bloques). Lo usan Inicio del dueño y /panel. */
-export function PanelNegocioContenido() {
-  const [periodo, setPeriodo] = useState<PeriodoPanel>('MES')
-  const [desdeLibre, setDesdeLibre] = useState(hoyEcuador())
-  const [hastaLibre, setHastaLibre] = useState(hoyEcuador())
-  const [panel, setPanel] = useState<PanelNegocio | null>(null)
-  const [cargando, setCargando] = useState(true)
-  const [error, setError] = useState('')
-
-  const [desde, hasta] =
-    periodo === 'RANGO' ? [desdeLibre, hastaLibre] : rangoPanel(periodo, hoyEcuador())
-  const rangoValido = desde !== '' && hasta !== '' && desde <= hasta
-
-  useEffect(() => {
-    if (!rangoValido) return
-    let vigente = true
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- indicador de carga
-    setCargando(true)
-    cargarPanelNegocio(desde, hasta)
-      .then((d) => {
-        if (!vigente) return
-        setPanel(d)
-        setError('')
-      })
-      .catch((e: unknown) => {
-        if (vigente) {
-          setPanel(null)
-          setError(mensajeDeError(e))
-        }
-      })
-      .finally(() => {
-        if (vigente) setCargando(false)
-      })
-    return () => {
-      vigente = false
-    }
-  }, [desde, hasta, rangoValido])
-
+/**
+ * Contenido del panel: cabecera, período, cifras y bloques. En Inicio del Dueño es una sección;
+ * en /panel es la página (`titulo` de nivel 1).
+ */
+export function PanelNegocioContenido({ enInicio = false }: { enInicio?: boolean }) {
+  const periodo = usePeriodo()
+  const { desde, hasta } = periodo
+  const {
+    datos: panel,
+    alDia,
+    cargando,
+    error,
+    reintentar,
+  } = useDatosDePeriodo(cargarPanelNegocio, periodo)
   const c = panel?.cifras
-  const esperando = cargando && !panel
+  const verResultados = rutaConPeriodo('/estado-resultados', periodo)
+  const exportar = (
+    <BotonExportarExcel
+      reporte="PANEL"
+      archivo="panel_del_negocio"
+      desde={desde}
+      hasta={hasta}
+      disabled={!alDia}
+      obtenerHojas={() =>
+        panel
+          ? hojasPanel(panel, [
+              'Ecoimagen Rocafuerte — Panel del negocio',
+              `Del ${desde} al ${hasta}`,
+            ])
+          : []
+      }
+    />
+  )
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div role="group" aria-label="Periodo" className="flex flex-wrap gap-1">
-          {PERIODOS.map((p) => (
-            <button
-              key={p.valor}
-              type="button"
-              aria-pressed={periodo === p.valor}
-              onClick={() => setPeriodo(p.valor)}
-              className="rounded-md border px-3 py-2 text-sm font-medium transition-colors duration-150 hover:bg-accent aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-            >
-              {p.etiqueta}
-            </button>
-          ))}
+    <section aria-labelledby={enInicio ? 'panel-inicio' : undefined} className="space-y-4">
+      {enInicio ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="panel-inicio" className="text-lg font-semibold">
+            Panel del negocio
+          </h2>
+          {exportar}
         </div>
-        {periodo === 'RANGO' && (
-          <>
-            <label className="space-y-1 text-sm font-medium">
-              Desde
-              <input
-                type="date"
-                className={`${CLASE_CAMPO} block`}
-                value={desdeLibre}
-                onChange={(e) => setDesdeLibre(e.target.value)}
-              />
-            </label>
-            <label className="space-y-1 text-sm font-medium">
-              Hasta
-              <input
-                type="date"
-                className={`${CLASE_CAMPO} block`}
-                value={hastaLibre}
-                onChange={(e) => setHastaLibre(e.target.value)}
-              />
-            </label>
-          </>
-        )}
-        <p className="text-sm text-muted-foreground">
-          {desde} al {hasta}
-          {panel && ` · comparado con ${panel.anterior.desde} al ${panel.anterior.hasta}`}
-        </p>
-        <BotonExportarExcel
-          reporte="PANEL"
-          archivo="panel_del_negocio"
-          desde={desde}
-          hasta={hasta}
-          disabled={!panel || cargando || !rangoValido}
-          obtenerHojas={() =>
-            panel
-              ? hojasPanel(panel, [
-                  'Ecoimagen Rocafuerte — Panel del negocio',
-                  `Del ${desde} al ${hasta}`,
-                ])
-              : []
-          }
-        />
-      </div>
-
-      {!rangoValido && (
-        <p role="alert" className="text-sm text-error-fg">
-          La fecha final debe ser igual o posterior a la inicial.
-        </p>
+      ) : (
+        <CabeceraPagina titulo="Panel del negocio" acciones={exportar} />
       )}
+      <FiltroPeriodo periodo={periodo} anterior={alDia ? panel?.anterior : undefined} />
       {error && (
-        <p
-          role="alert"
-          className="rounded-md border border-error-fg/40 bg-error p-3 text-sm text-error-fg"
-        >
+        <AvisoReintentar alReintentar={reintentar}>
           No se pudo cargar el panel: {error}
-        </p>
+        </AvisoReintentar>
       )}
 
-      <div
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
-        aria-busy={cargando}
-        aria-live="polite"
-      >
-        <CifraClave titulo="Ingresos cobrados" c={c?.ingresos} usdValor cargando={esperando} />
-        <CifraClave titulo="Egresos" c={c?.egresos} usdValor masEsMalo cargando={esperando} />
-        <CifraClave titulo="Utilidad" c={c?.utilidad} usdValor cargando={esperando} />
-        <CifraClave
-          titulo="Estudios atendidos"
-          c={c?.estudios}
-          usdValor={false}
-          cargando={esperando}
-        />
-        <CifraClave
-          titulo="Ticket promedio por orden"
-          c={c?.ticket_promedio}
-          usdValor
-          cargando={esperando}
-        />
-      </div>
-
-      {esperando ? <EsqueletoCuerpo /> : panel && <Cuerpo p={panel} />}
+      {periodo.valido && !error && (
+        // Mientras llega el nuevo período, las cifras anteriores siguen a la vista, atenuadas.
+        <div
+          className={cn(
+            'space-y-4 transition-opacity duration-rapido ease-estandar',
+            panel && cargando && 'opacity-60',
+          )}
+          aria-busy={cargando}
+        >
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-live="polite">
+            <CifraClave titulo="Ingresos cobrados" c={c?.ingresos} usdValor />
+            <CifraClave titulo="Egresos" c={c?.egresos} usdValor masEsMalo />
+            <CifraClave titulo="Utilidad" c={c?.utilidad} usdValor />
+            <CifraClave titulo="Estudios atendidos" c={c?.estudios} usdValor={false} />
+            <CifraClave titulo="Ticket promedio por orden" c={c?.ticket_promedio} usdValor />
+          </div>
+          {panel ? <Cuerpo p={panel} verResultados={verResultados} /> : <EsqueletoCuerpo />}
+        </div>
+      )}
       {panel && (
         <p className="text-xs text-muted-foreground">
           Las cifras de ingresos, egresos y utilidad coinciden con el{' '}
-          <Link to="/estado-resultados" className="underline">
+          <Link to={verResultados} className="underline">
             estado de resultados
           </Link>{' '}
           del mismo periodo.
         </p>
       )}
-    </div>
+    </section>
   )
 }
 
 export function PanelNegocioPage() {
-  return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Panel del negocio</h1>
-      <PanelNegocioContenido />
-    </div>
-  )
+  return <PanelNegocioContenido />
 }

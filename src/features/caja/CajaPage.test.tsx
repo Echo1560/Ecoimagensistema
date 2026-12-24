@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { AuthContext, type EstadoAuth } from '@/features/auth/auth-context'
 import type { Perfil, Rol } from '@/features/auth/permisos'
 import { CajaPage } from './CajaPage'
@@ -75,7 +76,7 @@ function sesion(s: Partial<SesionCaja>): SesionCaja {
   }
 }
 
-function montar(rol: Rol = 'recepcion') {
+function montar(rol: Rol = 'recepcion', ruta = '/caja') {
   const perfil: Perfil = {
     id: 'u1',
     nombre: 'Usuario Ficticio',
@@ -94,7 +95,9 @@ function montar(rol: Rol = 'recepcion') {
   }
   render(
     <AuthContext.Provider value={auth}>
-      <CajaPage />
+      <MemoryRouter initialEntries={[ruta]}>
+        <CajaPage />
+      </MemoryRouter>
     </AuthContext.Provider>,
   )
 }
@@ -278,5 +281,23 @@ describe('CajaPage — sesiones', () => {
     )
     expect(lista.getByText('02/12/2026')).toBeInTheDocument()
     expect(lista.queryByText('01/12/2026')).not.toBeInTheDocument()
+  })
+})
+
+describe('CajaPage — enlace desde «Cajas abiertas» de Inicio', () => {
+  it('muestra primero solo las sesiones sin cerrar; «Limpiar» vuelve a mostrar todas', async () => {
+    api.cajaActual.mockResolvedValue(null)
+    api.listarSesiones.mockResolvedValue([
+      sesion({ id: 1 }),
+      sesion({ id: 2, estado: 'ABIERTA', cajero: 'Cajero Abierto' }),
+    ])
+    montar('admin', '/caja?sesiones=abiertas')
+    expect(await screen.findByText('1 sesión')).toBeInTheDocument()
+    expect(screen.queryByText('Cajero Ficticio')).toBeNull()
+    const lista = screen.getByRole('region', { name: 'Sesiones de caja' })
+    const abrir = screen.getByRole('form', { name: 'Abrir caja' })
+    expect(lista.compareDocumentPosition(abrir) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+    expect(screen.getByText('2 sesiones')).toBeInTheDocument()
   })
 })

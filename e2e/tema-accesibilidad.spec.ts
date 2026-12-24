@@ -35,7 +35,8 @@ async function rangoUltimos30Dias(page: Page) {
   await page.getByLabel('Desde').fill(desde)
   await page.getByLabel('Hasta').fill(hasta)
   await page.waitForLoadState('networkidle')
-  await expect(page.getByText(`${desde} al ${hasta}`)).toBeVisible()
+  const local = (iso: string) => iso.split('-').reverse().join('/')
+  await expect(page.getByText(`${local(desde)} al ${local(hasta)}`)).toBeVisible()
   // Sin foco en los campos de fecha: el anillo de foco ensucia la captura.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
 }

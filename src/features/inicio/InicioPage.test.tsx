@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { AuthContext, type EstadoAuth } from '@/features/auth/auth-context'
 import type { Perfil } from '@/features/auth/permisos'
@@ -47,6 +47,7 @@ describe('InicioPage', () => {
     api.cargarInicioRecepcion.mockResolvedValue({
       caja: { estado: 'ABIERTA', fondo_inicial: '50.00' },
       turnos: 7,
+      enEspera: 0,
       listos: 3,
     })
     montar('recepcion')
@@ -62,13 +63,14 @@ describe('InicioPage', () => {
     api.cargarInicioRecepcion.mockResolvedValue({
       caja: null,
       turnos: 9,
+      enEspera: 7,
       listos: 0,
       espera: { LAB: 4, ECO: 2, RX: 1, DEN: 0 },
     })
     montar('recepcion')
     const enlace = await screen.findByRole('link', { name: /En espera/ })
-    expect(enlace).toHaveAttribute('href', '/turnos')
-    expect(enlace).toHaveTextContent(/LAB (4|44) · ECO (2|22) · RX (1|11) · DEN (0|00)/)
+    expect(enlace).toHaveAttribute('href', '/turnos?estado=EN_ESPERA')
+    expect(enlace).toHaveTextContent('LAB 4 · ECO 2 · RX 1 · DEN 0')
   })
 
   it('recepción: caja cerrada', async () => {
@@ -140,5 +142,54 @@ describe('InicioPage', () => {
     api.cargarInicioTecnico.mockRejectedValue(new Error('x'))
     montar('tecnico')
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo cargar')
+  })
+
+  it('recepción: con el cierre hecho, la caja sale cerrada', async () => {
+    api.cargarInicioRecepcion.mockResolvedValue({
+      caja: { estado: 'CERRADA', fondo_inicial: '50.00' },
+      turnos: 0,
+      enEspera: 0,
+      listos: 0,
+    })
+    montar('recepcion')
+    expect(await screen.findByText('Cerrada')).toBeInTheDocument()
+    expect(screen.queryByText('Abierta')).toBeNull()
+  })
+
+  it('técnico: cada tarjeta lleva a su columna de la bandeja, los atrasados primero', async () => {
+    api.cargarInicioTecnico.mockResolvedValue({
+      pendientes: 4,
+      enProceso: 2,
+      porValidar: 1,
+      completados: 0,
+      atrasados: 5,
+    })
+    montar('tecnico')
+    await screen.findAllByText('5')
+    const destinos = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
+    expect(destinos).toEqual([
+      '/bandeja',
+      '/bandeja?estado=ATRASADO',
+      '/bandeja?estado=PENDIENTE',
+      '/bandeja?estado=EN_PROCESO',
+      '/bandeja?estado=POR_VALIDAR',
+      '/bandeja?estado=COMPLETADO',
+    ])
+  })
+
+  it('si no se pudo cargar no muestra ceros y «Reintentar» vuelve a pedirlo', async () => {
+    api.cargarInicioAdmin.mockRejectedValueOnce(new Error('x'))
+    api.cargarInicioAdmin.mockResolvedValueOnce({
+      ingresosDia: '120.50',
+      ingresosSemana: '800.00',
+      alertas: { lotes: 1, reposicion: 2, faltantes: 4 },
+      cajasAbiertas: 1,
+    })
+    montar('admin')
+    const reintentar = await screen.findByRole('button', { name: 'Reintentar' })
+    expect(screen.getAllByText('—')).toHaveLength(5)
+    expect(screen.queryByText('$0,00')).toBeNull()
+    fireEvent.click(reintentar)
+    expect((await screen.findAllByText('$120,50')).length).toBeGreaterThan(0)
   })
 })

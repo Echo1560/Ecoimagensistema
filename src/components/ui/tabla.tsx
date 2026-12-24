@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export interface ColumnaTabla<T> {
@@ -7,7 +8,15 @@ export interface ColumnaTabla<T> {
   celda: (fila: T) => ReactNode
   /** Montos y cantidades: a la derecha, con cifras del mismo ancho y sin partirse. */
   numerica?: boolean
+  /** El título es un botón que ordena por esta columna (necesita `orden`). */
+  ordenable?: boolean
   className?: string
+}
+
+export interface OrdenTabla {
+  clave: string
+  ascendente: boolean
+  alOrdenar: (clave: string) => void
 }
 
 /** Indica si la caja se desplaza a lo ancho: solo entonces debe recibir el foco. */
@@ -39,6 +48,8 @@ export function Tabla<T>({
   acciones,
   tarjetas = false,
   vacio,
+  orden,
+  pie,
   claseFila,
   datosFila,
   className,
@@ -53,6 +64,10 @@ export function Tabla<T>({
   tarjetas?: boolean
   /** Se muestra en lugar de la tabla cuando no hay filas. */
   vacio?: ReactNode
+  /** Columna por la que está ordenada. En modo `tarjetas` la cabecera no se ve en el celular. */
+  orden?: OrdenTabla
+  /** Fila de totales: un `<tr>`. */
+  pie?: ReactNode
   claseFila?: (fila: T) => string | undefined
   /** Atributos `data-*` de la fila. */
   datosFila?: (fila: T) => Record<`data-${string}`, string>
@@ -88,9 +103,37 @@ export function Tabla<T>({
                 key={c.clave}
                 scope="col"
                 role={rol('columnheader')}
+                aria-sort={
+                  !orden || !c.ordenable
+                    ? undefined
+                    : orden.clave !== c.clave
+                      ? 'none'
+                      : orden.ascendente
+                        ? 'ascending'
+                        : 'descending'
+                }
                 className={cn(th, c.numerica ? 'text-right' : 'text-left')}
               >
-                {c.titulo}
+                {orden && c.ordenable ? (
+                  <button
+                    type="button"
+                    onClick={() => orden.alOrdenar(c.clave)}
+                    className={cn(
+                      '-mx-2 inline-flex items-center gap-1 rounded-md px-2 transition-colors duration-rapido ease-estandar hover:text-foreground',
+                      orden.clave === c.clave && 'text-foreground',
+                    )}
+                  >
+                    {c.titulo}
+                    {orden.clave === c.clave &&
+                      (orden.ascendente ? (
+                        <ArrowUp className="size-3.5" aria-hidden />
+                      ) : (
+                        <ArrowDown className="size-3.5" aria-hidden />
+                      ))}
+                  </button>
+                ) : (
+                  c.titulo
+                )}
               </th>
             ))}
             {acciones && (
@@ -153,6 +196,11 @@ export function Tabla<T>({
             </tr>
           ))}
         </tbody>
+        {pie && (
+          <tfoot role={rol('rowgroup')} className="border-t bg-muted/60 font-semibold">
+            {pie}
+          </tfoot>
+        )}
       </table>
     </div>
   )

@@ -14,6 +14,7 @@ import { MenuAcciones, type AccionMenu } from '@/components/ui/menu-acciones'
 import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '@/components/ui/pestanas'
 import { Tabla, type ColumnaTabla } from '@/components/ui/tabla'
 import { mensajeDeError } from '@/lib/errores'
+import { useFiltroUrl } from '@/lib/useFiltroUrl'
 import { cn } from '@/lib/utils'
 import { CodigoTurno } from './AreaChip'
 import {
@@ -425,6 +426,8 @@ function Cola({ turnos, ...comunes }: PropsCola & { turnos: TurnoDia[] }) {
 
 type Vista = 'lista' | 'cola'
 
+const FILTROS_ESTADO = [...ESTADOS_TURNO.map((e) => e.codigo), AUSENTE]
+
 /** Un menú abierto en la pantalla: el sondeo espera para no moverlo ni cerrarlo. */
 const hayMenuAbierto = () => document.querySelector('[role="menu"][data-state="open"]') !== null
 
@@ -440,7 +443,7 @@ export function TurnosPage() {
   const [aviso, setAviso] = useState('')
   const [vista, setVista] = useState<Vista>('lista')
   const [area, setArea] = useState('')
-  const [estado, setEstado] = useState('')
+  const [estado, setEstado] = useFiltroUrl('estado', FILTROS_ESTADO)
   const [texto, setTexto] = useState('')
   const [ahora, setAhora] = useState(() => Date.now())
   const [destello, setDestello] = useState<number | null>(null)

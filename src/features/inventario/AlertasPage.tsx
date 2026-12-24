@@ -6,12 +6,15 @@ import { BadgeEstado } from '@/components/ui/badge-estado'
 import { BarraFiltros } from '@/components/ui/barra-filtros'
 import { Button } from '@/components/ui/button'
 import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { Campo } from '@/components/ui/campo'
 import { EmptyState } from '@/components/ui/empty-state'
 import { EstadoCarga } from '@/components/ui/estado-carga'
 import { recuperarFoco } from '@/components/ui/foco'
+import { SelectNativo } from '@/components/ui/select-nativo'
 import { Tabla } from '@/components/ui/tabla'
 import { coincide } from '@/lib/busqueda'
 import { mensajeDeError } from '@/lib/errores'
+import { useFiltroUrl } from '@/lib/useFiltroUrl'
 import { contar } from '@/lib/utils'
 import { cargarAlertas, type Alertas } from './alertas'
 import { marcarReposicionPedida } from './api'
@@ -27,6 +30,7 @@ export function AlertasPage() {
   const [errorCarga, setErrorCarga] = useState('')
   const [error, setError] = useState('')
   const [busqueda, setBusqueda] = useState('')
+  const [tipo, setTipo] = useFiltroUrl('tipo', ['stock', 'faltantes'])
   const [ocupado, setOcupado] = useState<number | null>(null)
 
   const cargar = useCallback(async () => {
@@ -67,6 +71,8 @@ export function AlertasPage() {
     ) ?? []
   const reposicion = alertas?.reposicion.filter((r) => coincide(busqueda, r.nombre, r.codigo)) ?? []
 
+  const verStock = tipo !== 'faltantes'
+  const verFaltantes = tipo !== 'stock'
   const sinAlertas = (texto: string) =>
     busqueda.trim() ? (
       <EmptyState titulo="Nada coincide con la búsqueda" className="py-6" />
@@ -96,165 +102,192 @@ export function AlertasPage() {
               alCambiar: setBusqueda,
               placeholder: 'Insumo, lote u orden',
             }}
-            activos={busqueda !== ''}
-            alLimpiar={() => setBusqueda('')}
+            activos={busqueda !== '' || tipo !== ''}
+            alLimpiar={() => {
+              setBusqueda('')
+              setTipo('')
+            }}
             resultados={contar(
-              lotes.length + faltantes.length + reposicion.length,
+              (verStock ? lotes.length + reposicion.length : 0) +
+                (verFaltantes ? faltantes.length : 0),
               'alerta',
               'alertas',
             )}
-          />
-
-          <Seccion id="alerta-lotes" titulo="Lotes por vencer y vencidos">
-            <Tabla
-              titulo="Lotes por vencer y vencidos"
-              tarjetas
-              columnas={[
-                {
-                  clave: 'insumo',
-                  titulo: 'Insumo',
-                  className: 'font-medium',
-                  celda: (l) => l.insumo_nombre,
-                },
-                { clave: 'lote', titulo: 'Lote', celda: (l) => l.numero_lote },
-                {
-                  clave: 'caducidad',
-                  titulo: 'Caducidad',
-                  className: 'tabular-nums whitespace-nowrap',
-                  celda: (l) => formatearFecha(l.fecha_caducidad),
-                },
-                {
-                  clave: 'estado',
-                  titulo: 'Estado',
-                  celda: (l) => (
-                    <Semaforo
-                      valor={l.semaforo}
-                      icono={l.icono ?? ICONO[l.semaforo ?? ''] ?? null}
-                    />
-                  ),
-                },
-                {
-                  clave: 'disponible',
-                  titulo: 'Disponible',
-                  numerica: true,
-                  celda: (l) => `${formatearCantidad(l.cantidad_disponible)} ${l.unidad}`,
-                },
-              ]}
-              filas={lotes}
-              claveFila={(l) => l.lote_id}
-              vacio={sinAlertas('Sin lotes en alerta')}
-            />
-          </Seccion>
-
-          <Seccion id="alerta-faltantes" titulo="Faltantes de consumo">
-            <Tabla
-              titulo="Faltantes de consumo"
-              tarjetas
-              columnas={[
-                {
-                  clave: 'insumo',
-                  titulo: 'Insumo',
-                  className: 'font-medium',
-                  celda: (f) => f.insumo_nombre,
-                },
-                {
-                  clave: 'orden',
-                  titulo: 'Orden',
-                  className: 'tabular-nums whitespace-nowrap',
-                  celda: (f) => f.orden_codigo,
-                },
-                { clave: 'servicio', titulo: 'Servicio', celda: (f) => f.servicio_nombre },
-                {
-                  clave: 'falto',
-                  titulo: 'Faltó',
-                  numerica: true,
-                  celda: (f) => `${formatearCantidad(f.cantidad)} ${f.unidad}`,
-                },
-              ]}
-              filas={faltantes}
-              claveFila={(f) => f.faltante_id}
-              vacio={sinAlertas('Sin faltantes pendientes')}
-            />
-          </Seccion>
-
-          <Seccion
-            id="alerta-reposicion"
-            titulo="Lista de reposición"
-            accion={
-              <Button
-                variant="contorno"
-                disabled={alertas.reposicion.length === 0}
-                onClick={() => window.print()}
-              >
-                <Printer aria-hidden />
-                Imprimir lista
-              </Button>
-            }
           >
-            <Tabla
-              titulo="Lista de reposición"
-              tarjetas
-              columnas={[
-                {
-                  clave: 'insumo',
-                  titulo: 'Insumo',
-                  celda: (r) => (
-                    <>
-                      <span className="font-medium">{r.nombre}</span>{' '}
-                      <span className="text-muted-foreground">({r.codigo})</span>
-                    </>
-                  ),
-                },
-                {
-                  clave: 'stock',
-                  titulo: 'Stock',
-                  numerica: true,
-                  celda: (r) => `${formatearCantidad(r.stock_actual)} ${r.unidad}`,
-                },
-                {
-                  clave: 'minimo',
-                  titulo: 'Mínimo',
-                  numerica: true,
-                  celda: (r) => formatearCantidad(r.stock_minimo_actual),
-                },
-                {
-                  clave: 'faltante',
-                  titulo: 'A reponer',
-                  numerica: true,
-                  className: 'font-medium',
-                  celda: (r) => formatearCantidad(r.faltante),
-                },
-                {
-                  clave: 'estado',
-                  titulo: 'Estado',
-                  celda: (r) =>
-                    r.estado === 'PEDIDO' ? (
-                      <BadgeEstado estado="en_proceso" etiqueta="Pedido" />
-                    ) : (
-                      <BadgeEstado estado="pendiente" etiqueta="Por pedir" />
+            <Campo etiqueta="Tipo">
+              {(c) => (
+                <SelectNativo
+                  {...c}
+                  className="w-auto"
+                  value={tipo}
+                  onChange={(e) => setTipo(e.target.value)}
+                >
+                  <option value="">Todas las alertas</option>
+                  <option value="stock">Lotes y reposición</option>
+                  <option value="faltantes">Faltantes de consumo</option>
+                </SelectNativo>
+              )}
+            </Campo>
+          </BarraFiltros>
+
+          {verStock && (
+            <Seccion id="alerta-lotes" titulo="Lotes por vencer y vencidos">
+              <Tabla
+                titulo="Lotes por vencer y vencidos"
+                tarjetas
+                columnas={[
+                  {
+                    clave: 'insumo',
+                    titulo: 'Insumo',
+                    className: 'font-medium',
+                    celda: (l) => l.insumo_nombre,
+                  },
+                  { clave: 'lote', titulo: 'Lote', celda: (l) => l.numero_lote },
+                  {
+                    clave: 'caducidad',
+                    titulo: 'Caducidad',
+                    className: 'tabular-nums whitespace-nowrap',
+                    celda: (l) => formatearFecha(l.fecha_caducidad),
+                  },
+                  {
+                    clave: 'estado',
+                    titulo: 'Estado',
+                    celda: (l) => (
+                      <Semaforo
+                        valor={l.semaforo}
+                        icono={l.icono ?? ICONO[l.semaforo ?? ''] ?? null}
+                      />
                     ),
-                },
-              ]}
-              filas={reposicion}
-              claveFila={(r) => r.id}
-              acciones={(r) =>
-                r.estado === 'PENDIENTE' && (
-                  <Button
-                    variant="contorno"
-                    size="sm"
-                    disabled={ocupado === r.id}
-                    aria-label={`Marcar ${r.nombre} como pedido`}
-                    onClick={() => void pedir(r.id, r.nombre)}
-                  >
-                    Marcar pedido
-                  </Button>
-                )
+                  },
+                  {
+                    clave: 'disponible',
+                    titulo: 'Disponible',
+                    numerica: true,
+                    celda: (l) => `${formatearCantidad(l.cantidad_disponible)} ${l.unidad}`,
+                  },
+                ]}
+                filas={lotes}
+                claveFila={(l) => l.lote_id}
+                vacio={sinAlertas('Sin lotes en alerta')}
+              />
+            </Seccion>
+          )}
+
+          {verFaltantes && (
+            <Seccion id="alerta-faltantes" titulo="Faltantes de consumo">
+              <Tabla
+                titulo="Faltantes de consumo"
+                tarjetas
+                columnas={[
+                  {
+                    clave: 'insumo',
+                    titulo: 'Insumo',
+                    className: 'font-medium',
+                    celda: (f) => f.insumo_nombre,
+                  },
+                  {
+                    clave: 'orden',
+                    titulo: 'Orden',
+                    className: 'tabular-nums whitespace-nowrap',
+                    celda: (f) => f.orden_codigo,
+                  },
+                  { clave: 'servicio', titulo: 'Servicio', celda: (f) => f.servicio_nombre },
+                  {
+                    clave: 'falto',
+                    titulo: 'Faltó',
+                    numerica: true,
+                    celda: (f) => `${formatearCantidad(f.cantidad)} ${f.unidad}`,
+                  },
+                ]}
+                filas={faltantes}
+                claveFila={(f) => f.faltante_id}
+                vacio={sinAlertas('Sin faltantes pendientes')}
+              />
+            </Seccion>
+          )}
+
+          {verStock && (
+            <Seccion
+              id="alerta-reposicion"
+              titulo="Lista de reposición"
+              accion={
+                <Button
+                  variant="contorno"
+                  disabled={alertas.reposicion.length === 0}
+                  onClick={() => window.print()}
+                >
+                  <Printer aria-hidden />
+                  Imprimir lista
+                </Button>
               }
-              vacio={sinAlertas('No hay insumos por reponer')}
-            />
-            {/* El papel lleva siempre la lista completa, sin la búsqueda de la pantalla. */}
-            {alertas.reposicion.length > 0 && <ListaReposicionImpresa filas={alertas.reposicion} />}
-          </Seccion>
+            >
+              <Tabla
+                titulo="Lista de reposición"
+                tarjetas
+                columnas={[
+                  {
+                    clave: 'insumo',
+                    titulo: 'Insumo',
+                    celda: (r) => (
+                      <>
+                        <span className="font-medium">{r.nombre}</span>{' '}
+                        <span className="text-muted-foreground">({r.codigo})</span>
+                      </>
+                    ),
+                  },
+                  {
+                    clave: 'stock',
+                    titulo: 'Stock',
+                    numerica: true,
+                    celda: (r) => `${formatearCantidad(r.stock_actual)} ${r.unidad}`,
+                  },
+                  {
+                    clave: 'minimo',
+                    titulo: 'Mínimo',
+                    numerica: true,
+                    celda: (r) => formatearCantidad(r.stock_minimo_actual),
+                  },
+                  {
+                    clave: 'faltante',
+                    titulo: 'A reponer',
+                    numerica: true,
+                    className: 'font-medium',
+                    celda: (r) => formatearCantidad(r.faltante),
+                  },
+                  {
+                    clave: 'estado',
+                    titulo: 'Estado',
+                    celda: (r) =>
+                      r.estado === 'PEDIDO' ? (
+                        <BadgeEstado estado="en_proceso" etiqueta="Pedido" />
+                      ) : (
+                        <BadgeEstado estado="pendiente" etiqueta="Por pedir" />
+                      ),
+                  },
+                ]}
+                filas={reposicion}
+                claveFila={(r) => r.id}
+                acciones={(r) =>
+                  r.estado === 'PENDIENTE' && (
+                    <Button
+                      variant="contorno"
+                      size="sm"
+                      disabled={ocupado === r.id}
+                      aria-label={`Marcar ${r.nombre} como pedido`}
+                      onClick={() => void pedir(r.id, r.nombre)}
+                    >
+                      Marcar pedido
+                    </Button>
+                  )
+                }
+                vacio={sinAlertas('No hay insumos por reponer')}
+              />
+              {/* El papel lleva siempre la lista completa, sin la búsqueda de la pantalla. */}
+              {alertas.reposicion.length > 0 && (
+                <ListaReposicionImpresa filas={alertas.reposicion} />
+              )}
+            </Seccion>
+          )}
         </>
       )}
     </section>
