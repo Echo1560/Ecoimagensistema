@@ -82,7 +82,7 @@ La contraseña de todos es **`Demo2026!`**. Es inventada y solo sirve en su PC.
 
 El menú es la **barra de arriba**. Recepción y los técnicos ven ahí todos sus módulos. El Administrador y el Dueño ven cinco grupos que se abren con un clic: **Atención**, **Resultados**, **Inventario**, **Negocio** y **Configuración**; debajo, una segunda fila muestra los módulos del grupo en el que está. Cada rol solo ve lo que le toca. A la derecha están el buscador, la campana de avisos (Administrador y Dueño), el **candado** y sus **iniciales**, con **Mi cuenta** (definir el PIN), el tema y **Cerrar sesión**. El candado, o la tecla **F9**, bloquea la sesión y permite entrar a otro usuario ya conectado en este equipo con su PIN de 4 a 6 dígitos, sin escribir contraseña (válido 12 h).
 
-La pantalla **Inicio** cambia según el rol: Recepción ve el estado de su caja, los turnos de hoy y los resultados listos; el Técnico, sus estudios pendientes; el Administrador, cifras del día y alertas; el Dueño, el **Panel del negocio** completo. En la demo, Administrador y Dueño ven además «Respaldos locales: No aplica (demo en la nube)». Con la demo recién iniciada hay pocos datos: es normal.
+La pantalla **Inicio** cambia según el rol: Recepción ve los turnos en espera y listos para entregar, su caja y los turnos de hoy; el Técnico, sus estudios atrasados y pendientes; el Administrador, cifras del día y alertas; el Dueño, lo mismo más el **Panel del negocio** completo. Cada tarjeta abre su pantalla ya filtrada. En la demo, Administrador y Dueño ven además «Respaldos locales: No aplica (demo en la nube)». Con la demo recién iniciada hay pocos datos: es normal.
 
 **Atajo útil:** pulse **Ctrl + K** (o **F2**) en cualquier pantalla para buscar un paciente por cédula o nombre y abrir su ficha, o para ir a una pantalla escribiendo su nombre. Con **?** se ve la lista de atajos.
 
@@ -218,13 +218,13 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 ### 9. Recorrido del dueño: Panel del negocio
 
 1. Cierre sesión y entre como **Dueño** con `dueno@ejemplo.test`.
-2. Su **Inicio** es el **Panel del negocio**. No ve **Usuarios** ni **Auditoría** en el menú.
+2. Su **Inicio** trae las cifras de hoy y, debajo, el **Panel del negocio**. No ve **Usuarios** ni **Auditoría** en el menú.
 3. Cambie el **periodo** (por ejemplo de **Hoy** a **Mes**) y vea cómo cambian las cifras y la comparación con el periodo anterior.
 4. Anote **Ingresos**, **Egresos** y **Utilidad**. Abra **Estado de resultados** en **Negocio**, elija el mismo periodo y compruebe que las tres cifras **coinciden**.
 5. Si acaba de hacer el recorrido de arriba, verá en el panel el cobro de $31,00 y el faltante de $1,00 de la caja.
 6. Pulse **Exportar a Excel** en el panel: se descarga un archivo con las mismas cifras. Ábralo y compruebe que los totales coinciden con la pantalla.
 7. Abra **Médicos** (Configuración) y compruebe que «Dr. Demo» está en el catálogo; si lo escribe otra vez distinto («Dr Demo»), **⋯ → Fusionar con otro médico** une los duplicados. Luego abra **Reporte por médico** (Negocio), elija el mes y vea las órdenes y los ingresos de cada médico.
-8. Mire la tarjeta **Resumen de ayer** en Inicio: son las cifras de la jornada anterior (si ayer no hubo movimiento, sale en cero).
+8. Mire la tarjeta **Resumen de ayer**, al final de Inicio: son las cifras de la jornada anterior (si ayer no hubo movimiento, sale en cero).
 9. Abra **Mi cuenta** (en el menú de sus iniciales) y active **Recibir el resumen diario por correo**. Sin correo configurado queda en cola, que es lo esperado en la demo.
 
 ## Apagar la demo y volver a empezar

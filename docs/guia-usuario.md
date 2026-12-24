@@ -26,12 +26,12 @@ A la derecha están el **buscador**, la **campana de avisos** (Dueño y Administ
 
 Desde cualquier pantalla, **Ctrl + K** (o **F2**) abre el buscador: pacientes por cédula o nombre, pantallas (por ejemplo, «caja») y acciones como **Nuevo paciente**. En Recepción, **F2** va a su propia búsqueda. **?** muestra todos los atajos.
 
-| Rol               | Menú                                                                                                                                                                                                         | Para qué                                                      |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| **Recepción**     | Recepción, Turnos del día, Caja, Egresos, Catálogo                                                                                                                                                           | Recibir al paciente, cobrar, entregar resultados, cerrar caja |
-| **Técnico**       | Estudios, Bandeja, Inventario                                                                                                                                                                                | Hacer los estudios, subir resultados y validarlos             |
-| **Dueño**         | Todo lo anterior (Estudios y Bandeja de todas las áreas), más el Panel del negocio (su pantalla de inicio), Estado de resultados, Alertas, Recetas, Proveedores y reabrir cajas. No ve Usuarios ni Auditoría | Trabajar sus estudios y vigilar el negocio                    |
-| **Administrador** | Todo lo anterior, más Estado de resultados, Alertas, Recetas, Proveedores, Usuarios, Auditoría y reabrir cajas                                                                                               | Supervisar, controlar el dinero y los insumos                 |
+| Rol               | Menú                                                                                                                                                                                                        | Para qué                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **Recepción**     | Recepción, Turnos del día, Caja, Egresos, Catálogo                                                                                                                                                          | Recibir al paciente, cobrar, entregar resultados, cerrar caja |
+| **Técnico**       | Estudios, Bandeja, Inventario                                                                                                                                                                               | Hacer los estudios, subir resultados y validarlos             |
+| **Dueño**         | Todo lo anterior (Estudios y Bandeja de todas las áreas), más el Panel del negocio (también en su Inicio), Estado de resultados, Alertas, Recetas, Proveedores y reabrir cajas. No ve Usuarios ni Auditoría | Trabajar sus estudios y vigilar el negocio                    |
+| **Administrador** | Todo lo anterior, más Estado de resultados, Alertas, Recetas, Proveedores, Usuarios, Auditoría y reabrir cajas                                                                                              | Supervisar, controlar el dinero y los insumos                 |
 
 Los técnicos solo ven los datos del paciente que necesitan para hacer su estudio (no su teléfono ni su correo).
 
@@ -46,6 +46,12 @@ El sistema se ve en **tema claro** (fondo blanco, para el día) o en **tema noch
 Los avisos breves, como «Guardado», salen **abajo a la izquierda** y se cierran solos. Los errores se quedan en la pantalla.
 
 **Formularios y listas (Inventario, Catálogo, Médicos, Proveedores, Recetas y Plantillas).** Crear y editar se abre en una ventana encima de la lista. Si ya escribió algo y la cierra (**Esc**, **Cancelar** o un clic fuera), el sistema pregunta antes de descartarlo. **Desactivar** se hace al momento y el aviso ofrece **Deshacer** durante 8 segundos; después puede usar **Activar**.
+
+**Inicio.** Muestra primero lo que toca hacer, y arriba a la derecha la acción principal de cada rol. **Cada tarjeta abre su pantalla ya filtrada**, con los mismos registros que cuenta; **Limpiar** quita el filtro.
+
+- **Recepción:** turnos en espera, listos para entregar, su caja y todos los turnos de hoy.
+- **Técnico:** estudios atrasados, pendientes, en proceso, por validar y completados de su área.
+- **Administrador y Dueño:** los avisos, las cifras de hoy (ingresos, cajas abiertas y alertas de inventario) y, al final, el resumen de ayer. El Dueño ve además el **Panel del negocio**.
 
 **Aviso de respaldos (Administrador y Dueño, instalación local).** Si el último respaldo falló, Inicio muestra un aviso rojo; si falta un respaldo correcto reciente (26 horas el diario, 8 días el semanal), uno ámbar. Ambos llevan un enlace a la [guía de respaldos](respaldos.md). En la demo en la nube dice «No aplica».
 
@@ -123,7 +129,7 @@ Además:
 - **Colores por área:** el código del turno (`LAB-003`) lleva el color de su área, también en el ticket. El nombre del área siempre está escrito.
 - **Llamar y «No se presentó»:** **Llamar** avisa en la pantalla de la sala (se puede repetir con **Volver a llamar**) y el turno muestra «Llamado hace X min». **No se presentó** (en **⋯**) saca el turno de la cola y lo deja aparte, en «No se presentaron»; **Deshacer** lo devuelve a la cola. Todo queda auditado. El técnico también tiene **Llamar** en su Bandeja.
 - **Pantalla de sala (`/sala`):** abra esa dirección en la TV con una cuenta de Recepción. Muestra en grande el último turno llamado, con su área y color, más los 5 últimos. **Nunca muestra nombres**, solo códigos. Se actualiza sola cada 4 segundos. Pulse **Activar sonido** una vez (el navegador lo exige) y sonará un aviso en cada llamado nuevo. Funciona sin internet.
-- **Atajo F8:** abre Turnos del día desde cualquier pantalla (**?** muestra todos los atajos). En el **Inicio** de Recepción, la tarjeta **En espera** muestra cuántos esperan en cada área y lleva a esta pantalla.
+- **Atajo F8:** abre Turnos del día desde cualquier pantalla (**?** muestra todos los atajos). En el **Inicio** de Recepción, la tarjeta **En espera** muestra cuántos esperan en cada área y abre esta pantalla con solo esos turnos.
 
 La pantalla se actualiza sola cada pocos segundos; no hace falta recargar. Al actualizarse no cierra el menú que tenga abierto ni borra los filtros.
 
@@ -222,7 +228,7 @@ Menú **Inventario**: cada insumo tiene un **semáforo** (verde: bien; amarillo:
 
 Menú **Médicos** (grupo Configuración; Administrador y Dueño): lista del catálogo con buscador, **Nuevo médico**, **Editar** y **Desactivar** (no se borra: sus órdenes se conservan). Si dos médicos son la misma persona, pulse **⋯** → **Fusionar con otro médico** en el duplicado, elija el médico que se conserva y escriba el motivo: las órdenes pasan al elegido y queda en la auditoría.
 
-Menú **Reporte por médico**: elija el rango de fechas y verá, por médico, las órdenes, los estudios por área y los ingresos cobrados (misma regla de reparto del Panel; las órdenes anuladas no cuentan). Las órdenes sin médico salen en **Sin médico**. Pulse el título de una columna para ordenar.
+Menú **Reporte por médico**: elija el período (Hoy, Semana, Mes, Año o las fechas que quiera) y verá, por médico, las órdenes, los estudios por área y los ingresos cobrados (misma regla de reparto del Panel; las órdenes anuladas no cuentan). Las órdenes sin médico salen en **Sin médico**. Pulse el título de una columna para ordenar.
 
 ### Usuarios
 
@@ -278,14 +284,14 @@ Los botones **Exportar a Excel** están en **Caja** (sesiones de caja, con rango
 
 ### Panel del negocio
 
-Es la pantalla de inicio del **Dueño** y está en el menú **Negocio** para el Dueño y el Administrador. Elija el periodo (Hoy, Semana, Mes, Año o un rango libre) y verá, comparado con el periodo anterior:
+Está en el **Inicio** del **Dueño** y en el menú **Negocio** para el Dueño y el Administrador. Elija el periodo (Hoy, Semana, Mes, Año o cambie las fechas) y verá, comparado con el periodo anterior:
 
 - **Cifras clave:** ingresos cobrados, egresos, utilidad, estudios atendidos y ticket promedio. La flecha y el porcentaje muestran la diferencia.
 - **Ingresos por área**, **tendencia** de ingresos y estudios, **servicios más vendidos**, **formas de pago** y **egresos por categoría**.
 - **Control:** descuentos, anulaciones, devoluciones, diferencias de arqueo y cajas abiertas ahora.
 - **Pacientes** nuevos y recurrentes, y **operación**: estudios pendientes, por validar y listos por área, y alertas de inventario.
 
-Los ingresos, egresos y utilidad coinciden con el Estado de resultados del mismo periodo. Cada bloque tiene un enlace a su pantalla. Con la demo recién reiniciada no hay órdenes ni cobros, así que las secciones de ventas salen en cero hasta que cobre algo.
+Los ingresos, egresos y utilidad coinciden con el Estado de resultados del mismo periodo. Cada bloque tiene un enlace a su pantalla; el del Estado de resultados lo abre con el mismo periodo. Con la demo recién reiniciada no hay órdenes ni cobros, así que las secciones de ventas salen en cero hasta que cobre algo.
 
 ### Resumen diario (Administrador y Dueño)
 
@@ -295,7 +301,7 @@ Los ingresos, egresos y utilidad coinciden con el Estado de resultados del mismo
 
 ### Estado de resultados (pérdidas y ganancias)
 
-Menú **Estado de resultados**: elija el **Período** (Día, Semana, Mes o Personalizado). Muestra **Ingresos** (cobros − devoluciones + extraordinarios), **Egresos por categoría** y **Utilidad neta**, y debajo el **costo de consumo de insumos**. Es **base caja**: cuenta el dinero cuando entra o sale. Se puede imprimir.
+Menú **Estado de resultados**: elija el **Período** (Hoy, Semana, Mes, Año o cambie las fechas). Muestra **Ingresos** (cobros − devoluciones + extraordinarios), **Egresos por categoría** y **Utilidad neta**, y debajo el **costo de consumo de insumos**. Es **base caja**: cuenta el dinero cuando entra o sale. Se puede imprimir.
 
 ### Cajas de todos
 
