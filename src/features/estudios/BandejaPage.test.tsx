@@ -51,7 +51,7 @@ async function abrirMenu() {
   })
 }
 
-function montar(rol: 'tecnico' | 'admin' = 'tecnico') {
+function montar(rol: 'tecnico' | 'admin' = 'tecnico', ruta = '/bandeja') {
   const perfil = {
     id: 'u1',
     nombre: 'Técnico Ficticio',
@@ -70,7 +70,7 @@ function montar(rol: 'tecnico' | 'admin' = 'tecnico') {
   }
   render(
     <AuthContext.Provider value={auth}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[ruta]}>
         <BandejaPage />
         <Ruta />
       </MemoryRouter>
@@ -249,5 +249,19 @@ describe('BandejaPage', () => {
     expect(screen.getByRole('link', { name: 'Ingresar resultados' }).getAttribute('href')).toBe(
       '/laboratorio/1',
     )
+  })
+
+  it('?estado= deja solo esa columna y cuenta sus estudios', async () => {
+    api.listarBandeja.mockResolvedValue([
+      estudio({ id: 1, estado: 'PENDIENTE' }),
+      estudio({ id: 2, estado: 'EN_PROCESO' }),
+      estudio({ id: 3, estado: 'EN_PROCESO' }),
+    ])
+    montar('tecnico', '/bandeja?estado=EN_PROCESO')
+    expect(await screen.findByText('2 estudios')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'En proceso' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Pendientes' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+    expect(screen.getByText('3 estudios')).toBeTruthy()
   })
 })
