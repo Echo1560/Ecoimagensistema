@@ -178,6 +178,13 @@
       opacity: 0;
     }
   }
+  /* Lo recién agregado a una lista: fondo que se apaga. */
+  --animate-resaltar: resaltar var(--mov-panel) var(--curva-salida) var(--mov-panel) backwards;
+  @keyframes resaltar {
+    from {
+      background-color: color-mix(in srgb, var(--primary) 10%, transparent);
+    }
+  }
   --animate-shimmer: shimmer 1.4s linear infinite;
   @keyframes shimmer {
     to {
@@ -239,6 +246,12 @@
   /* Lo que recibe el foco no queda debajo de la barra fija. */
   html {
     scroll-padding-top: calc(var(--alto-barra) + 0.5rem);
+  }
+  /* Ni debajo de la barra de cobro, que en pantallas angostas va fija al pie. */
+  @media (width < 64rem) {
+    html:has([data-barra-cobro]) {
+      scroll-padding-bottom: 8rem;
+    }
   }
   /* iOS hace zoom al enfocar un campo de menos de 16 px. */
   @media (width < 40rem) {

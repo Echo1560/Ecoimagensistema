@@ -201,7 +201,7 @@ describe('NuevaOrden — perfiles', () => {
     })
     await buscar('prenatal')
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Perfil Prenatal' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Perfil Prenatal' }))
 
     const lista = await screen.findByRole('list', { name: 'Servicios de la orden' })
     expect(lista).toHaveTextContent('Ecografía abdominal')
@@ -237,7 +237,7 @@ describe('NuevaOrden — perfiles', () => {
     const campo = await buscar('ECO-ABD')
     fireEvent.keyDown(campo, { key: 'Enter' })
     fireEvent.change(campo, { target: { value: 'prenatal' } })
-    fireEvent.click(await screen.findByRole('button', { name: 'Perfil Prenatal' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Perfil Prenatal' }))
 
     await screen.findByText(/no agregó servicios nuevos/)
     expect(screen.getAllByText('Ecografía abdominal')).toHaveLength(1)
@@ -247,7 +247,7 @@ describe('NuevaOrden — perfiles', () => {
     api.listarPerfiles.mockResolvedValue([PERFIL])
     api.expandirPerfil.mockRejectedValue(new ErrorApp('PERFIL_NO_DISPONIBLE'))
     await buscar('prenatal')
-    fireEvent.click(await screen.findByRole('button', { name: 'Perfil Prenatal' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Perfil Prenatal' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /perfil no existe o está desactivado/,
     )
@@ -261,5 +261,53 @@ describe('NuevaOrden — perfiles', () => {
     expect(await screen.findByRole('list', { name: 'Servicios de la orden' })).toHaveTextContent(
       'Ecografía abdominal',
     )
+  })
+})
+
+describe('NuevaOrden — cobro', () => {
+  const PAGADA = {
+    orden_id: 9,
+    codigo: 'ORD-000009',
+    estado_pago: 'PAGADO',
+    total: 25,
+    pagado: 25,
+    saldo: 0,
+    recibo: { recibo_id: 1, numero: 'REC-000001', total: 25, proveedor_fiscal: 'INTERNO' },
+  }
+
+  it('la orden de una cita se cobra sin crear otra', async () => {
+    api.registrarPagos.mockResolvedValue(PAGADA)
+    render(
+      <NuevaOrden
+        paciente={PACIENTE}
+        onCerrar={() => undefined}
+        ordenDeCita={{ orden: ORDEN, servicioId: 3 }}
+      />,
+    )
+    expect(await screen.findByText(/nació de la cita/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Efectivo recibido (USD)')).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: /^Exacto/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cobrar' }))
+
+    expect(await screen.findByText('Orden pagada')).toBeInTheDocument()
+    expect(api.crearOrden).not.toHaveBeenCalled()
+    expect(api.registrarPagos).toHaveBeenCalledWith(9, [{ metodo: 'EFECTIVO', monto: '25.00' }])
+  })
+
+  it('dos envíos seguidos crean una sola orden y un solo cobro', async () => {
+    api.crearOrden.mockResolvedValue({ ...ORDEN, descuento: 0, total: 25 })
+    api.registrarPagos.mockResolvedValue(PAGADA)
+    render(<NuevaOrden paciente={PACIENTE} onCerrar={() => undefined} />)
+    const buscar = await screen.findByLabelText(/Buscar servicio/)
+    fireEvent.change(buscar, { target: { value: 'ECO-ABD' } })
+    fireEvent.keyDown(buscar, { key: 'Enter' })
+    fireEvent.click(screen.getByRole('button', { name: /^Exacto/ }))
+    const formulario = screen.getByRole('form', { name: 'Nueva orden' })
+    fireEvent.submit(formulario)
+    fireEvent.submit(formulario)
+
+    expect(await screen.findByText('Orden pagada')).toBeInTheDocument()
+    expect(api.crearOrden).toHaveBeenCalledTimes(1)
+    expect(api.registrarPagos).toHaveBeenCalledTimes(1)
   })
 })

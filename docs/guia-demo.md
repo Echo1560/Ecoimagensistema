@@ -118,10 +118,10 @@ Si ese paciente ya existe porque hizo el recorrido antes, se abre su ficha: siga
 3. Escriba `LAB-BH` y pulse Enter. El total debe ser **$31,00**.
    - _Opcional:_ en vez de uno por uno, escriba `prenatal` y elija el resultado marcado **Perfil**: se agregan todos sus servicios de una vez y se pueden quitar uno a uno. Los perfiles se ven y editan en **Catálogo → Perfiles de laboratorio** (administrador o dueño).
    - _Opcional:_ en **Médico solicitante** escriba `Dr. Demo`; como no existe, elija **+ Agregar Dr. Demo** (un clic) y queda seleccionado.
-4. Deje **Descuento** vacío.
+4. Deje **Descuento** plegado, sin abrirlo.
 5. En **Transferencia (USD)** escriba `11`.
 6. En **Referencia de la transferencia** escriba `DEMO-001`.
-7. En **Efectivo recibido (USD)** escriba `25` (el paciente entrega $25). Debe verse **Saldo $0,00** y **Vuelto $5,00**.
+7. En **Efectivo recibido (USD)** escriba `25` (el paciente entrega $25; el botón **Exacto** pondría `20.00`, lo que falta). Debe verse **Saldo $0,00** y **Vuelto $5,00**.
 8. Botón **Cobrar**. Aparece **Orden pagada**, con el número de recibo y los turnos.
 
 Por ahora se cobra en efectivo y por transferencia. No hay cobro con tarjeta.
