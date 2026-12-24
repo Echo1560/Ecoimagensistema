@@ -1,12 +1,16 @@
 import { useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Lock, Menu, PanelLeftClose, PanelLeftOpen, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { VELO } from '@/components/ui/movimiento'
 import { useAuth } from '@/features/auth/auth-context'
 import { AvisoAlertas } from '@/features/inventario/AvisoAlertas'
 import { esRol, menuParaRol } from '@/features/auth/permisos'
 import { cn } from '@/lib/utils'
+import { ConmutadorTema } from '@/theme/ConmutadorTema'
+import { AtajosGlobales } from './AtajosGlobales'
+import { AvisoSinConexion } from './AvisoSinConexion'
 import { BuscadorGlobal } from './BuscadorGlobal'
 import { MenuLateral } from './MenuLateral'
 
@@ -23,6 +27,7 @@ function leerColapsado(): boolean {
 export function AppLayout() {
   const { perfil, cerrarSesion } = useAuth()
   const ubicacion = useLocation()
+  const navegar = useNavigate()
   const [colapsado, setColapsado] = useState(leerColapsado)
   const [cajon, setCajon] = useState(false)
   if (!perfil || !esRol(perfil.rol)) return null
@@ -39,6 +44,9 @@ export function AppLayout() {
     }
   }
 
+  // La pantalla de bloqueo cierra la sesión una vez montada (`bloqueando`): si se cerrara
+  // aquí, la ruta protegida redirigiría a /login antes de que termine la navegación.
+  const bloquear = () => void navegar('/bloqueo', { replace: true, state: { bloqueando: true } })
   const salir = () => void cerrarSesion()
   const marca = (
     <span className="flex items-center gap-2 font-semibold">
@@ -51,7 +59,7 @@ export function AppLayout() {
     <div className="min-h-screen bg-background md:flex">
       <aside
         className={cn(
-          'sticky top-0 hidden h-screen shrink-0 flex-col border-r bg-surface transition-[width] duration-150 ease-[var(--easing)] md:flex',
+          'sticky top-0 hidden h-screen shrink-0 flex-col border-r bg-surface transition-[width] duration-base ease-estandar md:flex',
           colapsado ? 'w-16' : 'w-60',
         )}
       >
@@ -81,10 +89,10 @@ export function AppLayout() {
 
       <DialogPrimitive.Root open={cajon} onOpenChange={setCajon}>
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-150 md:hidden" />
+          <DialogPrimitive.Overlay className={`${VELO} md:hidden`} />
           <DialogPrimitive.Content
             aria-describedby={undefined}
-            className="fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] border-r bg-surface shadow-lg data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:animate-in data-[state=open]:slide-in-from-left data-[state=open]:duration-150 md:hidden"
+            className="fixed inset-y-0 left-0 z-dialogo w-64 max-w-[85vw] border-r bg-surface shadow-lg data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=closed]:duration-rapido data-[state=closed]:ease-salida data-[state=open]:animate-in data-[state=open]:slide-in-from-left data-[state=open]:duration-panel data-[state=open]:ease-entrada md:hidden"
           >
             <DialogPrimitive.Title className="flex h-14 items-center border-b px-4">
               {marca}
@@ -103,8 +111,9 @@ export function AppLayout() {
       </DialogPrimitive.Root>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-t-2 border-t-marca border-b bg-surface">
-          <div className="flex h-14 items-center gap-2 px-3">
+        <AvisoSinConexion />
+        <header className="sticky top-0 z-barra h-(--alto-barra) border-t-2 border-t-marca border-b bg-surface">
+          <div className="flex h-full items-center gap-2 px-3">
             <Button
               variant="fantasma"
               size="icon"
@@ -126,15 +135,29 @@ export function AppLayout() {
             </Button>
             <BuscadorGlobal rol={rol} />
             <div className="ml-auto flex items-center gap-1">
-              {/* Lugar del interruptor sol/luna: se monta en R7 (TITA-229), cuando todas las pantallas estén migradas. */}
+              <Button variant="fantasma" size="sm" asChild>
+                <Link to="/cuenta" aria-label="Mi cuenta" title="Mi cuenta">
+                  <UserRound aria-hidden />
+                  <span className="hidden lg:inline">Mi cuenta</span>
+                </Link>
+              </Button>
+              <Button
+                variant="fantasma"
+                size="sm"
+                onClick={bloquear}
+                aria-label="Bloquear / Cambiar usuario"
+                title="Bloquear / Cambiar usuario"
+              >
+                <Lock aria-hidden />
+                <span className="hidden lg:inline">Cambiar usuario</span>
+              </Button>
+              <AtajosGlobales conTurnos={rol !== 'tecnico'} />
+              <ConmutadorTema />
             </div>
           </div>
         </header>
         <main className="min-w-0 flex-1 p-4">
-          <div
-            key={ubicacion.pathname}
-            className="animate-in fade-in-0 duration-150 motion-reduce:animate-none"
-          >
+          <div key={ubicacion.pathname} className="animate-aparecer">
             <Outlet />
           </div>
         </main>

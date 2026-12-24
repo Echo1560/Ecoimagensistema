@@ -45,14 +45,19 @@ Valores enumerados como `text` + `CHECK` (más fácil de migrar que `enum`). Có
 
 ## 5. Roles y seguridad
 
-Roles de aplicación (columna `perfil_usuario.rol`): `admin`, `recepcion`, `tecnico` (con `area` obligatoria: `LAB`, `ECO`, `RX`, `DEN`).
+Roles de aplicación (columna `perfil_usuario.rol`): `admin`, `dueno`, `recepcion`, `tecnico` (con `area` obligatoria: `LAB`, `ECO`, `RX`, `DEN`).
+
+- **`dueno`** («Dueño», TITA-234): trabaja en **todas** las áreas y en todo el negocio, sin la administración técnica. Para no repetir el rol en cada RPC, los helpers lo resuelven: `app.tiene_rol`/`app.exigir_rol`/`app.tg_exigir_rol` lo aceptan en toda lista que incluya `'admin'` o `'tecnico'`, y `app.es_admin()` es true para admin **y** dueño. Las reglas de área solo restringen a `rol_actual() = 'tecnico'`, así que el dueño no queda atado a un área.
+- **Solo admin** (`app.es_admin_sistema()`): crear y editar usuarios (`perfil_usuario` insert/update), leer la auditoría (`audit_log`, `acceso_expediente`, `descarga_resultado`) y editar `area`. La Edge Function `admin-usuarios` exige `rol = 'admin'`. Al escribir una RPC o política de administración técnica, use `app.es_admin_sistema()`, **no** `app.es_admin()`.
+- Al comparar `rol` a mano (`rol_actual() = 'admin'`, `u.rol in (...)`), incluya `'dueno'` donde corresponda al negocio o a la clínica.
 
 Helpers (`SECURITY DEFINER`; un usuario inactivo o sin perfil obtiene `NULL`/`false`). Los que solo consultan son `STABLE`; `app.exigir_rol` es `VOLATILE` porque su efecto es lanzar una excepción y el planificador podría omitir una función `STABLE` dentro de un `WHERE` o un `CASE`. **Toda función que valida y lanza errores debe ser `VOLATILE`.**
 
 | Función                           | Devuelve                                                                   |
 | --------------------------------- | -------------------------------------------------------------------------- |
 | `app.rol_actual()`                | `text` — rol del usuario activo                                            |
-| `app.es_admin()`                  | `boolean`                                                                  |
+| `app.es_admin()`                  | `boolean` — admin o dueño (gestión del negocio)                            |
+| `app.es_admin_sistema()`          | `boolean` — solo admin (usuarios, auditoría, áreas)                        |
 | `app.area_actual()`               | `text` — área del usuario activo                                           |
 | `app.tiene_rol(variadic text[])`  | `boolean` — p. ej. `app.tiene_rol('admin','recepcion')`                    |
 | `app.exigir_rol(variadic text[])` | `void` — lanza `42501` _"No tiene permisos para realizar esta operación."_ |
@@ -149,7 +154,7 @@ erDiagram
   perfil_usuario {
     uuid id PK "FK auth.users"
     text nombre
-    text rol "admin|recepcion|tecnico"
+    text rol "admin|dueno|recepcion|tecnico"
     text area FK "obligatoria si tecnico"
     text registro_profesional
     bool activo
@@ -208,7 +213,8 @@ erDiagram
     bigint paciente_id FK
     date fecha "jornada app.hoy()"
     text origen "VENTANILLA|EXTERNA"
-    text medico_solicitante "opcional"
+    text medico_solicitante "texto original, opcional"
+    bigint medico_id FK "opcional, TITA-242"
     text adjunto_orden "ruta en Storage, opcional"
     numeric subtotal "NUMERIC(12,2)"
     numeric descuento "0; si > 0 exige motivo y autorizador"
@@ -414,10 +420,10 @@ erDiagram
 | Tabla                 | Lectura                                                             | Escritura                                                                                    |
 | --------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `area`                | todos los autenticados                                              | admin (insert/update)                                                                        |
-| `perfil_usuario`      | el propio perfil; admin todos                                       | admin (insert/update). Nadie puede cambiar su propio rol ni desactivarse (trigger)           |
+| `perfil_usuario`      | el propio perfil; admin y dueño todos                               | admin (insert/update). Nadie puede cambiar su propio rol ni desactivarse (trigger)           |
 | `servicio`            | todos los autenticados                                              | admin (insert/update). Otro rol se **rechaza** con `42501` (trigger `servicio_solo_admin`)   |
-| `audit_log`           | admin                                                               | nadie directo (trigger `app.tg_auditar`). Inmutable                                          |
-| `acceso_expediente`   | admin                                                               | nadie directo (`app.registrar_acceso`). Inmutable                                            |
+| `audit_log`           | solo admin (no el dueño)                                            | nadie directo (trigger `app.tg_auditar`). Inmutable                                          |
+| `acceso_expediente`   | solo admin (no el dueño)                                            | nadie directo (`app.registrar_acceso`). Inmutable                                            |
 | `paciente`            | admin, recepción (técnicos: vista `paciente_basico`, §10)           | admin, recepción (insert/update; trigger `app.tg_exigir_rol`). Sin DELETE                    |
 | `orden`               | admin, recepción; técnico: las órdenes con algún estudio de su área | nadie directo: `public.crear_orden` (y las RPC de M1-04, M1-09)                              |
 | `estudio`             | admin, recepción; técnico: los de su área                           | nadie directo: RPC                                                                           |
@@ -680,9 +686,27 @@ erDiagram
   costo_insumo { bigint id PK bigint insumo_id FK numeric costo_unitario date vigente_desde text nota timestamptz created_at uuid created_by FK }
 ```
 
+- **Panel del negocio** (TITA-235): `public.panel_negocio(desde, hasta)` (admin y dueño, solo lectura) reutiliza `estado_resultados` para ingresos, egresos y utilidad, así cuadra siempre. Los ingresos por área y por forma de pago reparten los mismos movimientos (`app.panel_movimientos`): cada pago o devolución se prorratea por precio de estudio con el método del mayor resto, sin perder centavos. Contrato en `docs/contratos.md`.
+
 ## 23. Notificaciones (outbox) (M6-01)
 
 - **`public.notificacion`** es una cola persistente: canal `EMAIL|WHATSAPP`, tipo `TURNO|RESULTADO`, estado `PENDIENTE|ENVIANDO|ENVIADA|FALLIDA|CANCELADA`, `intentos`, `proximo_intento_at`, `vence_at`, `ultimo_error`. Auditada y sin `DELETE`. Solo la leen admin y Recepción; nadie la escribe con su sesión.
 - **Se encola por trigger**, en la transacción que la origina: `orden_notificar_turno` (AFTER INSERT en `orden`) y `estudio_notificar_resultado` (al pasar a `COMPLETADO`), solo si el paciente tiene correo. Únicas por orden (TURNO) y por estudio (RESULTADO) y canal. Los triggers son `SECURITY DEFINER` porque quien firma el estudio (técnico) no ve el correo del paciente.
 - **Despacho**: `app.despachar_notificaciones()` (pg_cron cada 2 min, como sistema) envía por pg_net a la Edge Function `enviar-notificaciones` y, en la pasada siguiente, lee `net._http_response`: `200` → `ENVIADA`, `422` → `FALLIDA`, otro código o sin respuesta → `PENDIENTE` con espera 1, 2, 4… hasta 60 min, hasta `vence_at` (TURNO 2 días, RESULTADO 7). La función no escribe en la BD, así que no necesita `x-actor-id` (§9).
 - El mensaje no lleva valores clínicos: solo paciente, orden, turnos y servicio. Detalle y operación: [notificaciones.md](notificaciones.md).
+
+## 24. Perfiles de exámenes (TITA-245)
+
+- **`public.perfil_examen`** (nombre único sin distinguir mayúsculas, `activo`) y **`public.perfil_examen_servicio`** (`perfil_id`, `servicio_id`, `activo`; único por par). Un perfil **solo agrupa** servicios: no tiene precio propio ni descuento; cada servicio cobra su precio vigente (P-13) y el total es la suma.
+- Sin borrado: quitar un servicio de un perfil deja su línea con `activo = false`. Auditadas.
+- Lectura: todo usuario activo. Escritura: nadie directo; solo `guardar_perfil_examen` (admin y dueño), que deja los servicios del perfil exactamente como la lista recibida. No se puede **agregar** un servicio desactivado (sí se conserva si ya estaba).
+- Recepción usa `expandir_perfil_examen`: devuelve los servicios activos con su precio vigente y, aparte, los desactivados (`omitidos`) para avisar. La orden se crea con `crear_orden(p_servicios)` como siempre, así que es idéntica a agregar los servicios uno a uno (pgTAP `37_perfil_examen_test.sql`).
+- Perfiles iniciales en la migración (datos de referencia): Perfil lipídico, Prenatal, Control diabético, Hepático y Renal. Se ajustan desde el Catálogo.
+
+```mermaid
+erDiagram
+  perfil_examen ||--o{ perfil_examen_servicio : "perfil_id"
+  servicio ||--o{ perfil_examen_servicio : "servicio_id"
+  perfil_examen { bigint id PK text nombre UK bool activo }
+  perfil_examen_servicio { bigint id PK bigint perfil_id FK bigint servicio_id FK bool activo }
+```
