@@ -540,7 +540,7 @@ export function NuevaOrden({ paciente, onCerrar, ordenDeCita }: Props) {
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
         <fieldset disabled={ordenBloqueada} className="min-w-0 space-y-4">
-          <legend className="sr-only">Datos de la orden</legend>
+          <legend className="sr-only">Orden</legend>
           <section
             aria-labelledby="titulo-servicios"
             className="space-y-3 rounded-lg border bg-surface p-4 shadow-sm"
@@ -600,11 +600,11 @@ export function NuevaOrden({ paciente, onCerrar, ordenDeCita }: Props) {
           </section>
 
           <section
-            aria-labelledby="titulo-origen"
+            aria-labelledby="titulo-datos"
             className="space-y-3 rounded-lg border bg-surface p-4 shadow-sm"
           >
-            <h3 id="titulo-origen" className="font-semibold">
-              Origen y médico
+            <h3 id="titulo-datos" className="font-semibold">
+              Datos de la orden
             </h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <Campo etiqueta="Origen">

@@ -191,34 +191,32 @@ export function OrdenesPaciente({
               </p>
             )}
             {o.estado_pago !== 'ANULADO' && (
-              <div className="mt-2">
+              <div className="mt-2 flex flex-wrap items-start gap-2">
                 <ImprimirOrden ordenId={o.orden_id} conRecibo={o.recibo !== null} />
+                {telefono !== undefined && (
+                  <EnviarWhatsApp
+                    ordenId={o.orden_id}
+                    telefono={telefono}
+                    conResultados={o.estudios.some((e) =>
+                      ['COMPLETADO', 'ENTREGADO'].includes(e.estado),
+                    )}
+                  />
+                )}
+                {anulando?.orden_id !== o.orden_id && (
+                  <Button
+                    variant="contorno"
+                    size="sm"
+                    className="border-error-fg/40 text-error-fg hover:bg-error"
+                    type="button"
+                    onClick={() => {
+                      setAviso('')
+                      setAnulando(o)
+                    }}
+                  >
+                    Anular
+                  </Button>
+                )}
               </div>
-            )}
-            {o.estado_pago !== 'ANULADO' && telefono !== undefined && (
-              <div className="mt-2">
-                <EnviarWhatsApp
-                  ordenId={o.orden_id}
-                  telefono={telefono}
-                  conResultados={o.estudios.some((e) =>
-                    ['COMPLETADO', 'ENTREGADO'].includes(e.estado),
-                  )}
-                />
-              </div>
-            )}
-            {o.estado_pago !== 'ANULADO' && anulando?.orden_id !== o.orden_id && (
-              <Button
-                variant="contorno"
-                size="sm"
-                className="border-error-fg/40 text-error-fg hover:bg-error"
-                type="button"
-                onClick={() => {
-                  setAviso('')
-                  setAnulando(o)
-                }}
-              >
-                Anular
-              </Button>
             )}
             {anulando?.orden_id === o.orden_id && (
               <FormAnular orden={o} onAnulada={anulada} onCancelar={() => setAnulando(null)} />

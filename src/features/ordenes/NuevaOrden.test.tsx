@@ -263,3 +263,51 @@ describe('NuevaOrden — perfiles', () => {
     )
   })
 })
+
+describe('NuevaOrden — cobro', () => {
+  const PAGADA = {
+    orden_id: 9,
+    codigo: 'ORD-000009',
+    estado_pago: 'PAGADO',
+    total: 25,
+    pagado: 25,
+    saldo: 0,
+    recibo: { recibo_id: 1, numero: 'REC-000001', total: 25, proveedor_fiscal: 'INTERNO' },
+  }
+
+  it('la orden de una cita se cobra sin crear otra', async () => {
+    api.registrarPagos.mockResolvedValue(PAGADA)
+    render(
+      <NuevaOrden
+        paciente={PACIENTE}
+        onCerrar={() => undefined}
+        ordenDeCita={{ orden: ORDEN, servicioId: 3 }}
+      />,
+    )
+    expect(await screen.findByText(/nació de la cita/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Efectivo recibido (USD)')).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: /^Exacto/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cobrar' }))
+
+    expect(await screen.findByText('Orden pagada')).toBeInTheDocument()
+    expect(api.crearOrden).not.toHaveBeenCalled()
+    expect(api.registrarPagos).toHaveBeenCalledWith(9, [{ metodo: 'EFECTIVO', monto: '25.00' }])
+  })
+
+  it('dos envíos seguidos crean una sola orden y un solo cobro', async () => {
+    api.crearOrden.mockResolvedValue({ ...ORDEN, descuento: 0, total: 25 })
+    api.registrarPagos.mockResolvedValue(PAGADA)
+    render(<NuevaOrden paciente={PACIENTE} onCerrar={() => undefined} />)
+    const buscar = await screen.findByLabelText(/Buscar servicio/)
+    fireEvent.change(buscar, { target: { value: 'ECO-ABD' } })
+    fireEvent.keyDown(buscar, { key: 'Enter' })
+    fireEvent.click(screen.getByRole('button', { name: /^Exacto/ }))
+    const formulario = screen.getByRole('form', { name: 'Nueva orden' })
+    fireEvent.submit(formulario)
+    fireEvent.submit(formulario)
+
+    expect(await screen.findByText('Orden pagada')).toBeInTheDocument()
+    expect(api.crearOrden).toHaveBeenCalledTimes(1)
+    expect(api.registrarPagos).toHaveBeenCalledTimes(1)
+  })
+})
