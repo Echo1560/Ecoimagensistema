@@ -12,6 +12,7 @@ import { EstadoCarga } from '@/components/ui/estado-carga'
 import { Input } from '@/components/ui/input'
 import { Tabla } from '@/components/ui/tabla'
 import { useAlternarActivo } from '@/lib/alternarActivo'
+import { coincide } from '@/lib/busqueda'
 import { mensajeDeError } from '@/lib/errores'
 import { useFormularioDialogo } from '@/lib/formulario'
 import { contar } from '@/lib/utils'
@@ -66,14 +67,7 @@ export function ProveedoresPage() {
   }, [version])
 
   const visibles = useMemo(() => {
-    const q = busqueda.trim().toLowerCase()
-    return proveedores.filter(
-      (p) =>
-        !q ||
-        p.nombre.toLowerCase().includes(q) ||
-        (p.ruc ?? '').includes(q) ||
-        (p.contacto ?? '').toLowerCase().includes(q),
-    )
+    return proveedores.filter((p) => coincide(busqueda, p.nombre, p.ruc, p.contacto))
   }, [proveedores, busqueda])
 
   function abrir(datos: Formulario) {

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { normalizar } from '@/lib/busqueda'
 import { mensajeDeError } from '@/lib/errores'
 import { buscarMedicos, crearMedico, type Medico } from './api'
 
@@ -37,7 +38,7 @@ export function SelectorMedico({ value, onChange, className }: Props) {
   const ultima = useRef(0)
 
   const texto = value.texto.trim()
-  const hayExacto = opciones.some((m) => m.nombres.toLowerCase() === texto.toLowerCase())
+  const hayExacto = opciones.some((m) => normalizar(m.nombres) === normalizar(texto))
   const puedeCrear = texto.length >= 3 && value.id === null && buscado === texto && !hayExacto
   const totalOpciones = opciones.length + (puedeCrear ? 1 : 0)
 

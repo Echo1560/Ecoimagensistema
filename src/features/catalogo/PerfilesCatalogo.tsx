@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { EstadoCarga } from '@/components/ui/estado-carga'
 import { Input } from '@/components/ui/input'
 import { Tabla, type ColumnaTabla } from '@/components/ui/tabla'
+import { coincide } from '@/lib/busqueda'
 import { aMonto, formatearUSD, sumar } from '@/lib/dinero'
 import { mensajeDeError } from '@/lib/errores'
 import { useFormularioDialogo } from '@/lib/formulario'
@@ -72,22 +73,15 @@ export function PerfilesCatalogo({ servicios, esAdmin }: Props) {
     }
   }, [version])
 
-  const q = busqueda.trim().toLowerCase()
   const visibles = perfiles.filter(
     (p) =>
-      (esAdmin || p.activo) &&
-      (!q ||
-        p.nombre.toLowerCase().includes(q) ||
-        p.servicios.some((s) => s.nombre.toLowerCase().includes(q))),
+      (esAdmin || p.activo) && coincide(busqueda, p.nombre, ...p.servicios.map((s) => s.nombre)),
   )
 
   // Un servicio desactivado solo se ofrece si ya está en el perfil (la BD no deja agregarlo).
   const opciones = useMemo(() => {
-    const t = filtro.trim().toLowerCase()
     return servicios.filter(
-      (s) =>
-        (s.activo || seleccion.includes(s.id)) &&
-        (!t || s.nombre.toLowerCase().includes(t) || s.codigo.toLowerCase().includes(t)),
+      (s) => (s.activo || seleccion.includes(s.id)) && coincide(filtro, s.nombre, s.codigo),
     )
   }, [servicios, filtro, seleccion])
 
@@ -228,7 +222,7 @@ export function PerfilesCatalogo({ servicios, esAdmin }: Props) {
               : undefined
           }
           vacio={
-            q ? (
+            busqueda.trim() ? (
               <EmptyState
                 titulo="Ningún perfil coincide"
                 descripcion="Pruebe con otro perfil o servicio."

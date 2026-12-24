@@ -15,6 +15,7 @@ import { SelectNativo } from '@/components/ui/select-nativo'
 import { Tabla } from '@/components/ui/tabla'
 import { useAuth } from '@/features/auth/auth-context'
 import { ETIQUETA_ROL, esRol, type Perfil } from '@/features/auth/permisos'
+import { coincide } from '@/lib/busqueda'
 import { mensajeDeError } from '@/lib/errores'
 import { useFormularioDialogo } from '@/lib/formulario'
 import { contar } from '@/lib/utils'
@@ -82,10 +83,7 @@ export function UsuariosPage() {
   const recargar = () => setVersion((v) => v + 1)
 
   const visibles = useMemo(() => {
-    const q = busqueda.trim().toLowerCase()
-    return usuarios.filter(
-      (u) => u.nombre.toLowerCase().includes(q) || nombreRol(u.rol).toLowerCase().includes(q),
-    )
+    return usuarios.filter((u) => coincide(busqueda, u.nombre, nombreRol(u.rol)))
   }, [usuarios, busqueda])
 
   function abrir(datos: Formulario) {
