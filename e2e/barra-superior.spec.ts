@@ -88,6 +88,19 @@ for (const rol of Object.keys(ROLES) as (keyof typeof ROLES)[]) {
   })
 }
 
+test('la segunda fila más larga (Configuración del administrador) cabe desde 1024 px', async ({
+  page,
+}) => {
+  await entrar(page, 'admin')
+  await irA(page, 'Usuarios')
+  const fila = page.getByRole('navigation', { name: 'Módulos de Configuración' })
+  for (const width of ANCHOS.filter((a) => a >= 1024)) {
+    await page.setViewportSize({ width, height: 768 })
+    await expect(fila.getByRole('link')).toHaveCount(8)
+    expect(await fallosDeLaBarra(page), `${width} px`).toEqual([])
+  }
+})
+
 for (const tema of ['claro', 'noche'] as const) {
   test(`menús abiertos sin violaciones AA (${tema})`, async ({ page }) => {
     await page.addInitScript((t) => window.localStorage.setItem('ecoimagen.tema', t), tema)
