@@ -215,6 +215,8 @@ En cualquier estudio, botón **Historial del paciente**: sus estudios anteriores
 
 Menú **Inventario**: cada insumo tiene un **semáforo** (verde: bien; amarillo: por vencer o poco stock; rojo: vencido o agotado).
 
+- **Nuevo insumo** (Administrador y Dueño): nombre, unidad, categoría, área (o General), stock mínimo y si controla caducidad. El código es opcional: si lo deja vacío se genera (INS-0001). No se admiten dos insumos con el mismo nombre en la misma área. Al guardar, el sistema ofrece registrar su primer ingreso.
+- **Editar** y **Desactivar** (Administrador y Dueño): **⋯** en la fila. Un insumo no se borra; el desactivado deja de ofrecer ingresos y salidas. Para verlo o volver a **Activar**, marque **Ver desactivados**. «Controla caducidad» no se puede cambiar cuando el insumo ya tiene lotes.
 - **Ingresar**: cuando llega mercadería (lote, vencimiento, cantidad, costo).
 - **Salida**: para mermas o usos fuera de receta, con motivo.
 - **Kardex**: todos los movimientos del insumo, por lote, y **Exportar a Excel**. El Administrador y el Dueño lo abren con **⋯** → **Ver kardex**.

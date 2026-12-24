@@ -14,13 +14,15 @@ import {
 
 interface Props {
   abierto: boolean
-  insumo: StockInsumo
+  insumo: Pick<StockInsumo, 'insumo_id' | 'nombre' | 'unidad' | 'controla_caducidad'>
+  /** Se abre justo después de crear el insumo: se ofrece su primer ingreso. */
+  primero?: boolean
   onListo: () => void
   onCancelar: () => void
 }
 
 /** Ingreso de mercadería (solo Admin): proveedor, lote, caducidad y cantidad. */
-export function IngresoForm({ abierto, insumo, onListo, onCancelar }: Props) {
+export function IngresoForm({ abierto, insumo, primero, onListo, onCancelar }: Props) {
   const [proveedores, setProveedores] = useState<Proveedor[]>([])
   const [proveedorId, setProveedorId] = useState('')
   const [numeroLote, setNumeroLote] = useState('')
@@ -74,9 +76,11 @@ export function IngresoForm({ abierto, insumo, onListo, onCancelar }: Props) {
       alCerrar={onCancelar}
       titulo={`Ingreso de mercadería: ${insumo.nombre}`}
       descripcion={
-        insumo.controla_caducidad
-          ? undefined
-          : 'Este insumo no controla caducidad: la mercadería se suma a su lote genérico.'
+        primero
+          ? 'El insumo ya quedó guardado. Registre su primer ingreso, o pulse Cancelar para hacerlo más tarde.'
+          : insumo.controla_caducidad
+            ? undefined
+            : 'Este insumo no controla caducidad: la mercadería se suma a su lote genérico.'
       }
       conCambios={[proveedorId, numeroLote, caducidad, cantidad, motivo].some((v) => v !== '')}
       guardando={guardando}
