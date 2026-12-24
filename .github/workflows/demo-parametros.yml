@@ -1,0 +1,43 @@
+name: Parámetros de laboratorio demo en la nube
+
+# Carga en Supabase Cloud los parámetros, rangos y límites críticos DE EJEMPLO
+# (supabase/demo/parametros-lab.sql, «Ejemplo demo, no oficial») para probar el
+# laboratorio en la demo publicada. Solo a mano (Actions > Run workflow) y solo
+# desde main. Es idempotente y no toca los servicios que ya tengan parámetros.
+# No es una migración: el sistema real no debe recibir estos datos.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  cargar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: supabase-demo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.4.0
+      - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      - name: Cargar los parámetros de ejemplo
+        run: |
+          supabase db query --file supabase/demo/parametros-lab.sql --remote --yes > /dev/null
+          echo "Parámetros de ejemplo cargados (los servicios ya configurados no se tocan)."
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}

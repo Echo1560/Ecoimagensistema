@@ -4,11 +4,20 @@ Cada estudio de Laboratorio (`servicio` con área `LAB`) tiene una lista de par�
 
 ## Lo que trae la demo
 
-En desarrollo local, `supabase db reset` carga en `supabase/seed.sql` (bloque M3-08) los parámetros de **todos** los servicios LAB del catálogo: biometría, grupo y Rh, coagulación, química, perfil lipídico y hepático, HbA1c, hormonas, PCR, VDRL, VIH, EMO, urocultivo, coproparasitario y sangre oculta.
+La fuente única es `supabase/demo/parametros-lab.sql`. Trae los parámetros de **todos** los servicios LAB del catálogo: biometría, grupo y Rh, coagulación, química, perfil lipídico y hepático, HbA1c, hormonas, PCR, VDRL, VIH, EMO, urocultivo, coproparasitario y sangre oculta.
 
 > **Los rangos son de ejemplo y no son oficiales.** Son valores genéricos de libro de texto para probar la demo. Cada rango lleva el texto «Ejemplo demo, no oficial», que aparece en el informe. **No se usan con pacientes reales.**
 
-El seed no se carga en la nube (`supabase db push` no lo aplica). En el sistema real el laboratorio registra sus propios parámetros y rangos.
+También trae límites críticos de ejemplo (hemoglobina, leucocitos, plaquetas, INR y glucosa).
+
+Dónde se carga:
+
+- **Desarrollo local y CI:** `supabase db reset`, después de `seed.sql`.
+- **Demo en línea:** a mano, en GitHub **Actions** → **Parámetros de laboratorio demo en la nube** → **Run workflow** (rama `main`). `supabase db push` no lo aplica.
+
+Se puede repetir: solo carga los servicios que todavía no tienen **ningún** parámetro (activo o no). Un servicio que un admin ya configuró no se toca, tampoco sus rangos ni sus límites críticos.
+
+No es una migración. En el sistema real no se ejecuta: el laboratorio registra sus propios parámetros y rangos.
 
 ## Quién y cómo los ajusta
 

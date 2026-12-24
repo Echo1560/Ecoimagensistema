@@ -46,7 +46,7 @@ npx supabase test db    # pgTAP en supabase/tests
 
 ### Usuarios demo (solo local)
 
-`supabase db reset` carga `supabase/seed.sql` con un usuario por rol. **Contraseña de todos: `Demo2026!`** (pública, solo para la demo local; `supabase db push` no aplica el seed, así que en la nube no existen).
+`supabase db reset` carga `supabase/seed.sql` (y los parámetros de laboratorio de `supabase/demo/`) con un usuario por rol. **Contraseña de todos: `Demo2026!`** (pública, solo para la demo local; `supabase db push` no aplica el seed, así que en la nube no existen).
 
 | Correo                     | Rol         | Área              |
 | -------------------------- | ----------- | ----------------- |
