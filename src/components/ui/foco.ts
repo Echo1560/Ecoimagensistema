@@ -39,3 +39,9 @@ export function useDevolverFoco() {
     },
   }
 }
+
+/** Tras recargar una lista: si el botón pulsado ya no existe, el foco pasa al contenido. */
+export function recuperarFoco(): void {
+  if (document.activeElement && document.activeElement !== document.body) return
+  document.getElementById('contenido')?.focus({ preventScroll: true })
+}

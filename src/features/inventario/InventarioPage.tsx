@@ -1,7 +1,20 @@
 import { esAdminONegocio } from '@/features/auth/permisos'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { History, Package } from 'lucide-react'
+import { toast } from 'sonner'
 import { BotonExportarExcel } from '@/components/BotonExportarExcel'
+import { AvisoReintentar } from '@/components/ui/aviso'
+import { BadgeEstado } from '@/components/ui/badge-estado'
+import { BarraFiltros } from '@/components/ui/barra-filtros'
+import { Button } from '@/components/ui/button'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { Casilla } from '@/components/ui/casilla'
+import { EmptyState } from '@/components/ui/empty-state'
+import { EstadoCarga } from '@/components/ui/estado-carga'
+import { MenuAcciones } from '@/components/ui/menu-acciones'
+import { Tabla } from '@/components/ui/tabla'
 import { mensajeDeError } from '@/lib/errores'
+import { contar } from '@/lib/utils'
 import { useAuth } from '@/features/auth/auth-context'
 import { listarAreas, type Area } from '@/features/usuarios/api'
 import { listarStock, type StockInsumo } from './api'
@@ -12,7 +25,12 @@ import { SalidaForm } from './SalidaForm'
 import { Semaforo } from './Semaforo'
 import { formatearCantidad, formatearFecha } from './formato'
 
-type Accion = { tipo: 'ingreso' | 'salida' | 'kardex'; insumo: StockInsumo }
+type Accion = {
+  tipo: 'ingreso' | 'salida' | 'kardex'
+  insumo: StockInsumo
+  /** Cambia en cada apertura: el formulario empieza vacío. */
+  vez: number
+}
 
 export function InventarioPage() {
   const { perfil } = useAuth()
@@ -24,8 +42,9 @@ export function InventarioPage() {
   const [busqueda, setBusqueda] = useState('')
   const [soloBajoMinimo, setSoloBajoMinimo] = useState(false)
   const [accion, setAccion] = useState<Accion | null>(null)
-  const [aviso, setAviso] = useState('')
+  const [abierto, setAbierto] = useState(false)
   const [version, setVersion] = useState(0)
+  const recargar = useCallback(() => setVersion((v) => v + 1), [])
 
   useEffect(() => {
     let vigente = true
@@ -57,183 +76,220 @@ export function InventarioPage() {
   }, [stock, busqueda, soloBajoMinimo])
 
   const puedeSalida = (i: StockInsumo) => esAdmin || (i.area !== null && i.area === perfil?.area)
+  const hayFiltros = busqueda !== '' || soloBajoMinimo
+
+  function limpiarFiltros() {
+    setBusqueda('')
+    setSoloBajoMinimo(false)
+  }
+
+  function abrir(tipo: Accion['tipo'], insumo: StockInsumo) {
+    setAccion((a) => ({ tipo, insumo, vez: (a?.vez ?? 0) + 1 }))
+    setAbierto(true)
+  }
+
+  const cerrar = () => setAbierto(false)
 
   function terminar(mensaje: string) {
-    setAccion(null)
-    setAviso(mensaje)
-    setVersion((v) => v + 1)
+    cerrar()
+    toast.success(mensaje)
+    recargar()
   }
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Inventario</h1>
-        <BotonExportarExcel
-          reporte="KARDEX"
-          archivo="inventario"
-          detalle="Existencias de inventario"
-          disabled={cargando}
-          obtenerHojas={() =>
-            hojaInventario(visibles, [
-              'Ecoimagen Rocafuerte — Inventario',
-              busqueda.trim() ? `Búsqueda: ${busqueda.trim()}` : 'Todos los insumos activos',
-              ...(soloBajoMinimo ? ['Solo insumos bajo el mínimo'] : []),
-            ])
+      <CabeceraPagina
+        titulo="Inventario"
+        ayuda="Existencias por insumo. El consumo se descuenta solo al iniciar cada estudio."
+        acciones={
+          <BotonExportarExcel
+            reporte="KARDEX"
+            archivo="inventario"
+            detalle="Existencias de inventario"
+            disabled={cargando}
+            obtenerHojas={() =>
+              hojaInventario(visibles, [
+                'Ecoimagen Rocafuerte — Inventario',
+                busqueda.trim() ? `Búsqueda: ${busqueda.trim()}` : 'Todos los insumos activos',
+                ...(soloBajoMinimo ? ['Solo insumos bajo el mínimo'] : []),
+              ])
+            }
+          />
+        }
+      />
+
+      {error && <AvisoReintentar alReintentar={recargar}>{error}</AvisoReintentar>}
+
+      <BarraFiltros
+        etiqueta="Filtrar insumos"
+        busqueda={{
+          etiqueta: 'Buscar insumo',
+          valor: busqueda,
+          alCambiar: setBusqueda,
+          placeholder: 'Nombre o código',
+        }}
+        activos={hayFiltros}
+        alLimpiar={limpiarFiltros}
+        resultados={cargando ? undefined : contar(visibles.length, 'insumo', 'insumos')}
+      >
+        <Casilla checked={soloBajoMinimo} onChange={(e) => setSoloBajoMinimo(e.target.checked)}>
+          Solo bajo el mínimo
+        </Casilla>
+      </BarraFiltros>
+
+      {cargando ? (
+        <EstadoCarga filas={8} />
+      ) : error && stock.length === 0 ? null : (
+        <Tabla
+          titulo="Existencias"
+          tarjetas
+          columnas={[
+            {
+              clave: 'codigo',
+              titulo: 'Código',
+              className: 'font-mono text-xs whitespace-nowrap',
+              celda: (i) => i.codigo,
+            },
+            {
+              clave: 'nombre',
+              titulo: 'Insumo',
+              className: 'font-medium',
+              celda: (i) => i.nombre,
+            },
+            {
+              clave: 'area',
+              titulo: 'Área',
+              celda: (i) =>
+                i.area ? (areas.find((a) => a.codigo === i.area)?.nombre ?? i.area) : 'General',
+            },
+            {
+              clave: 'stock',
+              titulo: 'Stock total',
+              numerica: true,
+              celda: (i) => (
+                <>
+                  {i.bajo_minimo && (
+                    <BadgeEstado estado="por_validar" etiqueta="Bajo mínimo" className="mr-2" />
+                  )}
+                  {formatearCantidad(i.stock_total)} {i.unidad}
+                </>
+              ),
+            },
+            {
+              clave: 'minimo',
+              titulo: 'Mínimo',
+              numerica: true,
+              celda: (i) => formatearCantidad(i.stock_minimo),
+            },
+            {
+              clave: 'caducidad',
+              titulo: 'Próxima caducidad',
+              className: 'sm:whitespace-nowrap',
+              celda: (i) =>
+                i.controla_caducidad ? (
+                  <span className="inline-flex flex-wrap items-center gap-2 max-sm:justify-end">
+                    <Semaforo valor={i.semaforo_proximo} icono={i.icono_proximo} />
+                    <span className="tabular-nums">{formatearFecha(i.proxima_caducidad)}</span>
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">No aplica</span>
+                ),
+            },
+          ]}
+          filas={visibles}
+          claveFila={(i) => i.insumo_id}
+          acciones={(i) => (
+            <>
+              {esAdmin && (
+                <Button
+                  variant="contorno"
+                  size="sm"
+                  aria-label={`Ingresar mercadería de ${i.nombre}`}
+                  onClick={() => abrir('ingreso', i)}
+                >
+                  Ingresar
+                </Button>
+              )}
+              {puedeSalida(i) && (
+                <Button
+                  variant="contorno"
+                  size="sm"
+                  aria-label={`Registrar salida de ${i.nombre}`}
+                  onClick={() => abrir('salida', i)}
+                >
+                  Salida
+                </Button>
+              )}
+              {esAdmin ? (
+                <MenuAcciones
+                  registro={i.nombre}
+                  acciones={[
+                    {
+                      etiqueta: 'Ver kardex',
+                      icono: <History aria-hidden />,
+                      alElegir: () => abrir('kardex', i),
+                    },
+                  ]}
+                />
+              ) : (
+                <Button
+                  variant="fantasma"
+                  size="sm"
+                  aria-label={`Ver kardex de ${i.nombre}`}
+                  onClick={() => abrir('kardex', i)}
+                >
+                  <History aria-hidden />
+                  Kardex
+                </Button>
+              )}
+            </>
+          )}
+          vacio={
+            hayFiltros ? (
+              <EmptyState
+                titulo="Ningún insumo coincide"
+                descripcion="Pruebe con otro nombre o código, o quite el filtro de bajo mínimo."
+                accion={
+                  <Button variant="contorno" onClick={limpiarFiltros}>
+                    Limpiar filtros
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                icono={<Package aria-hidden />}
+                titulo="No hay insumos que mostrar"
+                descripcion={
+                  esAdmin
+                    ? 'Cárguelos desde Configuración → Importar desde Excel.'
+                    : 'Pida al administrador que cargue los insumos.'
+                }
+              />
+            )
           }
         />
-      </div>
-
-      {aviso && (
-        <p
-          role="status"
-          className="rounded border border-estado-completado-fg/30 bg-estado-completado p-3 text-sm text-estado-completado-fg"
-        >
-          {aviso}
-        </p>
-      )}
-      {error && (
-        <p
-          role="alert"
-          className="rounded border border-destructive/40 bg-error p-3 text-sm text-error-fg"
-        >
-          {error}
-        </p>
       )}
 
       {accion?.tipo === 'ingreso' && (
         <IngresoForm
-          key={accion.insumo.insumo_id}
+          key={accion.vez}
+          abierto={abierto}
           insumo={accion.insumo}
           onListo={() => terminar('Ingreso registrado.')}
-          onCancelar={() => setAccion(null)}
+          onCancelar={cerrar}
         />
       )}
       {accion?.tipo === 'salida' && (
         <SalidaForm
-          key={accion.insumo.insumo_id}
+          key={accion.vez}
+          abierto={abierto}
           insumo={accion.insumo}
           onListo={() => terminar('Salida registrada.')}
-          onCancelar={() => setAccion(null)}
+          onCancelar={cerrar}
         />
       )}
       {accion?.tipo === 'kardex' && (
-        <KardexPanel
-          key={accion.insumo.insumo_id}
-          insumo={accion.insumo}
-          onCerrar={() => setAccion(null)}
-        />
-      )}
-
-      <div className="flex flex-wrap items-end gap-4">
-        <label className="space-y-1 text-sm font-medium">
-          Buscar insumo
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Nombre o código"
-            className="block rounded border px-3 py-2"
-          />
-        </label>
-        <label className="flex items-center gap-2 pb-2 text-sm">
-          <input
-            type="checkbox"
-            checked={soloBajoMinimo}
-            onChange={(e) => setSoloBajoMinimo(e.target.checked)}
-          />
-          Solo bajo el mínimo
-        </label>
-      </div>
-
-      {cargando ? (
-        <p role="status">Cargando…</p>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border bg-surface">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-muted">
-              <tr>
-                <th className="p-2">Código</th>
-                <th className="p-2">Insumo</th>
-                <th className="p-2">Área</th>
-                <th className="p-2 text-right">Stock total</th>
-                <th className="p-2 text-right">Mínimo</th>
-                <th className="p-2">Próxima caducidad</th>
-                <th className="p-2">
-                  <span className="sr-only">Acciones</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibles.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="p-3 text-muted-foreground">
-                    No hay insumos que mostrar.
-                  </td>
-                </tr>
-              )}
-              {visibles.map((i) => (
-                <tr key={i.insumo_id} className="border-b last:border-0">
-                  <td className="p-2">{i.codigo}</td>
-                  <td className="p-2">{i.nombre}</td>
-                  <td className="p-2">
-                    {i.area
-                      ? (areas.find((a) => a.codigo === i.area)?.nombre ?? i.area)
-                      : 'General'}
-                  </td>
-                  <td className="p-2 text-right">
-                    {formatearCantidad(i.stock_total)} {i.unidad}
-                    {i.bajo_minimo && (
-                      <span className="ml-2 rounded bg-estado-validar px-1.5 py-0.5 text-xs text-estado-validar-fg">
-                        Bajo mínimo
-                      </span>
-                    )}
-                  </td>
-                  <td className="p-2 text-right">{formatearCantidad(i.stock_minimo)}</td>
-                  <td className="space-x-2 p-2">
-                    {i.controla_caducidad ? (
-                      <>
-                        <Semaforo valor={i.semaforo_proximo} icono={i.icono_proximo} />
-                        <span>{formatearFecha(i.proxima_caducidad)}</span>
-                      </>
-                    ) : (
-                      <span className="text-muted-foreground">No aplica</span>
-                    )}
-                  </td>
-                  <td className="space-x-2 p-2 text-right whitespace-nowrap">
-                    {esAdmin && (
-                      <button
-                        type="button"
-                        onClick={() => setAccion({ tipo: 'ingreso', insumo: i })}
-                        aria-label={`Ingresar mercadería de ${i.nombre}`}
-                        className="rounded border px-2 py-1"
-                      >
-                        Ingresar
-                      </button>
-                    )}
-                    {puedeSalida(i) && (
-                      <button
-                        type="button"
-                        onClick={() => setAccion({ tipo: 'salida', insumo: i })}
-                        aria-label={`Registrar salida de ${i.nombre}`}
-                        className="rounded border px-2 py-1"
-                      >
-                        Salida
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setAccion({ tipo: 'kardex', insumo: i })}
-                      aria-label={`Ver kardex de ${i.nombre}`}
-                      className="rounded border px-2 py-1"
-                    >
-                      Kardex
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <KardexPanel key={accion.vez} abierto={abierto} insumo={accion.insumo} onCerrar={cerrar} />
       )}
     </section>
   )

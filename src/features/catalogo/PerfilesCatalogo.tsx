@@ -1,7 +1,20 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { mensajeDeError } from '@/lib/errores'
-import { aMonto, formatearUSD, sumar } from '@/lib/dinero'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Layers, Pencil, Plus } from 'lucide-react'
+import { toast } from 'sonner'
+import { AvisoReintentar } from '@/components/ui/aviso'
+import { BarraFiltros } from '@/components/ui/barra-filtros'
 import { Button } from '@/components/ui/button'
+import { Campo } from '@/components/ui/campo'
+import { Casilla } from '@/components/ui/casilla'
+import { DialogoFormulario } from '@/components/ui/dialogo-formulario'
+import { EmptyState } from '@/components/ui/empty-state'
+import { EstadoCarga } from '@/components/ui/estado-carga'
+import { Input } from '@/components/ui/input'
+import { Tabla, type ColumnaTabla } from '@/components/ui/tabla'
+import { aMonto, formatearUSD, sumar } from '@/lib/dinero'
+import { mensajeDeError } from '@/lib/errores'
+import { useFormularioDialogo } from '@/lib/formulario'
+import { contar } from '@/lib/utils'
 import { guardarPerfil, listarPerfiles, type PerfilExamen, type Servicio } from './api'
 
 interface Props {
@@ -13,10 +26,13 @@ interface Formulario {
   id: number | null
   nombre: string
   activo: boolean
-  seleccion: Set<number>
+  /** Identificadores en orden, para que marcar y desmarcar no cuente como cambio. */
+  seleccion: number[]
 }
 
-const CLASE_CAMPO = 'w-full rounded border px-3 py-2'
+const VACIO: Formulario = { id: null, nombre: '', activo: true, seleccion: [] }
+
+const enOrden = (ids: number[]) => [...ids].sort((a, b) => a - b)
 
 function totalPerfil(p: PerfilExamen): string {
   return formatearUSD(sumar(...p.servicios.filter((s) => s.activo).map((s) => aMonto(s.precio))))
@@ -26,11 +42,16 @@ function totalPerfil(p: PerfilExamen): string {
 export function PerfilesCatalogo({ servicios, esAdmin }: Props) {
   const [perfiles, setPerfiles] = useState<PerfilExamen[]>([])
   const [cargando, setCargando] = useState(true)
-  const [error, setError] = useState('')
-  const [form, setForm] = useState<Formulario | null>(null)
+  const [errorCarga, setErrorCarga] = useState('')
+  const [busqueda, setBusqueda] = useState('')
   const [filtro, setFiltro] = useState('')
+  const [errorNombre, setErrorNombre] = useState('')
+  const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [version, setVersion] = useState(0)
+  const form = useFormularioDialogo(VACIO)
+  const { seleccion } = form.valores
+  const recargar = useCallback(() => setVersion((v) => v + 1), [])
 
   useEffect(() => {
     let vigente = true
@@ -38,10 +59,10 @@ export function PerfilesCatalogo({ servicios, esAdmin }: Props) {
       .then((p) => {
         if (!vigente) return
         setPerfiles(p)
-        setError('')
+        setErrorCarga('')
       })
       .catch((e: unknown) => {
-        if (vigente) setError(mensajeDeError(e))
+        if (vigente) setErrorCarga(mensajeDeError(e))
       })
       .finally(() => {
         if (vigente) setCargando(false)
@@ -51,66 +72,67 @@ export function PerfilesCatalogo({ servicios, esAdmin }: Props) {
     }
   }, [version])
 
-  const visibles = esAdmin ? perfiles : perfiles.filter((p) => p.activo)
+  const q = busqueda.trim().toLowerCase()
+  const visibles = perfiles.filter(
+    (p) =>
+      (esAdmin || p.activo) &&
+      (!q ||
+        p.nombre.toLowerCase().includes(q) ||
+        p.servicios.some((s) => s.nombre.toLowerCase().includes(q))),
+  )
 
   // Un servicio desactivado solo se ofrece si ya está en el perfil (la BD no deja agregarlo).
   const opciones = useMemo(() => {
-    const q = filtro.trim().toLowerCase()
+    const t = filtro.trim().toLowerCase()
     return servicios.filter(
       (s) =>
-        (s.activo || form?.seleccion.has(s.id)) &&
-        (!q || s.nombre.toLowerCase().includes(q) || s.codigo.toLowerCase().includes(q)),
+        (s.activo || seleccion.includes(s.id)) &&
+        (!t || s.nombre.toLowerCase().includes(t) || s.codigo.toLowerCase().includes(t)),
     )
-  }, [servicios, filtro, form])
+  }, [servicios, filtro, seleccion])
 
-  function editar(p: PerfilExamen) {
+  function abrir(datos: Formulario) {
+    setErrorNombre('')
     setError('')
     setFiltro('')
-    setForm({
-      id: p.id,
-      nombre: p.nombre,
-      activo: p.activo,
-      seleccion: new Set(p.servicios.map((s) => s.id)),
-    })
+    form.abrir(datos)
   }
 
   function alternarServicio(id: number) {
-    setForm((f) => {
-      if (!f) return f
-      const seleccion = new Set(f.seleccion)
-      if (seleccion.has(id)) seleccion.delete(id)
-      else seleccion.add(id)
-      return { ...f, seleccion }
+    form.cambiar({
+      seleccion: seleccion.includes(id)
+        ? seleccion.filter((x) => x !== id)
+        : enOrden([...seleccion, id]),
     })
   }
 
-  async function guardar(e: FormEvent) {
-    e.preventDefault()
-    if (!form) return
-    const nombre = form.nombre.trim()
+  async function guardar() {
+    const nombre = form.valores.nombre.trim()
+    setErrorNombre('')
+    setError('')
     if (nombre === '' || nombre.length > 80) {
-      setError('El nombre del perfil es obligatorio y admite hasta 80 caracteres.')
+      setErrorNombre('El nombre del perfil es obligatorio y admite hasta 80 caracteres.')
       return
     }
-    if (form.seleccion.size === 0) {
+    if (seleccion.length === 0) {
       setError('Elija al menos un servicio para el perfil.')
       return
     }
-    if (form.seleccion.size > 50) {
+    if (seleccion.length > 50) {
       setError('Un perfil admite hasta 50 servicios.')
       return
     }
     setGuardando(true)
-    setError('')
     try {
       await guardarPerfil({
-        id: form.id,
+        id: form.valores.id,
         nombre,
-        activo: form.activo,
-        servicios: [...form.seleccion],
+        activo: form.valores.activo,
+        servicios: seleccion,
       })
-      setForm(null)
-      setVersion((v) => v + 1)
+      form.cerrar()
+      toast.success('Perfil guardado.')
+      recargar()
     } catch (err) {
       setError(mensajeDeError(err))
     } finally {
@@ -118,11 +140,33 @@ export function PerfilesCatalogo({ servicios, esAdmin }: Props) {
     }
   }
 
+  const columnas: ColumnaTabla<PerfilExamen>[] = [
+    {
+      clave: 'nombre',
+      titulo: 'Perfil',
+      className: 'font-medium',
+      celda: (p) => p.nombre,
+    },
+    {
+      clave: 'servicios',
+      titulo: 'Servicios',
+      celda: (p) => p.servicios.map((s) => s.nombre).join(', ') || '—',
+    },
+    { clave: 'total', titulo: 'Total', numerica: true, celda: totalPerfil },
+  ]
+  if (esAdmin) {
+    columnas.push({
+      clave: 'estado',
+      titulo: 'Estado',
+      celda: (p) => (p.activo ? 'Activo' : 'Inactivo'),
+    })
+  }
+
   return (
-    <section aria-labelledby="titulo-perfiles" className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 id="titulo-perfiles" className="text-xl font-semibold">
+    <section aria-labelledby="titulo-perfiles" className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="titulo-perfiles" className="text-lg font-semibold">
             Perfiles de laboratorio
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -130,153 +174,144 @@ export function PerfilesCatalogo({ servicios, esAdmin }: Props) {
           </p>
         </div>
         {esAdmin && (
-          <Button
-            type="button"
-            onClick={() => {
-              setError('')
-              setFiltro('')
-              setForm({ id: null, nombre: '', activo: true, seleccion: new Set() })
-            }}
-          >
+          <Button onClick={() => abrir(VACIO)}>
+            <Plus aria-hidden />
             Nuevo perfil
           </Button>
         )}
       </div>
 
-      {error && (
-        <p
-          role="alert"
-          className="rounded border border-destructive/40 bg-error p-3 text-sm text-error-fg"
-        >
-          {error}
-        </p>
-      )}
+      {errorCarga && <AvisoReintentar alReintentar={recargar}>{errorCarga}</AvisoReintentar>}
 
-      {esAdmin && form && (
-        <form
-          onSubmit={(e) => void guardar(e)}
-          aria-label={form.id === null ? 'Nuevo perfil' : 'Editar perfil'}
-          className="grid max-w-xl gap-3 rounded-lg border bg-surface p-4"
-        >
-          <h3 className="font-semibold">{form.id === null ? 'Nuevo perfil' : 'Editar perfil'}</h3>
-          <label className="space-y-1 text-sm font-medium">
-            Nombre del perfil
-            <input
-              required
-              maxLength={80}
-              value={form.nombre}
-              onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-              className={CLASE_CAMPO}
-            />
-          </label>
-          <label className="flex items-center gap-2 text-sm font-medium">
-            <input
-              type="checkbox"
-              checked={form.activo}
-              onChange={(e) => setForm({ ...form, activo: e.target.checked })}
-            />
-            Activo (se ofrece en Recepción)
-          </label>
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">
-              Servicios del perfil ({form.seleccion.size})
-            </legend>
-            <input
-              type="search"
-              aria-label="Buscar servicio para el perfil"
-              placeholder="Buscar por nombre o código"
-              value={filtro}
-              onChange={(e) => setFiltro(e.target.value)}
-              className={CLASE_CAMPO}
-            />
-            <ul className="max-h-60 divide-y overflow-y-auto rounded border">
-              {opciones.length === 0 && (
-                <li className="p-2 text-sm text-muted-foreground">
-                  No hay servicios que coincidan.
-                </li>
-              )}
-              {opciones.map((s) => (
-                <li key={s.id}>
-                  <label className="flex items-center gap-2 px-3 py-1.5 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={form.seleccion.has(s.id)}
-                      onChange={() => alternarServicio(s.id)}
-                    />
-                    <span className="font-mono text-xs">{s.codigo}</span>
-                    <span className="flex-1">
-                      {s.nombre}
-                      {!s.activo && ' (desactivado)'}
-                    </span>
-                    <span>{formatearUSD(aMonto(s.precio))}</span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          </fieldset>
-          <div className="flex gap-2">
-            <Button type="submit" disabled={guardando}>
-              {guardando ? 'Guardando…' : 'Guardar perfil'}
-            </Button>
-            <Button type="button" variant="contorno" onClick={() => setForm(null)}>
-              Cancelar
-            </Button>
-          </div>
-        </form>
-      )}
+      <BarraFiltros
+        etiqueta="Filtrar perfiles"
+        busqueda={{
+          etiqueta: 'Buscar perfil',
+          valor: busqueda,
+          alCambiar: setBusqueda,
+          placeholder: 'Perfil o servicio',
+        }}
+        activos={busqueda !== ''}
+        alLimpiar={() => setBusqueda('')}
+        resultados={cargando ? undefined : contar(visibles.length, 'perfil', 'perfiles')}
+      />
 
       {cargando ? (
-        <p role="status">Cargando perfiles…</p>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border bg-surface">
-          <table className="w-full text-left text-sm">
-            <caption className="sr-only">Perfiles de laboratorio</caption>
-            <thead className="border-b bg-muted">
-              <tr>
-                <th className="p-2">Perfil</th>
-                <th className="p-2">Servicios</th>
-                <th className="p-2 text-right">Total</th>
-                {esAdmin && <th className="p-2">Estado</th>}
-                {esAdmin && (
-                  <th className="p-2">
-                    <span className="sr-only">Acciones</span>
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {visibles.length === 0 && (
-                <tr>
-                  <td colSpan={esAdmin ? 5 : 3} className="p-3 text-muted-foreground">
-                    No hay perfiles.
-                  </td>
-                </tr>
-              )}
-              {visibles.map((p) => (
-                <tr key={p.id} className="border-b last:border-0">
-                  <td className="p-2 font-medium">{p.nombre}</td>
-                  <td className="p-2">{p.servicios.map((s) => s.nombre).join(', ')}</td>
-                  <td className="p-2 text-right">{totalPerfil(p)}</td>
-                  {esAdmin && <td className="p-2">{p.activo ? 'Activo' : 'Inactivo'}</td>}
-                  {esAdmin && (
-                    <td className="p-2 text-right">
-                      <Button
-                        type="button"
-                        variant="contorno"
-                        size="sm"
-                        aria-label={`Editar perfil ${p.nombre}`}
-                        onClick={() => editar(p)}
-                      >
-                        Editar
-                      </Button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <EstadoCarga etiqueta="Cargando perfiles…" />
+      ) : errorCarga && perfiles.length === 0 ? null : (
+        <Tabla
+          titulo="Perfiles de laboratorio"
+          tarjetas
+          columnas={columnas}
+          filas={visibles}
+          claveFila={(p) => p.id}
+          acciones={
+            esAdmin
+              ? (p) => (
+                  <Button
+                    variant="contorno"
+                    size="sm"
+                    aria-label={`Editar perfil ${p.nombre}`}
+                    onClick={() =>
+                      abrir({
+                        id: p.id,
+                        nombre: p.nombre,
+                        activo: p.activo,
+                        seleccion: enOrden(p.servicios.map((s) => s.id)),
+                      })
+                    }
+                  >
+                    <Pencil aria-hidden />
+                    Editar
+                  </Button>
+                )
+              : undefined
+          }
+          vacio={
+            q ? (
+              <EmptyState
+                titulo="Ningún perfil coincide"
+                descripcion="Pruebe con otro perfil o servicio."
+                accion={
+                  <Button variant="contorno" onClick={() => setBusqueda('')}>
+                    Limpiar filtros
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                icono={<Layers aria-hidden />}
+                titulo="No hay perfiles"
+                descripcion={
+                  esAdmin
+                    ? 'Agrupe los exámenes que se piden juntos con «Nuevo perfil».'
+                    : 'Pida al administrador que cree los perfiles.'
+                }
+              />
+            )
+          }
+        />
       )}
+
+      <DialogoFormulario
+        abierto={form.abierto}
+        alCerrar={form.cerrar}
+        titulo={form.valores.id === null ? 'Nuevo perfil' : 'Editar perfil'}
+        conCambios={form.conCambios}
+        guardando={guardando}
+        error={error}
+        guardar="Guardar perfil"
+        alEnviar={() => void guardar()}
+      >
+        <Campo etiqueta="Nombre del perfil" error={errorNombre}>
+          {(c) => (
+            <Input
+              {...c}
+              required
+              maxLength={80}
+              value={form.valores.nombre}
+              onChange={(e) => form.cambiar({ nombre: e.target.value })}
+            />
+          )}
+        </Campo>
+        <Casilla
+          checked={form.valores.activo}
+          onChange={(e) => form.cambiar({ activo: e.target.checked })}
+        >
+          Activo (se ofrece en Recepción)
+        </Casilla>
+        <fieldset className="min-w-0 space-y-2">
+          <legend className="text-sm font-medium">Servicios del perfil ({seleccion.length})</legend>
+          <Input
+            type="search"
+            aria-label="Buscar servicio para el perfil"
+            placeholder="Buscar por nombre o código"
+            value={filtro}
+            onChange={(e) => setFiltro(e.target.value)}
+          />
+          <ul className="max-h-60 divide-y overflow-y-auto rounded-md border">
+            {opciones.length === 0 && (
+              <li className="p-3 text-sm text-muted-foreground">No hay servicios que coincidan.</li>
+            )}
+            {opciones.map((s) => (
+              <li key={s.id}>
+                <Casilla
+                  className="px-3 py-1.5"
+                  checked={seleccion.includes(s.id)}
+                  onChange={() => alternarServicio(s.id)}
+                >
+                  <span className="shrink-0 font-mono text-xs max-sm:hidden">{s.codigo}</span>
+                  <span className="min-w-0 flex-1 break-words">
+                    {s.nombre}
+                    {!s.activo && ' (desactivado)'}
+                  </span>
+                  <span className="tabular-nums">{formatearUSD(aMonto(s.precio))}</span>
+                </Casilla>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      </DialogoFormulario>
     </section>
   )
 }

@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { Button } from './button'
 
 export type TipoAviso = 'info' | 'exito' | 'atencion' | 'error'
 
@@ -63,5 +64,27 @@ export function Aviso({
       </div>
       {accion}
     </div>
+  )
+}
+
+/** No se pudo cargar: qué pasó y «Reintentar». Lo que ya estaba en pantalla se queda. */
+export function AvisoReintentar({
+  children,
+  alReintentar,
+}: {
+  children: ReactNode
+  alReintentar: () => void
+}) {
+  return (
+    <Aviso
+      tipo="error"
+      accion={
+        <Button variant="contorno" size="sm" onClick={alReintentar}>
+          Reintentar
+        </Button>
+      }
+    >
+      {children}
+    </Aviso>
   )
 }

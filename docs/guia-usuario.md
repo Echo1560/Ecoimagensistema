@@ -45,6 +45,8 @@ El sistema se ve en **tema claro** (fondo blanco, para el día) o en **tema noch
 
 Los avisos breves, como «Guardado», salen **abajo a la izquierda** y se cierran solos. Los errores se quedan en la pantalla.
 
+**Formularios y listas (Inventario, Catálogo, Médicos, Proveedores, Recetas y Plantillas).** Crear y editar se abre en una ventana encima de la lista. Si ya escribió algo y la cierra (**Esc**, **Cancelar** o un clic fuera), el sistema pregunta antes de descartarlo. **Desactivar** se hace al momento y el aviso ofrece **Deshacer** durante 8 segundos; después puede usar **Activar**.
+
 **Aviso de respaldos (Administrador y Dueño, instalación local).** Si el último respaldo falló, Inicio muestra un aviso rojo; si falta un respaldo correcto reciente (26 horas el diario, 8 días el semanal), uno ámbar. Ambos llevan un enlace a la [guía de respaldos](respaldos.md). En la demo en la nube dice «No aplica».
 
 ![Inicio en tema claro](capturas/inicio-claro.png)
@@ -209,6 +211,7 @@ Menú **Inventario**: cada insumo tiene un **semáforo** (verde: bien; amarillo:
 
 - **Ingresar**: cuando llega mercadería (lote, vencimiento, cantidad, costo).
 - **Salida**: para mermas o usos fuera de receta, con motivo.
+- **Kardex**: todos los movimientos del insumo, por lote, y **Exportar a Excel**. El Administrador y el Dueño lo abren con **⋯** → **Ver kardex**.
 - El consumo normal se descuenta **solo** al iniciar cada estudio, según su receta; se usa primero el lote que vence antes.
 
 ---
@@ -217,7 +220,7 @@ Menú **Inventario**: cada insumo tiene un **semáforo** (verde: bien; amarillo:
 
 ### Médicos solicitantes y reporte por médico
 
-Menú **Médicos** (grupo Configuración; Administrador y Dueño): lista del catálogo con buscador, **Nuevo médico**, **Editar** y **Desactivar** (no se borra: sus órdenes se conservan). Si dos médicos son la misma persona, pulse **Fusionar** en el duplicado, elija el médico que se conserva y escriba el motivo: las órdenes pasan al elegido y queda en la auditoría.
+Menú **Médicos** (grupo Configuración; Administrador y Dueño): lista del catálogo con buscador, **Nuevo médico**, **Editar** y **Desactivar** (no se borra: sus órdenes se conservan). Si dos médicos son la misma persona, pulse **⋯** → **Fusionar con otro médico** en el duplicado, elija el médico que se conserva y escriba el motivo: las órdenes pasan al elegido y queda en la auditoría.
 
 Menú **Reporte por médico**: elija el rango de fechas y verá, por médico, las órdenes, los estudios por área y los ingresos cobrados (misma regla de reparto del Panel; las órdenes anuladas no cuentan). Las órdenes sin médico salen en **Sin médico**. Pulse el título de una columna para ordenar.
 
@@ -252,7 +255,7 @@ Menú **Configuración → Plantillas de informe** (Administrador y Dueño). Cad
 
 Menú **Catálogo** → **Nuevo servicio**: código, nombre, área y precio. Un cambio de precio **no** altera las órdenes ya cobradas.
 
-**Perfiles de laboratorio** (misma pantalla, debajo de la lista): agrupan servicios para elegirlos de un clic en Recepción. Administrador y Dueño usan **Nuevo perfil** o **Editar**: nombre, activo y los servicios que incluye (de cualquier área). El perfil no tiene precio propio ni descuento: cada servicio conserva su precio y el total es la suma. Recepción solo los consulta.
+**Perfiles de laboratorio** (segunda pestaña de la misma pantalla): agrupan servicios para elegirlos de un clic en Recepción. Administrador y Dueño usan **Nuevo perfil** o **Editar**: nombre, activo y los servicios que incluye (de cualquier área). El perfil no tiene precio propio ni descuento: cada servicio conserva su precio y el total es la suma. Recepción solo los consulta.
 
 ### Valores críticos de laboratorio
 
@@ -261,9 +264,9 @@ Menú **Catálogo** → **Nuevo servicio**: código, nombre, área y precio. Un 
 
 ### Alertas, proveedores y recetas
 
-- **Alertas**: lotes por vencer, insumos bajo el mínimo y la **lista de reposición** (se puede imprimir).
-- **Proveedores**: **Nuevo proveedor**.
-- **Recetas**: qué insumos gasta cada servicio. Elija el servicio, **Agregar a la receta** y **Guardar**.
+- **Alertas**: lotes por vencer, insumos bajo el mínimo y la **lista de reposición**. **Imprimir lista** saca siempre la lista completa, aunque haya una búsqueda en la pantalla.
+- **Proveedores**: **Nuevo proveedor**, **Editar** y **Desactivar**.
+- **Recetas**: qué insumos gasta cada servicio. Elija el servicio y pulse **Agregar insumo**; para corregir una cantidad, **Editar**.
 
 ### Egresos e ingresos
 
