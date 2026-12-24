@@ -56,6 +56,23 @@ export function listarEstudiosTrabajo(): Promise<EstudioTrabajo[]> {
 }
 
 /** Firma el estudio (Técnico con registro profesional) y lo pasa a COMPLETADO. */
-export async function validarEstudio(estudioId: number): Promise<void> {
-  await llamarRpc('validar_estudio', { p_estudio_id: estudioId })
+export async function validarEstudio(estudioId: number, aviso?: AvisoCritico): Promise<void> {
+  await llamarRpc('validar_estudio', { p_estudio_id: estudioId, ...argsAviso(aviso) })
+}
+
+/** A quién se avisó de los valores críticos (obligatorio para validar si los hay). */
+export interface AvisoCritico {
+  notificadoA: string
+  medio: string
+  /** ISO; sin hora, el servidor usa «ahora». */
+  notificadoAt?: string
+}
+
+export function argsAviso(aviso?: AvisoCritico) {
+  if (!aviso) return {}
+  return {
+    p_notificado_a: aviso.notificadoA,
+    p_medio: aviso.medio,
+    ...(aviso.notificadoAt ? { p_notificado_at: aviso.notificadoAt } : {}),
+  }
 }

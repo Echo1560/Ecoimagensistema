@@ -60,6 +60,8 @@ export interface DatosOrden {
   servicios: number[]
   origen: 'VENTANILLA' | 'EXTERNA'
   medico: string
+  /** Médico del catálogo (TITA-242); sin id, el texto se enlaza o crea en la BD. */
+  medicoId?: number | null
   /** Ruta ya subida a Storage (ver `subirAdjunto`). */
   adjunto: string | null
   /** Token de `autorizarDescuento`; la orden nace con el descuento aplicado. */
@@ -71,7 +73,8 @@ export async function crearOrden(d: DatosOrden): Promise<OrdenCreada> {
     p_paciente_id: d.pacienteId,
     p_servicios: d.servicios,
     p_origen: d.origen,
-    p_medico_solicitante: d.medico.trim() || undefined,
+    p_medico_solicitante: d.medicoId ? undefined : d.medico.trim() || undefined,
+    p_medico_id: d.medicoId ?? undefined,
     p_adjunto_orden: d.adjunto ?? undefined,
     p_autorizacion_descuento: d.autorizacionDescuento ?? undefined,
   })) as unknown as OrdenCreada

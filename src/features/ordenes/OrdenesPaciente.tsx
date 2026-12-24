@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { esCero, formatearUSD, sumar } from '@/lib/dinero'
 import { mensajeDeError } from '@/lib/errores'
+import { formatearFecha, formatearFechaHora } from '@/lib/fechas'
 import {
   anularOrden,
   consumoOrden,
@@ -12,6 +13,9 @@ import {
 import { ArchivosEstudio } from '@/features/estudios/ArchivosEstudio'
 import { ImprimirOrden } from './ImprimirOrden'
 import { EnviarWhatsApp } from './EnviarWhatsApp'
+import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
 
 const MAX_MOTIVO = 300
 
@@ -28,14 +32,6 @@ const ETIQUETA_ESTUDIO: Record<string, string> = {
   COMPLETADO: 'Completado',
   ENTREGADO: 'Entregado',
   ANULADO: 'Anulado',
-}
-
-function fechaHora(iso: string): string {
-  return new Date(iso).toLocaleString('es-EC', {
-    timeZone: 'America/Guayaquil',
-    dateStyle: 'short',
-    timeStyle: 'short',
-  })
 }
 
 function resumenDevolucion(r: ResultadoAnulacion): string {
@@ -120,37 +116,49 @@ export function OrdenesPaciente({
     <section aria-label="Órdenes del paciente" className="space-y-3">
       <h3 className="text-lg font-semibold">Órdenes</h3>
       {aviso && (
-        <p role="status" className="rounded border border-emerald-300 bg-emerald-50 p-2 text-sm">
+        <p
+          role="status"
+          className="rounded border border-estado-completado-fg/40 bg-estado-completado p-2 text-sm"
+        >
           {aviso}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-error-fg">
           {error}
         </p>
       )}
-      {ordenes === null && !error && <p className="text-sm text-slate-600">Cargando órdenes…</p>}
+      {ordenes === null && !error && (
+        <div role="status" className="space-y-2">
+          <span className="sr-only">Cargando órdenes…</span>
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </div>
+      )}
       {ordenes?.length === 0 && (
-        <p className="text-sm text-slate-600">El paciente no tiene órdenes.</p>
+        <EmptyState
+          titulo="El paciente no tiene órdenes."
+          descripcion="Crea una con «Nueva orden» desde la ficha."
+        />
       )}
       <ul className="space-y-2">
         {ordenes?.map((o) => (
           <li
             key={o.orden_id}
             aria-label={`Orden ${o.codigo}`}
-            className={`rounded border p-3 text-sm ${o.estado_pago === 'ANULADO' ? 'bg-slate-50 text-slate-600' : ''}`}
+            className={`rounded-md border p-3 text-sm ${o.estado_pago === 'ANULADO' ? 'bg-muted text-muted-foreground' : ''}`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium">
-                {o.codigo} · {o.fecha} · {formatearUSD(o.total)}
+                {o.codigo} · {formatearFecha(o.fecha)} · {formatearUSD(o.total)}
               </span>
               <span
                 className={`rounded px-2 py-0.5 text-xs font-medium ${
                   o.estado_pago === 'ANULADO'
-                    ? 'bg-red-100 text-red-800'
+                    ? 'bg-error text-error-fg'
                     : o.estado_pago === 'PAGADO'
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-amber-100 text-amber-800'
+                      ? 'bg-estado-completado text-estado-completado-fg'
+                      : 'bg-estado-validar text-estado-validar-fg'
                 }`}
               >
                 {ETIQUETA_ESTADO[o.estado_pago] ?? o.estado_pago}
@@ -177,38 +185,38 @@ export function OrdenesPaciente({
             )}
             {o.anulacion && (
               <p className="mt-1">
-                Anulada el {fechaHora(o.anulacion.anulado_at)} por{' '}
+                Anulada el {formatearFechaHora(o.anulacion.anulado_at)} por{' '}
                 {o.anulacion.anulado_por ?? 'el sistema'}. Motivo: {o.anulacion.motivo}
                 {!esCero(o.devuelto) && ` · Devuelto: ${formatearUSD(o.devuelto)}`}
               </p>
             )}
             {o.estado_pago !== 'ANULADO' && (
-              <div className="mt-2">
+              <div className="mt-2 flex flex-wrap items-start gap-2">
                 <ImprimirOrden ordenId={o.orden_id} conRecibo={o.recibo !== null} />
+                {telefono !== undefined && (
+                  <EnviarWhatsApp
+                    ordenId={o.orden_id}
+                    telefono={telefono}
+                    conResultados={o.estudios.some((e) =>
+                      ['COMPLETADO', 'ENTREGADO'].includes(e.estado),
+                    )}
+                  />
+                )}
+                {anulando?.orden_id !== o.orden_id && (
+                  <Button
+                    variant="contorno"
+                    size="sm"
+                    className="border-error-fg/40 text-error-fg hover:bg-error"
+                    type="button"
+                    onClick={() => {
+                      setAviso('')
+                      setAnulando(o)
+                    }}
+                  >
+                    Anular
+                  </Button>
+                )}
               </div>
-            )}
-            {o.estado_pago !== 'ANULADO' && telefono !== undefined && (
-              <div className="mt-2">
-                <EnviarWhatsApp
-                  ordenId={o.orden_id}
-                  telefono={telefono}
-                  conResultados={o.estudios.some((e) =>
-                    ['COMPLETADO', 'ENTREGADO'].includes(e.estado),
-                  )}
-                />
-              </div>
-            )}
-            {o.estado_pago !== 'ANULADO' && anulando?.orden_id !== o.orden_id && (
-              <button
-                type="button"
-                onClick={() => {
-                  setAviso('')
-                  setAnulando(o)
-                }}
-                className="mt-2 rounded border border-red-300 px-3 py-1 text-sm font-medium text-red-700 hover:bg-red-50"
-              >
-                Anular
-              </button>
             )}
             {anulando?.orden_id === o.orden_id && (
               <FormAnular orden={o} onAnulada={anulada} onCancelar={() => setAnulando(null)} />
@@ -300,9 +308,9 @@ function FormAnular({
     <form
       onSubmit={confirmar}
       aria-label={`Anular orden ${orden.codigo}`}
-      className="mt-2 space-y-2 rounded border border-red-300 bg-red-50 p-3"
+      className="mt-2 space-y-2 rounded border border-error-fg/40 bg-error p-3"
     >
-      <p className="font-medium text-red-800">
+      <p className="font-medium text-error-fg">
         ¿Anular la orden {orden.codigo}? Esta acción no se puede deshacer.
         {!esCero(orden.pagado) &&
           ` Se registrará la devolución de ${formatearUSD(orden.pagado)} en su caja.`}
@@ -316,7 +324,7 @@ function FormAnular({
           rows={2}
           required
           autoFocus
-          className="mt-1 block w-full rounded border bg-white p-2"
+          className="mt-1 block w-full rounded border bg-surface p-2"
         />
       </label>
       {consumo.length > 0 && (
@@ -345,43 +353,41 @@ function FormAnular({
         </fieldset>
       )}
       {hayIniciados && estadoConsumo === 'cargando' && (
-        <p role="status" className="text-sm text-slate-700">
+        <p role="status" className="text-sm text-foreground">
           Cargando los insumos consumidos…
         </p>
       )}
       {hayIniciados && estadoConsumo === 'error' && (
-        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700">
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-error-fg">
           <span>No se pudieron cargar los insumos consumidos: {errorConsumo}</span>
-          <button
+          <Button
+            variant="contorno"
+            size="sm"
+            className="border-error-fg/40 text-error-fg hover:bg-error"
             type="button"
             onClick={reintentarConsumo}
-            className="rounded border border-red-300 bg-white px-2 py-0.5 font-medium hover:bg-red-100"
           >
             Reintentar
-          </button>
+          </Button>
         </div>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-error-fg">
           {error}
         </p>
       )}
       <div className="flex gap-2">
-        <button
+        <Button
+          variant="peligro"
+          size="sm"
           type="submit"
           disabled={enviando || !motivoLimpio || consumoPendiente}
-          className="rounded bg-red-700 px-3 py-1 text-sm font-medium text-white disabled:opacity-50"
         >
           {enviando ? 'Anulando…' : 'Confirmar anulación'}
-        </button>
-        <button
-          type="button"
-          onClick={onCancelar}
-          disabled={enviando}
-          className="rounded border px-3 py-1 text-sm font-medium hover:bg-slate-100"
-        >
+        </Button>
+        <Button variant="contorno" size="sm" type="button" onClick={onCancelar} disabled={enviando}>
           Cancelar
-        </button>
+        </Button>
       </div>
     </form>
   )
