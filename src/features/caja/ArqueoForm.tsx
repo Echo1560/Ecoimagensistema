@@ -12,6 +12,8 @@ import {
   subtotal,
   totalContado,
 } from './conteo'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 
 const MAX_OBS = 300
 
@@ -48,11 +50,15 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
 
   if (!cuadre) {
     return error ? (
-      <p role="alert" className="rounded bg-red-50 p-3 text-red-800">
+      <p role="alert" className="rounded bg-error p-3 text-error-fg">
         {error}
       </p>
     ) : (
-      <p>Cargando caja…</p>
+      <div role="status" className="space-y-2">
+        <span className="sr-only">Cargando caja…</span>
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+      </div>
     )
   }
 
@@ -65,10 +71,10 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
       : `${res === 'FALTANTE' ? 'Faltante' : 'Sobrante'} de ${formatearUSD(dif.replace('-', ''))}`
   const claseDif =
     res === 'CUADRA'
-      ? 'bg-green-50 text-green-800'
+      ? 'bg-estado-completado text-estado-completado-fg'
       : res === 'FALTANTE'
-        ? 'bg-red-50 text-red-800'
-        : 'bg-amber-50 text-amber-900'
+        ? 'bg-error text-error-fg'
+        : 'bg-estado-validar text-estado-validar-fg'
 
   // Vuelve a pedir el cuadre: pudo entrar un cobro desde que se abrió la pantalla.
   async function pedirConfirmacion() {
@@ -102,16 +108,16 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
     <div className="mx-auto grid max-w-4xl gap-4 md:grid-cols-2">
       <form
         aria-label="Arqueo de caja"
-        className="space-y-3 rounded border bg-white p-4"
+        className="space-y-3 rounded border bg-surface p-4"
         onSubmit={(ev) => ev.preventDefault()}
       >
         <h2 className="text-lg font-semibold">Contar el efectivo</h2>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           Escriba cuántos billetes y monedas hay de cada valor. Lo que no tenga, déjelo vacío.
         </p>
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-slate-600">
+            <tr className="text-left text-muted-foreground">
               <th className="py-1">Denominación</th>
               <th className="py-1">Cantidad</th>
               <th className="py-1 text-right">Subtotal</th>
@@ -134,7 +140,7 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
                       value={textos[k] ?? ''}
                       onChange={(ev) => setTextos((t) => ({ ...t, [k]: ev.target.value }))}
                       aria-invalid={malo}
-                      className={`w-24 rounded border px-2 py-1 ${malo ? 'border-red-500' : ''}`}
+                      className={`w-24 rounded border px-2 py-1 ${malo ? 'border-destructive' : ''}`}
                     />
                   </td>
                   <td className="py-1 text-right tabular-nums">
@@ -146,7 +152,7 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
           </tbody>
         </table>
         {invalido && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-error-fg">
             Use solo números enteros (0 a 100000) en las cantidades.
           </p>
         )}
@@ -165,8 +171,11 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
         </div>
       </form>
 
-      <div className="space-y-3 md:sticky md:top-4 md:self-start">
-        <section aria-label="Resumen del cuadre" className="space-y-2 rounded border bg-white p-4">
+      <div className="space-y-3 md:sticky md:top-[calc(var(--alto-barra)+1rem)] md:self-start">
+        <section
+          aria-label="Resumen del cuadre"
+          className="space-y-2 rounded border bg-surface p-4"
+        >
           <h2 className="text-lg font-semibold">Cuadre</h2>
           <dl className="space-y-1 text-sm">
             <Linea t="Fondo inicial" v={cuadre.fondo_inicial} />
@@ -180,24 +189,24 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
           <p role="status" className={`rounded p-3 text-center text-lg font-bold ${claseDif}`}>
             {textoDif}
           </p>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-muted-foreground">
             Transferencias cobradas: {formatearUSD(cuadre.pagos_transferencia)} (no entran en el
             efectivo).
           </p>
         </section>
         {error && (
-          <p role="alert" className="rounded bg-red-50 p-3 text-red-800">
+          <p role="alert" className="rounded bg-error p-3 text-error-fg">
             {error}
           </p>
         )}
-        <button
+        <Button
+          className="w-full"
           type="button"
           disabled={invalido || verificando}
           onClick={() => void pedirConfirmacion()}
-          className="w-full rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-50"
         >
           Cerrar caja
-        </button>
+        </Button>
       </div>
 
       {confirmando && (
@@ -205,9 +214,12 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
           role="dialog"
           aria-modal="true"
           aria-labelledby="titulo-confirmar-cierre"
-          className="fixed inset-0 z-10 flex items-center justify-center bg-black/40 p-4"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && !cerrando) setConfirmando(false)
+          }}
+          className="fixed inset-0 z-dialogo flex items-center justify-center bg-foreground/40 p-4"
         >
-          <div className="w-full max-w-md space-y-3 rounded bg-white p-4 shadow-lg">
+          <div className="w-full max-w-md space-y-3 rounded bg-surface p-4 shadow-lg">
             <h2 id="titulo-confirmar-cierre" className="text-lg font-semibold">
               ¿Cerrar la caja{cuadre.cajero ? ` de ${cuadre.cajero}` : ''}?
             </h2>
@@ -215,28 +227,23 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
               Contó {formatearUSD(contado)} y se esperaban {formatearUSD(cuadre.efectivo_esperado)}:{' '}
               <strong>{textoDif.toLowerCase()}</strong>.
             </p>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted-foreground">
               Al cerrar ya no se podrán registrar cobros ni cambios en esta caja. Solo el
               administrador puede reabrirla.
             </p>
             <div className="flex justify-end gap-2">
-              <button
+              <Button
+                variant="contorno"
                 type="button"
                 autoFocus
                 disabled={cerrando}
                 onClick={() => setConfirmando(false)}
-                className="rounded border px-4 py-2 hover:bg-slate-100"
               >
                 Volver a contar
-              </button>
-              <button
-                type="button"
-                disabled={cerrando}
-                onClick={() => void cerrar()}
-                className="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-50"
-              >
+              </Button>
+              <Button type="button" disabled={cerrando} onClick={() => void cerrar()}>
                 {cerrando ? 'Cerrando…' : 'Sí, cerrar caja'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

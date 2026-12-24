@@ -2,7 +2,9 @@ import type { ComponentProps } from 'react'
 import * as SelectPrimitive from '@radix-ui/react-select'
 import { Check, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useCapaDesplegable } from './capa'
 import { campoBase } from './input'
+import { MOV_DESPLEGABLE } from './movimiento'
 
 export const Select = SelectPrimitive.Root
 export const SelectValue = SelectPrimitive.Value
@@ -36,12 +38,15 @@ export function SelectContent({
   position = 'popper',
   ...props
 }: ComponentProps<typeof SelectPrimitive.Content>) {
+  const capa = useCapaDesplegable()
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
         position={position}
         className={cn(
-          'relative z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-md border bg-surface text-surface-foreground shadow-md data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-150',
+          'relative max-h-72 min-w-[8rem] overflow-hidden rounded-md border bg-surface text-surface-foreground shadow-md',
+          capa,
+          MOV_DESPLEGABLE,
           position === 'popper' && 'w-[var(--radix-select-trigger-width)]',
           className,
         )}
