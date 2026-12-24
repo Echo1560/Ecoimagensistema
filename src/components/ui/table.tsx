@@ -17,7 +17,10 @@ export function TableBody({ className, ...props }: ComponentProps<'tbody'>) {
 export function TableRow({ className, ...props }: ComponentProps<'tr'>) {
   return (
     <tr
-      className={cn('border-b transition-colors duration-150 hover:bg-muted/50', className)}
+      className={cn(
+        'border-b transition-colors duration-rapido ease-estandar hover:bg-muted/50',
+        className,
+      )}
       {...props}
     />
   )
@@ -27,7 +30,7 @@ export function TableHead({ className, ...props }: ComponentProps<'th'>) {
     <th
       scope="col"
       className={cn(
-        'h-10 px-3 text-left align-middle font-semibold text-muted-foreground',
+        'h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground',
         className,
       )}
       {...props}
