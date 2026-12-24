@@ -154,7 +154,7 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
                       onChange={(ev) => setTextos((t) => ({ ...t, [k]: ev.target.value }))}
                       aria-invalid={malo || undefined}
                       aria-describedby={malo ? 'cantidad-invalida' : undefined}
-                      className="w-24 tabular-nums"
+                      className="w-24 tabular-nums max-md:scroll-mt-20"
                     />
                   </td>
                   <td className="py-0.5 text-right whitespace-nowrap tabular-nums">

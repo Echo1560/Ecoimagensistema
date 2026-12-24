@@ -149,10 +149,18 @@ function nombrePaciente(t: TurnoDia) {
   return `${t.paciente_apellidos} ${t.paciente_nombres}`
 }
 
-/** Código, hora y espera, siempre en una línea. */
-function LineaTurno({ t, ahora }: { t: TurnoDia; ahora: number }) {
+/**
+ * Código, hora y espera en una línea; ninguno se parte. En una tarjeta estrecha, la espera baja
+ * entera a la línea siguiente.
+ */
+function LineaTurno({ t, ahora, enTarjeta }: { t: TurnoDia; ahora: number; enTarjeta?: boolean }) {
   return (
-    <span className="flex items-center gap-2 whitespace-nowrap">
+    <span
+      className={cn(
+        'flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap',
+        !enTarjeta && 'sm:flex-nowrap',
+      )}
+    >
       <CodigoTurno turno={t.turno} area={t.area} />
       <span className="text-muted-foreground tabular-nums">{horaTurno(t.hora)}</span>
       <EsperaTurno t={t} ahora={ahora} />
@@ -209,6 +217,12 @@ function Contador({
 
 /** En tarjeta, la primera línea no lleva el nombre de la columna: ocupa todo el ancho. */
 const SIN_ROTULO = 'max-sm:[&>span:first-child]:hidden'
+
+/**
+ * Entre 1024 y 1280 px, un turno con todo a la vista («Volver a llamar» y «Entregar resultado») no
+ * cabe: la tabla se desplaza en su caja, y por eso ahí la cabecera no puede ser fija.
+ */
+const CAJA_ESTRECHA = 'lg:max-xl:overflow-x-auto! lg:max-xl:[&_th]:static!'
 
 function Lista({
   turnos,
@@ -268,6 +282,7 @@ function Lista({
       claseFila={(t) => (t.id === destello ? 'animate-resaltar' : undefined)}
       acciones={(t) => <AccionesTurno t={t} onLlamar={onLlamar} />}
       tarjetas
+      className={CAJA_ESTRECHA}
       vacio={
         hayFiltros ? (
           <EmptyState
@@ -315,7 +330,7 @@ function TarjetaCola({
       data-siguiente={siguiente ? 'true' : undefined}
     >
       {siguiente && <p className="mb-1 text-xs font-medium text-primary">Siguiente</p>}
-      <LineaTurno t={t} ahora={ahora} />
+      <LineaTurno t={t} ahora={ahora} enTarjeta />
       <p className="mt-1 text-sm break-words">
         {nombrePaciente(t)} <ConCita t={t} />
       </p>
@@ -325,7 +340,7 @@ function TarjetaCola({
           <EstadoTurno t={t} ahora={ahora} />
         </div>
       )}
-      <div className="mt-2 flex items-center gap-1 empty:hidden">
+      <div className="mt-2 flex flex-wrap items-center gap-1 empty:hidden">
         <AccionesTurno t={t} onLlamar={onLlamar} />
       </div>
     </li>
