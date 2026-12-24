@@ -40,3 +40,11 @@ export async function actualizarPaciente(id: number, d: DatosPaciente): Promise<
   )
   return datos as unknown as Paciente
 }
+
+/** Ficha por id (la usan los atajos de Turnos del día para abrir al paciente). */
+export async function obtenerPaciente(id: number): Promise<Paciente | null> {
+  const datos = await resolver(
+    clienteSupabase().from('paciente').select(COLUMNAS).eq('id', id).maybeSingle(),
+  )
+  return datos as unknown as Paciente | null
+}
