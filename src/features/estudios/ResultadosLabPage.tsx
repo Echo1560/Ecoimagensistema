@@ -335,7 +335,7 @@ export function ResultadosLabPage() {
               role="status"
               className="flex items-center gap-2 rounded-md border-2 border-destructive p-2 text-sm font-semibold text-destructive"
             >
-              <Siren aria-hidden className="size-5" /> Valores críticos:{' '}
+              <Siren aria-hidden className="size-5 shrink-0" /> Valores críticos:{' '}
               {criticos.map((p) => p.nombre).join(', ')}.
               {!aviso_critico && ' Hay que avisar a quien corresponda antes de validar.'}
             </p>

@@ -120,9 +120,9 @@ export function EstudiosPage() {
               </div>
               <p className="text-muted-foreground">
                 {paciente
-                  ? `${paciente.apellidos} ${paciente.nombres} · ${paciente.identificacion}`
+                  ? `${paciente.apellidos} ${paciente.nombres} · ${paciente.identificacion} · `
                   : ''}
-                {` · Entrega: ${formatearFechaHora(e.fecha_compromiso)}`}
+                {`Entrega: ${formatearFechaHora(e.fecha_compromiso)}`}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {e.orden && (

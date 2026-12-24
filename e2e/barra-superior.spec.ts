@@ -71,7 +71,8 @@ for (const rol of Object.keys(ROLES) as (keyof typeof ROLES)[]) {
       const conMenu = barra.getByRole('button', { name: 'Menú', exact: true })
       if (width < 768) await expect(conMenu).toBeVisible()
       else await expect(conMenu).toHaveCount(0)
-      expect(await fallosDeLaBarra(page), `${width} px`).toEqual([])
+      // La barra se reacomoda con JS un instante después que la ventana: se espera a que termine.
+      await expect.poll(() => fallosDeLaBarra(page), { message: `${width} px` }).toEqual([])
       // Cada panel abierto cabe a lo ancho.
       for (const boton of await barra.locator('button[aria-expanded]').all()) {
         await boton.click()
