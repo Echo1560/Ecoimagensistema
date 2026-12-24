@@ -33,6 +33,15 @@ No escriba contraseñas reales en mensajes ni en el repositorio.
 
 Los campos para ingresar resultados, sus rangos y los límites críticos son **de ejemplo, no oficiales**. Se cargan una vez: **Actions** → **Parámetros de laboratorio demo en la nube** → **Run workflow** (rama `main`). Repetirlo no duplica nada ni cambia lo que un administrador haya configurado. Detalles en [parámetros de laboratorio](parametros-laboratorio.md#lo-que-trae-la-demo).
 
+### Datos de ejemplo de 3 meses
+
+Para que todas las pantallas y reportes tengan contenido: **Actions** → **Datos demo (3 meses) en la nube** → **Run workflow** (rama `main`). Tarda pocos minutos. Antes deben existir las cuentas demo (arriba).
+
+- Carga pacientes, médicos, órdenes, cobros, anulaciones y cierres de caja, turnos, citas, resultados de laboratorio, informes de imagen, inventario, egresos y resúmenes diarios de los últimos 90 días. **Todo es inventado**: los segundos apellidos (Demo, Ficticio, Prueba…) lo dejan claro.
+- «Hoy» queda con turnos en espera, en atención y listos, y hay citas en los próximos días. Los turnos son por día: si vuelve a probar otro día, **ejecute el workflow otra vez** y completará solo los días que faltan.
+- Repetirlo el mismo día no duplica nada. No borra ni cambia lo que usted haya registrado.
+- La caja de hoy queda abierta a nombre del **Administrador**, para que Recepción pueda abrir la suya y hacer el recorrido.
+
 ## B. Demo en su PC
 
 ### Qué instalar (una sola vez)
@@ -84,7 +93,7 @@ La contraseña de todos es **`Demo2026!`**. Es inventada y solo sirve en su PC.
 
 El menú es la **barra de arriba**. Recepción y los técnicos ven ahí todos sus módulos. El Administrador y el Dueño ven cinco grupos que se abren con un clic: **Atención**, **Resultados**, **Inventario**, **Negocio** y **Configuración**; debajo, una segunda fila muestra los módulos del grupo en el que está. Cada rol solo ve lo que le toca. A la derecha están el buscador, la campana de avisos (Administrador y Dueño), el **candado** y sus **iniciales**, con **Mi cuenta** (definir el PIN), el tema y **Cerrar sesión**. El candado, o la tecla **F9**, bloquea la sesión y permite entrar a otro usuario ya conectado en este equipo con su PIN de 4 a 6 dígitos, sin escribir contraseña (válido 12 h).
 
-La pantalla **Inicio** cambia según el rol: Recepción ve los turnos en espera y listos para entregar, su caja y los turnos de hoy; el Técnico, sus estudios atrasados y pendientes; el Administrador, cifras del día y alertas; el Dueño, lo mismo más el **Panel del negocio** completo. Cada tarjeta abre su pantalla ya filtrada. En la demo, Administrador y Dueño ven además «Respaldos locales: No aplica (demo en la nube)». Con la demo recién iniciada hay pocos datos: es normal.
+La pantalla **Inicio** cambia según el rol: Recepción ve los turnos en espera y listos para entregar, su caja y los turnos de hoy; el Técnico, sus estudios atrasados y pendientes; el Administrador, cifras del día y alertas; el Dueño, lo mismo más el **Panel del negocio** completo. Cada tarjeta abre su pantalla ya filtrada. En la demo, Administrador y Dueño ven además «Respaldos locales: No aplica (demo en la nube)». Si cargó los [datos de 3 meses](#datos-de-ejemplo-de-3-meses), verá cifras y listas llenas; sin ellos hay pocos datos.
 
 **Atajo útil:** pulse **Ctrl + K** (o **F2**) en cualquier pantalla para buscar un paciente por cédula o nombre y abrir su ficha, o para ir a una pantalla escribiendo su nombre. Con **?** se ve la lista de atajos.
 
@@ -146,7 +155,7 @@ Para imprimir en la impresora térmica real, siga la sección _Impresora térmic
 
 ### Agenda de citas
 
-1. Entre como `admin@ejemplo.test`. Menú **Agenda de citas**, área **Ecografía**. Abra **Horario y bloqueos** y agregue el horario de hoy (por ejemplo de 06:00 a 22:00, cupos de 30 min).
+1. Entre como `admin@ejemplo.test`. Menú **Agenda de citas**, área **Ecografía**. Abra **Horario y bloqueos**: con los datos de 3 meses ya hay horario de lunes a sábado; si hoy no tiene, agréguelo (por ejemplo de 06:00 a 22:00, cupos de 30 min).
 2. Cierre sesión y entre como `recepcion@ejemplo.test`. En **Agenda de citas** pulse **Agendar** en un cupo, marque **Registro rápido**, escriba un nombre y un celular, elija el servicio y **Agendar cita**.
 3. Pruebe **Forzar cita** en ese mismo cupo: pide un motivo y deja la cita **Forzada**. Pruebe **Confirmar** y, en **⋯**, **Cancelar cita** y **Recordar por WhatsApp** (abre WhatsApp con el texto).
 4. En la cita, **Llegó → Crear orden**: complete la ficha del paciente y cobre la orden. Al volver a la agenda la cita dice **Orden creada** y ya no ofrece otra.
@@ -206,7 +215,7 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 ### 8. Opcional: lo que hace el administrador
 
 1. Pulse sus iniciales → **Cerrar sesión** y entre con `admin@ejemplo.test`.
-2. Menú **Caja**, sección **Sesiones de caja**. La pantalla también le ofrece abrir su propia caja: no hace falta.
+2. Menú **Caja**, sección **Sesiones de caja**. Si la pantalla le ofrece abrir su propia caja, no hace falta (con los datos de 3 meses el Administrador ya tiene la de hoy abierta).
 3. En la caja de Recepción: **Ver reporte**, o **Reabrir** (pide un motivo, que queda registrado).
 4. Menú **Configuración** → **Datos del centro**: escriba un teléfono o la dirección, suba un logo y pulse **Guardar**. Vuelva a la orden del paso 4 e imprima el recibo: ya sale con esos datos (el logo, en blanco y negro). El Dueño también puede cambiarlos; Recepción y los técnicos solo los ven.
 
@@ -223,7 +232,7 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 2. Su **Inicio** trae las cifras de hoy y, debajo, el **Panel del negocio**. No ve **Usuarios** ni **Auditoría** en el menú.
 3. Cambie el **periodo** (por ejemplo de **Hoy** a **Mes**) y vea cómo cambian las cifras y la comparación con el periodo anterior.
 4. Anote **Ingresos**, **Egresos** y **Utilidad**. Abra **Estado de resultados** en **Negocio**, elija el mismo periodo y compruebe que las tres cifras **coinciden**.
-5. Si acaba de hacer el recorrido de arriba, verá en el panel el cobro de $31,00 y el faltante de $1,00 de la caja.
+5. Si acaba de hacer el recorrido de arriba, el cobro de $31,00 y el faltante de $1,00 de la caja ya están incluidos en las cifras de hoy.
 6. Pulse **Exportar a Excel** en el panel: se descarga un archivo con las mismas cifras. Ábralo y compruebe que los totales coinciden con la pantalla.
 7. Abra **Médicos** (Configuración) y compruebe que «Dr. Demo» está en el catálogo; si lo escribe otra vez distinto («Dr Demo»), **⋯ → Fusionar con otro médico** une los duplicados. Luego abra **Reporte por médico** (Negocio), elija el mes y vea las órdenes y los ingresos de cada médico.
 8. Mire la tarjeta **Resumen de ayer**, al final de Inicio: son las cifras de la jornada anterior (si ayer no hubo movimiento, sale en cero).
@@ -236,6 +245,12 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 
 ```
 npm run demo -- --reiniciar
+```
+
+- **Con 3 meses de datos de ejemplo** (los mismos de la demo en línea):
+
+```
+npm run demo -- --datos
 ```
 
 - **Traer la versión más nueva:**

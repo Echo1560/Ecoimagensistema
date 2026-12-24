@@ -173,6 +173,15 @@ jobs:
       - name: Flujo completo (paciente a P&G)
         # El recorrido de todas las rutas (zz-recorrido) corre en paralelo en el job `recorrido`.
         run: npm run test:e2e -- --update-snapshots=missing --grep-invert zz-recorrido
+      # TITA-283: sobre una base limpia, dos cargas seguidas de los datos demo (la segunda no
+      # duplica) y comprobación de que las cifras cuadran. Va al final para no ensuciar el E2E.
+      - name: Datos demo de 3 meses (dos veces)
+        if: needs.changes.outputs.db == 'true'
+        run: |
+          supabase db reset
+          supabase db query --local --file supabase/demo/datos-3-meses.sql
+          supabase db query --local --file supabase/demo/datos-3-meses.sql
+          supabase db query --local --file supabase/demo/verificar-datos.sql
       # Líneas base visuales (R8): si falta alguna para Linux, se genera y se sube para commitearla.
       - name: Líneas base visuales generadas (Linux)
         if: always()
