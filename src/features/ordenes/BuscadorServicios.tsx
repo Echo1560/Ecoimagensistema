@@ -1,14 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { normalizar } from '@/lib/busqueda'
 import { aMonto, formatearUSD, sumar } from '@/lib/dinero'
 import type { PerfilExamen, Servicio } from '@/features/catalogo/api'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
 type Opcion = { tipo: 'perfil'; perfil: PerfilExamen } | { tipo: 'servicio'; servicio: Servicio }
-
-function normalizar(t: string): string {
-  return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-}
 
 /**
  * Buscador de servicios y perfiles (patrón combobox): el foco no sale del campo, las flechas
@@ -38,7 +35,7 @@ export function BuscadorServicios({
   // `null`: todavía no se usaron las flechas y vale la opción por defecto.
   const [elegida, setElegida] = useState<number | null>(null)
 
-  const q = normalizar(busqueda.trim())
+  const q = normalizar(busqueda)
   const opciones = useMemo((): Opcion[] => {
     if (q === '') return []
     return [

@@ -16,6 +16,7 @@ import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '@/components/ui/
 import { SelectNativo } from '@/components/ui/select-nativo'
 import { Tabla, type ColumnaTabla } from '@/components/ui/tabla'
 import { useAlternarActivo } from '@/lib/alternarActivo'
+import { coincide } from '@/lib/busqueda'
 import { aMonto, esMontoValido, formatearUSD } from '@/lib/dinero'
 import { mensajeDeError } from '@/lib/errores'
 import { useFormularioDialogo } from '@/lib/formulario'
@@ -95,12 +96,11 @@ export function CatalogoPage() {
   }, [version])
 
   const visibles = useMemo(() => {
-    const q = busqueda.trim().toLowerCase()
     return servicios.filter(
       (s) =>
         (esAdmin || s.activo) &&
         (!filtroArea || s.area === filtroArea) &&
-        (!q || s.nombre.toLowerCase().includes(q) || s.codigo.toLowerCase().includes(q)),
+        coincide(busqueda, s.nombre, s.codigo),
     )
   }, [servicios, busqueda, filtroArea, esAdmin])
 
