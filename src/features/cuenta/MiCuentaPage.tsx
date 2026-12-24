@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Aviso, AvisoReintentar } from '@/components/ui/aviso'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/auth-context'
@@ -15,23 +17,29 @@ import { mensajeDeError } from '@/lib/errores'
 export function MiCuentaPage() {
   const { perfil } = useAuth()
   const [r, setR] = useState<MiResumenDiario | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [errorCarga, setErrorCarga] = useState('')
+  const [error, setError] = useState('')
+  const [version, setVersion] = useState(0)
   const [guardando, setGuardando] = useState(false)
 
   useEffect(() => {
     let vigente = true
     cargarMiResumenDiario().then(
-      (x) => vigente && setR(x),
-      (e: unknown) => vigente && setError(mensajeDeError(e)),
+      (x) => {
+        if (!vigente) return
+        setR(x)
+        setErrorCarga('')
+      },
+      (e: unknown) => vigente && setErrorCarga(mensajeDeError(e)),
     )
     return () => {
       vigente = false
     }
-  }, [])
+  }, [version])
 
   async function cambiar(activo: boolean) {
     setGuardando(true)
-    setError(null)
+    setError('')
     try {
       setR(await suscribirResumenDiario(activo))
     } catch (e) {
@@ -43,27 +51,28 @@ export function MiCuentaPage() {
 
   if (!perfil) return null
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Mi cuenta</h1>
-        <p className="text-sm text-muted-foreground">
-          {perfil.nombre} · {esRol(perfil.rol) ? ETIQUETA_ROL[perfil.rol] : perfil.rol}
-        </p>
-      </header>
+    <section className="flex max-w-160 flex-col gap-6">
+      <CabeceraPagina
+        titulo="Mi cuenta"
+        ayuda={`${perfil.nombre} · ${esRol(perfil.rol) ? ETIQUETA_ROL[perfil.rol] : perfil.rol}`}
+      />
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Resumen diario por correo</CardTitle>
+          <CardTitle>Resumen diario por correo</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 text-sm">
-          {error && (
-            <p
-              role="alert"
-              className="rounded-md border border-error-fg/40 bg-error p-3 text-error-fg"
-            >
-              {error}
-            </p>
+          {errorCarga && (
+            <AvisoReintentar alReintentar={() => setVersion((v) => v + 1)}>
+              {errorCarga}
+            </AvisoReintentar>
           )}
-          {!r && !error && <Skeleton data-testid="esqueleto" className="h-6 w-48" />}
+          {error && <Aviso tipo="error">{error}</Aviso>}
+          {!r && !errorCarga && (
+            <div role="status" className="animate-aparecer-tarde">
+              <span className="sr-only">Cargando…</span>
+              <Skeleton className="h-6 w-48" />
+            </div>
+          )}
           {r && (
             <>
               <label className="flex min-h-10 items-center gap-3 font-medium">
@@ -88,6 +97,6 @@ export function MiCuentaPage() {
         </CardContent>
       </Card>
       <PinCuenta />
-    </div>
+    </section>
   )
 }

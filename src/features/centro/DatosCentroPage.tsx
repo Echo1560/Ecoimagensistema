@@ -1,10 +1,23 @@
-import { useEffect, useState, type ComponentProps, type FormEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type FormEvent,
+} from 'react'
 import { toast } from 'sonner'
+import { Aviso, AvisoReintentar } from '@/components/ui/aviso'
 import { Button } from '@/components/ui/button'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { Campo } from '@/components/ui/campo'
+import { EstadoCarga } from '@/components/ui/estado-carga'
 import { Input } from '@/components/ui/input'
+import { SelectorArchivo } from '@/components/ui/selector-archivo'
 import { useAuth } from '@/features/auth/auth-context'
 import { esAdminONegocio } from '@/features/auth/permisos'
 import { mensajeDeError } from '@/lib/errores'
+import { useCambiosSinGuardar } from '@/lib/salida'
 import {
   actualizarDatosCentro,
   obtenerDatosCentro,
@@ -47,8 +60,22 @@ export function DatosCentroPage() {
   const [form, setForm] = useState<Formulario | null>(null)
   const [logo, setLogo] = useState<string | null>(null)
   const [archivo, setArchivo] = useState<File | null>(null)
+  const [errorCarga, setErrorCarga] = useState('')
+  const [errorLogo, setErrorLogo] = useState('')
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
+  const [version, setVersion] = useState(0)
+  const zonaLogo = useRef<HTMLFieldSetElement>(null)
+
+  useCambiosSinGuardar(
+    form !== null &&
+      guardados !== null &&
+      (archivo !== null ||
+        logo !== guardados.logo_ruta ||
+        JSON.stringify(form) !== JSON.stringify(aFormulario(guardados))),
+  )
+
+  const recargar = useCallback(() => setVersion((v) => v + 1), [])
 
   useEffect(() => {
     let vigente = true
@@ -58,29 +85,25 @@ export function DatosCentroPage() {
         setGuardados(d)
         setForm(aFormulario(d))
         setLogo(d.logo_ruta)
+        setErrorCarga('')
       })
       .catch((e: unknown) => {
-        if (vigente) setError(mensajeDeError(e))
+        if (vigente) setErrorCarga(mensajeDeError(e))
       })
     return () => {
       vigente = false
     }
-  }, [])
+  }, [version])
 
   function cambiar(campo: keyof Formulario, valor: string) {
     setForm((f) => (f ? { ...f, [campo]: valor } : f))
   }
 
+  /** Sin archivo quita el que se había elegido; uno que no sirve no reemplaza al anterior. */
   function elegirArchivo(f: File | undefined) {
-    setError('')
-    if (!f) return
-    const e = errorArchivoLogo(f)
-    if (e) {
-      setError(e)
-      setArchivo(null)
-      return
-    }
-    setArchivo(f)
+    const e = f ? errorArchivoLogo(f) : null
+    setErrorLogo(e ?? '')
+    if (!e) setArchivo(f ?? null)
   }
 
   async function guardar(e: FormEvent) {
@@ -88,6 +111,7 @@ export function DatosCentroPage() {
     if (!form) return
     setGuardando(true)
     setError('')
+    setErrorLogo('')
     try {
       const ruta = archivo ? await subirLogo(archivo) : logo
       const d = await actualizarDatosCentro({ ...form, logo_ruta: ruta })
@@ -122,45 +146,38 @@ export function DatosCentroPage() {
     extra: Partial<ComponentProps<'input'>> = {},
   ) =>
     form && (
-      <label className="space-y-1 text-sm font-medium">
-        {etiqueta}
-        <Input
-          value={form[clave]}
-          onChange={(e) => cambiar(clave, e.target.value)}
-          readOnly={!puedeEditar}
-          {...extra}
-        />
-      </label>
+      <Campo etiqueta={etiqueta}>
+        {(c) => (
+          <Input
+            {...c}
+            value={form[clave]}
+            onChange={(e) => cambiar(clave, e.target.value)}
+            readOnly={!puedeEditar}
+            {...extra}
+          />
+        )}
+      </Campo>
     )
 
   return (
     <section className="space-y-4">
-      <div>
-        <p className="text-sm text-muted-foreground">Configuración</p>
-        <h1 className="text-2xl font-semibold">Datos del centro</h1>
-        <p className="text-sm text-muted-foreground">
-          Encabezan el recibo, los turnos, los informes y el historial impreso.
-          {!puedeEditar && ' Solo el Administrador o el Dueño pueden cambiarlos.'}
-        </p>
-      </div>
+      <CabeceraPagina
+        titulo="Datos del centro"
+        ayuda={`Encabezan el recibo, los turnos, los informes y el historial impreso.${
+          puedeEditar ? '' : ' Solo el Administrador o el Dueño pueden cambiarlos.'
+        }`}
+      />
 
-      {error && (
-        <p
-          role="alert"
-          className="rounded border border-destructive/40 bg-error p-3 text-sm text-error-fg"
-        >
-          {error}
-        </p>
-      )}
+      {errorCarga && <AvisoReintentar alReintentar={recargar}>{errorCarga}</AvisoReintentar>}
 
       {!form ? (
-        !error && <p role="status">Cargando…</p>
+        !errorCarga && <EstadoCarga forma="ficha" className="max-w-160" />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)]">
           <form
             aria-label="Datos del centro"
             onSubmit={(e) => void guardar(e)}
-            className="grid gap-3 rounded-lg border bg-surface p-4"
+            className="grid content-start gap-4 rounded-lg border bg-surface p-4"
           >
             {campo('nombre_comercial', 'Nombre comercial', { required: true, maxLength: 80 })}
             {campo('razon_social', 'Razón social (opcional)', { maxLength: 120 })}
@@ -174,7 +191,7 @@ export function DatosCentroPage() {
             {campo('telefonos', 'Teléfonos (opcional)', { maxLength: 60 })}
             {campo('correo', 'Correo (opcional)', { type: 'email', maxLength: 120 })}
 
-            <fieldset className="space-y-2 text-sm">
+            <fieldset ref={zonaLogo} className="min-w-0 space-y-2 text-sm">
               <legend className="font-medium">Logo (opcional)</legend>
               {logo && !archivo && (
                 <img
@@ -185,26 +202,25 @@ export function DatosCentroPage() {
               )}
               {puedeEditar && (
                 <>
-                  <label className="block space-y-1">
-                    <span>{logo ? 'Cambiar logo' : 'Subir logo'} (PNG, JPG o SVG, hasta 2 MB)</span>
-                    <input
-                      type="file"
-                      accept={ACCEPT_LOGO}
-                      onChange={(e) => elegirArchivo(e.target.files?.[0])}
-                      className="block text-sm"
-                    />
-                  </label>
-                  {archivo && (
-                    <p>Se guardará «{archivo.name}». En los tickets sale en blanco y negro.</p>
-                  )}
-                  {(logo || archivo) && (
+                  <SelectorArchivo
+                    etiqueta={logo ? 'Cambiar logo' : 'Subir logo'}
+                    ayuda="PNG, JPG o SVG, hasta 2 MB. En los tickets sale en blanco y negro."
+                    accept={ACCEPT_LOGO}
+                    archivos={archivo ? [archivo] : []}
+                    disabled={guardando}
+                    alElegir={([f]) => elegirArchivo(f)}
+                  />
+                  {errorLogo && <Aviso tipo="error">{errorLogo}</Aviso>}
+                  {archivo && <p>Se cambiará al guardar.</p>}
+                  {logo && !archivo && (
                     <Button
-                      type="button"
                       variant="contorno"
                       size="sm"
                       onClick={() => {
                         setLogo(null)
-                        setArchivo(null)
+                        setErrorLogo('')
+                        // El botón desaparece: el foco pasa al selector.
+                        zonaLogo.current?.querySelector('input')?.focus()
                       }}
                     >
                       Quitar logo
@@ -214,9 +230,10 @@ export function DatosCentroPage() {
               )}
             </fieldset>
 
+            {error && <Aviso tipo="error">{error}</Aviso>}
             {puedeEditar && (
               <div>
-                <Button type="submit" cargando={guardando} disabled={guardando}>
+                <Button type="submit" cargando={guardando}>
                   Guardar
                 </Button>
               </div>

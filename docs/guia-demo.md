@@ -210,7 +210,7 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 
 ### Opcional: valores críticos de laboratorio
 
-1. Como administrador, menú **Configuración** → **Límites críticos**: elija un parámetro numérico (por ejemplo, glucosa), ponga **Crítico alto** `400` y **Guardar límite**.
+1. Como administrador, menú **Configuración** → **Límites críticos** → **Nuevo límite**: elija un parámetro numérico (por ejemplo, glucosa), ponga **Crítico alto** `400` y **Guardar límite**.
 2. Como técnico, ingrese un resultado de glucosa de `450`: la fila sale con franja roja y **CRÍTICO alto**. Envíe a validar.
 3. Pulse **Validar y firmar**: pide **a quién avisó** (nombre, medio y hora). Sin esos datos no deja validar.
 4. Como administrador o dueño, **Inicio** muestra el aviso de críticos y **Resultados** → **Valores críticos** lista el caso con el aviso registrado. El informe impreso lo marca con `**`.

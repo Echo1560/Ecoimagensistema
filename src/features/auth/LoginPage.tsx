@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Aviso } from '@/components/ui/aviso'
 import { Button } from '@/components/ui/button'
+import { Campo } from '@/components/ui/campo'
 import { Input } from '@/components/ui/input'
 import { mensajeDeError } from '@/lib/errores'
 import { useAuth } from './auth-context'
@@ -13,6 +15,13 @@ export function LoginPage() {
   const [clave, setClave] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const campoClave = useRef<HTMLInputElement>(null)
+
+  // El botón estuvo deshabilitado y perdió el foco. Va siempre a la contraseña, sea cual sea el
+  // fallo: no debe insinuar si el correo existe.
+  useEffect(() => {
+    if (error) campoClave.current?.focus()
+  }, [error])
 
   // Única navegación al entrar: con dos, la segunda pisaba lo primero que abría el usuario.
   if (!cargando && perfil) {
@@ -43,40 +52,32 @@ export function LoginPage() {
             <h1 className="text-xl font-semibold">Ecoimagen Rocafuerte</h1>
           </div>
           <p className="text-sm text-muted-foreground">Inicie sesión para continuar.</p>
-          <div className="space-y-1">
-            <label htmlFor="correo" className="text-sm font-medium">
-              Correo
-            </label>
-            <Input
-              id="correo"
-              type="email"
-              autoComplete="username"
-              required
-              value={correo}
-              onChange={(e) => setCorreo(e.target.value)}
-            />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="clave" className="text-sm font-medium">
-              Contraseña
-            </label>
-            <Input
-              id="clave"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={clave}
-              onChange={(e) => setClave(e.target.value)}
-            />
-          </div>
-          {error && (
-            <p
-              role="alert"
-              className="rounded-md bg-error px-3 py-2 text-sm font-medium text-error-fg"
-            >
-              {error}
-            </p>
-          )}
+          <Campo etiqueta="Correo">
+            {(c) => (
+              <Input
+                {...c}
+                type="email"
+                autoComplete="username"
+                required
+                value={correo}
+                onChange={(e) => setCorreo(e.target.value)}
+              />
+            )}
+          </Campo>
+          <Campo etiqueta="Contraseña">
+            {(c) => (
+              <Input
+                {...c}
+                ref={campoClave}
+                type="password"
+                autoComplete="current-password"
+                required
+                value={clave}
+                onChange={(e) => setClave(e.target.value)}
+              />
+            )}
+          </Campo>
+          {error && <Aviso tipo="error">{error}</Aviso>}
           <Button type="submit" cargando={enviando} className="w-full">
             {enviando ? 'Ingresando…' : 'Ingresar'}
           </Button>
