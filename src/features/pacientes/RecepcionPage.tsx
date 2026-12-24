@@ -36,17 +36,22 @@ const ATAJOS =
 export function RecepcionPage({
   pacienteInicial,
   ordenDeCita,
+  altaDirecta = false,
 }: {
   pacienteInicial?: Paciente
   /** Viene de «Llegó → Crear orden» en la agenda: abre directo el cobro de esa orden. */
   ordenDeCita?: OrdenDeCita
+  /** Abre directo el formulario de paciente nuevo (acción del buscador global). */
+  altaDirecta?: boolean
 }) {
   const [vista, setVista] = useState<Vista>(
     pacienteInicial && ordenDeCita
       ? { tipo: 'orden', paciente: pacienteInicial, ordenDeCita }
       : pacienteInicial
         ? { tipo: 'ficha', paciente: pacienteInicial }
-        : { tipo: 'buscar' },
+        : altaDirecta
+          ? { tipo: 'nuevo', inicial: valoresVacios('CEDULA', '') }
+          : { tipo: 'buscar' },
   )
   const [texto, setTexto] = useState('')
   const [resultado, setResultado] = useState<Resultado | null>(null)

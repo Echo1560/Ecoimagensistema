@@ -1,7 +1,21 @@
 import { fireEvent, render as renderBase, screen } from '@testing-library/react'
-import type { ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
-import { AtajosGlobales } from './AtajosGlobales'
+import { AtajosGlobales as Atajos } from './AtajosGlobales'
+
+const alBloquear = vi.fn()
+
+function AtajosGlobales({ conTurnos }: { conTurnos?: boolean }) {
+  const [abierto, setAbierto] = useState(false)
+  return (
+    <Atajos
+      conTurnos={conTurnos}
+      abierto={abierto}
+      alCambiar={setAbierto}
+      alBloquear={alBloquear}
+    />
+  )
+}
 
 function render(ui: ReactElement) {
   return renderBase(<MemoryRouter>{ui}</MemoryRouter>)
@@ -93,5 +107,18 @@ describe('AtajosGlobales', () => {
     fireEvent.keyDown(document.body, { key: 'F8' })
     expect(screen.getByTestId('ruta')).toHaveTextContent('/')
     expect(screen.getByTestId('ruta')).not.toHaveTextContent('/turnos')
+  })
+
+  it('F9 bloquea la sesión, también desde un campo; con Ctrl no', () => {
+    render(
+      <>
+        <AtajosGlobales />
+        <input aria-label="texto" />
+      </>,
+    )
+    fireEvent.keyDown(screen.getByLabelText('texto'), { key: 'F9', ctrlKey: true })
+    expect(alBloquear).not.toHaveBeenCalled()
+    fireEvent.keyDown(screen.getByLabelText('texto'), { key: 'F9' })
+    expect(alBloquear).toHaveBeenCalledTimes(1)
   })
 })

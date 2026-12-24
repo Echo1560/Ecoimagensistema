@@ -81,8 +81,7 @@ async function entrarAdmin(page: Page) {
 
 // La app usa HashRouter: la ruta va después de `#`. `page.goto('/catalogo')` abriría Inicio.
 async function abrir(page: Page, ruta: string, titulo: string) {
-  // Tras el login hay una segunda navegación a Inicio que puede pisar esta (H15 de TITA-269): se
-  // comprueba el título cuando la página ya está quieta, para no revisar la pantalla equivocada.
+  // Se comprueba el título con la página ya quieta, para no revisar la pantalla equivocada.
   await expect(async () => {
     if (ruta !== '/') await page.goto(`/#${ruta}`)
     await page.waitForLoadState('networkidle')
@@ -140,10 +139,10 @@ for (const tema of TEMAS) {
         await expect(page).toHaveScreenshot(`${p.nombre}-${tema}.png`, {
           maxDiffPixelRatio: 0.02,
           animations: 'disabled',
-          // El aviso de alertas aparece de forma asíncrona: taparlo evita capturas inestables.
+          // El globo de la campana llega de forma asíncrona: taparlo evita capturas inestables.
           // En /panel el rango de fechas cambia con el calendario: también se tapa.
           mask: [
-            page.getByRole('alertdialog'),
+            page.getByRole('button', { name: /^Avisos/ }),
             page.getByText(/ al .* comparado con /),
             // Los campos de fecha del rango libre muestran la fecha de hoy.
             page.locator('input[type="date"]'),

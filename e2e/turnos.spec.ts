@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { irA, modulosDelMenu } from './navegacion'
 
 // TITA-239: recorrido de Recepción por «Turnos del día» (lista y cola) y accesibilidad AA.
 // Solo lectura sobre datos demo; no depende de que haya turnos hoy.
@@ -25,7 +26,7 @@ for (const tema of ['claro', 'noche'] as const) {
     await expect(page.getByRole('link', { name: /En espera/ })).toBeVisible()
     await page.getByRole('link', { name: /En espera/ }).click()
     await expect(page.getByRole('heading', { name: 'Turnos del día', level: 1 })).toBeVisible()
-    await page.getByRole('link', { name: 'Inicio', exact: true }).first().click()
+    await irA(page, 'Inicio')
     await page.keyboard.press('F8')
     await expect(page.getByRole('heading', { name: 'Turnos del día', level: 1 })).toBeVisible()
     await expect(page.getByLabel('Resumen de turnos de hoy')).toBeVisible()
@@ -47,7 +48,7 @@ test('el técnico no ve Turnos del día y la ruta le está prohibida', async ({ 
   await page.getByLabel('Contraseña').fill(CLAVE)
   await page.getByRole('button', { name: 'Ingresar' }).click()
   await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Turnos del día' })).toHaveCount(0)
+  expect(await modulosDelMenu(page)).not.toContain('Turnos del día')
   await page.goto('/#/turnos')
   await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible()
 })

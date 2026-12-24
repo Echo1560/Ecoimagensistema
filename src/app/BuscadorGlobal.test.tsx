@@ -101,4 +101,56 @@ describe('BuscadorGlobal', () => {
     expect(screen.getByTestId('ruta')).toHaveTextContent('/inicio')
     await screen.findByRole('option', { name: /Pérez Luis/ })
   })
+
+  const opciones = () => screen.queryAllByRole('option').map((o) => o.textContent)
+
+  it('«Ir a» encuentra pantallas sin tildes ni mayúsculas, solo las del rol', async () => {
+    api.buscarPacientes.mockResolvedValue([])
+    dibujar('recepcion')
+    const caja = await abrirConCtrlK()
+    fireEvent.change(caja, { target: { value: 'CATALOGO' } })
+    expect(opciones()).toEqual(['Catálogo'])
+    fireEvent.keyDown(caja, { key: 'Enter' })
+    await waitFor(() => expect(screen.getByTestId('ruta')).toHaveTextContent('/catalogo'))
+  })
+
+  it('no ofrece pantallas ni acciones de otro rol', async () => {
+    dibujar('tecnico')
+    await abrirConCtrlK()
+    expect(opciones()).toContain('Bandeja')
+    for (const no of ['Caja', 'Usuarios', 'Nuevo paciente', 'Abrir caja']) {
+      expect(opciones()).not.toContain(no)
+    }
+  })
+
+  it('los pacientes van primero', async () => {
+    api.buscarPacientes.mockResolvedValue([ANA])
+    dibujar('recepcion')
+    const caja = await abrirConCtrlK()
+    fireEvent.change(caja, { target: { value: 'ca' } })
+    await screen.findByRole('option', { name: /Pérez Ana/ })
+    expect(opciones()[0]).toMatch(/Pérez Ana/)
+    expect(opciones()).toContain('Caja')
+  })
+
+  it('con pacientes pendientes, Enter no abre una pantalla a medio escribir', async () => {
+    api.buscarPacientes.mockResolvedValue([])
+    dibujar('recepcion')
+    const caja = await abrirConCtrlK()
+    fireEvent.change(caja, { target: { value: 'cata' } })
+    fireEvent.keyDown(caja, { key: 'Enter' })
+    expect(screen.getByTestId('ruta')).toHaveTextContent('/inicio')
+  })
+
+  it('la acción «Nuevo paciente» lleva a Recepción', async () => {
+    dibujar('recepcion')
+    const caja = await abrirConCtrlK()
+    fireEvent.keyDown(caja, { key: 'ArrowDown' })
+    expect(screen.getByRole('option', { name: 'Nuevo paciente' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    fireEvent.keyDown(caja, { key: 'Enter' })
+    await waitFor(() => expect(screen.getByTestId('ruta')).toHaveTextContent('/recepcion'))
+  })
 })
