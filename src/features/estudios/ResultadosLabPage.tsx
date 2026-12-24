@@ -1,19 +1,33 @@
+import { buttonVariants } from '@/components/ui/button'
+import { BadgeEstudio } from '@/components/ui/badge-estado'
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Siren } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
+import { Skeleton } from '@/components/ui/skeleton'
+import { campoBase, Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/features/auth/auth-context'
+import { esAdminONegocio } from '@/features/auth/permisos'
 import { mensajeDeError } from '@/lib/errores'
-import { cambiarEstado, validarEstudio } from './api'
+import { cambiarEstado, validarEstudio, type AvisoCritico } from './api'
+import { AvisoCriticoForm } from './AvisoCriticoForm'
+import { useDatosCentro } from '@/features/centro/useDatosCentro'
 import { InformeLab } from './InformeLab'
+import { ValorPrevio } from './ValorPrevio'
 import {
   banderaDe,
   cambiosAGuardar,
+  criticoDe,
+  criticosDe,
   ETIQUETA_BANDERA,
+  ETIQUETA_MEDIO,
   faltantes,
   fechaHora,
   textoRango,
   valoresIniciales,
   type ResultadosEstudio,
+  type ResultadosPrevios,
 } from './resultados'
 import {
   cabeceraEstudio,
@@ -21,23 +35,24 @@ import {
   firmarCorreccion,
   guardarResultados,
   iniciarCorreccion,
+  obtenerPrevios,
   obtenerResultados,
   type CabeceraEstudio,
 } from './resultadosApi'
 
-const BOTON = 'rounded border px-3 py-1 text-sm font-medium hover:bg-slate-100 disabled:opacity-50'
-const BOTON_PRIMARIO =
-  'rounded bg-slate-900 px-3 py-1 text-sm font-medium text-white disabled:opacity-50'
+const BOTON = buttonVariants({ variant: 'contorno', size: 'sm' })
+const BOTON_PRIMARIO = buttonVariants({ variant: 'principal', size: 'sm' })
 
 /** Ingreso de resultados de laboratorio, validación, corrección de informes firmados e impresión (M3-04). */
 export function ResultadosLabPage() {
+  const centro = useDatosCentro()
   const { estudioId } = useParams()
   const id = Number(estudioId)
   const { perfil } = useAuth()
-  const esTecnico = perfil?.rol === 'tecnico'
+  const esTecnico = perfil?.rol === 'tecnico' || perfil?.rol === 'dueno'
   const esRecepcion = perfil?.rol === 'recepcion'
-  const puedeEntregar = esRecepcion || perfil?.rol === 'admin'
-  const puedeEditar = perfil?.rol === 'tecnico' || perfil?.rol === 'admin'
+  const puedeEntregar = esRecepcion || esAdminONegocio(perfil?.rol)
+  const puedeEditar = esTecnico || perfil?.rol === 'admin'
 
   const [cabecera, setCabecera] = useState<CabeceraEstudio | null>(null)
   const [datos, setDatos] = useState<ResultadosEstudio | null>(null)
@@ -45,10 +60,13 @@ export function ResultadosLabPage() {
   const [verVersion, setVerVersion] = useState<number | null>(null)
   const [motivo, setMotivo] = useState('')
   const [pidiendoMotivo, setPidiendoMotivo] = useState(false)
+  const [pidiendoAviso, setPidiendoAviso] = useState<'validar' | 'firmar' | null>(null)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [recarga, setRecarga] = useState(0)
+  const [previos, setPrevios] = useState<ResultadosPrevios>({})
+  const [incluirPrevio, setIncluirPrevio] = useState(true)
 
   useEffect(() => {
     let vigente = true
@@ -61,8 +79,12 @@ export function ResultadosLabPage() {
           r = await obtenerResultados(id, r.version_borrador)
         }
         if (!vigente) return
+        // Los anteriores ayudan, no bloquean: si fallan, la pantalla sigue sin ellos.
+        const prev = await obtenerPrevios(id).catch(() => ({}) as ResultadosPrevios)
+        if (!vigente) return
         setCabecera(c)
         setDatos(r)
+        setPrevios(prev)
         setValores(valoresIniciales(r.parametros))
         setError('')
       } catch (e) {
@@ -110,6 +132,19 @@ export function ResultadosLabPage() {
 
   const sinGuardar = datos ? cambiosAGuardar(datos.parametros, valores).length > 0 : false
   const faltan = datos ? faltantes(datos.parametros, valores) : []
+  const criticos = datos ? criticosDe(datos.parametros, valores) : []
+  const aviso_critico = datos?.notificacion_critico ?? null
+
+  // Con valores críticos, firmar pide primero a quién se avisó (el servidor también lo exige).
+  async function validarConAviso(aviso?: AvisoCritico) {
+    await validarEstudio(id, aviso)
+    return 'Estudio validado y completado.'
+  }
+  async function firmarConAviso(aviso?: AvisoCritico) {
+    await guardar(true)
+    await firmarCorreccion(id, aviso)
+    return 'Corrección firmada: es la nueva versión del informe.'
+  }
 
   return (
     <section aria-label="Resultados de laboratorio" className="mx-auto max-w-4xl space-y-3">
@@ -118,44 +153,75 @@ export function ResultadosLabPage() {
       </Link>
       <h1 className="text-2xl font-semibold">Resultados de laboratorio</h1>
       {cabecera && (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-muted-foreground">
           {cabecera.servicio} · Orden {cabecera.ordenCodigo} · {cabecera.paciente.nombre} ·{' '}
           {cabecera.paciente.identificacion} · {cabecera.paciente.sexo} · {cabecera.paciente.edad}
         </p>
       )}
       {aviso && (
-        <p role="status" className="rounded border border-emerald-300 bg-emerald-50 p-2 text-sm">
+        <p
+          role="status"
+          className="rounded-md bg-estado-completado p-2 text-sm text-estado-completado-fg"
+        >
           {aviso}
         </p>
       )}
       {error && (
-        <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-800">
+        <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
           {error}
         </p>
       )}
-      {!datos && !error && <p>Cargando…</p>}
+      {!datos && !error && (
+        <div role="status" aria-label="Cargando resultados" className="space-y-2">
+          <Skeleton className="h-8" />
+          <Skeleton className="h-8" />
+          <Skeleton className="h-8" />
+        </div>
+      )}
       {datos && (
         <>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="rounded bg-slate-100 px-2 py-0.5 font-medium">{datos.estado}</span>
+            <BadgeEstudio estado={datos.estado} />
             {enBorrador && (
-              <span className="rounded bg-amber-100 px-2 py-0.5 font-medium">
+              <span className="rounded-full bg-estado-validar px-2.5 py-0.5 font-medium text-estado-validar-fg">
                 Corrección en borrador (versión {datos.version})
               </span>
             )}
             {!enBorrador && datos.version > 1 && (
-              <span className="rounded bg-amber-100 px-2 py-0.5 font-medium">
+              <span className="rounded-full bg-estado-validar px-2.5 py-0.5 font-medium text-estado-validar-fg">
                 Informe corregido — versión {datos.version}
               </span>
             )}
           </div>
+          {criticos.length > 0 && (
+            <p
+              role="status"
+              className="flex items-center gap-2 rounded-md border-2 border-destructive p-2 text-sm font-semibold text-destructive"
+            >
+              <Siren aria-hidden className="size-5" /> Valores críticos:{' '}
+              {criticos.map((p) => p.nombre).join(', ')}.
+              {!aviso_critico && ' Hay que avisar a quien corresponda antes de validar.'}
+            </p>
+          )}
+          {aviso_critico && (
+            <p className="text-sm" data-testid="aviso-critico-registrado">
+              <strong>Aviso de valores críticos:</strong> {aviso_critico.notificado_a} ·{' '}
+              {ETIQUETA_MEDIO[aviso_critico.medio] ?? aviso_critico.medio} ·{' '}
+              {fechaHora(aviso_critico.notificado_at)}
+              {aviso_critico.registrado_nombre
+                ? ` · registró ${aviso_critico.registrado_nombre}`
+                : ''}
+            </p>
+          )}
           {(enBorrador || datos.version > 1) && datos.motivo_correccion && (
             <p className="text-sm">
               <strong>Motivo de la corrección:</strong> {datos.motivo_correccion}
             </p>
           )}
           {!enBorrador && datos.version_borrador !== null && !puedeEditar && (
-            <p className="text-sm text-amber-800">Hay una corrección en curso de este informe.</p>
+            <p className="text-sm font-medium text-estado-validar-fg">
+              Hay una corrección en curso de este informe.
+            </p>
           )}
 
           <table className="w-full border-collapse text-sm">
@@ -165,6 +231,7 @@ export function ResultadosLabPage() {
                 <th className="py-1">Resultado</th>
                 <th className="py-1">Unidad</th>
                 <th className="py-1">Referencia</th>
+                <th className="py-1">Anterior</th>
                 <th className="py-1">Estado</th>
               </tr>
             </thead>
@@ -172,13 +239,15 @@ export function ResultadosLabPage() {
               {datos.parametros.map((p) => {
                 const valor = valores[p.codigo] ?? ''
                 const bandera = banderaDe(p, valor)
+                const critico = criticoDe(p, valor)
                 const fuera = bandera !== null
                 const idCampo = `res-${p.codigo}`
                 return (
                   <tr
                     key={p.codigo}
-                    className={`border-b ${fuera ? 'bg-red-50' : ''}`}
+                    className={`border-b ${critico ? 'border-l-4 border-l-destructive bg-destructive/15' : fuera ? 'bg-error' : ''}`}
                     data-fuera-rango={fuera ? 'true' : 'false'}
+                    data-critico={critico ? 'true' : 'false'}
                   >
                     <td className="py-1 pr-2">
                       <label htmlFor={idCampo}>
@@ -195,7 +264,7 @@ export function ResultadosLabPage() {
                             onChange={(ev) =>
                               setValores({ ...valores, [p.codigo]: ev.target.value })
                             }
-                            className={`rounded border px-2 py-1 ${fuera ? 'border-red-600 font-bold text-red-800' : ''}`}
+                            className={`${campoBase} min-h-10 w-auto ${critico ? 'border-2 border-destructive font-bold text-destructive' : fuera ? 'border-destructive font-bold text-error-fg' : ''}`}
                           >
                             <option value="">—</option>
                             {(p.opciones ?? []).map((o) => (
@@ -205,27 +274,45 @@ export function ResultadosLabPage() {
                             ))}
                           </select>
                         ) : (
-                          <input
+                          <Input
                             id={idCampo}
                             value={valor}
                             inputMode={p.tipo === 'NUMERICO' ? 'decimal' : 'text'}
                             onChange={(ev) =>
                               setValores({ ...valores, [p.codigo]: ev.target.value })
                             }
-                            className={`w-32 rounded border px-2 py-1 ${fuera ? 'border-red-600 font-bold text-red-800' : ''}`}
+                            className={`w-32 ${critico ? 'border-2 border-destructive font-bold text-destructive' : fuera ? 'border-destructive font-bold text-error-fg' : ''}`}
                           />
                         )
                       ) : (
-                        <span id={idCampo} className={fuera ? 'font-bold text-red-800' : ''}>
+                        <span
+                          id={idCampo}
+                          className={
+                            critico
+                              ? 'font-bold text-destructive'
+                              : fuera
+                                ? 'font-bold text-error-fg'
+                                : ''
+                          }
+                        >
                           {valor || '—'}
                         </span>
                       )}
                     </td>
                     <td className="py-1 pr-2">{p.unidad ?? ''}</td>
                     <td className="py-1 pr-2">{textoRango(p)}</td>
+                    <td className="py-1 pr-2">
+                      <ValorPrevio actual={valor} previo={previos[p.codigo]?.[0]} />
+                    </td>
                     <td className="py-1">
-                      {fuera && (
-                        <strong className="text-red-800">
+                      {critico && (
+                        <strong className="inline-flex items-center gap-1 rounded bg-destructive px-1.5 py-0.5 text-destructive-foreground">
+                          <Siren aria-hidden className="size-4" /> CRÍTICO{' '}
+                          {critico === 'BAJO' ? 'bajo' : 'alto'}
+                        </strong>
+                      )}
+                      {!critico && fuera && (
+                        <strong className="text-error-fg">
                           ⚠ {ETIQUETA_BANDERA[bandera] ?? 'Fuera de rango'}
                         </strong>
                       )}
@@ -235,7 +322,7 @@ export function ResultadosLabPage() {
               })}
             </tbody>
           </table>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-muted-foreground">
             * Obligatorio. Puede ingresar límites como «&lt;0.5» o «&gt;1000». Los valores fuera de
             rango se marcan al escribir y el sistema los confirma al guardar.
           </p>
@@ -279,10 +366,9 @@ export function ResultadosLabPage() {
                   disabled={ocupado}
                   className={BOTON_PRIMARIO}
                   onClick={() =>
-                    void ejecutar(async () => {
-                      await validarEstudio(id)
-                      return 'Estudio validado y completado.'
-                    })
+                    criticos.length > 0
+                      ? setPidiendoAviso('validar')
+                      : void ejecutar(() => validarConAviso())
                   }
                 >
                   Validar y firmar
@@ -309,11 +395,9 @@ export function ResultadosLabPage() {
                   disabled={ocupado}
                   className={BOTON_PRIMARIO}
                   onClick={() =>
-                    void ejecutar(async () => {
-                      await guardar(true)
-                      await firmarCorreccion(id)
-                      return 'Corrección firmada: es la nueva versión del informe.'
-                    })
+                    criticos.length > 0
+                      ? setPidiendoAviso('firmar')
+                      : void ejecutar(() => firmarConAviso())
                   }
                 >
                   Guardar y firmar corrección
@@ -367,16 +451,44 @@ export function ResultadosLabPage() {
                 Imprimir informe
               </button>
             )}
+            {imprimible && Object.keys(previos).length > 0 && (
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={incluirPrevio}
+                  onChange={(ev) => setIncluirPrevio(ev.target.checked)}
+                />
+                Incluir resultado anterior
+              </label>
+            )}
           </div>
           {enProceso && faltan.length > 0 && editable && (
-            <p className="text-sm text-amber-800">
+            <p className="text-sm font-medium text-estado-validar-fg">
               Faltan parámetros obligatorios: {faltan.map((p) => p.nombre).join(', ')}.
             </p>
           )}
 
+          {pidiendoAviso && criticos.length > 0 && (
+            <AvisoCriticoForm
+              criticos={criticos}
+              ocupado={ocupado}
+              etiquetaConfirmar={
+                pidiendoAviso === 'validar'
+                  ? 'Registrar aviso y validar'
+                  : 'Registrar aviso y firmar'
+              }
+              onCancelar={() => setPidiendoAviso(null)}
+              onConfirmar={(a) => {
+                const accion = pidiendoAviso
+                setPidiendoAviso(null)
+                void ejecutar(() => (accion === 'validar' ? validarConAviso(a) : firmarConAviso(a)))
+              }}
+            />
+          )}
+
           {pidiendoMotivo && (
             <form
-              className="space-y-2 rounded border p-3"
+              className="space-y-2 rounded-lg border bg-card p-3"
               onSubmit={(ev) => {
                 ev.preventDefault()
                 void ejecutar(async () => {
@@ -391,13 +503,12 @@ export function ResultadosLabPage() {
               <label htmlFor="motivo-correccion" className="block text-sm font-medium">
                 Motivo de la corrección
               </label>
-              <textarea
+              <Textarea
                 id="motivo-correccion"
                 value={motivo}
                 maxLength={300}
                 required
                 onChange={(ev) => setMotivo(ev.target.value)}
-                className="w-full rounded border px-2 py-1 text-sm"
               />
               <div className="flex gap-2">
                 <button
@@ -437,7 +548,7 @@ export function ResultadosLabPage() {
                 ))}
               </ul>
               {verVersion !== null && (
-                <p className="text-sm text-amber-800">
+                <p className="text-sm font-medium text-estado-validar-fg">
                   Está viendo la versión {verVersion}, que fue reemplazada.
                 </p>
               )}
@@ -451,9 +562,14 @@ export function ResultadosLabPage() {
         createPortal(
           <div
             aria-hidden="true"
-            className="informe-a4 a-imprimir absolute top-0 -left-[9999px] w-[190mm] bg-white print:static"
+            className="informe-a4 a-imprimir papel absolute top-0 -left-[9999px] w-[190mm] print:static"
           >
-            <InformeLab cabecera={cabecera} datos={datos} />
+            <InformeLab
+              cabecera={cabecera}
+              datos={datos}
+              centro={centro}
+              previos={incluirPrevio ? previos : undefined}
+            />
           </div>,
           document.body,
         )}

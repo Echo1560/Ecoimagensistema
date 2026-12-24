@@ -5,7 +5,12 @@ Workflow: `.github/workflows/deploy.yml`. Corre en cada push a `main` (también 
 Pasos: `check-secrets` → (`migrate` → `functions`) ‖ `build` → `deploy`.
 
 - `check-secrets`: si falta algún secret o variable, falla, dice cuál y dónde cargarlo.
-- `migrate`: aplica las migraciones (`supabase db push --remote`).
+- `migrate`: aplica las migraciones (`supabase db push --remote --include-all`). `--include-all` aplica también las que tengan una marca de tiempo anterior a la última ya aplicada; sin él Supabase las rechaza y el deploy queda en rojo.
+
+### Marcas de tiempo de migraciones
+
+El job `migraciones` de CI (solo en PR; `scripts/check-migraciones.sh`) falla si el PR agrega o renombra una migración con marca de tiempo anterior o igual a la última de `main`, o con un nombre que no sea `AAAAMMDDHHMMSS_descripcion.sql`. Si falla: actualice la rama con `main` y renombre el archivo con una marca mayor (`git mv`). Dos PR con migraciones abiertos a la vez pueden quedar en orden cruzado al mergearse: lo cubre `--include-all` en el deploy, pero el segundo en mergear debe renombrarse si el CI lo pide.
+
 - `functions`: carga el secreto de `limpiar-adjuntos`, despliega **todas** las Edge Functions de `supabase/functions`, configura el envío de notificaciones (secreto generado + correo si está cargado, ver [notificaciones.md](notificaciones.md)) y guarda en Vault la URL y el secreto que usa la limpieza horaria. Se puede repetir: actualiza sin duplicar.
 - `deploy`: publica el frontend solo si todo lo anterior terminó bien.
 

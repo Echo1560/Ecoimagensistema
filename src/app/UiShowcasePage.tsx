@@ -1,8 +1,12 @@
 import { useState } from 'react'
-import { Inbox } from 'lucide-react'
+import { Inbox, Pencil, Printer, UserX } from 'lucide-react'
 import { toast } from 'sonner'
+import { Aviso } from '@/components/ui/aviso'
 import { BadgeEstado, type EstadoEstudio } from '@/components/ui/badge-estado'
+import { BarraFiltros } from '@/components/ui/barra-filtros'
 import { Button } from '@/components/ui/button'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { Campo } from '@/components/ui/campo'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Dialog,
@@ -13,8 +17,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { DialogoConfirmar } from '@/components/ui/dialogo-confirmar'
 import { EmptyState } from '@/components/ui/empty-state'
+import { EstadoCarga } from '@/components/ui/estado-carga'
+import { FranjaPaciente } from '@/components/ui/franja-paciente'
 import { Input } from '@/components/ui/input'
+import { MenuAcciones } from '@/components/ui/menu-acciones'
+import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '@/components/ui/pestanas'
 import {
   Select,
   SelectContent,
@@ -22,21 +31,44 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { SelectorArchivo } from '@/components/ui/selector-archivo'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { Tabla } from '@/components/ui/tabla'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { formatearFecha, formatearFechaHora, formatearFechaLarga } from '@/lib/fechas'
+import { notificarConDeshacer } from '@/lib/notificaciones'
 import { ConmutadorTema } from '@/theme/ConmutadorTema'
 import { useTema } from '@/theme/theme-context'
 
 const ESTADOS: EstadoEstudio[] = ['pendiente', 'en_proceso', 'por_validar', 'completado', 'anulado']
+
+const SERVICIOS = [
+  {
+    id: 1,
+    nombre: 'Hemograma completo',
+    area: 'Laboratorio',
+    precio: '$ 8,00',
+    estado: 'por_validar',
+  },
+  {
+    id: 2,
+    nombre: 'Ecografía abdominal',
+    area: 'Ecografía',
+    precio: '$ 25,00',
+    estado: 'completado',
+  },
+  {
+    id: 3,
+    nombre: 'Radiografía de tórax',
+    area: 'Radiología',
+    precio: '$ 18,50',
+    estado: 'pendiente',
+  },
+] as const
+
+/** Fecha fija: la captura de esta página no debe cambiar cada día. */
+const FECHA = '2026-12-24T19:05:00Z'
 
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -51,15 +83,23 @@ function Seccion({ titulo, children }: { titulo: string; children: React.ReactNo
 export function UiShowcasePage() {
   const { tema, efectivo } = useTema()
   const [cargando, setCargando] = useState(false)
+  const [busqueda, setBusqueda] = useState('')
+  const [archivos, setArchivos] = useState<File[]>([])
+  const [confirmar, setConfirmar] = useState(false)
+  const servicios = SERVICIOS.filter((x) => x.nombre.toLowerCase().includes(busqueda.toLowerCase()))
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Componentes base</h1>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          Tema: {tema} ({efectivo}) <ConmutadorTema />
-        </div>
-      </div>
+      <CabeceraPagina
+        titulo="Componentes base"
+        ayuda="Referencia de los componentes comunes, en claro y noche."
+        volver={{ a: '/', etiqueta: 'Volver a Inicio' }}
+        acciones={
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            Tema: {tema} ({efectivo}) <ConmutadorTema />
+          </div>
+        }
+      />
 
       <Seccion titulo="Botones">
         <div className="flex flex-wrap items-center gap-3">
@@ -85,20 +125,46 @@ export function UiShowcasePage() {
       </Seccion>
 
       <Seccion titulo="Campos">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Input placeholder="Cédula o nombre" aria-label="Búsqueda" />
-          <Input placeholder="Con error" aria-label="Campo con error" aria-invalid />
-          <Select>
-            <SelectTrigger aria-label="Área">
-              <SelectValue placeholder="Elegir área" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="lab">Laboratorio</SelectItem>
-              <SelectItem value="eco">Ecografía</SelectItem>
-              <SelectItem value="rx">Radiología</SelectItem>
-            </SelectContent>
-          </Select>
-          <Textarea placeholder="Observaciones" aria-label="Observaciones" />
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <Campo etiqueta="Cédula" ayuda="10 dígitos, sin guion">
+            {(c) => <Input {...c} inputMode="numeric" placeholder="0912345678" />}
+          </Campo>
+          <Campo etiqueta="Celular" error="El celular tiene 10 dígitos.">
+            {(c) => <Input {...c} inputMode="tel" defaultValue="09912" />}
+          </Campo>
+          <Campo etiqueta="Área">
+            {(c) => (
+              <Select>
+                <SelectTrigger {...c}>
+                  <SelectValue placeholder="Elegir área" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="lab">Laboratorio</SelectItem>
+                  <SelectItem value="eco">Ecografía</SelectItem>
+                  <SelectItem value="rx">Radiología</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          </Campo>
+          <Campo etiqueta="Código">{(c) => <Input {...c} defaultValue="LAB-001" disabled />}</Campo>
+          <Campo etiqueta="Observaciones" opcional>
+            {(c) => <Textarea {...c} />}
+          </Campo>
+          <div className="space-y-4">
+            <SelectorArchivo
+              etiqueta="Logo"
+              ayuda="PNG o JPG, hasta 2 MB"
+              accept="image/png,image/jpeg"
+              archivos={archivos}
+              alElegir={setArchivos}
+            />
+            <SelectorArchivo
+              etiqueta="Orden médica"
+              error="El archivo pesa más de 10 MB."
+              archivos={[]}
+              alElegir={() => {}}
+            />
+          </div>
         </div>
       </Seccion>
 
@@ -113,32 +179,104 @@ export function UiShowcasePage() {
         </div>
       </Seccion>
 
-      <Seccion titulo="Tabla">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Paciente</TableHead>
-              <TableHead>Estudio</TableHead>
-              <TableHead>Estado</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow>
-              <TableCell>Ana Pérez</TableCell>
-              <TableCell>Hemograma</TableCell>
-              <TableCell>
-                <BadgeEstado estado="por_validar" />
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Luis Mora</TableCell>
-              <TableCell>Eco abdominal</TableCell>
-              <TableCell>
-                <BadgeEstado estado="completado" />
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
+      <Seccion titulo="Avisos">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Aviso tipo="info">La agenda abre a las 08:00.</Aviso>
+          <Aviso tipo="exito">El informe quedó firmado.</Aviso>
+          <Aviso tipo="atencion" titulo="Respaldo atrasado">
+            El último es de hace 30 horas.
+          </Aviso>
+          <Aviso tipo="error" accion={<Button variant="contorno">Reintentar</Button>}>
+            No se pudieron cargar los egresos.
+          </Aviso>
+        </div>
+      </Seccion>
+
+      <Seccion titulo="Franja del paciente">
+        <FranjaPaciente
+          nombre="Pérez Mora Ana Lucía"
+          identificacion="0912345678"
+          edad="34 años"
+          sexo="Femenino"
+          orden="ORD-0012"
+        >
+          <BadgeEstado estado="en_proceso" />
+        </FranjaPaciente>
+      </Seccion>
+
+      <Seccion titulo="Filtros y tabla">
+        <BarraFiltros
+          etiqueta="Filtrar servicios"
+          busqueda={{ etiqueta: 'Buscar servicio', valor: busqueda, alCambiar: setBusqueda }}
+          activos={busqueda !== ''}
+          alLimpiar={() => setBusqueda('')}
+          resultados={servicios.length === 1 ? '1 servicio' : `${servicios.length} servicios`}
+        />
+        <Tabla
+          titulo="Servicios"
+          tarjetas
+          columnas={[
+            { clave: 'nombre', titulo: 'Servicio', celda: (f) => f.nombre },
+            { clave: 'area', titulo: 'Área', celda: (f) => f.area },
+            { clave: 'estado', titulo: 'Estado', celda: (f) => <BadgeEstado estado={f.estado} /> },
+            { clave: 'precio', titulo: 'Precio', numerica: true, celda: (f) => f.precio },
+          ]}
+          filas={servicios}
+          claveFila={(f) => f.id}
+          acciones={(f) => (
+            <>
+              <Button variant="contorno" size="sm" aria-label={`Editar ${f.nombre}`}>
+                <Pencil aria-hidden />
+                Editar
+              </Button>
+              <MenuAcciones
+                registro={f.nombre}
+                acciones={[
+                  { etiqueta: 'Imprimir', icono: <Printer aria-hidden />, alElegir: () => {} },
+                  {
+                    etiqueta: 'Desactivar',
+                    icono: <UserX aria-hidden />,
+                    peligro: true,
+                    alElegir: () => notificarConDeshacer(`${f.nombre} desactivado`, () => {}),
+                  },
+                ]}
+              />
+            </>
+          )}
+          vacio={
+            <EmptyState
+              titulo="Ningún servicio coincide"
+              descripcion="Pruebe con otro nombre."
+              accion={
+                <Button variant="contorno" onClick={() => setBusqueda('')}>
+                  Limpiar filtros
+                </Button>
+              }
+            />
+          }
+        />
+      </Seccion>
+
+      <Seccion titulo="Pestañas">
+        <Pestanas defaultValue="dia">
+          <ListaPestanas aria-label="Vista de la agenda">
+            <Pestana value="dia">Día</Pestana>
+            <Pestana value="semana">Semana</Pestana>
+            <Pestana value="mes" disabled>
+              Mes
+            </Pestana>
+          </ListaPestanas>
+          <PanelPestana value="dia">Citas del día.</PanelPestana>
+          <PanelPestana value="semana">Citas de la semana.</PanelPestana>
+        </Pestanas>
+      </Seccion>
+
+      <Seccion titulo="Fechas">
+        <ul className="space-y-1 text-sm tabular-nums">
+          <li>{formatearFecha(FECHA)}</li>
+          <li>{formatearFechaHora(FECHA)}</li>
+          <li>{formatearFechaLarga(FECHA)}</li>
+        </ul>
       </Seccion>
 
       <Seccion titulo="Tarjeta, cargando y vacío">
@@ -151,17 +289,18 @@ export function UiShowcasePage() {
             <CardContent className="text-3xl font-semibold">$ 1.250,00</CardContent>
           </Card>
           <Card>
-            <CardContent className="space-y-2 pt-5">
+            <CardContent className="space-y-2 pt-4">
               <Skeleton className="h-5 w-2/3" />
               <Skeleton className="h-5 w-full" />
               <Skeleton className="h-5 w-1/2" />
             </CardContent>
           </Card>
         </div>
+        <EstadoCarga forma="tabla" filas={3} etiqueta="Ejemplo de carga" />
         <EmptyState
           icono={<Inbox aria-hidden />}
           titulo="Sin resultados"
-          descripcion="No hay estudios que coincidan con el filtro. Prueba con otra fecha."
+          descripcion="No hay estudios que coincidan con el filtro. Pruebe con otra fecha."
           accion={<Button variant="contorno">Limpiar filtros</Button>}
         />
       </Seccion>
@@ -182,18 +321,29 @@ export function UiShowcasePage() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
+          <Button variant="peligro" onClick={() => setConfirmar(true)}>
+            Cerrar caja
+          </Button>
+          <DialogoConfirmar
+            abierto={confirmar}
+            alCambiar={setConfirmar}
+            titulo="¿Cerrar la caja?"
+            descripcion="Después no se podrán registrar cobros en esta sesión."
+            confirmar="Sí, cerrar caja"
+            alConfirmar={() => {}}
+          />
           <Button variant="contorno" onClick={() => toast('Aviso informativo')}>
             Mostrar aviso
           </Button>
           <Button
             variant="contorno"
-            onClick={() => toast.error('No se pudo guardar. Revisa la conexión.')}
+            onClick={() => toast.error('No se pudo guardar. Revise la conexión.')}
           >
             Mostrar error
           </Button>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="fantasma">Pasa el cursor</Button>
+              <Button variant="fantasma">Pase el cursor</Button>
             </TooltipTrigger>
             <TooltipContent>Ayuda breve</TooltipContent>
           </Tooltip>
