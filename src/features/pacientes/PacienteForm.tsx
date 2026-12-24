@@ -12,12 +12,13 @@ import {
   type TipoIdentificacion,
 } from './validaciones'
 import { hoyEcuador, type ValoresPaciente } from './valores'
+import { Aviso } from '@/components/ui/aviso'
+import { Button } from '@/components/ui/button'
+import { Campo } from '@/components/ui/campo'
+import { campoBase, Input } from '@/components/ui/input'
 
-type Campo = keyof ValoresPaciente
-type Errores = Partial<Record<Campo | 'general', string>>
-
-const CLASE_CAMPO = 'w-full rounded border px-3 py-2'
-const CLASE_ERROR = 'text-sm font-normal text-red-700'
+type Dato = keyof ValoresPaciente
+type Errores = Partial<Record<Dato | 'general', string>>
 
 function validar(v: ValoresPaciente): Errores {
   const e: Errores = {}
@@ -36,7 +37,7 @@ function validar(v: ValoresPaciente): Errores {
 }
 
 /** Campo del formulario al que corresponde un código de error de SQL. */
-function campoDeCodigo(codigo: string): Campo | 'general' {
+function campoDeCodigo(codigo: string): Dato | 'general' {
   switch (codigo) {
     case 'CEDULA_INVALIDA':
     case 'IDENTIFICACION_INVALIDA':
@@ -50,6 +51,7 @@ function campoDeCodigo(codigo: string): Campo | 'general' {
 }
 
 interface OpcionesCampo {
+  ayuda?: string
   tipo?: string
   requerido?: boolean
   maxLength?: number
@@ -69,35 +71,43 @@ export function PacienteForm({ paciente, inicial, onGuardado, onCancelar }: Prop
   const [v, setV] = useState<ValoresPaciente>(inicial)
   const [errores, setErrores] = useState<Errores>({})
   const [guardando, setGuardando] = useState(false)
-  const primero = useRef<HTMLSelectElement>(null)
+  const formulario = useRef<HTMLFormElement>(null)
   const esAlta = !paciente
+
+  function enfocar(nombre: string) {
+    formulario.current?.querySelector<HTMLElement>(`[name="${nombre}"]`)?.focus()
+  }
 
   useEffect(() => {
     // Con la identificación ya precargada, el foco va al primer dato por completar.
-    const destino = inicial.identificacion
-      ? document.getElementById('paciente-apellidos')
-      : primero.current
-    destino?.focus()
+    enfocar(inicial.identificacion ? 'apellidos' : 'tipo_identificacion')
   }, [inicial.identificacion])
 
-  function cambiar(campo: Campo, valor: string) {
+  // Lo que rechaza el servidor: el foco va al campo cuando ya se puede escribir en él.
+  const [rechazado, setRechazado] = useState<{ campo: string } | null>(null)
+  useEffect(() => {
+    if (rechazado) enfocar(rechazado.campo)
+  }, [rechazado])
+
+  function cambiar(campo: Dato, valor: string) {
     setV((x) => ({ ...x, [campo]: valor }))
     setErrores((x) => ({ ...x, [campo]: undefined, general: undefined }))
   }
 
   /** Muestra el error junto al campo cuando se sale de él. */
-  function alSalir(campo: Campo) {
+  function alSalir(campo: Dato) {
     const e = validar(v)[campo]
     if (e) setErrores((x) => ({ ...x, [campo]: e }))
   }
 
   async function guardar(ev: FormEvent) {
     ev.preventDefault()
+    if (guardando) return
     const e = validar(v)
     const claves = Object.keys(e)
     if (claves.length > 0) {
       setErrores(e)
-      document.getElementById(`paciente-${claves[0]}`)?.focus()
+      enfocar(claves[0]!)
       return
     }
     const datos = {
@@ -120,109 +130,93 @@ export function PacienteForm({ paciente, inicial, onGuardado, onCancelar }: Prop
       onGuardado(guardado)
     } catch (err) {
       const ea = aErrorApp(err)
-      setErrores({ [campoDeCodigo(ea.codigo)]: ea.message })
+      const campo = campoDeCodigo(ea.codigo)
+      setErrores({ [campo]: ea.message })
+      setRechazado({ campo })
     } finally {
       setGuardando(false)
     }
   }
 
-  function mensajeError(id: string, texto: string | undefined) {
-    if (!texto) return null
+  function campo(id: Dato, etiqueta: string, o: OpcionesCampo = {}) {
     return (
-      <span id={`paciente-${id}-error`} role="alert" className={`block ${CLASE_ERROR}`}>
-        {texto}
-      </span>
-    )
-  }
-
-  function campo(id: Campo, etiqueta: string, o: OpcionesCampo = {}) {
-    const error = errores[id]
-    return (
-      <label className="space-y-1 text-sm font-medium">
-        {etiqueta}
-        {o.requerido && <span aria-hidden="true"> *</span>}
-        <input
-          id={`paciente-${id}`}
-          type={o.tipo ?? 'text'}
-          inputMode={o.inputMode}
-          maxLength={o.maxLength}
-          max={o.max}
-          aria-required={o.requerido}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `paciente-${id}-error` : undefined}
-          value={v[id]}
-          onChange={(e) => cambiar(id, e.target.value)}
-          onBlur={() => alSalir(id)}
-          className={`${CLASE_CAMPO} ${error ? 'border-red-500' : ''}`}
-        />
-        {mensajeError(id, error)}
-      </label>
+      <Campo etiqueta={etiqueta} opcional={!o.requerido} ayuda={o.ayuda} error={errores[id]}>
+        {(c) => (
+          <Input
+            {...c}
+            name={id}
+            type={o.tipo}
+            inputMode={o.inputMode}
+            maxLength={o.maxLength}
+            max={o.max}
+            aria-required={o.requerido}
+            value={v[id]}
+            onChange={(e) => cambiar(id, e.target.value)}
+            onBlur={() => alSalir(id)}
+          />
+        )}
+      </Campo>
     )
   }
 
   return (
     <form
+      ref={formulario}
       onSubmit={(e) => void guardar(e)}
       onKeyDown={(e) => {
         if (e.key === 'Escape') onCancelar()
       }}
       noValidate
+      autoComplete="off"
       aria-label={esAlta ? 'Nuevo paciente' : 'Editar paciente'}
-      className="grid max-w-2xl gap-3 rounded-lg border bg-white p-4"
+      className="grid max-w-160 gap-4 rounded-lg border bg-surface p-4 shadow-sm"
     >
-      <h2 className="font-semibold">{esAlta ? 'Nuevo paciente' : 'Editar paciente'}</h2>
-      {errores.general && (
-        <p
-          role="alert"
-          className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800"
-        >
-          {errores.general}
-        </p>
-      )}
+      <h2 className="text-lg font-semibold">{esAlta ? 'Nuevo paciente' : 'Editar paciente'}</h2>
+      {errores.general && <Aviso tipo="error">{errores.general}</Aviso>}
 
-      <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
-        <label className="space-y-1 text-sm font-medium">
-          Tipo de identificación
-          <select
-            id="paciente-tipo_identificacion"
-            ref={primero}
-            value={v.tipo_identificacion}
-            onChange={(e) => cambiar('tipo_identificacion', e.target.value)}
-            className={CLASE_CAMPO}
-          >
-            {(Object.keys(ETIQUETA_TIPO) as TipoIdentificacion[]).map((t) => (
-              <option key={t} value={t}>
-                {ETIQUETA_TIPO[t]}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">
+        <Campo etiqueta="Tipo de identificación">
+          {(c) => (
+            <select
+              {...c}
+              name="tipo_identificacion"
+              value={v.tipo_identificacion}
+              onChange={(e) => cambiar('tipo_identificacion', e.target.value)}
+              className={campoBase}
+            >
+              {(Object.keys(ETIQUETA_TIPO) as TipoIdentificacion[]).map((t) => (
+                <option key={t} value={t}>
+                  {ETIQUETA_TIPO[t]}
+                </option>
+              ))}
+            </select>
+          )}
+        </Campo>
         {campo('identificacion', 'Identificación', { requerido: true, maxLength: 30 })}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         {campo('apellidos', 'Apellidos', { requerido: true, maxLength: 100 })}
         {campo('nombres', 'Nombres', { requerido: true, maxLength: 100 })}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <label className="space-y-1 text-sm font-medium">
-          Sexo<span aria-hidden="true"> *</span>
-          <select
-            id="paciente-sexo"
-            aria-required
-            aria-invalid={errores.sexo ? true : undefined}
-            aria-describedby={errores.sexo ? 'paciente-sexo-error' : undefined}
-            value={v.sexo}
-            onChange={(e) => cambiar('sexo', e.target.value)}
-            className={`${CLASE_CAMPO} ${errores.sexo ? 'border-red-500' : ''}`}
-          >
-            <option value="">Seleccione…</option>
-            <option value="F">Femenino</option>
-            <option value="M">Masculino</option>
-          </select>
-          {mensajeError('sexo', errores.sexo)}
-        </label>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Campo etiqueta="Sexo" error={errores.sexo}>
+          {(c) => (
+            <select
+              {...c}
+              name="sexo"
+              aria-required
+              value={v.sexo}
+              onChange={(e) => cambiar('sexo', e.target.value)}
+              className={campoBase}
+            >
+              <option value="">Seleccione…</option>
+              <option value="F">Femenino</option>
+              <option value="M">Masculino</option>
+            </select>
+          )}
+        </Campo>
         {campo('fecha_nacimiento', 'Fecha de nacimiento', {
           tipo: 'date',
           requerido: true,
@@ -236,7 +230,7 @@ export function PacienteForm({ paciente, inicial, onGuardado, onCancelar }: Prop
         })}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         {campo('correo', 'Correo electrónico', {
           tipo: 'email',
           inputMode: 'email',
@@ -244,25 +238,18 @@ export function PacienteForm({ paciente, inicial, onGuardado, onCancelar }: Prop
         })}
         {campo('direccion', 'Dirección', { maxLength: 200 })}
       </div>
-      {campo('representante', 'Representante (menores o pacientes que no se representan solos)', {
+      {campo('representante', 'Representante', {
         maxLength: 150,
+        ayuda: 'Para menores o pacientes que no se representan solos.',
       })}
 
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={guardando}
-          className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
-        >
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" cargando={guardando}>
           {guardando ? 'Guardando…' : 'Guardar'}
-        </button>
-        <button
-          type="button"
-          onClick={onCancelar}
-          className="rounded border px-3 py-2 text-sm font-medium hover:bg-slate-100"
-        >
+        </Button>
+        <Button variant="contorno" onClick={onCancelar}>
           Cancelar (Esc)
-        </button>
+        </Button>
       </div>
     </form>
   )

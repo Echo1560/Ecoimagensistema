@@ -111,7 +111,7 @@ describe('AuditoriaPage — pestañas', () => {
       'aria-selected',
       'true',
     )
-    fireEvent.click(screen.getByRole('tab', { name: 'Accesos a expedientes' }))
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Accesos a expedientes' }))
     expect(await screen.findByText('orden_servicio/9')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Accesos a expedientes' })).toHaveAttribute(
       'aria-selected',
@@ -150,7 +150,7 @@ describe('AuditoriaPage — filtros', () => {
 
   it('filtra accesos por paciente y usuario', async () => {
     montar()
-    fireEvent.click(await screen.findByRole('tab', { name: 'Accesos a expedientes' }))
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Accesos a expedientes' }))
     await screen.findByText('orden_servicio/9')
     await screen.findByRole('option', { name: 'Luis Lab' })
     fireEvent.change(screen.getByLabelText('N.º de paciente'), { target: { value: '42' } })
@@ -177,9 +177,11 @@ describe('AuditoriaPage — filtros', () => {
     )
   })
 
-  it('avisa cuando no hay registros', async () => {
+  it('distingue «sin registros» de «sin resultados con esos filtros»', async () => {
     api.listarAuditoria.mockResolvedValue([])
     montar()
+    expect(await screen.findByText('Aún no hay registros.')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Tabla'), { target: { value: 'x' } })
     expect(await screen.findByText('No hay registros con esos filtros.')).toBeInTheDocument()
   })
 
@@ -189,6 +191,47 @@ describe('AuditoriaPage — filtros', () => {
     )
     montar()
     expect(await screen.findByText(/Se muestran los 200 más recientes/)).toBeInTheDocument()
+  })
+})
+
+describe('AuditoriaPage — páginas (H16)', () => {
+  const filas = () => within(screen.getByRole('table')).getAllByRole('row').length - 1
+  const doscientas = () => Array.from({ length: 200 }, (_, i) => cambio({ id: i + 1 }))
+
+  it('muestra 25 filas por página sin volver a consultar', async () => {
+    api.listarAuditoria.mockResolvedValue(doscientas())
+    montar()
+    expect(await screen.findByText(/Página 1 de 8/)).toBeInTheDocument()
+    expect(filas()).toBe(25)
+    fireEvent.click(screen.getByRole('button', { name: 'Anterior' }))
+    expect(screen.getByText(/Página 1 de 8/)).toBeInTheDocument()
+    for (let i = 0; i < 9; i++) fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getByText(/Página 8 de 8 · filas 176 a 200/)).toBeInTheDocument()
+    expect(filas()).toBe(25)
+    expect(api.listarAuditoria).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['Tabla', 'x'],
+    ['Usuario', 'u2'],
+    ['Desde', '2026-12-01'],
+    ['Hasta', '2026-12-31'],
+  ])('cambiar «%s» vuelve a la página 1', async (campo, value) => {
+    api.listarAuditoria.mockResolvedValue(doscientas())
+    montar()
+    await screen.findByText(/Página 1 de 8/)
+    await screen.findByRole('option', { name: 'Luis Lab' })
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getByText(/Página 2 de 8/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(campo), { target: { value } })
+    await waitFor(() => expect(api.listarAuditoria).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText(/Página 1 de 8/)).toBeInTheDocument()
+  })
+
+  it('con 25 filas o menos no hay páginas', async () => {
+    montar()
+    await screen.findByText('servicio')
+    expect(screen.queryByRole('navigation', { name: 'Páginas' })).not.toBeInTheDocument()
   })
 })
 
