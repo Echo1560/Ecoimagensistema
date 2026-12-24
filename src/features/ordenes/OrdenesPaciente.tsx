@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { esCero, formatearUSD, sumar } from '@/lib/dinero'
 import { mensajeDeError } from '@/lib/errores'
+import { formatearFecha, formatearFechaHora } from '@/lib/fechas'
 import {
   anularOrden,
   consumoOrden,
@@ -31,14 +32,6 @@ const ETIQUETA_ESTUDIO: Record<string, string> = {
   COMPLETADO: 'Completado',
   ENTREGADO: 'Entregado',
   ANULADO: 'Anulado',
-}
-
-function fechaHora(iso: string): string {
-  return new Date(iso).toLocaleString('es-EC', {
-    timeZone: 'America/Guayaquil',
-    dateStyle: 'short',
-    timeStyle: 'short',
-  })
 }
 
 function resumenDevolucion(r: ResultadoAnulacion): string {
@@ -153,11 +146,11 @@ export function OrdenesPaciente({
           <li
             key={o.orden_id}
             aria-label={`Orden ${o.codigo}`}
-            className={`rounded border p-3 text-sm ${o.estado_pago === 'ANULADO' ? 'bg-muted text-muted-foreground' : ''}`}
+            className={`rounded-md border p-3 text-sm ${o.estado_pago === 'ANULADO' ? 'bg-muted text-muted-foreground' : ''}`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium">
-                {o.codigo} · {o.fecha} · {formatearUSD(o.total)}
+                {o.codigo} · {formatearFecha(o.fecha)} · {formatearUSD(o.total)}
               </span>
               <span
                 className={`rounded px-2 py-0.5 text-xs font-medium ${
@@ -192,7 +185,7 @@ export function OrdenesPaciente({
             )}
             {o.anulacion && (
               <p className="mt-1">
-                Anulada el {fechaHora(o.anulacion.anulado_at)} por{' '}
+                Anulada el {formatearFechaHora(o.anulacion.anulado_at)} por{' '}
                 {o.anulacion.anulado_por ?? 'el sistema'}. Motivo: {o.anulacion.motivo}
                 {!esCero(o.devuelto) && ` · Devuelto: ${formatearUSD(o.devuelto)}`}
               </p>

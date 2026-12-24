@@ -201,7 +201,7 @@ describe('NuevaOrden — perfiles', () => {
     })
     await buscar('prenatal')
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Perfil Prenatal' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Perfil Prenatal' }))
 
     const lista = await screen.findByRole('list', { name: 'Servicios de la orden' })
     expect(lista).toHaveTextContent('Ecografía abdominal')
@@ -237,7 +237,7 @@ describe('NuevaOrden — perfiles', () => {
     const campo = await buscar('ECO-ABD')
     fireEvent.keyDown(campo, { key: 'Enter' })
     fireEvent.change(campo, { target: { value: 'prenatal' } })
-    fireEvent.click(await screen.findByRole('button', { name: 'Perfil Prenatal' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Perfil Prenatal' }))
 
     await screen.findByText(/no agregó servicios nuevos/)
     expect(screen.getAllByText('Ecografía abdominal')).toHaveLength(1)
@@ -247,7 +247,7 @@ describe('NuevaOrden — perfiles', () => {
     api.listarPerfiles.mockResolvedValue([PERFIL])
     api.expandirPerfil.mockRejectedValue(new ErrorApp('PERFIL_NO_DISPONIBLE'))
     await buscar('prenatal')
-    fireEvent.click(await screen.findByRole('button', { name: 'Perfil Prenatal' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Perfil Prenatal' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /perfil no existe o está desactivado/,
     )
