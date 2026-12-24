@@ -47,7 +47,10 @@ export interface FilaGrafico {
   detalle?: string
 }
 
-/** Tabla solo para lectores de pantalla: misma información que el gráfico. */
+/**
+ * Tabla solo para lectores de pantalla: misma información que el gráfico.
+ * `sr-only` va en un contenedor: una `<table>` no se encoge a 1 px y ensancharía la página.
+ */
 export function TablaAlternativa({
   titulo,
   columnas,
@@ -58,27 +61,29 @@ export function TablaAlternativa({
   filas: string[][]
 }) {
   return (
-    <table className="sr-only">
-      <caption>{titulo}</caption>
-      <thead>
-        <tr>
-          {columnas.map((c) => (
-            <th key={c} scope="col">
-              {c}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {filas.map((f, i) => (
-          <tr key={i}>
-            {f.map((c, j) => (
-              <td key={j}>{c}</td>
+    <div className="sr-only">
+      <table>
+        <caption>{titulo}</caption>
+        <thead>
+          <tr>
+            {columnas.map((c) => (
+              <th key={c} scope="col">
+                {c}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {filas.map((f, i) => (
+            <tr key={i}>
+              {f.map((c, j) => (
+                <td key={j}>{c}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 

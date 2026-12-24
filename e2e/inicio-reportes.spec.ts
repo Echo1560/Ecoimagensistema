@@ -147,3 +147,54 @@ for (const tema of ['claro', 'noche'] as const) {
     })
   }
 }
+
+// TITA-281: los nombres largos de servicio desbordaban el celular. Los datos locales no llegan a ese
+// ancho, así que se cambian los rankings de la respuesta real de `panel_negocio`.
+const SERVICIOS_LARGOS = Array.from({ length: 10 }, (_, i) => ({
+  servicio_id: i + 1,
+  codigo: `LARGO-${i + 1}`,
+  area: 'LABORATORIO',
+  nombre: `${i + 1}. Hemoglobina glicosilada y perfil metabólico completo de control`,
+  cantidad: 100 - i,
+  monto: 1000 - i,
+}))
+const TABLAS_SERVICIOS = ['Los 10 servicios con más ingresos', 'Los 10 servicios más pedidos']
+
+for (const rol of ['dueno', 'admin']) {
+  test(`${rol}: nombres largos de servicio sin desborde en celular`, async ({ page }) => {
+    await page.route('**/rest/v1/rpc/panel_negocio', async (route) => {
+      const respuesta = await route.fetch()
+      const json = await respuesta.json()
+      json.top_servicios = { por_monto: SERVICIOS_LARGOS, por_cantidad: SERVICIOS_LARGOS }
+      await route.fulfill({ response: respuesta, json })
+    })
+    await entrar(page, rol)
+
+    for (const [ruta, titulo] of [
+      ['/', 'Inicio'],
+      ['/panel', 'Panel del negocio'],
+    ]) {
+      await page.goto(`/#${ruta}`)
+      await expect(page.getByRole('heading', { name: titulo, level: 1 })).toBeVisible()
+      // El Inicio del admin no incluye el panel: ahí no hay rankings.
+      if (ruta === '/panel' || rol === 'dueno')
+        for (const nombre of TABLAS_SERVICIOS)
+          await expect(page.getByRole('table', { name: nombre })).toHaveCount(1)
+      await page.waitForLoadState('networkidle')
+
+      for (const ancho of [390, 360]) {
+        await page.setViewportSize({ width: ancho, height: 768 })
+        await expect
+          .poll(
+            () =>
+              page.evaluate(
+                () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+              ),
+            { message: `${ruta} a ${ancho} px` },
+          )
+          .toBeLessThanOrEqual(0)
+      }
+      await page.setViewportSize({ width: 1366, height: 768 })
+    }
+  })
+}
