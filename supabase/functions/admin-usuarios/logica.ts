@@ -49,7 +49,7 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
-const ROLES = ['admin', 'recepcion', 'tecnico']
+const ROLES = ['admin', 'dueno', 'recepcion', 'tecnico']
 // ~100 años: Auth no tiene "ban permanente".
 const BLOQUEO_INDEFINIDO = '876000h'
 

@@ -21,6 +21,8 @@ export const MENSAJES_POR_CODIGO = {
   NO_ENCONTRADO: 'No se encontró el registro solicitado.',
   DUPLICADO: 'Ya existe un registro con esos datos.',
   EN_USO: 'El registro está relacionado con otros datos y no se puede modificar de esa forma.',
+  IMPORTACION_CON_ERRORES:
+    'El archivo tiene filas con errores; no se aplicó nada. Corríjalas y vuelva a intentar.',
   ESTADO_INVALIDO: 'La operación no se puede realizar en el estado actual del registro.',
   // Pacientes (M1-01)
   CEDULA_INVALIDA:
@@ -32,6 +34,8 @@ export const MENSAJES_POR_CODIGO = {
   // Órdenes (M1-03)
   SERVICIO_NO_DISPONIBLE:
     'Uno o más servicios ya no están disponibles. Actualice la lista de servicios e intente de nuevo.',
+  // Perfiles de exámenes (TITA-245)
+  PERFIL_NO_DISPONIBLE: 'El perfil no existe o está desactivado. Actualice la lista de servicios.',
   // Caja y cobro (M1-04)
   CAJA_NO_ABIERTA: 'Abra la caja primero.',
   CAJA_YA_ABIERTA: 'Ya tiene la caja abierta hoy.',
@@ -63,7 +67,8 @@ export const MENSAJES_POR_CODIGO = {
   RESULTADOS_INCOMPLETOS:
     'Faltan resultados. Ingrese todos los parámetros obligatorios antes de enviar a validar.',
   ARCHIVOS_FALTANTES:
-    'Faltan archivos. Cargue al menos un archivo del estudio antes de enviar a validar.',
+    'Faltan archivos. Cargue un archivo, o redacte el informe con su conclusión, antes de enviar a validar.',
+  INFORME_INCOMPLETO: 'Falta la conclusión del informe. Escríbala antes de firmar.',
   RESULTADOS_NO_EDITABLES:
     'Solo se pueden ingresar o corregir resultados de un estudio en proceso.',
   RESULTADOS_NO_DISPONIBLES: 'Los resultados de este estudio no están disponibles para Recepción.',

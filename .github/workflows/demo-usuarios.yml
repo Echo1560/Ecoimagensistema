@@ -1,0 +1,56 @@
+name: Usuarios demo en la nube
+
+# Crea (o pone al día) en Supabase Cloud las 7 cuentas demo @ejemplo.test, una
+# por rol (admin, dueño, recepción y un técnico por área), para probar la demo
+# publicada en GitHub Pages. Solo a mano (Actions > "Usuarios demo en la nube" >
+# Run workflow) y solo desde main. Es idempotente: si ya existen, les vuelve a
+# poner la contraseña y las reactiva.
+#
+# La contraseña NO es la pública de la demo local (Demo2026!): sale del secret
+# DEMO_USUARIOS_CLAVE del environment supabase-demo. Ver docs/guia-demo.md.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  crear:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: supabase-demo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.4.0
+      - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      - name: Crear o actualizar las cuentas demo
+        # Por archivo temporal: la contraseña no va en la línea de comandos ni en el log.
+        run: |
+          if [ -z "$DEMO_USUARIOS_CLAVE" ]; then
+            echo "::error title=Falta el secret DEMO_USUARIOS_CLAVE::Cargarlo en Settings > Environments > supabase-demo > Environment secrets (16 a 72 caracteres: letras, números, '-' y '_')."
+            exit 1
+          fi
+          umask 077
+          sql="$RUNNER_TEMP/usuarios-demo.sql"
+          trap 'rm -f "$sql"' EXIT
+          bash scripts/sql-usuarios-demo.sh > "$sql"
+          supabase db query --file "$sql" --remote --yes > /dev/null
+          echo "Cuentas demo listas: admin, dueno, recepcion, laboratorio, ecografia, rx y dental @ejemplo.test."
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          DEMO_USUARIOS_CLAVE: ${{ secrets.DEMO_USUARIOS_CLAVE }}

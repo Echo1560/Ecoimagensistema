@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { AuthContext, type EstadoAuth } from '@/features/auth/auth-context'
 import type { Perfil } from '@/features/auth/permisos'
 import { BandejaPage } from './BandejaPage'
@@ -8,6 +8,8 @@ import type { EstudioBandeja } from './api'
 
 const api = vi.hoisted(() => ({ listarBandeja: vi.fn(), cambiarEstado: vi.fn() }))
 vi.mock('./api', () => api)
+const avisos = vi.hoisted(() => ({ notificarConPaso: vi.fn() }))
+vi.mock('@/lib/notificaciones', () => avisos)
 vi.mock('@/features/pacientes/valores', () => ({ hoyEcuador: () => '2026-12-10' }))
 
 function estudio(p: Partial<EstudioBandeja>): EstudioBandeja {
@@ -38,7 +40,18 @@ function estudio(p: Partial<EstudioBandeja>): EstudioBandeja {
   }
 }
 
-function montar(rol: 'tecnico' | 'admin' = 'tecnico') {
+function Ruta() {
+  return <p data-testid="ruta">{useLocation().pathname}</p>
+}
+
+/** Las acciones secundarias de la tarjeta están en «⋯». */
+async function abrirMenu() {
+  fireEvent.keyDown(await screen.findByRole('button', { name: /^Más acciones de/ }), {
+    key: 'Enter',
+  })
+}
+
+function montar(rol: 'tecnico' | 'admin' = 'tecnico', ruta = '/bandeja') {
   const perfil = {
     id: 'u1',
     nombre: 'Técnico Ficticio',
@@ -57,8 +70,9 @@ function montar(rol: 'tecnico' | 'admin' = 'tecnico') {
   }
   render(
     <AuthContext.Provider value={auth}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[ruta]}>
         <BandejaPage />
+        <Ruta />
       </MemoryRouter>
     </AuthContext.Provider>,
   )
@@ -101,13 +115,15 @@ describe('BandejaPage', () => {
   it('cada tarjeta enlaza al historial del paciente', async () => {
     api.listarBandeja.mockResolvedValue([estudio({ paciente_id: 9 })])
     montar()
-    const enlace = await screen.findByRole('link', { name: /Historial del paciente/ })
-    expect(enlace).toHaveAttribute('href', '/pacientes/9/historial')
+    await abrirMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Historial del paciente' }))
+    expect(screen.getByTestId('ruta')).toHaveTextContent('/pacientes/9/historial')
   })
 
   beforeEach(() => {
     api.listarBandeja.mockReset()
     api.cambiarEstado.mockReset()
+    avisos.notificarConPaso.mockReset()
   })
 
   it('no muestra estudios anulados y resalta los atrasados', async () => {
@@ -137,6 +153,22 @@ describe('BandejaPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Iniciar' }))
     await waitFor(() => expect(api.cambiarEstado).toHaveBeenCalledWith(1, 'EN_PROCESO'))
     await waitFor(() => expect(api.listarBandeja).toHaveBeenCalledTimes(2))
+  })
+
+  it('tras Iniciar, la notificación ofrece ingresar resultados', async () => {
+    api.listarBandeja.mockResolvedValue([estudio({ id: 4 })])
+    api.cambiarEstado.mockResolvedValueOnce(undefined)
+    montar()
+    fireEvent.click(await screen.findByRole('button', { name: 'Iniciar' }))
+    await waitFor(() =>
+      expect(avisos.notificarConPaso).toHaveBeenCalledWith(
+        'Biometría hemática en proceso.',
+        'Ingresar resultados',
+        expect.any(Function),
+      ),
+    )
+    act(() => avisos.notificarConPaso.mock.calls[0]![2]())
+    expect(screen.getByTestId('ruta')).toHaveTextContent('/laboratorio/4')
   })
 
   it('pide al servidor la fecha de hoy y vuelve a pedir al cambiarla', async () => {
@@ -200,19 +232,36 @@ describe('BandejaPage', () => {
   it('muestra el enlace Cargar archivos en estudios EN_PROCESO que no son de LAB', async () => {
     api.listarBandeja.mockResolvedValue([estudio({ id: 1, area: 'ECO', estado: 'EN_PROCESO' })])
     montar()
-    const enlace = await screen.findByRole('link', { name: 'Cargar archivos' })
-    expect(enlace.getAttribute('href')).toBe('/estudios')
-    expect(screen.queryByRole('button', { name: 'Enviar a validar' })).toBeNull()
+    await abrirMenu()
+    expect(screen.queryByRole('menuitem', { name: 'Enviar a validar' })).toBeNull()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cargar archivos' }))
+    expect(screen.getByTestId('ruta')).toHaveTextContent('/estudios')
   })
 
   it('no muestra el enlace Cargar archivos en estudios de LAB', async () => {
     api.listarBandeja.mockResolvedValue([estudio({ id: 1, area: 'LAB', estado: 'EN_PROCESO' })])
     montar()
     await screen.findByText(/Biometría hemática/)
-    expect(screen.queryByRole('link', { name: 'Cargar archivos' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Enviar a validar' })).toBeNull()
+    await abrirMenu()
+    expect(screen.queryByRole('menuitem', { name: 'Cargar archivos' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Enviar a validar' })).toBeNull()
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
     expect(screen.getByRole('link', { name: 'Ingresar resultados' }).getAttribute('href')).toBe(
       '/laboratorio/1',
     )
+  })
+
+  it('?estado= deja solo esa columna y cuenta sus estudios', async () => {
+    api.listarBandeja.mockResolvedValue([
+      estudio({ id: 1, estado: 'PENDIENTE' }),
+      estudio({ id: 2, estado: 'EN_PROCESO' }),
+      estudio({ id: 3, estado: 'EN_PROCESO' }),
+    ])
+    montar('tecnico', '/bandeja?estado=EN_PROCESO')
+    expect(await screen.findByText('2 estudios')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'En proceso' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Pendientes' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+    expect(screen.getByText('3 estudios')).toBeTruthy()
   })
 })

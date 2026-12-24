@@ -4,6 +4,7 @@
 // tienen prioridad sobre cualquier .env.local.
 //   npm run demo                  conserva los datos de la vez anterior
 //   npm run demo -- --reiniciar   borra la base local y vuelve a los datos demo
+//   npm run demo -- --datos       agrega 3 meses de actividad ficticia (se combina con --reiniciar)
 import { execSync, spawn } from 'node:child_process'
 
 // CLI instalado por `npm ci` (fijado en package.json, misma versión que en CI).
@@ -42,6 +43,14 @@ if (process.argv.includes('--reiniciar')) {
 } else {
   // Si se actualizó el código, aplica las migraciones nuevas sin borrar datos.
   correr(`${SUPABASE} migration up --local`, 'No se pudo actualizar la base de datos local.')
+}
+
+if (process.argv.includes('--datos')) {
+  console.log('[demo] Cargando 3 meses de actividad ficticia (puede tardar uno o dos minutos)...')
+  correr(
+    `${SUPABASE} db query --local --file supabase/demo/datos-3-meses.sql`,
+    'No se pudieron cargar los datos de 3 meses.',
+  )
 }
 
 let estado
