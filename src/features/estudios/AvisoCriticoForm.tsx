@@ -65,7 +65,7 @@ export function AvisoCriticoForm({
           </label>
           <Input
             id="critico-nombre"
-            className="scroll-mt-40 scroll-mb-72"
+            className="scroll-mt-32 scroll-mb-72"
             value={nombre}
             maxLength={120}
             required

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { UNSAFE_NavigationContext as NavigationContext } from 'react-router-dom'
 import { DialogoConfirmar } from '@/components/ui/dialogo-confirmar'
 import { SalidaContext, type Salida } from '@/lib/salida'
@@ -53,7 +53,9 @@ export function GuardiaSalida({ children }: { children: ReactNode }) {
     return { ...contexto, navigator }
   }, [contexto, salida])
 
-  useEffect(() => {
+  // Tiene que correr antes que el oyente de `HashRouter`. En `window` la captura no se adelanta en
+  // todos los navegadores: cuenta el orden de registro, y el efecto del hijo corre antes que el suyo.
+  useLayoutEffect(() => {
     function alMoverse(e: PopStateEvent) {
       if (restaurando.current) {
         restaurando.current = false
@@ -87,7 +89,6 @@ export function GuardiaSalida({ children }: { children: ReactNode }) {
     function alCerrar(e: BeforeUnloadEvent) {
       if (pantallas.current.size > 0) e.preventDefault()
     }
-    // En captura: antes que el oyente de React Router.
     window.addEventListener('popstate', alMoverse, true)
     window.addEventListener('beforeunload', alCerrar)
     return () => {

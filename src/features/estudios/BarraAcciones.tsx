@@ -17,7 +17,7 @@ export function BarraAcciones({
       aria-label="Acciones"
       className={cn(
         // Sin acciones no se pinta una barra vacía.
-        'sticky bottom-0 z-pegajoso -mx-4 flex flex-wrap items-center gap-2 border-t bg-surface px-4 py-3 text-surface-foreground empty:hidden print:hidden',
+        'sticky bottom-0 z-pegajoso -mx-4 -mb-4 flex flex-wrap items-center gap-2 border-t bg-surface px-4 py-3 text-surface-foreground empty:hidden print:hidden',
         className,
       )}
     >

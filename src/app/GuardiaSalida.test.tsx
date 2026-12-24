@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { useState } from 'react'
+import { StrictMode, useState } from 'react'
 import { HashRouter, Link, Route, Routes, useNavigate } from 'react-router-dom'
 import { useCambiosSinGuardar, useSalirCon } from '@/lib/salida'
 import { GuardiaSalida } from './GuardiaSalida'
@@ -26,15 +26,17 @@ function Editor() {
 async function montar() {
   window.location.hash = '#/'
   render(
-    <HashRouter>
-      <GuardiaSalida>
-        <Routes>
-          <Route path="/" element={<Link to="/editor">Abrir editor</Link>} />
-          <Route path="/editor" element={<Editor />} />
-          <Route path="*" element={<p>Otra pantalla</p>} />
-        </Routes>
-      </GuardiaSalida>
-    </HashRouter>,
+    <StrictMode>
+      <HashRouter>
+        <GuardiaSalida>
+          <Routes>
+            <Route path="/" element={<Link to="/editor">Abrir editor</Link>} />
+            <Route path="/editor" element={<Editor />} />
+            <Route path="*" element={<p>Otra pantalla</p>} />
+          </Routes>
+        </GuardiaSalida>
+      </HashRouter>
+    </StrictMode>,
   )
   fireEvent.click(await screen.findByRole('link', { name: 'Abrir editor' }))
   await screen.findByLabelText('Texto')

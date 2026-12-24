@@ -218,9 +218,9 @@ export function ResultadosLabPage() {
       'aria-describedby': critico || fuera ? `${idCampo}-estado` : undefined,
     }
     const cambiar = (nuevo: string) => setValores({ ...valores, [p.codigo]: nuevo })
-    // El campo enfocado no queda debajo de la franja del paciente ni de la barra de acciones.
+    // El campo enfocado no queda debajo de la cabecera de la tabla ni de la barra de acciones.
     const clase = cn(
-      'scroll-mt-32 scroll-mb-44 sm:scroll-mt-20 sm:scroll-mb-28',
+      'scroll-mb-44 sm:scroll-mb-28 lg:scroll-mt-12',
       critico
         ? 'border-2 border-destructive font-bold text-destructive'
         : fuera && 'border-destructive font-bold text-error-fg',

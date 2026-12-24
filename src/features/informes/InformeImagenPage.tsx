@@ -35,8 +35,8 @@ import { InformeImagenImpreso } from './InformeImagenImpreso'
 const BOTON = buttonVariants({ variant: 'contorno', size: 'sm' })
 const BOTON_PRIMARIO = buttonVariants({ variant: 'principal', size: 'sm' })
 
-/** El campo enfocado no queda debajo de la franja del paciente ni de la barra de acciones. */
-const CAMPO_TEXTO = 'scroll-mt-32 scroll-mb-44 sm:scroll-mt-20 sm:scroll-mb-28'
+/** El campo enfocado no queda debajo de la barra de acciones. */
+const CAMPO_TEXTO = 'scroll-mt-8 scroll-mb-44 sm:scroll-mb-28'
 
 const EN_BLANCO: ContenidoInforme = {
   plantillaId: null,
