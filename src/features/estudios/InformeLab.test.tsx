@@ -99,4 +99,33 @@ describe('InformeLab', () => {
       'Error de digitación',
     )
   })
+
+  const previos = {
+    HGB: [
+      {
+        estudio_id: 9,
+        validado_at: '2026-11-20T15:00:00Z',
+        valor: '12.0',
+        valor_numerico: 12,
+        fuera_rango: null,
+        bandera: null,
+      },
+    ],
+  }
+
+  it('muestra el resultado anterior con flecha solo donde existe', () => {
+    render(<InformeLab cabecera={cabecera} datos={datos()} previos={previos} />)
+    expect(screen.getByText('Resultado anterior')).toBeInTheDocument()
+    const hgb = screen.getByText('Hemoglobina').closest('tr')!
+    expect(hgb).toHaveTextContent('12.0')
+    expect(hgb).toHaveTextContent('bajó respecto al anterior')
+    expect(screen.getByText('Leucocitos').closest('tr')!.querySelector('[data-previo]')).toBeNull()
+  })
+
+  it('sin anteriores (o sin la opción) no hay columna', () => {
+    const { rerender } = render(<InformeLab cabecera={cabecera} datos={datos()} previos={{}} />)
+    expect(screen.queryByText('Resultado anterior')).toBeNull()
+    rerender(<InformeLab cabecera={cabecera} datos={datos()} />)
+    expect(screen.queryByText('Resultado anterior')).toBeNull()
+  })
 })

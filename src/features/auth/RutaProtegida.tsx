@@ -13,7 +13,7 @@ export function RutaProtegida({ roles }: Props) {
 
   if (cargando) {
     return (
-      <p role="status" className="p-8 text-center text-slate-600">
+      <p role="status" className="p-8 text-center text-muted-foreground">
         Cargando…
       </p>
     )

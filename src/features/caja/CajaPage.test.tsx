@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { AuthContext, type EstadoAuth } from '@/features/auth/auth-context'
 import type { Perfil, Rol } from '@/features/auth/permisos'
 import { CajaPage } from './CajaPage'
@@ -75,7 +76,7 @@ function sesion(s: Partial<SesionCaja>): SesionCaja {
   }
 }
 
-function montar(rol: Rol = 'recepcion') {
+function montar(rol: Rol = 'recepcion', ruta = '/caja') {
   const perfil: Perfil = {
     id: 'u1',
     nombre: 'Usuario Ficticio',
@@ -94,7 +95,9 @@ function montar(rol: Rol = 'recepcion') {
   }
   render(
     <AuthContext.Provider value={auth}>
-      <CajaPage />
+      <MemoryRouter initialEntries={[ruta]}>
+        <CajaPage />
+      </MemoryRouter>
     </AuthContext.Provider>,
   )
 }
@@ -160,6 +163,39 @@ describe('CajaPage — arqueo', () => {
 
     expect(screen.getByRole('button', { name: 'Cerrar caja' })).toBeDisabled()
   })
+
+  it('Enter recorre las denominaciones, Mayús+Enter vuelve y al final no cierra la caja', async () => {
+    await montarArqueo()
+    const cantidades = screen.getAllByRole('textbox').slice(0, 13)
+    cantidades[0]!.focus()
+    for (const siguiente of cantidades.slice(1)) {
+      fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
+      expect(siguiente).toHaveFocus()
+    }
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
+    expect(screen.getByLabelText('Observación (opcional)')).toHaveFocus()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(api.cerrarCaja).not.toHaveBeenCalled()
+    cantidades[1]!.focus()
+    fireEvent.keyDown(cantidades[1]!, { key: 'Enter', shiftKey: true })
+    expect(cantidades[0]).toHaveFocus()
+  })
+
+  it('vuelve a pedir el cuadre antes de confirmar y muestra el nuevo', async () => {
+    await montarArqueo()
+    escribir('Billete de $50', '3')
+    api.cuadreCaja.mockResolvedValue({ ...CUADRE, efectivo_esperado: '160.00' })
+    api.cerrarCaja.mockResolvedValue(undefined)
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar caja' }))
+    const dialogo = await screen.findByRole('alertdialog', {
+      name: '¿Cerrar la caja de Cajero Ficticio?',
+    })
+    expect(api.cuadreCaja).toHaveBeenCalledTimes(2)
+    expect(dialogo).toHaveTextContent('se esperaban $160,00: faltante de $10,00')
+    expect(api.cerrarCaja).not.toHaveBeenCalled()
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Sí, cerrar caja' }))
+    await waitFor(() => expect(api.cerrarCaja).toHaveBeenCalledTimes(1))
+  })
 })
 
 describe('CajaPage — caja cerrada', () => {
@@ -208,15 +244,15 @@ describe('CajaPage — sesiones', () => {
     api.listarSesiones.mockResolvedValue([sesion({ id: 12 })])
     montar('admin')
     fireEvent.click(await screen.findByRole('button', { name: 'Reabrir' }))
-    return within(screen.getByRole('dialog', { name: 'Reabrir caja' }))
+    return within(screen.getByRole('alertdialog', { name: '¿Reabrir la caja?' }))
   }
 
   it.each(['', '   '])('el admin no puede reabrir con el motivo %j', async (motivo) => {
     const dialogo = await abrirReapertura()
 
     escribir('Motivo de la reapertura', motivo)
-    const boton = dialogo.getByRole('button', { name: 'Reabrir caja' })
-    fireEvent.submit(boton.closest('form')!)
+    const boton = dialogo.getByRole('button', { name: 'Sí, reabrir caja' })
+    fireEvent.click(boton)
 
     expect(boton).toBeDisabled()
     expect(api.reabrirCaja).not.toHaveBeenCalled()
@@ -226,9 +262,9 @@ describe('CajaPage — sesiones', () => {
     const dialogo = await abrirReapertura()
 
     escribir('Motivo de la reapertura', 'Cobro mal registrado')
-    fireEvent.click(dialogo.getByRole('button', { name: 'Reabrir caja' }))
+    fireEvent.click(dialogo.getByRole('button', { name: 'Sí, reabrir caja' }))
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(api.reabrirCaja).toHaveBeenCalledWith(12, 'Cobro mal registrado')
   })
 
@@ -243,7 +279,25 @@ describe('CajaPage — sesiones', () => {
     const lista = within(
       await screen.findByRole('region', { name: 'Cajas de otros días sin cerrar' }),
     )
-    expect(lista.getByText('2026-12-02')).toBeInTheDocument()
-    expect(lista.queryByText('2026-12-01')).not.toBeInTheDocument()
+    expect(lista.getByText('02/12/2026')).toBeInTheDocument()
+    expect(lista.queryByText('01/12/2026')).not.toBeInTheDocument()
+  })
+})
+
+describe('CajaPage — enlace desde «Cajas abiertas» de Inicio', () => {
+  it('muestra primero solo las sesiones sin cerrar; «Limpiar» vuelve a mostrar todas', async () => {
+    api.cajaActual.mockResolvedValue(null)
+    api.listarSesiones.mockResolvedValue([
+      sesion({ id: 1 }),
+      sesion({ id: 2, estado: 'ABIERTA', cajero: 'Cajero Abierto' }),
+    ])
+    montar('admin', '/caja?sesiones=abiertas')
+    expect(await screen.findByText('1 sesión')).toBeInTheDocument()
+    expect(screen.queryByText('Cajero Ficticio')).toBeNull()
+    const lista = screen.getByRole('region', { name: 'Sesiones de caja' })
+    const abrir = screen.getByRole('form', { name: 'Abrir caja' })
+    expect(lista.compareDocumentPosition(abrir) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+    expect(screen.getByText('2 sesiones')).toBeInTheDocument()
   })
 })

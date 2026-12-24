@@ -1,145 +1,59 @@
-import { useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { useRef } from 'react'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/features/auth/auth-context'
-import { AvisoAlertas } from '@/features/inventario/AvisoAlertas'
-import { esRol, menuParaRol } from '@/features/auth/permisos'
-import { cn } from '@/lib/utils'
-import { BuscadorGlobal } from './BuscadorGlobal'
-import { MenuLateral } from './MenuLateral'
-
-const CLAVE_COLAPSADO = 'menu-colapsado'
-
-function leerColapsado(): boolean {
-  try {
-    return window.localStorage.getItem(CLAVE_COLAPSADO) === '1'
-  } catch {
-    return false
-  }
-}
+import { esRol, menuParaRol, type Perfil, type Rol } from '@/features/auth/permisos'
+import { useSalirCon } from '@/lib/salida'
+import { AvisoSinConexion } from './AvisoSinConexion'
+import { BarraSuperior } from './BarraSuperior'
+import { tituloDePagina } from './menuPresentacion'
+import { useCambioDePagina } from './useCambioDePagina'
 
 export function AppLayout() {
-  const { perfil, cerrarSesion } = useAuth()
-  const ubicacion = useLocation()
-  const [colapsado, setColapsado] = useState(leerColapsado)
-  const [cajon, setCajon] = useState(false)
+  const { perfil } = useAuth()
   if (!perfil || !esRol(perfil.rol)) return null
-  const rol = perfil.rol
-  const menu = menuParaRol(rol)
+  return <Marco perfil={perfil} rol={perfil.rol} />
+}
 
-  function alternarColapso() {
-    const nuevo = !colapsado
-    setColapsado(nuevo)
-    try {
-      window.localStorage.setItem(CLAVE_COLAPSADO, nuevo ? '1' : '0')
-    } catch {
-      // Sin almacenamiento: el estado vale solo para esta sesión.
-    }
-  }
-
-  const salir = () => void cerrarSesion()
-  const marca = (
-    <span className="flex items-center gap-2 font-semibold">
-      <span aria-hidden className="size-3 shrink-0 rounded-full bg-marca" />
-      <span className={cn('truncate', colapsado && 'md:sr-only')}>Ecoimagen Rocafuerte</span>
-    </span>
-  )
+function Marco({ perfil, rol }: { perfil: Perfil; rol: Rol }) {
+  const { cerrarSesion } = useAuth()
+  const { pathname } = useLocation()
+  const navegar = useNavigate()
+  const salirCon = useSalirCon()
+  const main = useRef<HTMLElement>(null)
+  useCambioDePagina(main, pathname, tituloDePagina(pathname, menuParaRol(rol)))
 
   return (
-    <div className="min-h-screen bg-background md:flex">
-      <aside
-        className={cn(
-          'sticky top-0 hidden h-screen shrink-0 flex-col border-r bg-surface transition-[width] duration-150 ease-[var(--easing)] md:flex',
-          colapsado ? 'w-16' : 'w-60',
-        )}
+    <div className="flex min-h-screen flex-col bg-background">
+      <a
+        href="#contenido"
+        // HashRouter: el ancla no puede cambiar la dirección, solo mueve el foco.
+        onClick={(e) => {
+          e.preventDefault()
+          main.current?.focus()
+        }}
+        className="sr-only z-notificacion rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2 print:hidden"
       >
-        <div
-          className={cn('flex h-14 items-center border-b px-4', colapsado && 'justify-center px-0')}
-        >
-          {colapsado ? (
-            <span
-              aria-hidden
-              className="size-3 rounded-full bg-marca"
-              title="Ecoimagen Rocafuerte"
-            />
-          ) : (
-            marca
-          )}
+        Saltar al contenido
+      </a>
+      <AvisoSinConexion />
+      <BarraSuperior
+        perfil={perfil}
+        rol={rol}
+        // La pantalla de bloqueo cierra la sesión una vez montada (`bloqueando`): si se cerrara
+        // aquí, la ruta protegida redirigiría a /login antes de que termine la navegación.
+        alBloquear={() => void navegar('/bloqueo', { replace: true, state: { bloqueando: true } })}
+        alCerrarSesion={() => salirCon(() => void cerrarSesion())}
+      />
+      <main
+        ref={main}
+        id="contenido"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-[1536px] min-w-0 flex-1 p-4 outline-none"
+      >
+        <div key={pathname} className="animate-aparecer">
+          <Outlet />
         </div>
-        <div className="min-h-0 flex-1">
-          <MenuLateral
-            menu={menu}
-            nombre={perfil.nombre}
-            rol={rol}
-            colapsado={colapsado}
-            alCerrarSesion={salir}
-          />
-        </div>
-      </aside>
-
-      <DialogPrimitive.Root open={cajon} onOpenChange={setCajon}>
-        <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-150 md:hidden" />
-          <DialogPrimitive.Content
-            aria-describedby={undefined}
-            className="fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] border-r bg-surface shadow-lg data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:animate-in data-[state=open]:slide-in-from-left data-[state=open]:duration-150 md:hidden"
-          >
-            <DialogPrimitive.Title className="flex h-14 items-center border-b px-4">
-              {marca}
-            </DialogPrimitive.Title>
-            <div className="h-[calc(100%-3.5rem)]">
-              <MenuLateral
-                menu={menu}
-                nombre={perfil.nombre}
-                rol={rol}
-                alNavegar={() => setCajon(false)}
-                alCerrarSesion={salir}
-              />
-            </div>
-          </DialogPrimitive.Content>
-        </DialogPrimitive.Portal>
-      </DialogPrimitive.Root>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-t-2 border-t-marca border-b bg-surface">
-          <div className="flex h-14 items-center gap-2 px-3">
-            <Button
-              variant="fantasma"
-              size="icon"
-              className="md:hidden"
-              onClick={() => setCajon(true)}
-              aria-label="Abrir menú"
-            >
-              <Menu aria-hidden />
-            </Button>
-            <Button
-              variant="fantasma"
-              size="icon"
-              className="hidden md:inline-flex"
-              onClick={alternarColapso}
-              aria-label={colapsado ? 'Expandir menú' : 'Contraer menú'}
-              aria-expanded={!colapsado}
-            >
-              {colapsado ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
-            </Button>
-            <BuscadorGlobal rol={rol} />
-            <div className="ml-auto flex items-center gap-1">
-              {/* Lugar del interruptor sol/luna: se monta en R7 (TITA-229), cuando todas las pantallas estén migradas. */}
-            </div>
-          </div>
-        </header>
-        <main className="min-w-0 flex-1 p-4">
-          <div
-            key={ubicacion.pathname}
-            className="animate-in fade-in-0 duration-150 motion-reduce:animate-none"
-          >
-            <Outlet />
-          </div>
-        </main>
-      </div>
-      <AvisoAlertas />
+      </main>
     </div>
   )
 }

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { mensajeDeError } from '@/lib/errores'
 import { cierreVigente, cuadreCaja, type Cierre, type Cuadre } from './api'
 import { ReporteCierre } from './ReporteCierre'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 
 /** Montar con `key={sesionId}`. Carga y muestra (solo lectura) el reporte de cierre de una sesión cerrada, con botón de imprimir. */
 export function ReporteSesion({ sesionId }: { sesionId: number }) {
@@ -33,23 +35,26 @@ export function ReporteSesion({ sesionId }: { sesionId: number }) {
 
   if (error)
     return (
-      <p role="alert" className="rounded bg-red-50 p-3 text-red-800">
+      <p role="alert" className="rounded bg-error p-3 text-error-fg">
         {error}
       </p>
     )
-  if (!datos) return <p>Cargando reporte…</p>
+  if (!datos)
+    return (
+      <div role="status" className="space-y-2">
+        <span className="sr-only">Cargando reporte…</span>
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+      </div>
+    )
 
   return (
     <div ref={contenedor} className="space-y-3">
       <ReporteCierre cuadre={datos.cuadre} cierre={datos.cierre} />
       <div className="text-center">
-        <button
-          type="button"
-          onClick={imprimir}
-          className="rounded bg-slate-900 px-4 py-2 font-medium text-white"
-        >
+        <Button type="button" onClick={imprimir}>
           Imprimir reporte (80 mm)
-        </button>
+        </Button>
       </div>
     </div>
   )

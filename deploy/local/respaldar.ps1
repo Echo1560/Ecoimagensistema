@@ -26,20 +26,36 @@ if (-not (Select-String -Path .env -Pattern '^ECO_RESPALDO_CLAVE=.' -Quiet)) {
   Write-Host 'ANÓTELA en papel o guárdela fuera de este equipo: sin ella los respaldos no se pueden abrir.'
 }
 
+# Registro de cada corrida en la base (TITA-251): alimenta el aviso de Inicio para admin y dueño.
+# Es «mejor esfuerzo»: si la base no responde, el respaldo sigue y queda solo en el log.
+function Registrar([string[]]$Argumentos) {
+  $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  try { return (docker compose run --rm -T respaldo-bd @Argumentos 2>> $log) } catch { return $null } finally { $ErrorActionPreference = $prev }
+}
+$id = ((Registrar @('registrar-inicio', $Modo)) -join '') -replace '[^0-9]', ''
+
 $ok = $false
+$bytes = ''
 try {
   # Windows PowerShell 5.1 (el que usa la tarea programada) lanza excepción por cada línea de stderr de un
   # comando nativo redirigido; docker/pg_dump escriben avisos normales ahí. Se decide solo por el código de salida.
   $ErrorActionPreference = 'Continue'
   docker compose run --rm -T respaldo-bd respaldar *>> $log
   if ($LASTEXITCODE -eq 0) {
-    docker compose run --rm -T respaldo $Modo 2>&1 | Tee-Object -FilePath $log -Append
+    $salida = docker compose run --rm -T respaldo $Modo 2>&1
     $ok = ($LASTEXITCODE -eq 0)
+    $salida | Tee-Object -FilePath $log -Append
+    $m = [regex]::Match(($salida -join "`n"), 'bytes=(\d+)')
+    if ($m.Success) { $bytes = $m.Groups[1].Value }
   }
 } catch { Add-Content -Path $log -Value $_.Exception.Message }
-if ($ok) { Escribir-Log "OK respaldo $Modo" }
+if ($ok) {
+  if ($id) { Registrar @('registrar-fin', $id, 'OK', $bytes) | Out-Null }
+  Escribir-Log "OK respaldo $Modo"
+}
 else {
   Remove-Item respaldos/.tmp/* -Recurse -Force -ErrorAction SilentlyContinue
+  if ($id) { Registrar @('registrar-fin', $id, 'FALLO', '', 'Revise respaldos/respaldo.log') | Out-Null }
   Escribir-Log "FALLO respaldo $Modo (revise respaldos/respaldo.log)"
   exit 1
 }

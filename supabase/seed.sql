@@ -29,7 +29,8 @@ insert into seed_usuario (id, email, nombre, rol, area, registro_profesional) va
   ('00000000-0000-4000-8000-000000000003', 'laboratorio@ejemplo.test', 'Lucía Demo Laboratorista',   'tecnico',   'LAB', 'DEMO-LAB-0001'),
   ('00000000-0000-4000-8000-000000000004', 'ecografia@ejemplo.test',   'Esteban Demo Ecografista',   'tecnico',   'ECO', 'DEMO-ECO-0001'),
   ('00000000-0000-4000-8000-000000000005', 'rx@ejemplo.test',          'Ramiro Demo Radiólogo',      'tecnico',   'RX',  'DEMO-RX-0001'),
-  ('00000000-0000-4000-8000-000000000006', 'dental@ejemplo.test',      'Diana Demo Radiología Dental','tecnico',  'DEN', 'DEMO-DEN-0001');
+  ('00000000-0000-4000-8000-000000000006', 'dental@ejemplo.test',      'Diana Demo Radiología Dental','tecnico',  'DEN', 'DEMO-DEN-0001'),
+  ('00000000-0000-4000-8000-000000000007', 'dueno@ejemplo.test',       'Daniel Demo Dueño',          'dueno',     null,  'DEMO-DUE-0001');
 
 -- Supabase Auth exige las columnas de token como '' (no NULL) para poder
 -- iniciar sesión, y una identidad 'email' por usuario.
@@ -302,6 +303,22 @@ join public.servicio s on s.codigo = r.servicio
 join public.parametro_lab p on p.servicio_id = s.id and p.codigo = r.codigo;
 
 drop table seed_rango;
+
+-- Límites críticos DE EJEMPLO (TITA-243), no oficiales: cada laboratorio fija
+-- los suyos. Un valor menor que critico_bajo o mayor que critico_alto es crítico.
+insert into public.limite_critico (parametro_id, sexo, edad_min_meses, edad_max_meses, critico_bajo, critico_alto)
+select p.id, l.sexo, l.edad_min, l.edad_max, l.bajo, l.alto
+from (values
+  ('LAB-BH',  'HGB', null::text, null::int, null::int, 7.0::numeric, 20.0::numeric),
+  ('LAB-BH',  'HGB', null,       12,        144,       8.0,          18.0),
+  ('LAB-BH',  'WBC', null,       null,      null,      2.0,          30.0),
+  ('LAB-BH',  'PLT', null,       null,      null,      20,           1000),
+  ('LAB-TPT', 'INR', null,       null,      null,      null,         5.0),
+  ('LAB-GLU', 'GLU', null,       null,      null,      40,           400)
+) l (servicio, codigo, sexo, edad_min, edad_max, bajo, alto)
+join public.servicio s on s.codigo = l.servicio
+join public.parametro_lab p on p.servicio_id = s.id and p.codigo = l.codigo;
+
 drop table seed_parametro;
 
 -- =============================================================================

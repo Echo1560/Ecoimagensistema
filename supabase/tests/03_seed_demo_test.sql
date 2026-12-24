@@ -9,7 +9,7 @@ select results_eq(
   $$ select rol, coalesce(area, '-') from public.perfil_usuario
      where id::text like '00000000-0000-4000-8000-%' and activo
      order by rol, area $$,
-  $$ values ('admin', '-'), ('recepcion', '-'), ('tecnico', 'DEN'), ('tecnico', 'ECO'), ('tecnico', 'LAB'), ('tecnico', 'RX') $$,
+  $$ values ('admin', '-'), ('dueno', '-'), ('recepcion', '-'), ('tecnico', 'DEN'), ('tecnico', 'ECO'), ('tecnico', 'LAB'), ('tecnico', 'RX') $$,
   'hay un usuario demo activo por rol y un técnico por área'
 );
 
@@ -20,15 +20,15 @@ select is(
      and u.email like '%@ejemplo.test'
      and u.email_confirmed_at is not null
      and u.aud = 'authenticated' and u.role = 'authenticated'),
-  6,
-  'los 6 usuarios demo existen en Auth, confirmados y con correo @ejemplo.test'
+  7,
+  'los 7 usuarios demo existen en Auth, confirmados y con correo @ejemplo.test'
 );
 
 select is(
   (select count(*)::int from auth.users
    where id::text like '00000000-0000-4000-8000-%'
      and encrypted_password = extensions.crypt('Demo2026!', encrypted_password)),
-  6,
+  7,
   'todos aceptan la contraseña demo documentada en el README'
 );
 
@@ -46,7 +46,7 @@ select is(
    join auth.users u on u.id = i.user_id
    where u.id::text like '00000000-0000-4000-8000-%'
      and i.provider = 'email' and i.provider_id = u.id::text),
-  6,
+  7,
   'cada usuario demo tiene su identidad email'
 );
 
