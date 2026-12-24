@@ -1,0 +1,54 @@
+name: Datos demo (3 meses) en la nube
+
+# Llena Supabase Cloud con 3 meses de actividad FICTICIA para probar la demo
+# publicada (supabase/demo/datos-3-meses.sql, TITA-283). Solo a mano (Actions >
+# Run workflow) y solo desde main. Antes hay que haber corrido «Usuarios demo en
+# la nube». Repetirlo no duplica nada: completa los días que falten hasta hoy.
+# No es una migración: el sistema real no debe recibir estos datos.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  cargar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: supabase-demo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.4.0
+      - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      - name: Cargar parámetros de ejemplo y 3 meses de actividad
+        # Con psql (conexión directa de sesión) y no con `db query`: la carga puede
+        # tardar unos minutos y por la API se cortaría.
+        # shell: bash activa pipefail: si psql falla, el paso falla.
+        shell: bash
+        run: |
+          url="$(cat supabase/.temp/pooler-url)"
+          psql "$url" -v ON_ERROR_STOP=1 -q -f supabase/demo/parametros-lab.sql
+          psql "$url" -v ON_ERROR_STOP=1 -q -c 'set statement_timeout = 0' -f supabase/demo/datos-3-meses.sql 2>&1 \
+            | { grep -vE 'resumen diario|^(CONTEXT|PL/pgSQL|SQL )' || true; }
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      - name: Conteos y comprobaciones
+        # Informativo: si alguien ya usó la demo hoy, alguna comprobación puede no cumplirse.
+        run: |
+          psql "$(cat supabase/.temp/pooler-url)" -v ON_ERROR_STOP=1 -q -f supabase/demo/verificar-datos.sql \
+            || echo "::warning title=Datos demo::Alguna comprobación no se cumplió; revise el detalle de arriba."
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}

@@ -65,5 +65,7 @@ if [ "${ECO_CARGAR_DEMO:-0}" = "1" ] && [ -z "$(pg -At -c 'select 1 from public.
   echo "[migrar] ATENCIÓN: cargando datos de demostración (usuarios con clave pública Demo2026!)."
   pg -f /seed/seed.sql
   pg -f /seed/demo/parametros-lab.sql
+  echo "[migrar] Cargando 3 meses de actividad ficticia (uno o dos minutos)..."
+  pg -f /seed/demo/datos-3-meses.sql
 fi
 echo "[migrar] Listo."

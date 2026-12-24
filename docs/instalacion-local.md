@@ -78,7 +78,7 @@ Luego cree el primer Admin (la base nace sin usuarios; **no** se carga `seed.sql
 
 Después, las demás cuentas se crean desde la pantalla de Usuarios del sistema.
 
-> **No use `-Demo`/`--demo` con datos reales.** Carga `supabase/seed.sql`: usuarios `@ejemplo.test` con la clave **pública** `Demo2026!` y pacientes ficticios. Solo sirve para una prueba. Con la base vacía de usuarios y `-Demo`, `crear-admin` ya no se necesita.
+> **No use `-Demo`/`--demo` con datos reales.** Carga `supabase/seed.sql`: usuarios `@ejemplo.test` con la clave **pública** `Demo2026!`, pacientes ficticios y 3 meses de actividad inventada. Solo sirve para una prueba. Con la base vacía de usuarios y `-Demo`, `crear-admin` ya no se necesita.
 
 ### Archivos `.env`
 
