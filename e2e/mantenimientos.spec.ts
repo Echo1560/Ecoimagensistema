@@ -251,6 +251,8 @@ test('«Deshacer» deja el registro como estaba', async ({ page }) => {
       await expect(fila).toHaveCount(1)
       await page.getByRole('button', { name: 'Deshacer' }).click()
       await expect(fila).toHaveCount(0)
+      // El aviso tarda un instante en irse; el paso siguiente abre otro igual.
+      await expect(page.getByRole('button', { name: 'Deshacer' })).toHaveCount(0)
       expect(await page.getByRole('table').first().innerText()).toBe(antes)
     })
   }
