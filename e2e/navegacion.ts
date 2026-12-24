@@ -7,9 +7,14 @@ import { expect, type Locator, type Page } from '@playwright/test'
 const barra = (page: Page) => page.getByRole('banner')
 const menuUsuario = (page: Page) => barra(page).getByRole('button', { name: /^Menú de usuario/ })
 
-async function abrir(boton: Locator) {
+/** Un panel que se cierra sigue en la página unos milisegundos: sus enlaces no cuentan. */
+const sinPanelesCerrandose = (page: Page) =>
+  expect(barra(page).locator('[data-state="closed"]')).toHaveCount(0)
+
+async function abrir(page: Page, boton: Locator) {
   if ((await boton.getAttribute('aria-expanded')) !== 'true') await boton.click()
   await expect(boton).toHaveAttribute('aria-expanded', 'true')
+  await sinPanelesCerrandose(page)
 }
 
 /** Botones que esconden módulos, de izquierda a derecha y con el menú de usuario al final. */
@@ -25,9 +30,10 @@ async function menus(page: Page): Promise<Locator[]> {
 export async function irA(page: Page, modulo: string) {
   const enlace = barra(page).getByRole('link', { name: modulo, exact: true })
   await expect(menuUsuario(page)).toBeVisible()
+  await sinPanelesCerrandose(page)
   if ((await enlace.count()) === 0) {
     for (const menu of await menus(page)) {
-      await abrir(menu)
+      await abrir(page, menu)
       if ((await enlace.count()) > 0) break
     }
   }
@@ -35,7 +41,7 @@ export async function irA(page: Page, modulo: string) {
 }
 
 export async function cerrarSesion(page: Page) {
-  await abrir(menuUsuario(page))
+  await abrir(page, menuUsuario(page))
   await barra(page).getByRole('button', { name: 'Cerrar sesión' }).click()
   await expect(page.getByRole('button', { name: 'Ingresar' })).toBeVisible()
 }
@@ -47,14 +53,15 @@ export async function cerrarSesion(page: Page) {
 export async function modulosDelMenu(page: Page): Promise<string[]> {
   const nombres = new Set<string>()
   const leer = async () => {
-    for (const a of await barra(page).getByRole('link').all()) {
-      nombres.add((await a.getAttribute('aria-label')) ?? (await a.innerText()).trim())
-    }
+    const vistos = await barra(page)
+      .getByRole('link')
+      .evaluateAll((as) => as.map((a) => a.getAttribute('aria-label') ?? a.textContent ?? ''))
+    for (const n of vistos) nombres.add(n.trim())
   }
   await expect(menuUsuario(page)).toBeVisible()
   await leer()
   for (const menu of await menus(page)) {
-    await abrir(menu)
+    await abrir(page, menu)
     await leer()
   }
   await page.keyboard.press('Escape')

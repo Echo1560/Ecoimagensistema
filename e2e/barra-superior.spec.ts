@@ -149,8 +149,8 @@ test('un clic entre módulos del mismo grupo; la página nueva empieza arriba', 
   await page.setViewportSize({ width: 1366, height: 500 })
   await entrar(page, 'admin')
   await irA(page, 'Catálogo')
-  await expect(page.getByRole('heading', { name: 'Catálogo de servicios' })).toBeVisible()
-  await page.waitForLoadState('networkidle')
+  // Con los servicios ya cargados: antes, la página es corta y no se desplaza.
+  await expect(page.getByText('LAB-BH').first()).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
   const barra = page.getByRole('banner')
@@ -166,8 +166,8 @@ test('lo enfocado con Tab nunca queda debajo de la barra', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 500 })
   await entrar(page, 'admin')
   await irA(page, 'Catálogo')
-  await expect(page.getByRole('heading', { name: 'Catálogo de servicios' })).toBeVisible()
-  await page.waitForLoadState('networkidle')
+  // Con los servicios ya cargados: antes, la página es corta y no se desplaza.
+  await expect(page.getByText('LAB-BH').first()).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   const ultimo = page.locator('main button:visible').last()
   await ultimo.focus()
