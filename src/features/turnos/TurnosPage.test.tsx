@@ -11,6 +11,12 @@ import {
   listosParaEntregar,
 } from './turnos'
 
+/** El menú de Radix se abre con el puntero o el teclado, no con `click`. */
+function abrirMenu(fila: HTMLElement) {
+  fireEvent.keyDown(within(fila).getByRole('button', { name: /^Más acciones/ }), { key: 'Enter' })
+  return within(screen.getByRole('menu'))
+}
+
 function dibujar() {
   return render(
     <MemoryRouter>
@@ -73,7 +79,16 @@ describe('lógica de turnos', () => {
       listos: 1,
       entregados: 1,
       porPagar: 1,
+      ausentes: 0,
     })
+  })
+
+  it('un ausente cuenta aparte y su filtro muestra lo mismo que su contador', () => {
+    const dia = [...DIA, turno({ id: 8, turno: 'LAB-008', no_se_presento_at: '2026-12-20T15:00Z' })]
+    expect(contarTurnos(dia)).toMatchObject({ total: 8, enEspera: 2, ausentes: 1 })
+    const con = (estado: string) => filtrarTurnos(dia, { area: '', estado, texto: '' })
+    expect(con('EN_ESPERA')).toHaveLength(2)
+    expect(con('NO_SE_PRESENTO').map((t) => t.turno)).toEqual(['LAB-008'])
   })
 
   it('ordena la espera por número y deja los por pagar aparte', () => {
@@ -158,7 +173,7 @@ describe('TurnosPage', () => {
   it('la cola marca el siguiente y separa por pagar', async () => {
     dibujar()
     await screen.findByRole('row', { name: /LAB-001/ })
-    fireEvent.click(screen.getByRole('tab', { name: 'Cola' }))
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Cola' }))
     const lab = screen.getByRole('region', { name: 'Laboratorio' })
     const espera = within(lab)
       .getAllByRole('listitem')
@@ -188,16 +203,63 @@ describe('TurnosPage', () => {
     }
   })
 
+  it('el sondeo no cierra un menú abierto ni borra los filtros', async () => {
+    vi.useFakeTimers()
+    try {
+      dibujar()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1)
+      })
+      fireEvent.change(screen.getByLabelText('Buscar'), { target: { value: 'LAB-002' } })
+      abrirMenu(screen.getByRole('row', { name: /LAB-002/ }))
+      api.listarTurnosDia.mockResolvedValue([])
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(INTERVALO_SONDEO_MS * 2)
+      })
+      expect(screen.getByRole('menu')).toBeInTheDocument()
+      fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(INTERVALO_SONDEO_MS)
+      })
+      expect(screen.queryByRole('menu')).toBeNull()
+      expect(screen.getByText('Ningún turno coincide con estos filtros')).toBeInTheDocument()
+      expect(screen.getByLabelText('Buscar')).toHaveValue('LAB-002')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('el sondeo deja el foco en el mismo turno aunque cambie de sección', async () => {
+    vi.useFakeTimers()
+    try {
+      dibujar()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1)
+      })
+      fireEvent.mouseDown(screen.getByRole('tab', { name: 'Cola' }))
+      screen.getByRole('button', { name: 'Llamar · LAB-002' }).focus()
+      api.listarTurnosDia.mockResolvedValue(
+        DIA.map((t) => (t.id === 3 ? { ...t, estado: 'EN_ATENCION' } : t)),
+      )
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(INTERVALO_SONDEO_MS)
+      })
+      expect(screen.getByRole('button', { name: 'Llamar · LAB-002' })).toHaveFocus()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('muestra el error si la consulta falla', async () => {
     api.listarTurnosDia.mockRejectedValue(new Error('x'))
     dibujar()
     expect(await screen.findByRole('alert')).toBeInTheDocument()
   })
 
-  it('el filtro «Listos para entregar» muestra solo los listos y se quita al repetir', async () => {
+  it('el contador «Listos para entregar» muestra solo los listos y se quita al repetir', async () => {
     dibujar()
     await screen.findByRole('row', { name: /LAB-001/ })
-    const boton = screen.getByRole('button', { name: 'Listos para entregar (1)' })
+    const boton = screen.getByRole('button', { name: /Listos para entregar\s*1/ })
     fireEvent.click(boton)
     expect(boton).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getAllByRole('row')).toHaveLength(2)
@@ -216,10 +278,13 @@ describe('TurnosPage', () => {
     expect(within(porPagar).queryByRole('link', { name: /Entregar resultado/ })).toBeNull()
     const listo = screen.getByRole('row', { name: /ECO-002/ })
     expect(within(listo).getByRole('link', { name: /Entregar resultado/ })).toBeInTheDocument()
-    expect(within(listo).getByRole('link', { name: /Reimprimir ticket/ })).toBeInTheDocument()
     expect(within(listo).queryByRole('link', { name: /Cobrar/ })).toBeNull()
     const anulado = screen.getByRole('row', { name: /RX-001/ })
     expect(within(anulado).queryAllByRole('link')).toHaveLength(0)
+    expect(within(anulado).queryAllByRole('button')).toHaveLength(0)
+    expect(
+      abrirMenu(listo).getByRole('menuitem', { name: 'Reimprimir ticket' }),
+    ).toBeInTheDocument()
   })
 
   it('el código lleva el área como texto y como color', async () => {
@@ -253,9 +318,9 @@ describe('TurnosPage', () => {
     dibujar()
     const fila = await screen.findByRole('row', { name: /LAB-009/ })
     expect(fila).toHaveTextContent('Llamado hace 5 min')
-    expect(within(fila).getByRole('button', { name: 'Llamar · LAB-009' })).toHaveTextContent(
-      'Volver a llamar',
-    )
+    expect(
+      within(fila).getByRole('button', { name: 'Volver a llamar · LAB-009' }),
+    ).toHaveTextContent('Volver a llamar')
   })
 
   it('«No se presentó» saca el turno de la cola y se puede deshacer', async () => {
@@ -277,12 +342,9 @@ describe('TurnosPage', () => {
     })
     expect(api.deshacerNoSePresento).toHaveBeenCalledWith(8)
 
+    const opciones = abrirMenu(screen.getByRole('row', { name: /LAB-007/ }))
     await act(async () => {
-      fireEvent.click(
-        within(screen.getByRole('row', { name: /LAB-007/ })).getByRole('button', {
-          name: 'No se presentó · LAB-007',
-        }),
-      )
+      fireEvent.click(opciones.getByRole('menuitem', { name: 'No se presentó' }))
     })
     expect(api.marcarNoSePresento).toHaveBeenCalledWith(7)
   })

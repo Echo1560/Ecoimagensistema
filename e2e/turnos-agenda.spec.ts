@@ -33,7 +33,7 @@ for (const tema of ['claro', 'noche'] as const) {
     await expect(page.getByRole('heading', { name: 'Agenda de citas', level: 1 })).toBeVisible()
     await page.getByText('Horario y bloqueos').click()
     for (const dia of ['1', '2', '3', '4', '5', '6', '7']) {
-      await page.getByLabel('Día', { exact: true }).selectOption(dia)
+      await page.getByRole('combobox', { name: 'Día' }).selectOption(dia)
       await page.getByLabel('Desde', { exact: true }).fill('00:00')
       await page.getByLabel('Hasta', { exact: true }).fill('23:30')
       await page.getByLabel('Minutos por cupo').fill('30')
