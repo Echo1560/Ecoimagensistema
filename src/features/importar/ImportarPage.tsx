@@ -1,6 +1,11 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Download } from 'lucide-react'
 import { toast } from 'sonner'
+import { Aviso } from '@/components/ui/aviso'
 import { Button } from '@/components/ui/button'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { EstadoCarga } from '@/components/ui/estado-carga'
+import { SelectorArchivo } from '@/components/ui/selector-archivo'
 import { mensajeDeError } from '@/lib/errores'
 import { cn } from '@/lib/utils'
 import { importarExcel, type EstadoFila, type ResultadoImportacion } from './api'
@@ -32,8 +37,20 @@ export function ImportarPage() {
   const [aplicada, setAplicada] = useState<ResultadoImportacion | null>(null)
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
-  const entrada = useRef<HTMLInputElement>(null)
+  const zonaArchivo = useRef<HTMLDivElement>(null)
+  const avisoError = useRef<HTMLDivElement>(null)
+  const tituloResultado = useRef<HTMLHeadingElement>(null)
   const def = definicionDe(tipo)
+  const resultado = aplicada ?? previa
+
+  // El selector y los botones se deshabilitan mientras se procesa y pierden el foco: pasa a lo
+  // nuevo, que además queda a la vista.
+  useEffect(() => {
+    if (resultado) tituloResultado.current?.focus()
+  }, [resultado])
+  useEffect(() => {
+    if (error) avisoError.current?.focus()
+  }, [error])
 
   function reiniciar() {
     setArchivo(null)
@@ -41,7 +58,6 @@ export function ImportarPage() {
     setPrevia(null)
     setAplicada(null)
     setError('')
-    if (entrada.current) entrada.current.value = ''
   }
 
   function cambiarTipo(t: TipoImportacion) {
@@ -94,20 +110,15 @@ export function ImportarPage() {
     }
   }
 
-  const resultado = aplicada ?? previa
   const hayErrores = (previa?.resumen.errores ?? 0) > 0
   const nada = previa ? previa.resumen.nuevas + previa.resumen.actualizadas === 0 : false
 
   return (
     <section className="space-y-4">
-      <div>
-        <p className="text-sm text-muted-foreground">Configuración</p>
-        <h1 className="text-2xl font-semibold">Importar desde Excel</h1>
-        <p className="text-sm text-muted-foreground">
-          Cargue servicios, insumos o el stock inicial desde una plantilla. Primero verá una vista
-          previa; no se guarda nada hasta que lo confirme.
-        </p>
-      </div>
+      <CabeceraPagina
+        titulo="Importar desde Excel"
+        ayuda="Cargue servicios, insumos o el stock inicial desde una plantilla. Primero verá una vista previa; no se guarda nada hasta que lo confirme."
+      />
 
       <fieldset className="grid gap-2 sm:grid-cols-3">
         <legend className="sr-only">Qué desea importar</legend>
@@ -115,13 +126,14 @@ export function ImportarPage() {
           <label
             key={d.tipo}
             className={cn(
-              'flex cursor-pointer flex-col gap-1 rounded-lg border bg-surface p-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
+              'flex cursor-pointer flex-col gap-1 rounded-lg border bg-surface p-3 text-sm transition-colors duration-rapido ease-estandar hover:bg-muted/50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
               tipo === d.tipo && 'border-primary ring-1 ring-primary',
             )}
           >
             <span className="flex items-center gap-2 font-medium">
               <input
                 type="radio"
+                className="size-4 shrink-0 accent-primary"
                 name="tipo-importacion"
                 checked={tipo === d.tipo}
                 onChange={() => cambiarTipo(d.tipo)}
@@ -134,7 +146,7 @@ export function ImportarPage() {
       </fieldset>
 
       <div className="space-y-3 rounded-lg border bg-surface p-4">
-        <h2 className="font-medium">1. Plantilla</h2>
+        <h2 className="text-lg font-semibold">1. Plantilla</h2>
         <p className="text-sm text-muted-foreground">
           Columnas:{' '}
           {def.columnas.map((c, i) => (
@@ -146,37 +158,38 @@ export function ImportarPage() {
           ))}
           . (*) obligatoria.
         </p>
-        <Button type="button" variant="contorno" size="sm" onClick={() => void bajarPlantilla()}>
+        <Button variant="contorno" size="sm" onClick={() => void bajarPlantilla()}>
+          <Download aria-hidden />
           Descargar plantilla (.xlsx)
         </Button>
 
-        <h2 className="pt-2 font-medium">2. Archivo</h2>
-        <label className="block space-y-1 text-sm">
-          <span>Elegir el Excel completado (.xlsx, hasta 2000 filas)</span>
-          <input
-            ref={entrada}
-            type="file"
+        <h2 className="pt-2 text-lg font-semibold">2. Archivo</h2>
+        <div ref={zonaArchivo}>
+          <SelectorArchivo
+            etiqueta="Excel completado"
+            ayuda="Archivo .xlsx, hasta 2000 filas."
             accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            archivos={archivo ? [archivo] : []}
             disabled={ocupado}
-            onChange={(e) => void elegirArchivo(e.target.files?.[0])}
-            className="block text-sm"
+            alElegir={([f]) => void elegirArchivo(f)}
           />
-        </label>
+        </div>
       </div>
 
       {error && (
-        <p
-          role="alert"
-          className="rounded border border-destructive/40 bg-error p-3 text-sm text-error-fg"
-        >
+        <Aviso ref={avisoError} tipo="error" tabIndex={-1} className="outline-none">
           {error}
-        </p>
+        </Aviso>
       )}
-      {ocupado && <p role="status">Procesando…</p>}
+      {ocupado && !resultado && <EstadoCarga etiqueta="Procesando el archivo…" />}
 
       {resultado && (
         <div className="space-y-3 rounded-lg border bg-surface p-4">
-          <h2 className="font-medium">
+          <h2
+            ref={tituloResultado}
+            tabIndex={-1}
+            className="scroll-mt-[calc(var(--alto-barra)+1rem)] text-lg font-semibold outline-none"
+          >
             {aplicada ? 'Importación aplicada' : '3. Vista previa (aún no se guardó nada)'}
           </h2>
           <ul aria-label="Resumen" className="flex flex-wrap gap-2 text-sm">
@@ -199,23 +212,29 @@ export function ImportarPage() {
           </ul>
 
           {hayErrores && (
-            <p role="alert" className="text-sm text-error-fg">
+            <Aviso tipo="error">
               Hay filas con error: no se puede aplicar. Corrija el Excel y vuelva a subirlo.
-            </p>
+            </Aviso>
           )}
 
-          <div className="max-h-[28rem] overflow-auto rounded border">
+          <div
+            // Con hasta 2000 filas, la tabla se desplaza en su caja y «Aplicar» queda cerca.
+            role="region"
+            aria-label="Resultado fila por fila"
+            tabIndex={0}
+            className="max-h-[28rem] overflow-auto rounded-lg border"
+          >
             <table className="w-full text-left text-sm">
               <caption className="sr-only">Resultado fila por fila</caption>
-              <thead className="sticky top-0 bg-muted">
+              <thead className="sticky top-0 bg-muted text-xs text-muted-foreground">
                 <tr>
-                  <th scope="col" className="px-3 py-2">
+                  <th scope="col" className="h-10 px-3 font-medium">
                     Fila
                   </th>
-                  <th scope="col" className="px-3 py-2">
+                  <th scope="col" className="h-10 px-3 font-medium">
                     Registro
                   </th>
-                  <th scope="col" className="px-3 py-2">
+                  <th scope="col" className="h-10 px-3 font-medium">
                     Resultado
                   </th>
                 </tr>
@@ -251,15 +270,22 @@ export function ImportarPage() {
           <div className="flex flex-wrap gap-2">
             {previa && (
               <Button
-                type="button"
                 cargando={ocupado}
-                disabled={ocupado || hayErrores || nada}
+                disabled={hayErrores || nada}
                 onClick={() => void aplicar()}
               >
                 Aplicar importación
               </Button>
             )}
-            <Button type="button" variant="contorno" onClick={reiniciar} disabled={ocupado}>
+            <Button
+              variant="contorno"
+              disabled={ocupado}
+              onClick={() => {
+                reiniciar()
+                // El botón desaparece: el foco vuelve al selector.
+                zonaArchivo.current?.querySelector('input')?.focus()
+              }}
+            >
               {aplicada ? 'Importar otro archivo' : 'Cancelar'}
             </Button>
           </div>

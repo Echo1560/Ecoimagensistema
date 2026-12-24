@@ -1,14 +1,17 @@
-import { campoBase } from '@/components/ui/input'
-import { buttonVariants } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
+import { Aviso } from '@/components/ui/aviso'
+import { Button } from '@/components/ui/button'
+import { Campo } from '@/components/ui/campo'
+import { EstadoCarga } from '@/components/ui/estado-carga'
+import { Input } from '@/components/ui/input'
 import { useDatosCentro } from '@/features/centro/useDatosCentro'
 import { InformeLab } from '@/features/estudios/InformeLab'
 import { InformeImagenImpreso } from '@/features/informes/InformeImagenImpreso'
 import type { ResultadosEstudio } from '@/features/estudios/resultados'
 import type { CabeceraEstudio } from '@/features/estudios/resultadosApi'
 import { mensajeDeError } from '@/lib/errores'
+import { formatearFecha } from '@/lib/fechas'
 import {
   abrirEnlace,
   consultarEnlace,
@@ -22,18 +25,6 @@ import {
   type OrdenPublica,
   type RespuestaNoValida,
 } from './api'
-
-const BOTON = cn(buttonVariants({ variant: 'principal', size: 'sm' }), 'print:hidden')
-const BOTON_SECUNDARIO = buttonVariants({ variant: 'contorno', size: 'sm' })
-
-function fechaCorta(iso: string): string {
-  return new Date(iso).toLocaleDateString('es-EC', {
-    timeZone: 'America/Guayaquil',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
-}
 
 /** Adapta el informe público al componente del informe impreso del sistema. */
 function paraInforme(i: InformePublicoLab): {
@@ -173,70 +164,57 @@ export function ResultadosPacientePage() {
     <main className="min-h-screen bg-background p-4 print:p-0">
       <div className="mx-auto max-w-2xl space-y-4">
         <header className="print:hidden">
-          <h1 className="text-xl font-semibold">{centro.nombre_comercial}</h1>
+          <h1 className="text-2xl font-semibold">{centro.nombre_comercial}</h1>
           <p className="text-sm text-muted-foreground">Resultados de sus exámenes</p>
         </header>
 
-        {cargando && <p className="text-sm text-muted-foreground">Cargando…</p>}
+        {cargando && <EstadoCarga forma="ficha" filas={2} />}
 
         {!cargando && aviso && (
-          <p
-            role="alert"
-            className="rounded-lg bg-estado-validar p-4 font-medium text-estado-validar-fg"
-          >
+          <Aviso tipo="atencion" role="alert">
             {mensajeEstado(aviso)}
-          </p>
+          </Aviso>
         )}
 
         {!cargando && !aviso && !orden && (
           <form
             onSubmit={confirmar}
-            className="space-y-4 rounded-lg border bg-card p-6 shadow-sm"
+            className="space-y-4 rounded-lg border bg-surface p-4 shadow-sm sm:p-6"
             noValidate
           >
             <p className="text-sm">
               Para proteger sus datos, confirme la <strong>fecha de nacimiento del paciente</strong>
               .
             </p>
-            <div className="space-y-1">
-              <label htmlFor="fecha-nacimiento" className="text-sm font-medium">
-                Fecha de nacimiento
-              </label>
-              <input
-                id="fecha-nacimiento"
-                type="date"
-                required
-                value={fecha}
-                max={new Date().toISOString().slice(0, 10)}
-                onChange={(e) => setFecha(e.target.value)}
-                className={`${campoBase} min-h-10`}
-              />
-            </div>
-            {error && (
-              <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
-                {error}
-              </p>
-            )}
-            <button type="submit" className={`${BOTON} w-full`} disabled={enviando || !fecha}>
+            <Campo etiqueta="Fecha de nacimiento">
+              {(c) => (
+                <Input
+                  {...c}
+                  type="date"
+                  required
+                  value={fecha}
+                  max={new Date().toISOString().slice(0, 10)}
+                  onChange={(e) => setFecha(e.target.value)}
+                />
+              )}
+            </Campo>
+            {error && <Aviso tipo="error">{error}</Aviso>}
+            <Button type="submit" className="w-full" cargando={enviando} disabled={!fecha}>
               {enviando ? 'Verificando…' : 'Ver mis resultados'}
-            </button>
+            </Button>
           </form>
         )}
 
         {orden && !informe && (
-          <section className="space-y-4 rounded-lg border bg-card p-6 shadow-sm">
+          <section className="space-y-4 rounded-lg border bg-surface p-4 shadow-sm sm:p-6">
             <div>
               <p className="font-semibold">{orden.paciente}</p>
               <p className="text-sm text-muted-foreground">
-                Orden {orden.orden} del {fechaCorta(`${orden.fecha}T12:00:00Z`)}. Este enlace vence
-                el {fechaCorta(orden.expira_at)}.
+                Orden {orden.orden} del {formatearFecha(orden.fecha)}. Este enlace vence el{' '}
+                {formatearFecha(orden.expira_at)}.
               </p>
             </div>
-            {error && (
-              <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
-                {error}
-              </p>
-            )}
+            {error && <Aviso tipo="error">{error}</Aviso>}
             <ul className="divide-y">
               {orden.estudios.map((e) => (
                 <li key={e.id} className="space-y-2 py-3">
@@ -252,25 +230,27 @@ export function ResultadosPacientePage() {
                   )}
                   <div className="flex flex-wrap gap-2">
                     {e.informe && (
-                      <button
-                        type="button"
-                        className={BOTON_SECUNDARIO}
+                      <Button
+                        variant="contorno"
+                        cargando={ocupado === `informe-${e.id}`}
                         disabled={ocupado !== null}
                         onClick={() => void verInforme(e)}
                       >
                         {ocupado === `informe-${e.id}` ? 'Abriendo…' : 'Ver informe'}
-                      </button>
+                      </Button>
                     )}
                     {e.archivos.map((a) => (
-                      <button
+                      <Button
                         key={a.id}
-                        type="button"
-                        className={BOTON_SECUNDARIO}
+                        variant="contorno"
+                        // El nombre del archivo puede ser largo: en el celular se parte.
+                        className="max-w-full min-w-0 shrink break-all whitespace-normal"
+                        cargando={ocupado === `archivo-${a.id}`}
                         disabled={ocupado !== null}
                         onClick={() => void descargarArchivo(e, a)}
                       >
                         {ocupado === `archivo-${a.id}` ? 'Preparando…' : `Descargar ${a.nombre}`}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </li>
@@ -282,12 +262,10 @@ export function ResultadosPacientePage() {
         {informe && (
           <section className="space-y-3">
             <div className="flex flex-wrap gap-2 print:hidden">
-              <button type="button" className={BOTON} onClick={() => window.print()}>
-                Imprimir o guardar PDF
-              </button>
-              <button type="button" className={BOTON_SECUNDARIO} onClick={() => setInforme(null)}>
+              <Button onClick={() => window.print()}>Imprimir o guardar PDF</Button>
+              <Button variant="contorno" onClick={() => setInforme(null)}>
                 Volver
-              </button>
+              </Button>
             </div>
             <div className="informe-a4 a-imprimir papel rounded border print:border-0">
               {'tipo' in informe && informe.tipo === 'IMAGEN' ? (

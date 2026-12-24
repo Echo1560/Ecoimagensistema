@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
+import { Aviso } from '@/components/ui/aviso'
 import { Button } from '@/components/ui/button'
+import { Campo } from '@/components/ui/campo'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { mensajeDeError } from '@/lib/errores'
@@ -12,6 +14,8 @@ export function PinCuenta() {
   const { perfil } = useAuth()
   const [estado, setEstado] = useState<EstadoPin | null>(null)
   const [error, setError] = useState('')
+  const [noCoinciden, setNoCoinciden] = useState(false)
+  const campoRepetido = useRef<HTMLInputElement>(null)
   const [pin, setPin] = useState('')
   const [repetido, setRepetido] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -30,7 +34,8 @@ export function PinCuenta() {
     e.preventDefault()
     setError('')
     if (pin !== repetido) {
-      setError('Los dos PIN no coinciden.')
+      setNoCoinciden(true)
+      campoRepetido.current?.focus()
       return
     }
     setGuardando(true)
@@ -92,40 +97,48 @@ export function PinCuenta() {
           )}
           {conContrasena && (
             <form onSubmit={(e) => void guardar(e)} className="space-y-3">
-              <div className="space-y-1">
-                <label htmlFor="pin-nuevo" className="text-sm font-medium">
-                  PIN nuevo (4 a 6 dígitos)
-                </label>
-                <Input
-                  id="pin-nuevo"
-                  type="password"
-                  inputMode="numeric"
-                  autoComplete="new-password"
-                  pattern="[0-9]{4,6}"
-                  minLength={4}
-                  maxLength={6}
-                  required
-                  value={pin}
-                  onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                />
-              </div>
-              <div className="space-y-1">
-                <label htmlFor="pin-repetido" className="text-sm font-medium">
-                  Repita el PIN
-                </label>
-                <Input
-                  id="pin-repetido"
-                  type="password"
-                  inputMode="numeric"
-                  autoComplete="new-password"
-                  pattern="[0-9]{4,6}"
-                  minLength={4}
-                  maxLength={6}
-                  required
-                  value={repetido}
-                  onChange={(e) => setRepetido(e.target.value.replace(/\D/g, ''))}
-                />
-              </div>
+              <Campo etiqueta="PIN nuevo (4 a 6 dígitos)">
+                {(c) => (
+                  <Input
+                    {...c}
+                    type="password"
+                    inputMode="numeric"
+                    autoComplete="new-password"
+                    pattern="[0-9]{4,6}"
+                    minLength={4}
+                    maxLength={6}
+                    required
+                    value={pin}
+                    onChange={(e) => {
+                      setNoCoinciden(false)
+                      setPin(e.target.value.replace(/\D/g, ''))
+                    }}
+                  />
+                )}
+              </Campo>
+              <Campo
+                etiqueta="Repita el PIN"
+                error={noCoinciden ? 'Los dos PIN no coinciden.' : undefined}
+              >
+                {(c) => (
+                  <Input
+                    {...c}
+                    ref={campoRepetido}
+                    type="password"
+                    inputMode="numeric"
+                    autoComplete="new-password"
+                    pattern="[0-9]{4,6}"
+                    minLength={4}
+                    maxLength={6}
+                    required
+                    value={repetido}
+                    onChange={(e) => {
+                      setNoCoinciden(false)
+                      setRepetido(e.target.value.replace(/\D/g, ''))
+                    }}
+                  />
+                )}
+              </Campo>
               <div className="flex gap-2">
                 <Button type="submit" cargando={guardando}>
                   {estado?.pin_definido ? 'Cambiar PIN' : 'Guardar PIN'}
@@ -143,14 +156,7 @@ export function PinCuenta() {
               </div>
             </form>
           )}
-          {error && (
-            <p
-              role="alert"
-              className="rounded-md bg-error px-3 py-2 text-sm font-medium text-error-fg"
-            >
-              {error}
-            </p>
-          )}
+          {error && <Aviso tipo="error">{error}</Aviso>}
         </CardContent>
       </Card>
     </>
