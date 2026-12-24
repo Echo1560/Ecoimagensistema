@@ -11,11 +11,13 @@
 --   * La actividad pasa por las mismas funciones que usa la app (crear_orden,
 --     registrar_pagos, cerrar_caja, validar_estudio…), así caja, contabilidad,
 --     inventario y reportes cuadran y las reglas de negocio se cumplen.
---   * «Viaja en el tiempo»: mientras dura esta transacción app.hoy() devuelve
---     el día simulado; después de cada paso se corrigen las horas de las filas
---     creadas por esta transacción (con session_replication_role = replica,
---     solo local a la transacción). Al final se restaura app.hoy(). Nadie más
---     ve esos cambios y, si algo falla, no queda nada a medias.
+--   * «Viaja en el tiempo»: app.hoy() devuelve el día simulado; después de cada
+--     paso se corrigen las horas de las filas recién creadas (con
+--     session_replication_role = replica, solo local a la transacción).
+--   * Guarda el avance día a día (COMMIT), así una ejecución interrumpida se
+--     continúa repitiéndola. Antes de cada COMMIT se restaura app.hoy() y se
+--     cancelan los avisos: nadie más ve el cambio ni sale ningún correo.
+--     Por eso debe ejecutarse fuera de una transacción (psql -f o `db query`).
 --   * Se puede repetir: cada día cargado queda marcado en app.contador
 --     (demo_datos:AAAA-MM-DD) y no se vuelve a generar. Repetirlo otro día
 --     completa solo los días que faltan.
@@ -25,7 +27,9 @@
 do $demo$
 declare
   c_dias constant int := 90;          -- ventana hacia atrás
-  v_t0 constant timestamptz := now(); -- marca de lo creado por esta transacción
+  v_t0 timestamptz := now(); -- marca de lo creado por la transacción en curso
+  v_inicio timestamptz := clock_timestamp();
+  v_hoy_demo text;
   v_real date := app.hoy();
   v_hoy_def text := pg_get_functiondef('app.hoy(timestamptz)'::regprocedure);
   v_admin uuid; v_recep uuid; v_dueno uuid;
@@ -81,15 +85,22 @@ begin
     raise exception 'Cargue primero los parámetros de ejemplo (supabase/demo/parametros-lab.sql).';
   end if;
   perform pg_advisory_xact_lock(283, 0); -- dos ejecuciones a la vez no duplican
+  -- Restos de una ejecución fallida en una conexión reutilizada por el pooler.
+  drop table if exists pg_temp.demo_paciente, pg_temp.demo_medico, pg_temp.demo_insumo, pg_temp.demo_orden;
 
   perform setseed(0.283);
-  v_primera := not exists (select 1 from app.contador where clave like 'demo_datos:%');
-  select coalesce(max(id), 0) into v_mark_lote from public.lote;
+  -- «Primera carga» hasta que termine entera, aunque haga falta repetirla. La
+  -- marca de lotes se guarda (+1) para no perderla si se interrumpe.
+  v_primera := not exists (select 1 from app.contador where clave = 'demo_primera_lista');
+  insert into app.contador (clave, ultimo)
+  select 'demo_lote_base', coalesce(max(id), 0) + 1 from public.lote
+  on conflict (clave) do nothing;
+  select ultimo - 1 into v_mark_lote from app.contador where clave = 'demo_lote_base';
 
   -- ---------------------------------------------------------------------------
   -- app.hoy() simulado (solo dentro de esta transacción)
   -- ---------------------------------------------------------------------------
-  execute $f$
+  v_hoy_demo := $f$
     create or replace function app.hoy(p_momento timestamptz default now())
     returns date language sql stable parallel safe set search_path = '' as $b$
       select case when p_momento = now() and nullif(current_setting('demo.hoy', true), '') is not null
@@ -97,29 +108,30 @@ begin
                   else (p_momento at time zone app.zona_horaria())::date end
     $b$
   $f$;
+  execute v_hoy_demo;
 
   execute $f$
-    create function pg_temp.como(p_uid uuid) returns void language sql as $b$
+    create or replace function pg_temp.como(p_uid uuid) returns void language sql as $b$
       select set_config('request.jwt.claims',
         case when p_uid is null then '' else json_build_object('sub', p_uid, 'role', 'authenticated')::text end, true)
     $b$
   $f$;
   execute $f$
-    create function pg_temp.azar(p_min int, p_max int) returns int language sql volatile as
+    create or replace function pg_temp.azar(p_min int, p_max int) returns int language sql volatile as
     'select p_min + floor(random() * (p_max - p_min + 1))::int'
   $f$;
   execute $f$
-    create function pg_temp.uno(p text[]) returns text language sql volatile as
+    create or replace function pg_temp.uno(p text[]) returns text language sql volatile as
     'select p[1 + floor(random() * cardinality(p))::int]'
   $f$;
   -- Instante local de Ecuador (día + hora) como timestamptz.
   execute $f$
-    create function pg_temp.momento(p_dia date, p_hora interval) returns timestamptz language sql stable as
+    create or replace function pg_temp.momento(p_dia date, p_hora interval) returns timestamptz language sql stable as
     'select (p_dia::timestamp + p_hora) at time zone app.zona_horaria()'
   $f$;
   -- Pone la hora simulada en lo que esta transacción acaba de registrar en bitácoras.
   execute $f$
-    create function pg_temp.fechar_bitacora(p_audit bigint, p_acceso bigint, p_t0 timestamptz, p_ts timestamptz)
+    create or replace function pg_temp.fechar_bitacora(p_audit bigint, p_acceso bigint, p_t0 timestamptz, p_ts timestamptz)
     returns void language plpgsql as $b$
     begin
       set local session_replication_role = replica;
@@ -131,7 +143,7 @@ begin
 
   -- Billetes y monedas que suman un importe.
   execute $f$
-    create function pg_temp.conteo(p_total numeric) returns jsonb language plpgsql as $b$
+    create or replace function pg_temp.conteo(p_total numeric) returns jsonb language plpgsql as $b$
     declare v_resto int := round(p_total * 100)::int; v_c jsonb := '[]'; r record;
     begin
       for r in select * from (values ('BILLETE', 2000), ('BILLETE', 1000), ('BILLETE', 500), ('BILLETE', 100),
@@ -147,6 +159,26 @@ begin
     end $b$
   $f$;
 
+  -- Lo que hay que hacer antes de cada COMMIT: ningún aviso de la demo sale por
+  -- correo y los resúmenes diarios quedan fechados al día siguiente.
+  execute $f$
+    create or replace function pg_temp.antes_de_guardar(p_t0 timestamptz, p_real date) returns void
+    language plpgsql as $b$
+    begin
+      set local session_replication_role = replica;
+      update public.notificacion n
+         set estado = 'CANCELADA', ultimo_error = 'Dato de demostración: no se envía.',
+             created_at = coalesce((select o.created_at from public.orden o where o.id = n.orden_id), n.created_at),
+             updated_at = now()
+       where n.created_at = p_t0;
+      update public.resumen_diario
+         set generado_at = pg_temp.momento(fecha + 1, '00:05'), created_at = pg_temp.momento(fecha + 1, '00:05'),
+             updated_at = pg_temp.momento(fecha + 1, '00:05')
+       where created_at = p_t0 and fecha < p_real;
+      set local session_replication_role = origin;
+    end $b$
+  $f$;
+
   -- ---------------------------------------------------------------------------
   -- Datos base (una sola vez): pacientes, médicos, inventario, recetas, agenda
   -- ---------------------------------------------------------------------------
@@ -155,7 +187,7 @@ begin
   select coalesce(max(id), 0) into v_mark_acc from public.acceso_expediente;
   perform pg_temp.como(v_admin);
 
-  create temporary table demo_paciente (n int primary key, id bigint, sexo text, edad int) on commit drop;
+  create temporary table demo_paciente (n int primary key, id bigint, sexo text, edad int);
 
   -- 420 pacientes ficticios. Cédulas «13599…» con dígito verificador válido,
   -- teléfonos 09900… y un segundo apellido que los delata como inventados.
@@ -204,7 +236,7 @@ begin
     end;
   end loop;
 
-  create temporary table demo_medico (nombre text) on commit drop;
+  create temporary table demo_medico (nombre text);
   insert into demo_medico values
     ('Dra. Ejemplo Vera'), ('Dr. Ficticio Mendoza'), ('Dra. Prueba Cedeño'), ('Dr. Inventado Loor'),
     ('Dra. Demo Alcívar'), ('Dr. Ejemplo Bravo'), ('Dr. Ficticio Intriago'), ('Dra. Prueba Moreira');
@@ -225,7 +257,7 @@ begin
 
   create temporary table demo_insumo (
     codigo text primary key, nombre text, categoria text, unidad text, area text, minimo numeric,
-    caduca boolean, ruc text, compra numeric, costo numeric) on commit drop;
+    caduca boolean, ruc text, compra numeric, costo numeric);
   insert into demo_insumo values
     ('REA-GLU',   'Reactivo glucosa (kit 500 pruebas)',    'REACTIVO', 'prueba', 'LAB', 100, true,  '1799999999001', 500, 0.21),
     ('REA-COL',   'Reactivo colesterol (kit 250 pruebas)', 'REACTIVO', 'prueba', 'LAB',  80, true,  '1799999999001', 300, 0.45),
@@ -295,7 +327,7 @@ begin
   -- ---------------------------------------------------------------------------
   -- Cajas de «hoy» que dejó abiertas una ejecución de otro día
   -- ---------------------------------------------------------------------------
-  create temporary table demo_orden (id bigint primary key) on commit drop;
+  create temporary table demo_orden (id bigint primary key);
   for v_caja in
     select s.id, s.cajero_id, s.jornada
     from app.contador c
@@ -325,6 +357,13 @@ begin
      where fecha = v_caja.jornada and created_at = v_t0;
     set local session_replication_role = origin;
   end loop;
+
+  perform pg_temp.antes_de_guardar(v_t0, v_real);
+  execute v_hoy_def;
+  commit;
+  perform pg_advisory_xact_lock(283, 0);
+  execute v_hoy_demo;
+  v_t0 := now();
 
   -- ---------------------------------------------------------------------------
   -- Día a día
@@ -755,6 +794,16 @@ begin
     end if;
 
     perform app.siguiente_contador('demo_datos:' || d);
+    perform pg_temp.antes_de_guardar(v_t0, v_real);
+    execute v_hoy_def;
+    commit;
+    perform pg_advisory_xact_lock(283, 0);
+    execute v_hoy_demo;
+    v_t0 := now();
+    if v_dias_nuevos % 7 = 0 then
+      raise notice 'Demo: % días guardados (hasta %), % s.', v_dias_nuevos, d,
+        round(extract(epoch from clock_timestamp() - v_inicio));
+    end if;
   end loop;
 
   perform set_config('demo.hoy', '', true);
@@ -786,7 +835,7 @@ begin
   -- ---------------------------------------------------------------------------
   -- Cierre: detalles que solo tienen sentido al cargar días nuevos
   -- ---------------------------------------------------------------------------
-  if v_dias_nuevos > 0 then
+  if v_dias_nuevos > 0 or v_primera then
     -- Dos resultados corregidos (historial de versiones).
     for v_est in
       select e.id, p.codigo, r.valor_numerico, p.decimales
@@ -819,7 +868,7 @@ begin
            where not fc.resuelto order by fc.id offset 2 limit 20) f;
   end if;
 
-  if v_primera and v_dias_nuevos > 0 then
+  if v_primera then
     select coalesce(max(id), 0) into v_mark_audit from public.audit_log;
     perform pg_temp.como(v_admin);
     -- Un pedido hecho y dos insumos cerca de cero (stock bajo visible). Solo en
@@ -838,7 +887,7 @@ begin
     perform pg_temp.fechar_bitacora(v_mark_audit, v_mark_acc, v_t0, now() - interval '40 minutes');
   end if;
 
-  if v_dias_nuevos > 0 then
+  if v_dias_nuevos > 0 or v_primera then
     select coalesce(max(id), 0) into v_mark_audit from public.audit_log;
     -- Exportaciones registradas en la auditoría.
     perform pg_temp.como(v_dueno);
@@ -851,18 +900,10 @@ begin
     perform pg_temp.fechar_bitacora(v_mark_audit, v_mark_acc, v_t0, now() - interval '30 minutes');
   end if;
 
-  -- Ningún aviso de la demo sale por correo: se cancelan antes del commit.
-  set local session_replication_role = replica;
-  update public.notificacion n
-     set estado = 'CANCELADA', ultimo_error = 'Dato de demostración: no se envía.',
-         created_at = coalesce((select o.created_at from public.orden o where o.id = n.orden_id), n.created_at),
-         updated_at = now()
-   where n.created_at = v_t0;
-  update public.resumen_diario
-     set generado_at = pg_temp.momento(fecha + 1, '00:05'), created_at = pg_temp.momento(fecha + 1, '00:05'),
-         updated_at = pg_temp.momento(fecha + 1, '00:05')
-   where created_at = v_t0 and fecha < v_real;
-  set local session_replication_role = origin;
+  if v_primera then
+    insert into app.contador (clave, ultimo) values ('demo_primera_lista', 1) on conflict (clave) do nothing;
+  end if;
+  perform pg_temp.antes_de_guardar(v_t0, v_real);
 
   -- ---------------------------------------------------------------------------
   -- Dejar todo como estaba
@@ -871,9 +912,10 @@ begin
   execute v_hoy_def;
   execute 'drop function pg_temp.como(uuid), pg_temp.azar(int, int), pg_temp.uno(text[]), '
        || 'pg_temp.momento(date, interval), pg_temp.fechar_bitacora(bigint, bigint, timestamptz, timestamptz), '
-       || 'pg_temp.conteo(numeric)';
+       || 'pg_temp.conteo(numeric), pg_temp.antes_de_guardar(timestamptz, date)';
 
   select count(*) into v_n from public.orden o join demo_paciente p on p.id = o.paciente_id;
   raise notice 'Demo: % días nuevos; % órdenes de la demo en total.', v_dias_nuevos, v_n;
+  drop table pg_temp.demo_paciente, pg_temp.demo_medico, pg_temp.demo_insumo, pg_temp.demo_orden;
 end
 $demo$;

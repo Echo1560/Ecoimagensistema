@@ -19,7 +19,7 @@ jobs:
   cargar:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     environment: supabase-demo
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -35,20 +35,24 @@ jobs:
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
       - name: Cargar parámetros de ejemplo y 3 meses de actividad
         # Con psql (conexión directa de sesión) y no con `db query`: la carga puede
-        # tardar unos minutos y por la API se cortaría.
+        # tardar bastantes minutos y por la API se cortaría. Guarda el avance día a
+        # día: si se corta, repetir el workflow continúa donde quedó.
+        # VERBOSITY=terse: los logs son públicos y un error no debe imprimir filas.
         # shell: bash activa pipefail: si psql falla, el paso falla.
         shell: bash
         run: |
           url="$(cat supabase/.temp/pooler-url)"
-          psql "$url" -v ON_ERROR_STOP=1 -q -f supabase/demo/parametros-lab.sql
-          psql "$url" -v ON_ERROR_STOP=1 -q -c 'set statement_timeout = 0' -f supabase/demo/datos-3-meses.sql 2>&1 \
-            | { grep -vE 'resumen diario|^(CONTEXT|PL/pgSQL|SQL )' || true; }
+          psql "$url" -v ON_ERROR_STOP=1 -v VERBOSITY=terse -q -f supabase/demo/parametros-lab.sql
+          psql "$url" -v ON_ERROR_STOP=1 -v VERBOSITY=terse -q -c 'set statement_timeout = 0' -f supabase/demo/datos-3-meses.sql 2>&1 \
+            | { grep --line-buffered -vE 'resumen diario|^(CONTEXT|PL/pgSQL|SQL )' || true; }
         env:
           PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGSSLMODE: require
       - name: Conteos y comprobaciones
         # Informativo: si alguien ya usó la demo hoy, alguna comprobación puede no cumplirse.
         run: |
-          psql "$(cat supabase/.temp/pooler-url)" -v ON_ERROR_STOP=1 -q -f supabase/demo/verificar-datos.sql \
+          psql "$(cat supabase/.temp/pooler-url)" -v ON_ERROR_STOP=1 -v VERBOSITY=terse -q -f supabase/demo/verificar-datos.sql \
             || echo "::warning title=Datos demo::Alguna comprobación no se cumplió; revise el detalle de arriba."
         env:
           PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGSSLMODE: require
