@@ -227,3 +227,115 @@ test.describe('panel en el celular (390 px)', () => {
     }
   }
 })
+
+// TITA-270: base visual. `/_ui` reúne los componentes comunes.
+test.describe('componentes base', () => {
+  const abrirUi = async (page: Page) => {
+    await entrarAdmin(page)
+    await abrir(page, '/_ui', 'Componentes base')
+  }
+
+  for (const ancho of [1366, 1093, 820, 390]) {
+    test(`/_ui no desborda a ${ancho} px`, async ({ page }) => {
+      await page.setViewportSize({ width: ancho, height: 844 })
+      await abrirUi(page)
+      const desborde = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect(desborde).toBeLessThanOrEqual(0)
+    })
+  }
+
+  for (const tema of TEMAS) {
+    test(`diálogo, menú y móvil sin violaciones AA (${tema})`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await fijarTema(page, tema)
+      await abrirUi(page)
+      const violaciones = async () => {
+        const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+        return r.violations.map((v) => `${v.id}: ${v.nodes.length}`)
+      }
+      await page.getByRole('button', { name: 'Más acciones de Hemograma completo' }).click()
+      await expect(page.getByRole('menu')).toBeVisible()
+      expect(await violaciones()).toEqual([])
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Cerrar caja' }).click()
+      await expect(page.getByRole('alertdialog', { name: '¿Cerrar la caja?' })).toBeVisible()
+      expect(await violaciones()).toEqual([])
+      await page.keyboard.press('Escape')
+      await page.setViewportSize({ width: 390, height: 844 })
+      expect(await violaciones()).toEqual([])
+    })
+  }
+
+  test('el diálogo de confirmar tapa toda la pantalla, enfoca Cancelar y devuelve el foco', async ({
+    page,
+  }) => {
+    await abrirUi(page)
+    const origen = page.getByRole('button', { name: 'Cerrar caja' })
+    await origen.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('button', { name: 'Cancelar' })).toBeFocused()
+    // En la barra superior, lo que está encima es el velo y no la barra.
+    const encima = await page.evaluate(() => {
+      const el = document.elementFromPoint(window.innerWidth - 20, 20)
+      const c = el?.getBoundingClientRect()
+      return { barra: Boolean(el?.closest('header')), ancho: c?.width, alto: c?.height }
+    })
+    const { innerWidth, innerHeight } = await page.evaluate(() => ({
+      innerWidth: document.documentElement.clientWidth,
+      innerHeight: window.innerHeight,
+    }))
+    expect(encima.barra).toBe(false)
+    expect(encima.ancho).toBeGreaterThanOrEqual(innerWidth)
+    expect(encima.alto).toBe(innerHeight)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('alertdialog', { name: '¿Cerrar la caja?' })).toBeHidden()
+    await expect(origen).toBeFocused()
+  })
+
+  test('la cabecera de la tabla queda fija bajo la barra desde 1024 px', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 400 })
+    await abrirUi(page)
+    const cabecera = page.getByRole('columnheader', { name: 'Servicio' })
+    await cabecera.evaluate((el) => {
+      window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - 20)
+    })
+    const [barra, th] = await Promise.all([
+      page.locator('header').first().boundingBox(),
+      cabecera.boundingBox(),
+    ])
+    expect(Math.abs(th!.y - (barra!.y + barra!.height))).toBeLessThanOrEqual(1)
+  })
+
+  for (const tema of TEMAS) {
+    test(`las tarjetas con bg-card tienen fondo surface (${tema})`, async ({ page }) => {
+      await fijarTema(page, tema)
+      await entrarAdmin(page)
+      await abrir(page, '/turnos', 'Turnos del día')
+      const [tarjeta, superficie] = await page.evaluate(() => {
+        const sonda = document.createElement('div')
+        sonda.style.backgroundColor = 'var(--surface)'
+        document.body.append(sonda)
+        const esperado = getComputedStyle(sonda).backgroundColor
+        sonda.remove()
+        const el = document.querySelector('main .bg-card')
+        return [el && getComputedStyle(el).backgroundColor, esperado]
+      })
+      expect(tarjeta).toBe(superficie)
+    })
+  }
+
+  test('no pide nada a otros dominios', async ({ page, baseURL }) => {
+    const ajenas: string[] = []
+    // La API es el otro origen permitido: se reconoce por sus rutas.
+    const api = /^\/(auth|rest|storage|functions|realtime)\/v1\//
+    page.on('request', (r) => {
+      const u = new URL(r.url())
+      if (!u.protocol.startsWith('http') || u.origin === new URL(baseURL!).origin) return
+      if (!api.test(u.pathname)) ajenas.push(r.url())
+    })
+    await abrirUi(page)
+    expect(ajenas).toEqual([])
+  })
+})
