@@ -180,7 +180,7 @@ export function DatosCentroPage() {
                 <img
                   src={urlLogo(logo) ?? undefined}
                   alt="Logo actual del centro"
-                  className="max-h-20 max-w-48 rounded border bg-white p-1"
+                  className="max-h-20 max-w-48 papel rounded border p-1"
                 />
               )}
               {puedeEditar && (
@@ -228,7 +228,7 @@ export function DatosCentroPage() {
               <h2 className="text-sm font-medium">Vista previa del ticket (80 mm)</h2>
               <div
                 aria-label="Vista previa del membrete"
-                className="w-[72mm] max-w-full rounded border bg-white p-2 text-[12px] leading-snug text-black"
+                className="papel w-[72mm] max-w-full rounded border p-2 text-[12px] leading-snug"
               >
                 <Membrete datos={vistaPrevia} variante="ticket" />
               </div>

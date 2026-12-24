@@ -47,8 +47,18 @@
   --area-den: #fce7f3;
   --area-den-fg: #9d174d;
   --error-fg: #b42318;
-  --duracion: 150ms;
-  --easing: cubic-bezier(0.2, 0, 0, 1);
+  /* Fondo que cubre la pantalla detrás de un diálogo. */
+  --velo: rgb(15 27 45 / 0.5);
+  /* Alto total de la barra superior: 56 px, la franja coral (2) y el borde (1). */
+  --alto-barra: calc(3.5rem + 3px);
+  /* Movimiento: duraciones y curvas. Solo se animan opacidad, transform y color. */
+  --mov-instante: 70ms;
+  --mov-rapido: 110ms;
+  --mov-base: 150ms;
+  --mov-panel: 200ms;
+  --curva-estandar: cubic-bezier(0.2, 0, 0.38, 0.9);
+  --curva-entrada: cubic-bezier(0, 0, 0.38, 0.9);
+  --curva-salida: cubic-bezier(0.2, 0, 1, 0.9);
 }
 
 .dark {
@@ -90,6 +100,7 @@
   --area-den: #4a1a33;
   --area-den-fg: #f9b4d6;
   --error-fg: #fca5a5;
+  --velo: rgb(0 0 0 / 0.6);
 }
 
 @theme inline {
@@ -101,6 +112,10 @@
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-surface-foreground: var(--surface-foreground);
+  /* `card` es un alias de `surface`: las tarjetas y la barra comparten fondo. */
+  --color-card: var(--surface);
+  --color-card-foreground: var(--surface-foreground);
+  --color-velo: var(--velo);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -135,6 +150,29 @@
   --color-area-den-fg: var(--area-den-fg);
   --color-error: var(--error);
   --color-error-fg: var(--error-fg);
+  /* Capas: `z-pegajoso`, `z-barra`, `z-desplegable`, `z-dialogo`, `z-notificacion`. */
+  --z-index-pegajoso: 10;
+  --z-index-barra: 30;
+  --z-index-desplegable: 40;
+  --z-index-dialogo: 50;
+  --z-index-notificacion: 60;
+  /* Movimiento: `duration-rapido`, `ease-entrada`… */
+  --transition-duration-instante: var(--mov-instante);
+  --transition-duration-rapido: var(--mov-rapido);
+  --transition-duration-base: var(--mov-base);
+  --transition-duration-panel: var(--mov-panel);
+  --ease-estandar: var(--curva-estandar);
+  --ease-entrada: var(--curva-entrada);
+  --ease-salida: var(--curva-salida);
+  /* Solo opacidad: sin `transform`, que rompería lo fijo y los bloques de impresión. */
+  --animate-aparecer: aparecer var(--mov-rapido) var(--curva-entrada);
+  /* Carga: no se ve si la respuesta llega antes de 200 ms. */
+  --animate-aparecer-tarde: aparecer var(--mov-rapido) var(--curva-entrada) 200ms backwards;
+  @keyframes aparecer {
+    from {
+      opacity: 0;
+    }
+  }
   --animate-shimmer: shimmer 1.4s linear infinite;
   @keyframes shimmer {
     to {
@@ -186,7 +224,25 @@
   }
 }
 
+/* Papel: blanco con texto negro en los dos temas (vistas previas y bloques de impresión). */
+@utility papel {
+  background-color: #fff;
+  color: #000;
+}
+
 @layer base {
+  /* Lo que recibe el foco no queda debajo de la barra fija. */
+  html {
+    scroll-padding-top: calc(var(--alto-barra) + 0.5rem);
+  }
+  /* iOS hace zoom al enfocar un campo de menos de 16 px. */
+  @media (width < 40rem) {
+    input,
+    select,
+    textarea {
+      font-size: 1rem;
+    }
+  }
   * {
     @apply border-border outline-ring/50;
   }
@@ -226,10 +282,20 @@
 .theme-transition *::before,
 .theme-transition *::after {
   transition:
-    background-color 200ms var(--easing),
-    border-color 200ms var(--easing),
-    color 200ms var(--easing),
-    fill 200ms var(--easing) !important;
+    background-color var(--mov-panel) var(--curva-estandar),
+    border-color var(--mov-panel) var(--curva-estandar),
+    color var(--mov-panel) var(--curva-estandar),
+    fill var(--mov-panel) var(--curva-estandar) !important;
+}
+
+/* Notificaciones (sonner fija 400 ms en su propia hoja). */
+[data-sonner-toaster] [data-sonner-toast] {
+  transition-duration: var(--mov-panel);
+  transition-timing-function: var(--curva-entrada);
+}
+[data-sonner-toaster] [data-sonner-toast][data-removed='true'] {
+  transition-duration: var(--mov-rapido);
+  transition-timing-function: var(--curva-salida);
 }
 
 /* Reduced motion: se desactiva toda animación y transición. */
@@ -263,6 +329,9 @@
     --area-den: #fff;
     --area-den-fg: #000;
     color-scheme: light;
+  }
+  [data-sonner-toaster] {
+    display: none !important;
   }
   html,
   body {

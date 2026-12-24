@@ -4,6 +4,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { Loader2, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { MOV_DIALOGO, VELO } from '@/components/ui/movimiento'
 import { cn } from '@/lib/utils'
 import { mensajeDeError } from '@/lib/errores'
 import { buscarPacientes, type Paciente } from '@/features/pacientes/api'
@@ -125,12 +126,15 @@ export function BuscadorGlobal({ rol }: { rol: Rol }) {
       </Button>
       <DialogPrimitive.Root open={abierto} onOpenChange={cambiarAbierto}>
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-150" />
+          <DialogPrimitive.Overlay className={VELO} />
           <DialogPrimitive.Content
             aria-describedby={undefined}
             // Las teclas del diálogo no deben llegar a los atajos de la página de abajo.
             onKeyDown={(e) => e.stopPropagation()}
-            className="fixed top-[15%] left-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-lg border bg-surface text-surface-foreground shadow-lg data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-150"
+            className={cn(
+              'fixed top-[15%] left-1/2 z-dialogo w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-lg border bg-surface text-surface-foreground shadow-lg',
+              MOV_DIALOGO,
+            )}
           >
             <DialogPrimitive.Title className="sr-only">Buscar paciente</DialogPrimitive.Title>
             <div className="relative border-b p-3">

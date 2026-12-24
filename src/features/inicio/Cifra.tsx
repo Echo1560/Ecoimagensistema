@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { formatearUSD } from '@/lib/dinero'
 
-const DURACION_MS = 500
+const DURACION_MS = 400
 
 function sinMovimiento(): boolean {
   return (

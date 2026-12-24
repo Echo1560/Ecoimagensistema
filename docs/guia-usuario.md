@@ -32,6 +32,8 @@ Todos los roles ven **Configuración → Datos del centro** (nombre, RUC, direcc
 
 El sistema se ve en **tema claro** (fondo blanco, para el día) o en **tema noche** (fondo oscuro, para ambientes con poca luz).
 
+Los avisos breves, como «Guardado», salen **abajo a la izquierda** y se cierran solos. Los errores se quedan en la pantalla.
+
 **Aviso de respaldos (Administrador y Dueño, instalación local).** Si el último respaldo falló, Inicio muestra un aviso rojo; si falta un respaldo correcto reciente (26 horas el diario, 8 días el semanal), uno ámbar. Ambos llevan un enlace a la [guía de respaldos](respaldos.md). En la demo en la nube dice «No aplica».
 
 ![Inicio en tema claro](capturas/inicio-claro.png)

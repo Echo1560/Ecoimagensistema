@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { mensajeDeError } from '@/lib/errores'
@@ -8,14 +8,17 @@ import { secretoDispositivo } from './cambioUsuario'
 
 export function LoginPage() {
   const { cargando, perfil, iniciarSesion } = useAuth()
-  const navegar = useNavigate()
   const ubicacion = useLocation()
   const [correo, setCorreo] = useState('')
   const [clave, setClave] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
 
-  if (!cargando && perfil) return <Navigate to="/" replace />
+  // Única navegación al entrar: con dos, la segunda pisaba lo primero que abría el usuario.
+  if (!cargando && perfil) {
+    const desde = (ubicacion.state as { desde?: string } | null)?.desde
+    return <Navigate to={desde ?? '/'} replace />
+  }
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
@@ -23,8 +26,6 @@ export function LoginPage() {
     setEnviando(true)
     try {
       await iniciarSesion(correo, clave)
-      const desde = (ubicacion.state as { desde?: string } | null)?.desde
-      void navegar(desde ?? '/', { replace: true })
     } catch (err) {
       setError(mensajeDeError(err))
     } finally {
@@ -34,7 +35,7 @@ export function LoginPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary/15 via-background to-marca/15 p-4">
-      <div className="w-full max-w-sm animate-in overflow-hidden rounded-lg border bg-surface shadow-md duration-300 fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none">
+      <div className="w-full max-w-sm animate-in overflow-hidden rounded-lg border bg-surface shadow-md duration-panel ease-entrada fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none">
         <div aria-hidden className="h-1.5 bg-marca" />
         <form onSubmit={(e) => void enviar(e)} className="space-y-4 p-6">
           <div className="flex items-center gap-2">
