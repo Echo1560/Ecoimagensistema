@@ -40,6 +40,16 @@ export function AvisoCriticoForm({
     <form
       aria-label="Aviso de valores críticos"
       className="space-y-3 rounded-lg border-2 border-destructive bg-card p-4"
+      // Enter en un campo no firma: solo el botón (o Ctrl+Enter, como en el resto de la app).
+      onKeyDown={(ev) => {
+        if (
+          ev.key === 'Enter' &&
+          !ev.ctrlKey &&
+          !ev.metaKey &&
+          ev.target instanceof HTMLInputElement
+        )
+          ev.preventDefault()
+      }}
       onSubmit={(ev) => {
         ev.preventDefault()
         if (!completo) return

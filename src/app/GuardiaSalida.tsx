@@ -25,6 +25,8 @@ export function GuardiaSalida({ children }: { children: ReactNode }) {
   /** El próximo `popstate` ya está confirmado. */
   const confirmado = useRef(false)
   const [pendiente, setPendiente] = useState<{ seguir: () => void } | null>(null)
+  /** Aparte de `pendiente`, para que el texto no cambie mientras el diálogo se cierra. */
+  const [bloqueando, setBloqueando] = useState(false)
 
   const salida = useMemo<Salida>(
     () => ({
@@ -38,7 +40,10 @@ export function GuardiaSalida({ children }: { children: ReactNode }) {
       },
       salirCon: (accion) => {
         if (pantallas.current.size === 0) accion()
-        else setPendiente({ seguir: accion })
+        else {
+          setBloqueando(false)
+          setPendiente({ seguir: accion })
+        }
       },
     }),
     [],
@@ -49,7 +54,11 @@ export function GuardiaSalida({ children }: { children: ReactNode }) {
     // Hereda el resto (`go`, `createHref`…): Atrás y Adelante los vigila `popstate`.
     const navigator = Object.create(original) as typeof original
     navigator.push = (...a) => salida.salirCon(() => original.push(...a))
-    navigator.replace = (...a) => salida.salirCon(() => original.replace(...a))
+    navigator.replace = (...a) => {
+      salida.salirCon(() => original.replace(...a))
+      // F9 y el candado: quien se levanta del PC debe saber que la sesión sigue a la vista.
+      setBloqueando((a[1] as { bloqueando?: boolean } | null)?.bloqueando === true)
+    }
     return { ...contexto, navigator }
   }, [contexto, salida])
 
@@ -79,6 +88,7 @@ export function GuardiaSalida({ children }: { children: ReactNode }) {
         // Dirección escrita a mano: no se sabe la distancia, se vuelve a poner la actual encima.
         window.history.pushState(entrada.current.estado, '', entrada.current.url)
       }
+      setBloqueando(false)
       setPendiente({
         seguir: () => {
           confirmado.current = true
@@ -106,7 +116,11 @@ export function GuardiaSalida({ children }: { children: ReactNode }) {
           if (!abierto) setPendiente(null)
         }}
         titulo="¿Salir sin guardar?"
-        descripcion="Hay cambios sin guardar en esta pantalla. Si sale ahora, se pierden."
+        descripcion={
+          bloqueando
+            ? 'La pantalla aún NO está bloqueada. Hay cambios sin guardar: si la bloquea ahora, se pierden.'
+            : 'Hay cambios sin guardar en esta pantalla. Si sale ahora, se pierden.'
+        }
         confirmar="Sí, salir sin guardar"
         cancelar="Seguir editando"
         alConfirmar={() => pendiente?.seguir()}

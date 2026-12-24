@@ -204,6 +204,9 @@ test('con cambios sin guardar, cualquier salida pide confirmación; sin cambios,
   for (const [nombre, salir] of salidas) {
     await salir()
     await expect(dialogo(page), nombre).toBeVisible()
+    await expect(dialogo(page).getByText('La pantalla aún NO está bloqueada.'), nombre).toHaveCount(
+      nombre === 'F9' ? 1 : 0,
+    )
     await expect(page.getByRole('button', { name: 'Seguir editando' }), nombre).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(dialogo(page), nombre).toHaveCount(0)
@@ -271,6 +274,14 @@ for (const tema of ['claro', 'noche'] as const) {
     await revisar(page, 'Aviso de críticos')
     await aviso.getByLabel('Avisó a (nombre)').fill('Dra. Ficticia')
     await aviso.getByLabel('Teléfono').check()
+    // Con el aviso completo, Enter en cualquiera de sus campos no firma.
+    await expect(aviso.getByRole('button', { name: 'Registrar aviso y validar' })).toBeEnabled()
+    for (const campo of ['Avisó a (nombre)', 'Teléfono', 'Hora del aviso']) {
+      await aviso.getByLabel(campo).press('Enter')
+    }
+    await page.waitForTimeout(500)
+    await expect(aviso).toBeVisible()
+    expect((await estadoDe(id)).estado).toBe('POR_VALIDAR')
     await aviso.getByRole('button', { name: 'Registrar aviso y validar' }).click()
     await expect(page.getByText('Estudio validado y completado.')).toBeVisible()
     await expect(page.getByTestId('aviso-critico-registrado')).toContainText('Dra. Ficticia')
