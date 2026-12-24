@@ -24,6 +24,20 @@ begin
     raise notice '%: %', r.tabla, v_n;
   end loop;
 
+  -- Detalle de las cajas cuyo último cierre difiere, para saber si es un error.
+  for r in
+    select s.id, s.jornada, s.estado, c.efectivo_esperado as cierre,
+           (select x.efectivo_esperado from app.cuadre_caja(s.id) x) as movimientos,
+           exists (select 1 from app.contador k where k.clave = 'demo_datos:' || s.jornada) as dia_demo,
+           (select count(*) from public.reapertura_caja a where a.sesion_id = s.id) as reaperturas
+    from public.sesion_caja s
+    join lateral (select * from public.cierre_caja x where x.sesion_id = s.id order by x.numero desc limit 1) c on true
+    where c.efectivo_esperado <> (select x.efectivo_esperado from app.cuadre_caja(s.id) x)
+  loop
+    raise notice 'caja % (%, %): cierre % / movimientos %; día cargado por la demo: %; reaperturas: %',
+      r.id, r.jornada, r.estado, r.cierre, r.movimientos, r.dia_demo, r.reaperturas;
+  end loop;
+
   for r in
     select c.nombre, c.n from (
       select 'orden pagada sin cobros por su total' as nombre, count(*) as n from public.orden o
@@ -32,8 +46,10 @@ begin
       union all select 'orden pagada sin recibo vigente', count(*) from public.orden o
        where o.estado_pago = 'PAGADO' and o.total > 0
          and not exists (select 1 from public.recibo x where x.orden_id = o.id and x.anulado_at is null)
+      -- Solo cajas cerradas: en una reabierta el último cierre ya no tiene por qué coincidir.
       union all select 'cierre que no coincide con los movimientos de la caja', count(*) from (
         select distinct on (c.sesion_id) c.* from public.cierre_caja c order by c.sesion_id, c.numero desc) c
+        join public.sesion_caja s on s.id = c.sesion_id and s.estado = 'CERRADA'
        where c.efectivo_esperado <> (select x.efectivo_esperado from app.cuadre_caja(c.sesion_id) x)
       union all select 'saldo de lote distinto del kardex', count(*) from public.lote l
        where l.cantidad_disponible <> (select coalesce(sum(m.cantidad), 0) from public.movimiento_inventario m where m.lote_id = l.id)
