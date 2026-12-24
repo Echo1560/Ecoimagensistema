@@ -1,8 +1,11 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { AuthContext, type EstadoAuth } from '@/features/auth/auth-context'
 import type { Perfil } from '@/features/auth/permisos'
 import { CatalogoPage } from './CatalogoPage'
 import type { Servicio } from './api'
+
+const sonner = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }))
+vi.mock('sonner', () => ({ toast: sonner }))
 
 const api = vi.hoisted(() => ({
   listarServicios: vi.fn(),
@@ -10,6 +13,8 @@ const api = vi.hoisted(() => ({
   actualizarServicio: vi.fn(),
   cambiarActivoServicio: vi.fn(),
   listarAreas: vi.fn(),
+  listarPerfiles: vi.fn(),
+  guardarPerfil: vi.fn(),
 }))
 
 vi.mock('./api', () => ({
@@ -17,6 +22,8 @@ vi.mock('./api', () => ({
   crearServicio: api.crearServicio,
   actualizarServicio: api.actualizarServicio,
   cambiarActivoServicio: api.cambiarActivoServicio,
+  listarPerfiles: api.listarPerfiles,
+  guardarPerfil: api.guardarPerfil,
 }))
 vi.mock('@/features/usuarios/api', () => ({ listarAreas: api.listarAreas }))
 
@@ -40,6 +47,19 @@ const SERVICIOS = [
   servicio({ id: 1, codigo: 'ECO-ABD', nombre: 'Eco abdominal', area: 'ECO', precio: 25 }),
   servicio({ id: 2, codigo: 'RX-TORAX', nombre: 'Rx de tórax', area: 'RX', precio: 12.5 }),
   servicio({ id: 3, codigo: 'ECO-OLD', nombre: 'Eco retirado', area: 'ECO', activo: false }),
+]
+
+const PERFILES = [
+  {
+    id: 1,
+    nombre: 'Prenatal',
+    activo: true,
+    servicios: [
+      { id: 1, codigo: 'ECO-ABD', nombre: 'Eco abdominal', area: 'ECO', precio: 25, activo: true },
+      { id: 2, codigo: 'RX-TORAX', nombre: 'Rx de tórax', area: 'RX', precio: 12.5, activo: true },
+    ],
+  },
+  { id: 2, nombre: 'Hepático antiguo', activo: false, servicios: [] },
 ]
 
 function perfil(rol: string): Perfil {
@@ -74,6 +94,12 @@ function escribir(etiqueta: RegExp | string, valor: string) {
   fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } })
 }
 
+async function abrirPerfiles() {
+  // Radix cambia de pestaña al recibir el foco.
+  fireEvent.focus(screen.getByRole('tab', { name: 'Perfiles de laboratorio' }))
+  await screen.findByRole('table', { name: 'Perfiles de laboratorio' })
+}
+
 function abrirNuevo() {
   fireEvent.click(screen.getByRole('button', { name: 'Nuevo servicio' }))
 }
@@ -88,6 +114,8 @@ beforeEach(() => {
   api.crearServicio.mockResolvedValue(undefined)
   api.actualizarServicio.mockResolvedValue(undefined)
   api.cambiarActivoServicio.mockResolvedValue(undefined)
+  api.listarPerfiles.mockResolvedValue(PERFILES)
+  api.guardarPerfil.mockResolvedValue(undefined)
 })
 
 describe('CatalogoPage como Recepción', () => {
@@ -115,7 +143,9 @@ describe('CatalogoPage como Admin', () => {
   it('muestra también los servicios inactivos con su estado', async () => {
     await montar('admin')
     expect(screen.getByText('Eco retirado')).toBeInTheDocument()
-    expect(screen.getByText('Inactivo')).toBeInTheDocument()
+    expect(
+      within(screen.getByText('Eco retirado').closest('tr')!).getByText('Inactivo'),
+    ).toBeInTheDocument()
   })
 
   it('busca por nombre sin distinguir mayúsculas', async () => {
@@ -171,7 +201,10 @@ describe('CatalogoPage como Admin', () => {
     escribir('Nombre', 'X')
     escribir('Precio (USD)', precio)
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('El precio debe ser un monto válido')
+    const campo = screen.getByLabelText('Precio (USD)')
+    expect(campo).toHaveAccessibleDescription(/El precio debe ser un monto válido/)
+    expect(campo).toBeInvalid()
+    expect(campo).toHaveFocus()
     expect(api.crearServicio).not.toHaveBeenCalled()
   })
 
@@ -184,7 +217,9 @@ describe('CatalogoPage como Admin', () => {
     escribir('Horas estimadas de entrega', horas)
     // submit directo: el navegador ya bloquea min/max/step; aquí se prueba la guarda de la lógica
     fireEvent.submit(screen.getByRole('form', { name: 'Nuevo servicio' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Las horas estimadas')
+    const campo = screen.getByLabelText('Horas estimadas de entrega')
+    expect(campo).toHaveAccessibleDescription(/Las horas estimadas/)
+    expect(campo).toHaveFocus()
     expect(api.crearServicio).not.toHaveBeenCalled()
   })
 
@@ -203,21 +238,68 @@ describe('CatalogoPage como Admin', () => {
   })
 
   it('al abrir la edición limpia un error anterior', async () => {
+    api.crearServicio.mockRejectedValue(new Error('boom'))
     await montar('admin')
     abrirNuevo()
     escribir('Código', 'X1')
     escribir('Nombre', 'X')
-    escribir('Precio (USD)', 'abc')
+    escribir('Precio (USD)', '10')
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     fireEvent.click(screen.getByRole('button', { name: 'Editar Rx de tórax' }))
+    expect(screen.getByRole('form', { name: 'Editar servicio' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('cerrar el formulario pide confirmación solo si hay cambios', async () => {
+    await montar('admin')
+    abrirNuevo()
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    abrirNuevo()
+    escribir('Código', 'X1')
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('¿Cerrar sin guardar?')
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir editando' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(screen.getByLabelText('Código')).toHaveValue('X1')
   })
 
   it('desactiva un servicio activo', async () => {
     await montar('admin')
     fireEvent.click(screen.getByRole('button', { name: 'Desactivar Eco abdominal' }))
     await waitFor(() => expect(api.cambiarActivoServicio).toHaveBeenCalledWith(1, false))
+  })
+
+  it('«Deshacer» reactiva con la misma función y recarga la tabla', async () => {
+    await montar('admin')
+    fireEvent.click(screen.getByRole('button', { name: 'Desactivar Eco abdominal' }))
+    await waitFor(() => expect(sonner.success).toHaveBeenCalledTimes(1))
+    const [mensaje, opciones] = sonner.success.mock.calls[0]!
+    expect(mensaje).toBe('Eco abdominal desactivado.')
+    expect(opciones).toMatchObject({ duration: 8000, action: { label: 'Deshacer' } })
+    const lecturas = api.listarServicios.mock.calls.length
+    act(() => opciones.action.onClick())
+    await waitFor(() => expect(api.cambiarActivoServicio).toHaveBeenLastCalledWith(1, true))
+    await waitFor(() => expect(api.listarServicios.mock.calls.length).toBeGreaterThan(lecturas))
+  })
+
+  it('si «Deshacer» falla, avisa y la tabla muestra el estado real', async () => {
+    await montar('admin')
+    fireEvent.click(screen.getByRole('button', { name: 'Desactivar Eco abdominal' }))
+    await waitFor(() => expect(sonner.success).toHaveBeenCalledTimes(1))
+    api.cambiarActivoServicio.mockRejectedValue(new Error('sin red'))
+    api.listarServicios.mockResolvedValue(
+      SERVICIOS.map((s) => (s.id === 1 ? { ...s, activo: false } : s)),
+    )
+    act(() => sonner.success.mock.calls[0]![1].action.onClick())
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo deshacer.')
+    expect(await screen.findByRole('button', { name: 'Activar Eco abdominal' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toBeInTheDocument()
   })
 
   it('activa un servicio inactivo', async () => {
@@ -240,5 +322,68 @@ describe('CatalogoPage con fallo de carga', () => {
     api.listarServicios.mockRejectedValue(new Error('sin red'))
     await montar('recepcion')
     expect(screen.getByRole('alert')).toBeInTheDocument()
+  })
+})
+
+describe('Perfiles de laboratorio en el Catálogo', () => {
+  it('Recepción ve solo los perfiles activos, con el total, y no puede editar', async () => {
+    await montar('recepcion')
+    await abrirPerfiles()
+    expect(await screen.findByText('Prenatal')).toBeInTheDocument()
+    expect(screen.getByText('$37,50')).toBeInTheDocument()
+    expect(screen.queryByText('Hepático antiguo')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Nuevo perfil' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Editar perfil/ })).not.toBeInTheDocument()
+  })
+
+  it('el admin crea un perfil con los servicios elegidos', async () => {
+    await montar('admin')
+    await abrirPerfiles()
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuevo perfil' }))
+    const form = screen.getByRole('form', { name: 'Nuevo perfil' })
+    fireEvent.change(within(form).getByLabelText('Nombre del perfil'), {
+      target: { value: ' Renal ' },
+    })
+    fireEvent.click(within(form).getByLabelText(/Rx de tórax/))
+    fireEvent.click(within(form).getByRole('button', { name: 'Guardar perfil' }))
+    await waitFor(() =>
+      expect(api.guardarPerfil).toHaveBeenCalledWith({
+        id: null,
+        nombre: 'Renal',
+        activo: true,
+        servicios: [2],
+      }),
+    )
+  })
+
+  it('no guarda un perfil sin servicios', async () => {
+    await montar('admin')
+    await abrirPerfiles()
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuevo perfil' }))
+    const form = screen.getByRole('form', { name: 'Nuevo perfil' })
+    fireEvent.change(within(form).getByLabelText('Nombre del perfil'), {
+      target: { value: 'Vacío' },
+    })
+    fireEvent.click(within(form).getByRole('button', { name: 'Guardar perfil' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Elija al menos un servicio')
+    expect(api.guardarPerfil).not.toHaveBeenCalled()
+  })
+
+  it('el admin edita un perfil con sus servicios precargados', async () => {
+    await montar('admin')
+    await abrirPerfiles()
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar perfil Prenatal' }))
+    const form = screen.getByRole('form', { name: 'Editar perfil' })
+    expect(within(form).getByLabelText(/Eco abdominal/)).toBeChecked()
+    fireEvent.click(within(form).getByLabelText(/Eco abdominal/))
+    fireEvent.click(within(form).getByRole('button', { name: 'Guardar perfil' }))
+    await waitFor(() =>
+      expect(api.guardarPerfil).toHaveBeenCalledWith({
+        id: 1,
+        nombre: 'Prenatal',
+        activo: true,
+        servicios: [2],
+      }),
+    )
   })
 })
