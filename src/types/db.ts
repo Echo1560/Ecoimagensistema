@@ -1750,6 +1750,9 @@ isOneToOne: false
 "configurar_hora_resumen_diario":
 { Args: { "p_hora": string }; Returns: Json
                            },
+"correo_en_uso":
+{ Args: { "p_correo": string,"p_id": string }; Returns: boolean
+                           },
 "correos_usuarios":
 { Args: Record<PropertyKey, never>; Returns: {
               "correo": string,"id": string

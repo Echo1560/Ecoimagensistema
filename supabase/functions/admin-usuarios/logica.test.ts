@@ -13,6 +13,8 @@ function clienteFalso(
     /** Perfil de la cuenta sobre la que se actúa. */
     objetivo?: Record<string, unknown> | null
     errorRpc?: Res['error']
+    errorLlamante?: Res['error']
+    correoEnUso?: boolean
     /** Segundo `update` (la reversión de `activo`): error, sin fila o excepción. */
     reversion?: { error: Res['error'] } | 'sin-fila' | 'lanza'
   } = {},
@@ -71,7 +73,7 @@ function clienteFalso(
                     : opciones.perfilLlamante === undefined
                       ? { rol: 'admin', activo: true }
                       : opciones.perfilLlamante,
-                error: null,
+                error: (filtroId === 'admin1' && opciones.errorLlamante) || null,
               },
         ),
       then: (ok: (r: Res) => unknown, mal?: (e: unknown) => unknown) =>
@@ -97,7 +99,8 @@ function clienteFalso(
     },
     rpc: (funcion: string) => {
       rpcs.push(funcion)
-      return Promise.resolve({ data: null, error: opciones.errorRpc ?? null })
+      const data = funcion === 'correo_en_uso' && !!opciones.correoEnUso
+      return Promise.resolve({ data, error: opciones.errorRpc ?? null })
     },
   }
   /** Equivale a `Entorno.crearCliente`: cada cliente recuerda sus cabeceras. */
@@ -422,7 +425,7 @@ describe('admin-usuarios: correo y contraseña (TITA-285)', () => {
     expect(f.cambiosAuth).toEqual([
       { email: 'rosa@ejemplo.test', email_confirm: true, password: 'clave-larga' },
     ])
-    expect(f.rpcs).toEqual(['revocar_sesiones_usuario'])
+    expect(f.rpcs).toEqual(['correo_en_uso', 'revocar_sesiones_usuario'])
   })
 
   it.each([[{ correo: 'mal' }], [{ clave: 'corta' }]])('valida %j antes de escribir', async (e) => {
@@ -431,10 +434,28 @@ describe('admin-usuarios: correo y contraseña (TITA-285)', () => {
     expect(f.updates).toEqual([])
   })
 
-  it('correo repetido: responde 409 y devuelve el perfil a como estaba', async () => {
-    const f = clienteFalso({ errorBan: { code: 'email_exists' } })
+  it('correo repetido: responde 409 sin escribir nada', async () => {
+    const f = clienteFalso({ correoEnUso: true })
     const r = await llamar(f.crear, editar({ correo: 'otro@ejemplo.test' }))
     expect(r.estado).toBe(409)
+    expect([...f.updates, ...f.cambiosAuth]).toEqual([])
+  })
+
+  it('si Auth falla, devuelve el perfil a como estaba', async () => {
+    const f = clienteFalso({ errorBan: {} })
+    const r = await llamar(f.crear, editar({ clave: 'clave-larga' }))
+    expect(r.estado).toBe(400)
     expect(f.updates.at(-1)).toEqual({ nombre: 'Previo', rol: 'recepcion', area: null })
+    expect(f.rpcs).toEqual([])
+  })
+})
+
+describe('admin-usuarios: fallo al leer el perfil del llamante', () => {
+  it('responde 500, no «sin permisos», y no escribe', async () => {
+    const f = clienteFalso({ perfilLlamante: null, errorLlamante: { code: '42501' } })
+    const r = await llamar(f.crear, JSON.stringify({ accion: 'desactivar', id: 'u2' }))
+    expect(r.estado).toBe(500)
+    expect(r.cuerpo.hint).toBe('DESCONOCIDO')
+    expect(f.updates).toEqual([])
   })
 })

@@ -903,7 +903,7 @@ Admin o dueño (el dueño no sobre cuentas admin; nadie sobre sí mismo). Devuel
 
 #### `correos_usuarios() → (id, correo)`
 
-Admin o dueño: correo de inicio de sesión de cada cuenta. `revocar_sesiones_usuario(p_id)` es solo para la service role.
+Admin o dueño: correo de inicio de sesión de cada cuenta. `revocar_sesiones_usuario(p_id)` y `correo_en_uso(p_correo, p_id)` son solo para la service role (`service_role` tiene `grant` explícito sobre `perfil_usuario`).
 
 #### `anular_orden(p_orden_id bigint, p_motivo text, p_insumos_usados jsonb) → jsonb`
 

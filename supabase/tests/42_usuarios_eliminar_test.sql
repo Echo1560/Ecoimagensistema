@@ -1,6 +1,6 @@
 -- TITA-285: el Dueño administra cuentas; eliminar cuentas sin historial.
 begin;
-select plan(21);
+select plan(24);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-a000-000000000a01', 'admin41@ejemplo.test'),
@@ -24,6 +24,12 @@ create function pg_temp.como(p_id text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated')::text, true);
   select set_config('request.jwt.claim.sub', p_id, true);
 $$;
+
+select ok(
+  has_table_privilege('service_role', 'public.perfil_usuario', 'select')
+  and has_table_privilege('service_role', 'public.perfil_usuario', 'insert')
+  and has_table_privilege('service_role', 'public.perfil_usuario', 'update'),
+  'la Edge Function (service_role) lee y escribe perfil_usuario');
 
 -- Recepción no puede
 select pg_temp.como('00000000-0000-4000-a000-000000000a05');
@@ -92,6 +98,11 @@ select lives_ok($$ select public.revocar_sesiones_usuario('00000000-0000-4000-a0
 reset role;
 select is((select count(*)::int from auth.sessions where user_id = '00000000-0000-4000-a000-000000000a04'), 0,
   'no quedan sesiones');
+
+select ok(public.correo_en_uso('ADMIN41@ejemplo.test', '00000000-0000-4000-a000-000000000a04'),
+  'detecta el correo de otra cuenta');
+select ok(not public.correo_en_uso('admin41@ejemplo.test', '00000000-0000-4000-a000-000000000a01'),
+  'el correo propio no cuenta');
 
 select * from finish();
 rollback;

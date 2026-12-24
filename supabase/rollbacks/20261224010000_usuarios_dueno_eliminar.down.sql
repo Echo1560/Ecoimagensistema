@@ -1,6 +1,9 @@
--- Reversión de 20261224000000_usuarios_dueno_eliminar.sql
+-- Reversión de 20261224010000_usuarios_dueno_eliminar.sql
+-- El grant a service_role sobre perfil_usuario se conserva: sin él
+-- `admin-usuarios` responde «No tiene permisos».
 drop function public.revocar_sesiones_usuario(uuid);
 drop function public.correos_usuarios();
+drop function public.correo_en_uso(text, uuid);
 drop function public.eliminar_usuario(uuid, boolean);
 drop function app.historial_de_usuario(uuid);
 

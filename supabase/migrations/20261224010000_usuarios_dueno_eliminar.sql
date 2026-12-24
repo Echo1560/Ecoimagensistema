@@ -13,8 +13,24 @@
 --     única vía que puede hacer DELETE en perfil_usuario. La auditoría guarda
 --     la fila borrada y quién la borró. Haber iniciado sesión ya deja historial
 --     (dispositivo y eventos de PIN, inmutables): esa cuenta se desactiva.
--- Reversión: supabase/rollbacks/20261224000000_usuarios_dueno_eliminar.down.sql
+-- Reversión: supabase/rollbacks/20261224010000_usuarios_dueno_eliminar.down.sql
 -- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- 0. «No tiene permisos» al crear o editar cuentas en la nube. Los proyectos de
+--    Supabase nuevos no exponen las tablas solos: `service_role` (la Edge
+--    Function) no podía ni leer perfil_usuario. Se concede de forma explícita.
+--    El aviso deja en el log del deploy cómo estaba antes.
+-- -----------------------------------------------------------------------------
+do $$
+begin
+  raise notice 'service_role sobre perfil_usuario antes: select=%, insert=%, update=%',
+    has_table_privilege('service_role', 'public.perfil_usuario', 'select'),
+    has_table_privilege('service_role', 'public.perfil_usuario', 'insert'),
+    has_table_privilege('service_role', 'public.perfil_usuario', 'update');
+end;
+$$;
+grant select, insert, update on public.perfil_usuario to service_role;
 
 -- -----------------------------------------------------------------------------
 -- 1. Protecciones de perfil_usuario.
@@ -247,6 +263,19 @@ $$;
 comment on function public.correos_usuarios() is 'Admin o dueño. Correo de inicio de sesión de cada cuenta con perfil.';
 revoke all on function public.correos_usuarios() from public, anon;
 grant execute on function public.correos_usuarios() to authenticated;
+
+create function public.correo_en_uso(p_correo text, p_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from auth.users u where lower(u.email) = lower(p_correo) and u.id <> p_id)
+$$;
+comment on function public.correo_en_uso(text, uuid) is 'Solo service role (Edge Function admin-usuarios). true si otra cuenta ya usa el correo.';
+revoke all on function public.correo_en_uso(text, uuid) from public, anon, authenticated;
+grant execute on function public.correo_en_uso(text, uuid) to service_role;
 
 -- -----------------------------------------------------------------------------
 -- 6. Al cambiar la contraseña de otra persona: cerrar sus sesiones y anular el

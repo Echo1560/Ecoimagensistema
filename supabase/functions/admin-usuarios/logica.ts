@@ -229,11 +229,13 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
     // `x-actor-id` y rechaza la escritura sin él (ACTOR_REQUERIDO, ver
     // docs/convenciones-bd.md §9). Lecturas y `auth.admin.*` usan `admin`.
     const escritor = entorno.crearCliente(url, service, { 'x-actor-id': yo })
-    const { data: perfilYo } = await admin
+    const { data: perfilYo, error: errorYo } = await admin
       .from('perfil_usuario')
       .select('rol, activo')
       .eq('id', yo)
       .maybeSingle()
+    // Un fallo de lectura no es «sin permisos»: queda en el log con su código.
+    if (errorYo) throw new Error(`No se pudo leer el perfil del llamante (${errorYo.code}).`)
     if (!perfilYo || !perfilYo.activo || !['admin', 'dueno'].includes(String(perfilYo.rol))) {
       throw new ErrorNegocio(
         'No tiene permisos para realizar esta operación.',
@@ -310,6 +312,19 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
       }
       exigirPuedeAsignar(perfilYo.rol, datos.rol)
 
+      // Antes de escribir: al editar, Auth responde a un correo repetido con un
+      // 500 genérico que no se puede distinguir de otro fallo.
+      if (correo) {
+        const { data: enUso, error: errorUso } = await admin.rpc('correo_en_uso', {
+          p_correo: correo,
+          p_id: id,
+        })
+        if (errorUso) throw new Error(`No se pudo revisar el correo (${errorUso.code}).`)
+        if (enUso) {
+          throw new ErrorNegocio('Ya existe un usuario con ese correo.', 'DUPLICADO', 409)
+        }
+      }
+
       const { data, error } = await escritor
         .from('perfil_usuario')
         .update(datos)
@@ -343,9 +358,6 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
             codigoAuth: errorAuth.code ?? null,
             revertido: !errorReversion,
           })
-          if (errorAuth.code === 'email_exists') {
-            throw new ErrorNegocio('Ya existe un usuario con ese correo.', 'DUPLICADO', 409)
-          }
           throw new ErrorNegocio(
             'No se pudo cambiar el correo o la contraseña. Use otros datos e intente de nuevo.',
             'DATO_INVALIDO',
