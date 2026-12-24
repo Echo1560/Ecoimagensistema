@@ -45,7 +45,7 @@ grant execute on function pg_temp.crear(uuid, text) to authenticated;
 -- ---------------------------------------------------------------------------
 -- Estructura y permisos
 -- ---------------------------------------------------------------------------
-select has_function('public', 'crear_orden', array['bigint', 'bigint[]', 'text', 'text', 'text', 'uuid'],
+select has_function('public', 'crear_orden', array['bigint', 'bigint[]', 'text', 'text', 'text', 'uuid', 'bigint'],
   'crear_orden acepta la autorización de descuento');
 select hasnt_function('public', 'crear_orden', array['bigint', 'bigint[]', 'text', 'text', 'text'],
   'ya no existe la firma de 5 parámetros (no hay dos crear_orden)');

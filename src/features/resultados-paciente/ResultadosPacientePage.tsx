@@ -1,6 +1,11 @@
+import { campoBase } from '@/components/ui/input'
+import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
+import { useDatosCentro } from '@/features/centro/useDatosCentro'
 import { InformeLab } from '@/features/estudios/InformeLab'
+import { InformeImagenImpreso } from '@/features/informes/InformeImagenImpreso'
 import type { ResultadosEstudio } from '@/features/estudios/resultados'
 import type { CabeceraEstudio } from '@/features/estudios/resultadosApi'
 import { mensajeDeError } from '@/lib/errores'
@@ -13,15 +18,13 @@ import {
   type ArchivoPublico,
   type EstudioPublico,
   type InformePublico,
+  type InformePublicoLab,
   type OrdenPublica,
   type RespuestaNoValida,
 } from './api'
 
-const NEGOCIO = 'Ecoimagen Rocafuerte'
-const BOTON =
-  'rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60 print:hidden'
-const BOTON_SECUNDARIO =
-  'rounded border border-slate-400 px-3 py-1.5 text-sm font-medium disabled:opacity-60'
+const BOTON = cn(buttonVariants({ variant: 'principal', size: 'sm' }), 'print:hidden')
+const BOTON_SECUNDARIO = buttonVariants({ variant: 'contorno', size: 'sm' })
 
 function fechaCorta(iso: string): string {
   return new Date(iso).toLocaleDateString('es-EC', {
@@ -33,7 +36,10 @@ function fechaCorta(iso: string): string {
 }
 
 /** Adapta el informe público al componente del informe impreso del sistema. */
-function paraInforme(i: InformePublico): { cabecera: CabeceraEstudio; datos: ResultadosEstudio } {
+function paraInforme(i: InformePublicoLab): {
+  cabecera: CabeceraEstudio
+  datos: ResultadosEstudio
+} {
   return {
     cabecera: {
       id: i.estudio_id,
@@ -72,6 +78,7 @@ function paraInforme(i: InformePublico): { cabecera: CabeceraEstudio; datos: Res
  * registrada; 5 fechas incorrectas bloquean el enlace temporalmente.
  */
 export function ResultadosPacientePage() {
+  const centro = useDatosCentro()
   const { token } = useParams()
   const valido = tokenValido(token)
   const [aviso, setAviso] = useState<RespuestaNoValida | null>(
@@ -163,17 +170,20 @@ export function ResultadosPacientePage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 p-4 print:bg-white print:p-0">
+    <main className="min-h-screen bg-background p-4 print:bg-white print:p-0">
       <div className="mx-auto max-w-2xl space-y-4">
         <header className="print:hidden">
-          <h1 className="text-xl font-semibold">{NEGOCIO}</h1>
-          <p className="text-sm text-slate-600">Resultados de sus exámenes</p>
+          <h1 className="text-xl font-semibold">{centro.nombre_comercial}</h1>
+          <p className="text-sm text-muted-foreground">Resultados de sus exámenes</p>
         </header>
 
-        {cargando && <p className="text-sm text-slate-600">Cargando…</p>}
+        {cargando && <p className="text-sm text-muted-foreground">Cargando…</p>}
 
         {!cargando && aviso && (
-          <p role="alert" className="rounded border border-amber-300 bg-amber-50 p-4 font-medium">
+          <p
+            role="alert"
+            className="rounded-lg bg-estado-validar p-4 font-medium text-estado-validar-fg"
+          >
             {mensajeEstado(aviso)}
           </p>
         )}
@@ -181,7 +191,7 @@ export function ResultadosPacientePage() {
         {!cargando && !aviso && !orden && (
           <form
             onSubmit={confirmar}
-            className="space-y-4 rounded-lg border bg-white p-6 shadow-sm"
+            className="space-y-4 rounded-lg border bg-card p-6 shadow-sm"
             noValidate
           >
             <p className="text-sm">
@@ -199,11 +209,11 @@ export function ResultadosPacientePage() {
                 value={fecha}
                 max={new Date().toISOString().slice(0, 10)}
                 onChange={(e) => setFecha(e.target.value)}
-                className="w-full rounded border px-3 py-2"
+                className={`${campoBase} min-h-10`}
               />
             </div>
             {error && (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
                 {error}
               </p>
             )}
@@ -214,16 +224,16 @@ export function ResultadosPacientePage() {
         )}
 
         {orden && !informe && (
-          <section className="space-y-4 rounded-lg border bg-white p-6 shadow-sm">
+          <section className="space-y-4 rounded-lg border bg-card p-6 shadow-sm">
             <div>
               <p className="font-semibold">{orden.paciente}</p>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-muted-foreground">
                 Orden {orden.orden} del {fechaCorta(`${orden.fecha}T12:00:00Z`)}. Este enlace vence
                 el {fechaCorta(orden.expira_at)}.
               </p>
             </div>
             {error && (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
                 {error}
               </p>
             )}
@@ -232,11 +242,11 @@ export function ResultadosPacientePage() {
                 <li key={e.id} className="space-y-2 py-3">
                   <p>
                     <span className="font-medium">{e.servicio}</span>{' '}
-                    <span className="text-sm text-slate-600">({e.area})</span>
+                    <span className="text-sm text-muted-foreground">({e.area})</span>
                   </p>
-                  {!e.listo && <p className="text-sm text-slate-600">Todavía en proceso.</p>}
+                  {!e.listo && <p className="text-sm text-muted-foreground">Todavía en proceso.</p>}
                   {e.listo && !e.informe && e.archivos.length === 0 && (
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm text-muted-foreground">
                       Listo. Retírelo en el centro presentando su cédula.
                     </p>
                   )}
@@ -279,8 +289,36 @@ export function ResultadosPacientePage() {
                 Volver
               </button>
             </div>
-            <div className="informe-a4 a-imprimir rounded border bg-white print:border-0">
-              <InformeLab {...paraInforme(informe)} />
+            <div className="informe-a4 a-imprimir rounded border bg-white text-black print:border-0">
+              {'tipo' in informe && informe.tipo === 'IMAGEN' ? (
+                <InformeImagenImpreso
+                  cabecera={{
+                    id: informe.estudio_id,
+                    estado: 'COMPLETADO',
+                    area: 'IMAGEN',
+                    servicio: informe.servicio,
+                    ordenCodigo: informe.orden,
+                    paciente: informe.paciente,
+                  }}
+                  informe={{
+                    id: informe.estudio_id,
+                    version: informe.version,
+                    estado: 'FIRMADO',
+                    plantilla_id: null,
+                    plantilla_nombre: null,
+                    titulo: informe.titulo,
+                    secciones: informe.secciones,
+                    conclusion: informe.conclusion,
+                    motivo_correccion: informe.motivo_correccion,
+                    validado_at: informe.validado_at,
+                    validado_nombre: informe.validado_nombre,
+                    validado_registro: informe.validado_registro,
+                  }}
+                  centro={centro}
+                />
+              ) : (
+                <InformeLab {...paraInforme(informe as InformePublicoLab)} centro={centro} />
+              )}
             </div>
           </section>
         )}
