@@ -49,14 +49,16 @@ declare
   v_est record; v_res jsonb; v_criticos boolean;
   v_r numeric;
   v_cita bigint;
-  v_cuadre jsonb; v_esperado numeric; v_contado numeric; v_conteo jsonb; v_resto int;
-  v_den record;
+  v_cuadre jsonb; v_esperado numeric; v_contado numeric; v_conteo jsonb;
   v_prov bigint; v_insumo record; v_costo numeric; v_cant numeric;
   v_plant public.plantilla_informe;
   v_secciones jsonb;
   v_hora time;
   v_area text;
   v_pid bigint;
+  v_primera boolean;       -- primera carga en esta base
+  v_mark_lote bigint;      -- lotes con id mayor: creados por esta ejecución
+  v_caja record;
 begin
   -- ---------------------------------------------------------------------------
   -- Protecciones
@@ -81,6 +83,8 @@ begin
   perform pg_advisory_xact_lock(283, 0); -- dos ejecuciones a la vez no duplican
 
   perform setseed(0.283);
+  v_primera := not exists (select 1 from app.contador where clave like 'demo_datos:%');
+  select coalesce(max(id), 0) into v_mark_lote from public.lote;
 
   -- ---------------------------------------------------------------------------
   -- app.hoy() simulado (solo dentro de esta transacción)
@@ -122,6 +126,24 @@ begin
       update public.audit_log set fecha = p_ts where id > p_audit and fecha = p_t0;
       update public.acceso_expediente set fecha = p_ts where id > p_acceso and fecha = p_t0;
       set local session_replication_role = origin;
+    end $b$
+  $f$;
+
+  -- Billetes y monedas que suman un importe.
+  execute $f$
+    create function pg_temp.conteo(p_total numeric) returns jsonb language plpgsql as $b$
+    declare v_resto int := round(p_total * 100)::int; v_c jsonb := '[]'; r record;
+    begin
+      for r in select * from (values ('BILLETE', 2000), ('BILLETE', 1000), ('BILLETE', 500), ('BILLETE', 100),
+                                     ('MONEDA', 25), ('MONEDA', 10), ('MONEDA', 5), ('MONEDA', 1)) as x (tipo, centavos)
+               order by centavos desc loop
+        if v_resto >= r.centavos then
+          v_c := v_c || jsonb_build_object('tipo', r.tipo, 'denominacion', trim_scale(r.centavos / 100.0)::text,
+                                           'cantidad', (v_resto / r.centavos)::text);
+          v_resto := v_resto % r.centavos;
+        end if;
+      end loop;
+      return v_c;
     end $b$
   $f$;
 
@@ -269,6 +291,40 @@ begin
   end if;
 
   perform pg_temp.fechar_bitacora(v_mark_audit, v_mark_acc, v_t0, v_ts);
+
+  -- ---------------------------------------------------------------------------
+  -- Cajas de «hoy» que dejó abiertas una ejecución de otro día
+  -- ---------------------------------------------------------------------------
+  create temporary table demo_orden (id bigint primary key) on commit drop;
+  for v_caja in
+    select s.id, s.cajero_id, s.jornada
+    from app.contador c
+    join public.sesion_caja s on c.clave = 'demo_caja:' || s.id
+    where s.estado = 'ABIERTA' and s.jornada < v_real
+      -- Si alguien cobró ahí a un paciente que no es de la demo, no se toca.
+      and not exists (
+        select 1 from public.pago p join public.orden o on o.id = p.orden_id
+        where p.sesion_id = s.id and o.paciente_id not in (select dp.id from demo_paciente dp))
+    order by s.jornada
+  loop
+    perform set_config('demo.hoy', v_caja.jornada::text, true);
+    select coalesce(max(id), 0) into v_mark_audit from public.audit_log;
+    perform pg_temp.como(v_caja.cajero_id);
+    v_esperado := (public.cuadre_caja(v_caja.id) ->> 'efectivo_esperado')::numeric;
+    perform public.cerrar_caja(v_caja.id, pg_temp.conteo(v_esperado));
+    select greatest(pg_temp.momento(v_caja.jornada, '18:00'), max(p.created_at) + interval '1 minute')
+      into v_ts from public.pago p where p.sesion_id = v_caja.id;
+    v_ts := least(v_ts, now());
+    perform pg_temp.fechar_bitacora(v_mark_audit, v_mark_acc, v_t0, v_ts);
+    set local session_replication_role = replica;
+    update public.sesion_caja set cerrada_at = v_ts, updated_at = v_ts where id = v_caja.id;
+    update public.cierre_caja set created_at = v_ts, updated_at = v_ts where sesion_id = v_caja.id and created_at = v_t0;
+    update public.conteo_denominacion set created_at = v_ts, updated_at = v_ts
+     where cierre_id in (select c.id from public.cierre_caja c where c.sesion_id = v_caja.id) and created_at = v_t0;
+    update public.resumen_diario set generado_at = v_ts, created_at = v_ts, updated_at = v_ts
+     where fecha = v_caja.jornada and created_at = v_t0;
+    set local session_replication_role = origin;
+  end loop;
 
   -- ---------------------------------------------------------------------------
   -- Día a día
@@ -461,6 +517,7 @@ begin
           v_medico, null, v_token);
       end if;
       v_orden_id := (v_orden ->> 'orden_id')::bigint;
+      insert into demo_orden values (v_orden_id);
       v_total := (v_orden ->> 'total')::numeric;
 
       -- Destino de la orden
@@ -648,6 +705,7 @@ begin
       perform pg_temp.como(v_admin);
       select l.id into v_pid from public.lote l join public.insumo i on i.id = l.insumo_id
       where i.codigo in (select codigo from demo_insumo) and l.cantidad_disponible >= 2
+        and l.id > v_mark_lote -- nunca existencias que ya estaban
         and (l.generico or l.fecha_caducidad > d)
       order by random() limit 1;
       if v_pid is not null then
@@ -672,19 +730,7 @@ begin
       perform pg_temp.como(v_cajero);
       v_esperado := (public.cuadre_caja(v_sesion) ->> 'efectivo_esperado')::numeric;
       v_contado := v_esperado + case when random() < 0.04 then -1 when random() < 0.03 then 1 else 0 end;
-      v_conteo := '[]';
-      v_resto := round(v_contado * 100)::int;
-      for v_den in
-        select * from (values ('BILLETE', 2000), ('BILLETE', 1000), ('BILLETE', 500), ('BILLETE', 100),
-                              ('MONEDA', 25), ('MONEDA', 10), ('MONEDA', 5), ('MONEDA', 1)) as x (tipo, centavos)
-        order by centavos desc
-      loop
-        if v_resto >= v_den.centavos then
-          v_conteo := v_conteo || jsonb_build_object('tipo', v_den.tipo,
-            'denominacion', trim_scale(v_den.centavos / 100.0)::text, 'cantidad', (v_resto / v_den.centavos)::text);
-          v_resto := v_resto % v_den.centavos;
-        end if;
-      end loop;
+      v_conteo := pg_temp.conteo(v_contado);
       perform public.cerrar_caja(v_sesion, v_conteo, case when v_contado <> v_esperado then 'Diferencia de un dólar (demo)' end);
       -- Una vez: caja reabierta por el administrador y vuelta a cerrar.
       if d = v_real - 8 then
@@ -704,6 +750,8 @@ begin
       update public.resumen_diario set generado_at = v_ts, created_at = v_ts, updated_at = v_ts
        where fecha = d and created_at = v_t0;
       set local session_replication_role = origin;
+    else
+      perform app.siguiente_contador('demo_caja:' || v_sesion); -- para cerrarla otro día
     end if;
 
     perform app.siguiente_contador('demo_datos:' || d);
@@ -744,7 +792,7 @@ begin
       select e.id, p.codigo, r.valor_numerico, p.decimales
       from public.estudio e
       join public.orden o on o.id = e.orden_id
-      join demo_paciente dp on dp.id = o.paciente_id
+      join demo_orden dn on dn.id = o.id
       join public.resultado_lab r on r.estudio_id = e.id and r.correccion_id is null and r.critico is null
       join public.parametro_lab p on p.id = r.parametro_id and p.codigo = 'COL'
       where e.estado = 'ENTREGADO' and e.created_at > pg_temp.momento(v_real - 20, '00:00')
@@ -763,19 +811,35 @@ begin
 
     select coalesce(max(id), 0) into v_mark_audit from public.audit_log;
     perform pg_temp.como(v_admin);
-    -- Algunos faltantes resueltos y algunos pedidos hechos.
+    -- Algunos faltantes resueltos; solo de órdenes que creó esta ejecución.
     perform public.resolver_faltante(f.id, 'Se ajustó el stock después de la compra (demo)')
-    from (select id from public.faltante_consumo where not resuelto order by id offset 2 limit 20) f;
+    from (select fc.id from public.faltante_consumo fc
+            join public.estudio e on e.id = fc.estudio_id
+            join demo_orden o on o.id = e.orden_id
+           where not fc.resuelto order by fc.id offset 2 limit 20) f;
+  end if;
+
+  if v_primera and v_dias_nuevos > 0 then
+    select coalesce(max(id), 0) into v_mark_audit from public.audit_log;
+    perform pg_temp.como(v_admin);
+    -- Un pedido hecho y dos insumos cerca de cero (stock bajo visible). Solo en
+    -- la primera carga y solo sobre lo que ella misma creó.
     perform public.marcar_reposicion_pedida(l.id)
     from (select r.id from public.lista_reposicion r join public.insumo i on i.id = r.insumo_id
-           where r.estado = 'PENDIENTE' and i.codigo in (select codigo from demo_insumo) order by r.id limit 1) l;
-    -- Stock bajo visible: dos insumos quedan cerca de cero.
+           where r.estado = 'PENDIENTE' and i.codigo in (select codigo from demo_insumo)
+             and r.movimiento_id in (select m.id from public.movimiento_inventario m where m.lote_id > v_mark_lote)
+           order by r.id limit 1) l;
     perform public.salida_manual(x.id, x.cantidad_disponible - 2, 'Conteo físico: faltante (demo)')
     from (
       select l.id, l.cantidad_disponible
       from public.lote l join public.insumo i on i.id = l.insumo_id
-      where i.codigo in ('ASE-ALCOH', 'ECO-PAPEL') and l.cantidad_disponible > 2
+      where i.codigo in ('ASE-ALCOH', 'ECO-PAPEL') and l.cantidad_disponible > 2 and l.id > v_mark_lote
     ) x;
+    perform pg_temp.fechar_bitacora(v_mark_audit, v_mark_acc, v_t0, now() - interval '40 minutes');
+  end if;
+
+  if v_dias_nuevos > 0 then
+    select coalesce(max(id), 0) into v_mark_audit from public.audit_log;
     -- Exportaciones registradas en la auditoría.
     perform pg_temp.como(v_dueno);
     perform public.registrar_exportacion('PANEL', v_real - 30, v_real, 'Exportación de ejemplo (demo)')
@@ -806,7 +870,8 @@ begin
   perform pg_temp.como(null);
   execute v_hoy_def;
   execute 'drop function pg_temp.como(uuid), pg_temp.azar(int, int), pg_temp.uno(text[]), '
-       || 'pg_temp.momento(date, interval), pg_temp.fechar_bitacora(bigint, bigint, timestamptz, timestamptz)';
+       || 'pg_temp.momento(date, interval), pg_temp.fechar_bitacora(bigint, bigint, timestamptz, timestamptz), '
+       || 'pg_temp.conteo(numeric)';
 
   select count(*) into v_n from public.orden o join demo_paciente p on p.id = o.paciente_id;
   raise notice 'Demo: % días nuevos; % órdenes de la demo en total.', v_dias_nuevos, v_n;

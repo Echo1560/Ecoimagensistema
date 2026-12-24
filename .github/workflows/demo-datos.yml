@@ -36,11 +36,13 @@ jobs:
       - name: Cargar parámetros de ejemplo y 3 meses de actividad
         # Con psql (conexión directa de sesión) y no con `db query`: la carga puede
         # tardar unos minutos y por la API se cortaría.
+        # shell: bash activa pipefail: si psql falla, el paso falla.
+        shell: bash
         run: |
           url="$(cat supabase/.temp/pooler-url)"
           psql "$url" -v ON_ERROR_STOP=1 -q -f supabase/demo/parametros-lab.sql
           psql "$url" -v ON_ERROR_STOP=1 -q -c 'set statement_timeout = 0' -f supabase/demo/datos-3-meses.sql 2>&1 \
-            | grep -vE 'resumen diario|^(CONTEXT|PL/pgSQL|SQL )'
+            | { grep -vE 'resumen diario|^(CONTEXT|PL/pgSQL|SQL )' || true; }
         env:
           PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       - name: Conteos y comprobaciones
