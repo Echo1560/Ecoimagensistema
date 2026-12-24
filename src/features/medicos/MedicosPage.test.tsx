@@ -1,5 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MedicosPage } from './MedicosPage'
+
+const sonner = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }))
+vi.mock('sonner', () => ({ toast: sonner }))
 
 const api = vi.hoisted(() => ({
   listarMedicos: vi.fn(),
@@ -38,6 +41,13 @@ const MEDICOS = [
   },
 ]
 
+async function abrirFusion(nombre: string) {
+  fireEvent.keyDown(screen.getByRole('button', { name: `Más acciones de ${nombre}` }), {
+    key: 'Enter',
+  })
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Fusionar con otro médico' }))
+}
+
 beforeEach(() => {
   vi.resetAllMocks()
   api.listarMedicos.mockResolvedValue(MEDICOS)
@@ -56,7 +66,7 @@ describe('MedicosPage', () => {
     api.fusionarMedicos.mockResolvedValue({ origen_id: 2, destino_id: 1, ordenes_reasignadas: 1 })
     render(<MedicosPage />)
     await screen.findByText('Dr. Pérez')
-    fireEvent.click(screen.getByRole('button', { name: 'Fusionar Dr Perez con otro médico' }))
+    await abrirFusion('Dr Perez')
     const dialogo = await screen.findByRole('dialog')
     const enviar = within(dialogo).getByRole('button', { name: 'Fusionar' })
     expect(enviar).toBeDisabled()
@@ -64,13 +74,18 @@ describe('MedicosPage', () => {
     fireEvent.change(within(dialogo).getByLabelText('Motivo'), { target: { value: 'Duplicado' } })
     fireEvent.click(enviar)
     await waitFor(() => expect(api.fusionarMedicos).toHaveBeenCalledWith(2, 1, 'Duplicado'))
-    expect(await screen.findByRole('status')).toHaveTextContent('1 orden(es) reasignada(s)')
+    await waitFor(() =>
+      expect(sonner.success).toHaveBeenCalledWith(
+        expect.stringContaining('1 orden(es) reasignada(s)'),
+        expect.anything(),
+      ),
+    )
   })
 
   it('el destino no incluye al médico que se fusiona', async () => {
     render(<MedicosPage />)
     await screen.findByText('Dr. Pérez')
-    fireEvent.click(screen.getByRole('button', { name: 'Fusionar Dr Perez con otro médico' }))
+    await abrirFusion('Dr Perez')
     const dialogo = await screen.findByRole('dialog')
     const opciones = within(dialogo)
       .getAllByRole('option')
@@ -86,7 +101,12 @@ describe('MedicosPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo médico' }))
     fireEvent.change(screen.getByLabelText('Nombres'), { target: { value: 'dr perez' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('ya estaba en el catálogo')
+    await waitFor(() =>
+      expect(sonner.info).toHaveBeenCalledWith(
+        expect.stringContaining('ya estaba en el catálogo'),
+        expect.anything(),
+      ),
+    )
   })
 
   it('desactiva un médico conservando sus datos', async () => {
@@ -99,6 +119,25 @@ describe('MedicosPage', () => {
         1,
         { nombres: 'Dr. Pérez', especialidad: 'Cardiología', telefono: '', institucion: '' },
         false,
+      ),
+    )
+  })
+
+  it('«Deshacer» conserva lo que se editó entre medias', async () => {
+    api.actualizarMedico.mockResolvedValue(undefined)
+    render(<MedicosPage />)
+    await screen.findByText('Dr. Pérez')
+    fireEvent.click(screen.getByRole('button', { name: 'Desactivar Dr. Pérez' }))
+    await waitFor(() => expect(sonner.success).toHaveBeenCalledTimes(1))
+    api.listarMedicos.mockResolvedValue(
+      MEDICOS.map((m) => (m.id === 1 ? { ...m, activo: false, telefono: '0999' } : m)),
+    )
+    act(() => sonner.success.mock.calls[0]![1].action.onClick())
+    await waitFor(() =>
+      expect(api.actualizarMedico).toHaveBeenLastCalledWith(
+        1,
+        { nombres: 'Dr. Pérez', especialidad: 'Cardiología', telefono: '0999', institucion: '' },
+        true,
       ),
     )
   })

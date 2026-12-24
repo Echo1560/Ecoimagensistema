@@ -1,5 +1,20 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Pencil, Plus, Truck } from 'lucide-react'
+import { toast } from 'sonner'
+import { Aviso, AvisoReintentar } from '@/components/ui/aviso'
+import { BarraFiltros } from '@/components/ui/barra-filtros'
+import { Button } from '@/components/ui/button'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { Campo } from '@/components/ui/campo'
+import { DialogoFormulario, DosColumnas } from '@/components/ui/dialogo-formulario'
+import { EmptyState } from '@/components/ui/empty-state'
+import { EstadoCarga } from '@/components/ui/estado-carga'
+import { Input } from '@/components/ui/input'
+import { Tabla } from '@/components/ui/tabla'
+import { useAlternarActivo } from '@/lib/alternarActivo'
 import { mensajeDeError } from '@/lib/errores'
+import { useFormularioDialogo } from '@/lib/formulario'
+import { contar } from '@/lib/utils'
 import {
   actualizarProveedor,
   cambiarActivoProveedor,
@@ -18,15 +33,18 @@ interface Formulario {
 }
 
 const VACIO: Formulario = { id: null, nombre: '', ruc: '', telefono: '', correo: '', contacto: '' }
-const CLASE_CAMPO = 'w-full rounded border px-3 py-2'
 
 export function ProveedoresPage() {
   const [proveedores, setProveedores] = useState<Proveedor[]>([])
   const [cargando, setCargando] = useState(true)
-  const [error, setError] = useState('')
-  const [form, setForm] = useState<Formulario | null>(null)
+  const [errorCarga, setErrorCarga] = useState('')
+  const [busqueda, setBusqueda] = useState('')
+  const [errorGuardar, setErrorGuardar] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [version, setVersion] = useState(0)
+  const form = useFormularioDialogo(VACIO)
+  const recargar = useCallback(() => setVersion((v) => v + 1), [])
+  const { alternar, errorAlternar, limpiarError } = useAlternarActivo(recargar)
 
   useEffect(() => {
     let vigente = true
@@ -34,10 +52,10 @@ export function ProveedoresPage() {
       .then((p) => {
         if (!vigente) return
         setProveedores(p)
-        setError('')
+        setErrorCarga('')
       })
       .catch((e: unknown) => {
-        if (vigente) setError(mensajeDeError(e))
+        if (vigente) setErrorCarga(mensajeDeError(e))
       })
       .finally(() => {
         if (vigente) setCargando(false)
@@ -47,205 +65,237 @@ export function ProveedoresPage() {
     }
   }, [version])
 
-  function cambiar<K extends keyof Formulario>(campo: K, valor: Formulario[K]) {
-    setForm((f) => (f ? { ...f, [campo]: valor } : f))
+  const visibles = useMemo(() => {
+    const q = busqueda.trim().toLowerCase()
+    return proveedores.filter(
+      (p) =>
+        !q ||
+        p.nombre.toLowerCase().includes(q) ||
+        (p.ruc ?? '').includes(q) ||
+        (p.contacto ?? '').toLowerCase().includes(q),
+    )
+  }, [proveedores, busqueda])
+
+  function abrir(datos: Formulario) {
+    limpiarError()
+    setErrorGuardar('')
+    form.abrir(datos)
   }
 
-  async function guardar(e: FormEvent) {
-    e.preventDefault()
-    if (!form) return
+  async function guardar() {
+    const f = form.valores
     const vacioANulo = (v: string) => v.trim() || null
     const datos = {
-      nombre: form.nombre.trim(),
-      ruc: vacioANulo(form.ruc),
-      telefono: vacioANulo(form.telefono),
-      correo: vacioANulo(form.correo),
-      contacto: vacioANulo(form.contacto),
+      nombre: f.nombre.trim(),
+      ruc: vacioANulo(f.ruc),
+      telefono: vacioANulo(f.telefono),
+      correo: vacioANulo(f.correo),
+      contacto: vacioANulo(f.contacto),
     }
     setGuardando(true)
-    setError('')
+    setErrorGuardar('')
     try {
-      if (form.id === null) {
+      if (f.id === null) {
         await crearProveedor({ ...datos, activo: true })
       } else {
-        const actual = proveedores.find((p) => p.id === form.id)
-        await actualizarProveedor(form.id, { ...datos, activo: actual?.activo ?? true })
+        const actual = proveedores.find((p) => p.id === f.id)
+        await actualizarProveedor(f.id, { ...datos, activo: actual?.activo ?? true })
       }
-      setForm(null)
-      setVersion((v) => v + 1)
+      form.cerrar()
+      toast.success('Proveedor guardado.')
+      recargar()
     } catch (err) {
-      setError(mensajeDeError(err))
+      setErrorGuardar(mensajeDeError(err))
     } finally {
       setGuardando(false)
     }
   }
 
-  async function alternar(p: Proveedor) {
-    setError('')
-    try {
-      await cambiarActivoProveedor(p.id, !p.activo)
-      setVersion((v) => v + 1)
-    } catch (err) {
-      setError(mensajeDeError(err))
-    }
-  }
-
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Proveedores</h1>
-        <button
-          type="button"
-          onClick={() => setForm({ ...VACIO })}
-          className="rounded bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
-        >
-          Nuevo proveedor
-        </button>
-      </div>
+      <CabeceraPagina
+        titulo="Proveedores"
+        ayuda="A quién se le compran los insumos."
+        acciones={
+          <Button onClick={() => abrir(VACIO)}>
+            <Plus aria-hidden />
+            Nuevo proveedor
+          </Button>
+        }
+      />
 
-      {error && (
-        <p
-          role="alert"
-          className="rounded border border-destructive/40 bg-error p-3 text-sm text-error-fg"
-        >
-          {error}
-        </p>
-      )}
+      {errorCarga && <AvisoReintentar alReintentar={recargar}>{errorCarga}</AvisoReintentar>}
+      {errorAlternar && <Aviso tipo="error">{errorAlternar}</Aviso>}
 
-      {form && (
-        <form
-          onSubmit={(e) => void guardar(e)}
-          aria-label={form.id ? 'Editar proveedor' : 'Nuevo proveedor'}
-          className="grid max-w-xl gap-3 rounded-lg border bg-surface p-4"
-        >
-          <h2 className="font-semibold">{form.id ? 'Editar proveedor' : 'Nuevo proveedor'}</h2>
-          <label className="space-y-1 text-sm font-medium">
-            Nombre
-            <input
-              required
-              maxLength={120}
-              value={form.nombre}
-              onChange={(e) => cambiar('nombre', e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </label>
-          <label className="space-y-1 text-sm font-medium">
-            RUC (13 dígitos, opcional)
-            <input
-              inputMode="numeric"
-              pattern="[0-9]{13}"
-              title="El RUC tiene 13 dígitos"
-              maxLength={13}
-              value={form.ruc}
-              onChange={(e) => cambiar('ruc', e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </label>
-          <label className="space-y-1 text-sm font-medium">
-            Teléfono (opcional)
-            <input
-              maxLength={30}
-              value={form.telefono}
-              onChange={(e) => cambiar('telefono', e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </label>
-          <label className="space-y-1 text-sm font-medium">
-            Correo (opcional)
-            <input
-              type="email"
-              maxLength={120}
-              value={form.correo}
-              onChange={(e) => cambiar('correo', e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </label>
-          <label className="space-y-1 text-sm font-medium">
-            Contacto (opcional)
-            <input
-              maxLength={120}
-              value={form.contacto}
-              onChange={(e) => cambiar('contacto', e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </label>
-          <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={guardando}
-              className="rounded bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
-            >
-              {guardando ? 'Guardando…' : 'Guardar'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setForm(null)}
-              className="rounded border px-3 py-2 text-sm font-medium"
-            >
-              Cancelar
-            </button>
-          </div>
-        </form>
-      )}
+      <BarraFiltros
+        etiqueta="Filtrar proveedores"
+        busqueda={{
+          etiqueta: 'Buscar proveedor',
+          valor: busqueda,
+          alCambiar: setBusqueda,
+          placeholder: 'Nombre, RUC o contacto',
+        }}
+        activos={busqueda !== ''}
+        alLimpiar={() => setBusqueda('')}
+        resultados={cargando ? undefined : contar(visibles.length, 'proveedor', 'proveedores')}
+      />
 
       {cargando ? (
-        <p role="status">Cargando…</p>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border bg-surface">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-muted">
-              <tr>
-                <th className="p-2">Nombre</th>
-                <th className="p-2">RUC</th>
-                <th className="p-2">Teléfono</th>
-                <th className="p-2">Contacto</th>
-                <th className="p-2">Estado</th>
-                <th className="p-2">
-                  <span className="sr-only">Acciones</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {proveedores.map((p) => (
-                <tr key={p.id} className="border-b last:border-0">
-                  <td className="p-2">{p.nombre}</td>
-                  <td className="p-2">{p.ruc ?? '—'}</td>
-                  <td className="p-2">{p.telefono ?? '—'}</td>
-                  <td className="p-2">{p.contacto ?? '—'}</td>
-                  <td className="p-2">{p.activo ? 'Activo' : 'Desactivado'}</td>
-                  <td className="space-x-2 p-2 text-right">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setForm({
-                          id: p.id,
-                          nombre: p.nombre,
-                          ruc: p.ruc ?? '',
-                          telefono: p.telefono ?? '',
-                          correo: p.correo ?? '',
-                          contacto: p.contacto ?? '',
-                        })
-                      }
-                      aria-label={`Editar a ${p.nombre}`}
-                      className="rounded border px-2 py-1"
-                    >
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void alternar(p)}
-                      aria-label={`${p.activo ? 'Desactivar' : 'Activar'} a ${p.nombre}`}
-                      className="rounded border px-2 py-1"
-                    >
-                      {p.activo ? 'Desactivar' : 'Activar'}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <EstadoCarga />
+      ) : errorCarga && proveedores.length === 0 ? null : (
+        <Tabla
+          titulo="Proveedores"
+          tarjetas
+          columnas={[
+            {
+              clave: 'nombre',
+              titulo: 'Nombre',
+              className: 'font-medium',
+              celda: (p) => p.nombre,
+            },
+            { clave: 'ruc', titulo: 'RUC', className: 'tabular-nums', celda: (p) => p.ruc ?? '—' },
+            {
+              clave: 'telefono',
+              titulo: 'Teléfono',
+              className: 'tabular-nums',
+              celda: (p) => p.telefono ?? '—',
+            },
+            { clave: 'contacto', titulo: 'Contacto', celda: (p) => p.contacto ?? '—' },
+            {
+              clave: 'estado',
+              titulo: 'Estado',
+              celda: (p) => (p.activo ? 'Activo' : 'Desactivado'),
+            },
+          ]}
+          filas={visibles}
+          claveFila={(p) => p.id}
+          acciones={(p) => (
+            <>
+              <Button
+                variant="contorno"
+                size="sm"
+                aria-label={`Editar a ${p.nombre}`}
+                onClick={() =>
+                  abrir({
+                    id: p.id,
+                    nombre: p.nombre,
+                    ruc: p.ruc ?? '',
+                    telefono: p.telefono ?? '',
+                    correo: p.correo ?? '',
+                    contacto: p.contacto ?? '',
+                  })
+                }
+              >
+                <Pencil aria-hidden />
+                Editar
+              </Button>
+              <Button
+                variant="fantasma"
+                size="sm"
+                aria-label={`${p.activo ? 'Desactivar' : 'Activar'} a ${p.nombre}`}
+                onClick={() =>
+                  void alternar({
+                    clave: p.id,
+                    activar: !p.activo,
+                    ejecutar: (activo) => cambiarActivoProveedor(p.id, activo),
+                    activado: `${p.nombre} activado.`,
+                    desactivado: `${p.nombre} desactivado.`,
+                  })
+                }
+              >
+                {p.activo ? 'Desactivar' : 'Activar'}
+              </Button>
+            </>
+          )}
+          vacio={
+            busqueda ? (
+              <EmptyState
+                titulo="Ningún proveedor coincide"
+                descripcion="Pruebe con otro nombre, RUC o contacto."
+                accion={
+                  <Button variant="contorno" onClick={() => setBusqueda('')}>
+                    Limpiar filtros
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                icono={<Truck aria-hidden />}
+                titulo="Aún no hay proveedores"
+                descripcion="Agregue el primero con «Nuevo proveedor»: se elige al ingresar mercadería."
+              />
+            )
+          }
+        />
       )}
+
+      <DialogoFormulario
+        abierto={form.abierto}
+        alCerrar={form.cerrar}
+        titulo={form.valores.id === null ? 'Nuevo proveedor' : 'Editar proveedor'}
+        conCambios={form.conCambios}
+        guardando={guardando}
+        error={errorGuardar}
+        alEnviar={() => void guardar()}
+      >
+        <Campo etiqueta="Nombre">
+          {(c) => (
+            <Input
+              {...c}
+              required
+              maxLength={120}
+              value={form.valores.nombre}
+              onChange={(e) => form.cambiar({ nombre: e.target.value })}
+            />
+          )}
+        </Campo>
+        <DosColumnas>
+          <Campo etiqueta="RUC" opcional ayuda="13 dígitos.">
+            {(c) => (
+              <Input
+                {...c}
+                inputMode="numeric"
+                pattern="[0-9]{13}"
+                title="El RUC tiene 13 dígitos"
+                maxLength={13}
+                value={form.valores.ruc}
+                onChange={(e) => form.cambiar({ ruc: e.target.value })}
+              />
+            )}
+          </Campo>
+          <Campo etiqueta="Teléfono" opcional>
+            {(c) => (
+              <Input
+                {...c}
+                maxLength={30}
+                value={form.valores.telefono}
+                onChange={(e) => form.cambiar({ telefono: e.target.value })}
+              />
+            )}
+          </Campo>
+          <Campo etiqueta="Correo" opcional>
+            {(c) => (
+              <Input
+                {...c}
+                type="email"
+                maxLength={120}
+                value={form.valores.correo}
+                onChange={(e) => form.cambiar({ correo: e.target.value })}
+              />
+            )}
+          </Campo>
+          <Campo etiqueta="Contacto" opcional>
+            {(c) => (
+              <Input
+                {...c}
+                maxLength={120}
+                value={form.valores.contacto}
+                onChange={(e) => form.cambiar({ contacto: e.target.value })}
+              />
+            )}
+          </Campo>
+        </DosColumnas>
+      </DialogoFormulario>
     </section>
   )
 }
