@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthContext, type EstadoAuth } from '@/features/auth/auth-context'
 import type { Perfil } from '@/features/auth/permisos'
@@ -98,7 +98,9 @@ describe('AgendaPage', () => {
   it('el técnico solo mira: sin botones de gestión ni configuración', async () => {
     montar('tecnico')
     await screen.findByText('Ficticia Ana')
-    expect(screen.queryByRole('button', { name: /Agendar|Forzar|Llegó|Cancelar/ })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: /Agendar|Forzar|Llegó|Cancelar|Más acciones/ }),
+    ).toBeNull()
     expect(screen.queryByText('Horario y bloqueos')).toBeNull()
   })
 
@@ -145,7 +147,10 @@ describe('AgendaPage', () => {
     api.telefonoPaciente.mockResolvedValue('0991234567')
     const abrir = vi.spyOn(window, 'open').mockReturnValue(null)
     montar('recepcion')
-    fireEvent.click(await screen.findByRole('button', { name: /Recordar por WhatsApp/ }))
+    fireEvent.keyDown(await screen.findByRole('button', { name: /^Más acciones/ }), {
+      key: 'Enter',
+    })
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Recordar por WhatsApp' }))
     await waitFor(() => expect(abrir).toHaveBeenCalled())
     const url = String(abrir.mock.calls[0]![0])
     expect(url).toContain('https://wa.me/593991234567')
@@ -156,10 +161,53 @@ describe('AgendaPage', () => {
   it('la vista semanal lista las citas de la semana', async () => {
     montar('recepcion')
     await screen.findByText('Ficticia Ana')
-    fireEvent.click(screen.getByRole('button', { name: 'Semana' }))
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Semana' }))
     await waitFor(() =>
       expect(screen.getAllByRole('button', { name: /Ver el día/ })).toHaveLength(7),
     )
+  })
+
+  it('sin cupos, solo quien puede configurar el horario recibe el botón', async () => {
+    api.listarCitas.mockResolvedValue([])
+    api.cuposDelDia.mockResolvedValue([])
+    const { unmount } = montar('recepcion')
+    expect(await screen.findByText(/Pida al administrador/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Configurar el horario' })).toBeNull()
+    expect(document.body).not.toHaveTextContent('Configure el horario')
+    unmount()
+    montar('dueno')
+    fireEvent.click(await screen.findByRole('button', { name: 'Configurar el horario' }))
+    expect(screen.getByText('Horario y bloqueos')).toHaveFocus()
+  })
+
+  it('con las flechas, una respuesta atrasada no pisa el día elegido', async () => {
+    montar('recepcion')
+    await screen.findByText('Ficticia Ana')
+    let soltar: (citas: Cita[]) => void = () => {}
+    api.listarCitas.mockReturnValueOnce(new Promise<Cita[]>((r) => (soltar = r)))
+    fireEvent.click(screen.getByRole('button', { name: 'Día siguiente' }))
+    await waitFor(() => expect(api.listarCitas).toHaveBeenCalledTimes(2))
+    expect(screen.queryByText('Ficticia Ana')).toBeNull()
+    api.listarCitas.mockResolvedValue([cita({ paciente_id: null, nombre_rapido: 'Del día dos' })])
+    fireEvent.click(screen.getByRole('button', { name: 'Día siguiente' }))
+    expect(await screen.findByText('Del día dos')).toBeInTheDocument()
+    await act(async () => soltar([cita({ paciente_id: null, nombre_rapido: 'Atrasada' })]))
+    expect(screen.queryByText('Atrasada')).toBeNull()
+    expect(screen.getByText('Del día dos')).toBeInTheDocument()
+  })
+
+  it('cancelar pide confirmación y manda el motivo', async () => {
+    api.cambiarEstadoCita.mockResolvedValue('CANCELADA')
+    montar('recepcion')
+    fireEvent.keyDown(await screen.findByRole('button', { name: /^Más acciones/ }), {
+      key: 'Enter',
+    })
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cancelar cita' }))
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Ficticia Ana')
+    expect(api.cambiarEstadoCita).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Motivo (opcional)'), { target: { value: 'Viaje' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, cancelar cita' }))
+    await waitFor(() => expect(api.cambiarEstadoCita).toHaveBeenCalledWith(1, 'CANCELADA', 'Viaje'))
   })
 
   it('forzar un cupo ocupado exige el motivo', async () => {

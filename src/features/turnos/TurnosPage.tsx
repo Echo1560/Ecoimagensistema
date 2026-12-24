@@ -197,7 +197,7 @@ function Contador({
       aria-pressed={activo}
       onClick={alPulsar}
       className={cn(
-        'flex flex-col rounded-lg border bg-card px-4 py-2 text-left shadow-xs transition-colors duration-rapido ease-estandar hover:bg-muted',
+        'flex flex-col rounded-lg border bg-card px-4 py-2 text-left shadow-xs transition-colors max-sm:px-3 max-sm:py-1 duration-rapido ease-estandar hover:bg-muted',
         activo && 'border-primary bg-primary/10 ring-1 ring-primary hover:bg-primary/10',
       )}
     >

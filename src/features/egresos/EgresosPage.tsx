@@ -299,7 +299,7 @@ export function EgresosPage() {
     {
       clave: 'comprobante',
       titulo: 'Comprobante',
-      className: 'wrap-anywhere',
+      className: 'wrap-anywhere xl:min-w-44',
       celda: (g) => (
         <>
           {g.comprobante ?? '—'}

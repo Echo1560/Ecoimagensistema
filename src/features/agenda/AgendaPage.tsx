@@ -331,7 +331,7 @@ export function AgendaPage() {
     {
       clave: 'hora',
       titulo: 'Hora',
-      className: 'w-20 font-semibold whitespace-nowrap tabular-nums',
+      className: 'font-semibold sm:w-20 whitespace-nowrap tabular-nums',
       celda: (f) => f.hora,
     },
     {
