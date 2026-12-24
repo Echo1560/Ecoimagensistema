@@ -84,18 +84,26 @@ begin
                   where s.codigo = 'LAB-GLU' and p.activo) then
     raise exception 'Cargue primero los parámetros de ejemplo (supabase/demo/parametros-lab.sql).';
   end if;
-  perform pg_advisory_xact_lock(283, 0); -- dos ejecuciones a la vez no duplican
+  -- Dos ejecuciones a la vez no duplican.
+  if not pg_try_advisory_xact_lock(283, 0) then
+    raise notice 'Demo: otra carga sigue en curso en la base; esperando a que termine...';
+    perform pg_advisory_xact_lock(283, 0);
+  end if;
   -- Restos de una ejecución fallida en una conexión reutilizada por el pooler.
   drop table if exists pg_temp.demo_paciente, pg_temp.demo_medico, pg_temp.demo_insumo, pg_temp.demo_orden;
 
   perform setseed(0.283);
-  -- «Primera carga» hasta que termine entera, aunque haga falta repetirla. La
-  -- marca de lotes se guarda (+1) para no perderla si se interrumpe.
+  -- «Primera carga» hasta que termine entera, aunque haga falta repetirla.
+  -- Mientras tanto, la marca de lotes (+1) y las órdenes creadas se guardan para
+  -- no perderlas si se interrumpe. Después, cada ejecución usa solo lo suyo.
   v_primera := not exists (select 1 from app.contador where clave = 'demo_primera_lista');
   insert into app.contador (clave, ultimo)
   select 'demo_lote_base', coalesce(max(id), 0) + 1 from public.lote
   on conflict (clave) do nothing;
   select ultimo - 1 into v_mark_lote from app.contador where clave = 'demo_lote_base';
+  if not v_primera then
+    select coalesce(max(id), 0) into v_mark_lote from public.lote;
+  end if;
 
   -- ---------------------------------------------------------------------------
   -- app.hoy() simulado (solo dentro de esta transacción)
@@ -328,6 +336,10 @@ begin
   -- Cajas de «hoy» que dejó abiertas una ejecución de otro día
   -- ---------------------------------------------------------------------------
   create temporary table demo_orden (id bigint primary key);
+  if v_primera then
+    insert into demo_orden
+    select split_part(c.clave, ':', 2)::bigint from app.contador c where c.clave like 'demo\_orden:%';
+  end if;
   for v_caja in
     select s.id, s.cajero_id, s.jornada
     from app.contador c
@@ -557,6 +569,9 @@ begin
       end if;
       v_orden_id := (v_orden ->> 'orden_id')::bigint;
       insert into demo_orden values (v_orden_id);
+      if v_primera then
+        perform app.siguiente_contador('demo_orden:' || v_orden_id);
+      end if;
       v_total := (v_orden ->> 'total')::numeric;
 
       -- Destino de la orden
