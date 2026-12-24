@@ -86,12 +86,12 @@ describe('validarInsumo: duplicado por nombre y área', () => {
   })
 
   it('compara entre sí los insumos generales', () => {
-    const { errores } = validarInsumo(form({ area: '' }), [{ ...lista[0], area: null }])
+    const { errores } = validarInsumo(form({ area: '' }), [{ ...lista[0]!, area: null }])
     expect(errores.nombre).toContain('INS-0001')
   })
 
   it('pide activar el que está desactivado en vez de crear otro', () => {
-    const { errores } = validarInsumo(form(), [{ ...lista[0], activo: false }])
+    const { errores } = validarInsumo(form(), [{ ...lista[0]!, activo: false }])
     expect(errores.nombre).toBe(
       'Ya existe un insumo desactivado con ese nombre y área (INS-0001). Actívelo.',
     )
