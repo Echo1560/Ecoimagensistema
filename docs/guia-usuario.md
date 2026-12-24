@@ -232,18 +232,18 @@ Menú **Reporte por médico**: elija el período (Hoy, Semana, Mes, Año o las f
 
 ### Usuarios
 
-Menú **Usuarios** → **Nuevo usuario**: nombre, correo, **contraseña inicial** (propia, mínimo 8 caracteres), rol (Recepción, Técnico, **Dueño** o Administrador) y, para técnicos, el área y el registro profesional. Para dejar de dar acceso, desactive al usuario (no se borra: su historial queda).
+Menú **Usuarios** → **Nuevo usuario**: nombre, correo, **contraseña inicial** (propia, mínimo 8 caracteres), rol (Recepción, Técnico, **Dueño** o Administrador) y, para técnicos, el área y el registro profesional. **Buscar usuario** filtra por nombre o rol. Para dejar de dar acceso, pulse **Desactivar**: el sistema pide confirmación, porque la persona ya no podrá entrar con su contraseña ni con su PIN. No se borra: su historial queda y puede volver a **Activar** la cuenta.
 
 ### Datos del centro (membrete)
 
-Menú **Configuración** → **Datos del centro** (Administrador y Dueño). Escriba el nombre comercial, la razón social, el RUC (13 dígitos), la dirección, los teléfonos y el correo; los que deje vacíos no se imprimen. Para el logo, **Subir logo** con una imagen PNG, JPG o SVG de hasta 2 MB; **Quitar logo** lo retira. La vista previa muestra cómo queda en el ticket de 80 mm, donde el logo sale en blanco y negro. Pulse **Guardar**: el siguiente recibo, turno, informe de laboratorio o historial impreso ya sale con los datos nuevos, sin reiniciar nada.
+Menú **Configuración** → **Datos del centro** (Administrador y Dueño). Escriba el nombre comercial, la razón social, el RUC (13 dígitos), la dirección, los teléfonos y el correo; los que deje vacíos no se imprimen. Para el logo, en **Subir logo** pulse **Elegir archivo** y tome una imagen PNG, JPG o SVG de hasta 2 MB; **Quitar logo** lo retira. La vista previa muestra cómo queda en el ticket de 80 mm, donde el logo sale en blanco y negro. Pulse **Guardar**: el siguiente recibo, turno, informe de laboratorio o historial impreso ya sale con los datos nuevos, sin reiniciar nada.
 
 ### Importar desde Excel (Administrador y Dueño)
 
 Menú **Configuración → Importar desde Excel**. Sirve para cargar de una vez los servicios y precios, los insumos o el stock inicial por lote.
 
 1. Elija qué importar y pulse **Descargar plantilla (.xlsx)**.
-2. Llénela (borre la fila de ejemplo) y súbala.
+2. Llénela (borre la fila de ejemplo) y súbala con **Elegir archivo**.
 3. Revise la **vista previa**: cada fila sale como nueva, actualizada, sin cambios o con error (con el motivo). Todavía no se guardó nada.
 4. Si no hay errores, pulse **Aplicar importación**. Es todo o nada: si una fila falla, no se aplica ninguna.
 
@@ -265,7 +265,7 @@ Menú **Catálogo** → **Nuevo servicio**: código, nombre, área y precio. Un 
 
 ### Valores críticos de laboratorio
 
-- **Límites críticos** (solo Administrador): menú **Configuración** → **Límites críticos**. Elija el parámetro numérico, el límite **bajo** y/o **alto** y, si quiere, sexo y edad en meses (12 meses = 1 año). **Desactivar** retira un límite sin afectar los informes ya firmados.
+- **Límites críticos** (solo Administrador): menú **Configuración** → **Límites críticos**. Pulse **Nuevo límite**, elija el parámetro numérico, el límite **bajo** y/o **alto** y, si quiere, sexo y edad en meses (12 meses = 1 año). **Desactivar** retira un límite sin afectar los informes ya firmados; **Deshacer**, durante 8 segundos, lo recupera.
 - **Valores críticos** (Administrador y Dueño): menú **Resultados** → **Valores críticos** lista los de hoy; los que **no tienen aviso** salen primero en rojo. En **Inicio** aparece un aviso mientras haya estudios críticos sin avisar.
 
 ### Alertas, proveedores y recetas
@@ -309,7 +309,7 @@ En **Caja → Sesiones de caja**: **Ver reporte** de cualquier caja, o **Reabrir
 
 ### Auditoría
 
-Menú **Auditoría**: quién hizo qué y cuándo (cobros, anulaciones, cambios de precio, cierres), y **quién abrió el expediente de cada paciente**. Se puede filtrar por usuario, fecha o paciente. Nadie puede borrar ni editar estos registros.
+Menú **Auditoría**: quién hizo qué y cuándo (cobros, anulaciones, cambios de precio, cierres), y **quién abrió el expediente de cada paciente**. Son dos pestañas: **Cambios en datos** y **Accesos a expedientes**. Se puede filtrar por usuario, fecha, tabla o paciente. Salen los 200 registros más recientes, de 25 en 25; para ver más atrás, use las fechas. Nadie puede borrar ni editar estos registros.
 
 ---
 

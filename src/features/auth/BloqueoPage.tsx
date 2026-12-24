@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Lock } from 'lucide-react'
+import { Aviso, AvisoReintentar } from '@/components/ui/aviso'
 import { Button } from '@/components/ui/button'
+import { Campo } from '@/components/ui/campo'
+import { EstadoCarga } from '@/components/ui/estado-carga'
 import { Input } from '@/components/ui/input'
 import { mensajeDeError } from '@/lib/errores'
 import { useAuth } from './auth-context'
@@ -19,20 +22,28 @@ export function BloqueoPage() {
   const [pin, setPin] = useState('')
   const [aviso, setAviso] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [errorCarga, setErrorCarga] = useState('')
+  const [version, setVersion] = useState(0)
+  const campoPin = useRef<HTMLInputElement>(null)
+
+  // El botón estuvo deshabilitado y perdió el foco: vuelve al PIN para intentarlo otra vez.
+  useEffect(() => {
+    if (aviso && !enviando) campoPin.current?.focus()
+  }, [aviso, enviando])
 
   useEffect(() => {
     let vigente = true
     listarUsuarios()
-      .then((u) => vigente && setUsuarios(u))
-      .catch((e) => {
+      .then((u) => {
         if (!vigente) return
-        setUsuarios([])
-        setAviso(mensajeDeError(e))
+        setUsuarios(u)
+        setErrorCarga('')
       })
+      .catch((e) => vigente && setErrorCarga(mensajeDeError(e)))
     return () => {
       vigente = false
     }
-  }, [])
+  }, [version])
 
   // Llegó desde el botón de la barra con la sesión viva: se cierra aquí, ya con esta pantalla
   // montada y una sola vez (la sesión que entra después con PIN no se vuelve a cerrar).
@@ -88,10 +99,13 @@ export function BloqueoPage() {
             <Lock aria-hidden className="size-4 text-marca" />
             <h1 className="text-xl font-semibold">Sesión bloqueada</h1>
           </div>
+          {errorCarga && (
+            <AvisoReintentar alReintentar={() => setVersion((v) => v + 1)}>
+              {errorCarga}
+            </AvisoReintentar>
+          )}
           {usuarios === null ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              Cargando…
-            </p>
+            !errorCarga && <EstadoCarga forma="ficha" filas={2} />
           ) : usuarios.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Nadie ha iniciado sesión con contraseña en este equipo en las últimas 12 horas.
@@ -106,7 +120,7 @@ export function BloqueoPage() {
                       type="button"
                       onClick={() => elegir(u)}
                       aria-pressed={elegido?.id === u.id}
-                      className="w-full rounded-md border p-3 text-left transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-pressed:border-primary aria-pressed:bg-primary/10"
+                      className="w-full rounded-md border p-3 text-left transition-colors duration-rapido ease-estandar hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-pressed:border-primary aria-pressed:bg-primary/10"
                     >
                       <span className="block truncate text-sm font-medium">{u.nombre}</span>
                       <span className="block text-xs text-muted-foreground">
@@ -120,40 +134,35 @@ export function BloqueoPage() {
           )}
           {elegido && !elegido.bloqueado && elegido.pin_definido && (
             <form onSubmit={(e) => void enviar(e)} className="space-y-2">
-              <label htmlFor="pin" className="text-sm font-medium">
-                PIN de {elegido.nombre}
-              </label>
-              <Input
-                id="pin"
-                type="password"
-                inputMode="numeric"
-                autoComplete="off"
-                pattern="[0-9]{4,6}"
-                minLength={4}
-                maxLength={6}
-                required
-                autoFocus
-                value={pin}
-                onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-              />
+              <Campo etiqueta={`PIN de ${elegido.nombre}`}>
+                {(c) => (
+                  <Input
+                    {...c}
+                    ref={campoPin}
+                    type="password"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    pattern="[0-9]{4,6}"
+                    minLength={4}
+                    maxLength={6}
+                    required
+                    autoFocus
+                    value={pin}
+                    onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+                  />
+                )}
+              </Campo>
               <Button type="submit" cargando={enviando} className="w-full">
                 {enviando ? 'Verificando…' : 'Entrar'}
               </Button>
             </form>
           )}
           {elegido && !elegido.bloqueado && !elegido.pin_definido && (
-            <p role="alert" className="text-sm text-muted-foreground">
+            <Aviso tipo="atencion" role="alert">
               {elegido.nombre} no tiene PIN definido. {MENSAJE_CONTRASENA}
-            </p>
+            </Aviso>
           )}
-          {aviso && (
-            <p
-              role="alert"
-              className="rounded-md bg-error px-3 py-2 text-sm font-medium text-error-fg"
-            >
-              {aviso}
-            </p>
-          )}
+          {aviso && <Aviso tipo="error">{aviso}</Aviso>}
           <p className="text-center text-sm">
             <Link to="/login" className="text-primary underline-offset-4 hover:underline">
               Entrar con correo y contraseña

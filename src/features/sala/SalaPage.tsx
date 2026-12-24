@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { Aviso } from '@/components/ui/aviso'
+import { Button } from '@/components/ui/button'
+import { EstadoCarga } from '@/components/ui/estado-carga'
 import { listarSala, type LlamadoSala } from '@/features/turnos/api'
 import { CLASE_AREA, AREAS_TURNO, horaTurno } from '@/features/turnos/turnos'
 import { mensajeDeError } from '@/lib/errores'
@@ -79,69 +82,74 @@ export function SalaPage({ onAviso = sonarAviso }: { onAviso?: () => void }) {
   const nombreArea = (a: string) => AREAS_TURNO.find((x) => x.codigo === a)?.nombre ?? a
 
   return (
-    <main className="flex min-h-screen flex-col gap-6 bg-background p-8 text-foreground">
-      <header className="flex items-center justify-between">
-        <h1 className="text-3xl font-semibold">Llamando</h1>
+    // Los tamaños crecen con la pantalla: en una TV de 1920×1080 se lee desde el fondo de la sala.
+    <main className="flex min-h-screen flex-col gap-6 bg-background p-4 text-foreground sm:p-8">
+      <header className="flex min-h-11 items-center justify-between gap-4">
+        <h1 className="text-3xl font-semibold lg:text-5xl">Llamando</h1>
         {!sonido && (
-          <button
-            type="button"
+          <Button
+            variant="contorno"
+            size="lg"
             onClick={() => {
               setSonido(true)
               sonidoActivo.current = true
               onAviso()
             }}
-            className="min-h-10 rounded-md border bg-surface px-4 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             Activar sonido
-          </button>
+          </Button>
         )}
       </header>
       {error && (
-        <p role="alert" className="rounded-md bg-error p-3 text-error-fg">
+        <Aviso tipo="error" className="lg:text-2xl">
           {error}
-        </p>
+        </Aviso>
       )}
       {llamados === null ? (
-        <p role="status" className="text-2xl text-muted-foreground">
-          Cargando…
-        </p>
+        !error && <EstadoCarga forma="ficha" filas={3} />
       ) : !actual ? (
-        <p role="status" className="text-4xl text-muted-foreground">
+        <p role="status" className="text-4xl text-muted-foreground lg:text-6xl">
           Aún no hay turnos llamados.
         </p>
       ) : (
-        <section aria-label="Turno llamado" aria-live="assertive">
+        <section aria-label="Turno llamado" aria-live="assertive" className="flex flex-1">
           <div
             data-area={actual.area}
             className={cn(
-              'flex flex-col items-center gap-4 rounded-3xl p-12 text-center',
+              'flex flex-1 flex-col items-center justify-center gap-4 rounded-lg p-6 text-center',
               CLASE_AREA[actual.area],
             )}
           >
             <p
               data-testid="sala-actual"
-              className="text-9xl font-extrabold tracking-wider tabular-nums"
+              className="text-[clamp(3rem,min(14vw,22vh),20rem)] leading-none font-extrabold tracking-wide whitespace-nowrap tabular-nums"
             >
               {actual.codigo}
             </p>
-            <p className="text-5xl font-semibold">{nombreArea(actual.area)}</p>
-            <p className="text-2xl tabular-nums">{horaTurno(actual.llamado_at)}</p>
+            <p className="text-[clamp(2rem,min(5vw,9vh),7rem)] leading-tight font-semibold">
+              {nombreArea(actual.area)}
+            </p>
+            <p className="text-[clamp(1.5rem,min(2.5vw,5vh),4rem)] leading-tight tabular-nums">
+              {horaTurno(actual.llamado_at)}
+            </p>
           </div>
         </section>
       )}
       {anteriores.length > 0 && (
         <section aria-label="Últimos llamados">
-          <h2 className="mb-3 text-2xl font-semibold">Últimos llamados</h2>
+          <h2 className="mb-3 text-2xl font-semibold lg:text-3xl">Últimos llamados</h2>
           <ul className="grid gap-3 md:grid-cols-4">
             {anteriores.map((l) => (
               <li
                 key={`${l.codigo}-${l.llamado_at}`}
                 data-area={l.area}
-                className={cn('rounded-xl p-4 text-center', CLASE_AREA[l.area])}
+                className={cn('rounded-lg p-4 text-center', CLASE_AREA[l.area])}
               >
-                <p className="text-4xl font-bold tabular-nums">{l.codigo}</p>
-                <p className="text-lg">{nombreArea(l.area)}</p>
-                <p className="text-sm tabular-nums">{horaTurno(l.llamado_at)}</p>
+                <p className="text-[clamp(2rem,min(3.5vw,6vh),5rem)] leading-tight font-bold whitespace-nowrap tabular-nums">
+                  {l.codigo}
+                </p>
+                <p className="text-lg lg:text-3xl">{nombreArea(l.area)}</p>
+                <p className="text-base tabular-nums lg:text-2xl">{horaTurno(l.llamado_at)}</p>
               </li>
             ))}
           </ul>
