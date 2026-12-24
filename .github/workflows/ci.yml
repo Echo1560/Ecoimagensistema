@@ -138,6 +138,9 @@ jobs:
       - name: Tests pgTAP
         if: needs.changes.outputs.db == 'true'
         run: supabase test db
+      - name: Parámetros de laboratorio demo (repetible, como en la nube)
+        if: needs.changes.outputs.db == 'true'
+        run: supabase db query --local --file supabase/demo/parametros-lab.sql
       - name: Secretos de Vault de la limpieza de adjuntos (idempotente)
         if: needs.changes.outputs.db == 'true'
         run: bash supabase/tests/vault_limpieza.sh

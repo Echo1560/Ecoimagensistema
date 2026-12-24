@@ -29,6 +29,10 @@ Con la cuenta `dueno@ejemplo.test` se prueba el **Panel del negocio** (paso 9 de
 
 No escriba contraseñas reales en mensajes ni en el repositorio.
 
+### Parámetros de laboratorio en la demo en línea
+
+Los campos para ingresar resultados, sus rangos y los límites críticos son **de ejemplo, no oficiales**. Se cargan una vez: **Actions** → **Parámetros de laboratorio demo en la nube** → **Run workflow** (rama `main`). Repetirlo no duplica nada ni cambia lo que un administrador haya configurado. Detalles en [parámetros de laboratorio](parametros-laboratorio.md#lo-que-trae-la-demo).
+
 ## B. Demo en su PC
 
 ### Qué instalar (una sola vez)
@@ -47,8 +51,6 @@ git clone https://github.com/Echo1560/Ecoimagensistema.git ecoimagen-demo
 cd ecoimagen-demo
 npm ci
 ```
-
-El repositorio es privado: si Git pide iniciar sesión, use la cuenta de GitHub dueña del repositorio.
 
 ### Encender la demo (cada vez)
 
@@ -210,7 +212,7 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 
 ### Opcional: valores críticos de laboratorio
 
-1. Como administrador, menú **Configuración** → **Límites críticos** → **Nuevo límite**: elija un parámetro numérico (por ejemplo, glucosa), ponga **Crítico alto** `400` y **Guardar límite**.
+1. Como administrador, menú **Configuración** → **Límites críticos** → **Nuevo límite**: revise los límites de ejemplo (la glucosa ya trae **Crítico bajo** `40` y **Crítico alto** `400`). Aquí puede cambiarlos o agregar otros.
 2. Como técnico, ingrese un resultado de glucosa de `450`: la fila sale con franja roja y **CRÍTICO alto**. Envíe a validar.
 3. Pulse **Validar y firmar**: pide **a quién avisó** (nombre, medio y hora). Sin esos datos no deja validar.
 4. Como administrador o dueño, **Inicio** muestra el aviso de críticos y **Resultados** → **Valores críticos** lista el caso con el aviso registrado. El informe impreso lo marca con `**`.
