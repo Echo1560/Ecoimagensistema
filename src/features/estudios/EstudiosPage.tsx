@@ -1,10 +1,15 @@
+import { Aviso } from '@/components/ui/aviso'
 import { buttonVariants } from '@/components/ui/button'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { EstadoCarga } from '@/components/ui/estado-carga'
 import { BadgeEstudio } from '@/components/ui/badge-estado'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useCallback, useEffect, useState } from 'react'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useAuth } from '@/features/auth/auth-context'
 import { mensajeDeError } from '@/lib/errores'
+import { formatearFechaHora } from '@/lib/fechas'
+import { notificarConPaso } from '@/lib/notificaciones'
 import { cambiarEstado, listarEstudiosTrabajo, validarEstudio, type EstudioTrabajo } from './api'
 import { ArchivosEstudio } from './ArchivosEstudio'
 import { CargaArchivos } from './CargaArchivos'
@@ -12,6 +17,7 @@ import { CargaArchivos } from './CargaArchivos'
 /** Lista de trabajo del técnico: subir los informes del estudio y avanzar su estado (M3-05). */
 export function EstudiosPage() {
   const { perfil } = useAuth()
+  const navegar = useNavigate()
   const [estudios, setEstudios] = useState<EstudioTrabajo[] | null>(null)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
@@ -45,13 +51,17 @@ export function EstudiosPage() {
       if (accion === 'iniciar') await cambiarEstado(e.id, 'EN_PROCESO')
       if (accion === 'enviar') await cambiarEstado(e.id, 'POR_VALIDAR')
       if (accion === 'validar') await validarEstudio(e.id)
-      setAviso(
-        accion === 'iniciar'
-          ? 'Estudio en proceso.'
-          : accion === 'enviar'
-            ? 'Estudio enviado a validar.'
-            : 'Estudio validado y completado.',
-      )
+      if (accion === 'iniciar') {
+        notificarConPaso(
+          'Estudio en proceso.',
+          'Redactar informe',
+          () => void navegar(`/informe/${e.id}`),
+        )
+      } else {
+        setAviso(
+          accion === 'enviar' ? 'Estudio enviado a validar.' : 'Estudio validado y completado.',
+        )
+      }
       if (accion === 'validar') setAbierto(null)
       recargar()
     } catch (err) {
@@ -62,24 +72,29 @@ export function EstudiosPage() {
   }
 
   return (
-    <section aria-label="Estudios" className="mx-auto max-w-3xl space-y-3">
-      <h1 className="text-2xl font-semibold">Estudios</h1>
-      {aviso && (
-        <p
-          role="status"
-          className="rounded-md bg-estado-completado p-2 text-sm text-estado-completado-fg"
-        >
-          {aviso}
-        </p>
-      )}
+    <section aria-label="Estudios" className="space-y-4">
+      <CabeceraPagina
+        titulo="Estudios"
+        ayuda="Estudios de imagen por atender: suba los archivos o redacte el informe."
+      />
+      {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
       {error && (
-        <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
+        <Aviso
+          tipo="error"
+          accion={
+            <button
+              type="button"
+              className={buttonVariants({ variant: 'contorno', size: 'sm' })}
+              onClick={recargar}
+            >
+              Reintentar
+            </button>
+          }
+        >
           {error}
-        </p>
+        </Aviso>
       )}
-      {estudios === null && !error && (
-        <p className="text-sm text-muted-foreground">Cargando estudios…</p>
-      )}
+      {estudios === null && !error && <EstadoCarga etiqueta="Cargando estudios…" filas={4} />}
       {estudios?.length === 0 && (
         <EmptyState
           titulo="No hay estudios por atender"
@@ -95,7 +110,7 @@ export function EstudiosPage() {
             <li
               key={e.id}
               aria-label={`Estudio ${e.id}`}
-              className="rounded-lg border bg-card p-3 text-sm shadow-xs"
+              className="rounded-lg border bg-card p-4 text-sm shadow-xs"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-medium">
@@ -105,15 +120,21 @@ export function EstudiosPage() {
               </div>
               <p className="text-muted-foreground">
                 {paciente
-                  ? `${paciente.apellidos} ${paciente.nombres} · ${paciente.identificacion}`
+                  ? `${paciente.apellidos} ${paciente.nombres} · ${paciente.identificacion} · `
                   : ''}
-                {` · Compromiso ${e.fecha_compromiso}`}
+                {`Entrega: ${formatearFechaHora(e.fecha_compromiso)}`}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {e.orden && (
                   <Link
                     to={`/pacientes/${e.orden.paciente_id}/historial`}
-                    state={{ origen: '/estudios' }}
+                    state={{
+                      origen: '/estudios',
+                      paciente: paciente && {
+                        nombre: `${paciente.apellidos} ${paciente.nombres}`,
+                        identificacion: paciente.identificacion,
+                      },
+                    }}
                     aria-label={`Historial del paciente del estudio ${e.id}`}
                     className={buttonVariants({ variant: 'contorno', size: 'sm' })}
                   >
@@ -125,7 +146,7 @@ export function EstudiosPage() {
                     type="button"
                     disabled={ocupado}
                     onClick={() => void avanzar(e, 'iniciar')}
-                    className={buttonVariants({ variant: 'contorno', size: 'sm' })}
+                    className={buttonVariants({ variant: 'principal', size: 'sm' })}
                   >
                     Iniciar
                   </button>

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Aviso } from '@/components/ui/aviso'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { EstadoCarga } from '@/components/ui/estado-carga'
 import { Button } from '@/components/ui/button'
 import { Input, campoBase } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
 import { mensajeDeError } from '@/lib/errores'
 import {
   crearLimiteCritico,
@@ -107,39 +109,42 @@ export function LimitesCriticosPage() {
   }
 
   return (
-    <section aria-label="Límites críticos" className="mx-auto max-w-4xl space-y-4">
-      <h1 className="text-2xl font-semibold">Límites críticos de laboratorio</h1>
-      <p className="text-sm text-muted-foreground">
-        Un valor por debajo del límite bajo o por encima del alto se marca como crítico y, para
-        validar el estudio, hay que registrar a quién se avisó. Los parámetros sin límites críticos
-        no cambian. Las edades van en meses (12 meses = 1 año); sin sexo ni edad, el límite vale
-        para todos.
-      </p>
-      {aviso && (
-        <p
-          role="status"
-          className="rounded-md bg-estado-completado p-2 text-sm text-estado-completado-fg"
-        >
-          {aviso}
-        </p>
-      )}
+    <section aria-label="Límites críticos" className="max-w-4xl space-y-4">
+      <CabeceraPagina
+        titulo="Límites críticos de laboratorio"
+        ayuda={
+          <>
+            Un valor por debajo del límite bajo o por encima del alto se marca como crítico y, para
+            validar el estudio, hay que registrar a quién se avisó. Los parámetros sin límites
+            críticos no cambian. Las edades van en meses (12 meses = 1 año); sin sexo ni edad, el
+            límite vale para todos.
+          </>
+        }
+      />
+      {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
       {error && (
-        <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
+        <Aviso
+          tipo="error"
+          accion={
+            !parametros && (
+              <Button variant="contorno" size="sm" onClick={() => setVersion((v) => v + 1)}>
+                Reintentar
+              </Button>
+            )
+          }
+        >
           {error}
-        </p>
+        </Aviso>
       )}
       {!parametros && !error && (
-        <div role="status" aria-label="Cargando parámetros" className="space-y-2">
-          <Skeleton className="h-8" />
-          <Skeleton className="h-8" />
-        </div>
+        <EstadoCarga forma="ficha" filas={3} etiqueta="Cargando parámetros" />
       )}
       {parametros && (
         <>
           <form
             aria-label="Nuevo límite crítico"
             onSubmit={(ev) => void guardar(ev)}
-            className="grid gap-3 rounded-lg border bg-card p-3 sm:grid-cols-3"
+            className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-3"
           >
             <div className="space-y-1 sm:col-span-3">
               <label htmlFor="lc-parametro" className="block text-sm font-medium">
@@ -234,7 +239,7 @@ export function LimitesCriticosPage() {
           ) : (
             <ul className="space-y-3">
               {conLimites.map((p) => (
-                <li key={p.id} className="rounded-lg border bg-card p-3">
+                <li key={p.id} className="rounded-lg border bg-card p-4">
                   <p className="font-medium">
                     {p.nombre}{' '}
                     <span className="text-sm font-normal text-muted-foreground">

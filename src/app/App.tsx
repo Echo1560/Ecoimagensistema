@@ -1,4 +1,5 @@
 import { HashRouter } from 'react-router-dom'
+import { GuardiaSalida } from '@/app/GuardiaSalida'
 import { AppRoutes } from '@/app/routes'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { Toaster } from '@/components/ui/sonner'
@@ -12,7 +13,9 @@ export function App() {
       <AuthProvider>
         <ThemeProvider>
           <TooltipProvider delayDuration={300}>
-            <AppRoutes />
+            <GuardiaSalida>
+              <AppRoutes />
+            </GuardiaSalida>
             <Toaster />
           </TooltipProvider>
         </ThemeProvider>

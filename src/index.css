@@ -51,6 +51,8 @@
   --velo: rgb(15 27 45 / 0.5);
   /* Alto total de la barra superior: 56 px, la franja coral (2) y el borde (1). */
   --alto-barra: calc(3.5rem + 3px);
+  /* Alto de la franja del paciente, si la pantalla la tiene (lo pone `FranjaPaciente`). */
+  --alto-franja: 0px;
   /* Movimiento: duraciones y curvas. Solo se animan opacidad, transform y color. */
   --mov-instante: 70ms;
   --mov-rapido: 110ms;

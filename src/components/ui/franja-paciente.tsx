@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
@@ -24,6 +24,27 @@ export function FranjaPaciente({
   children?: ReactNode
   className?: string
 }) {
+  // Lo pegajoso de más abajo (la cabecera de `Tabla`) y el foco se colocan bajo la franja, que puede
+  // ocupar más de una línea. La franja solo se pega dentro de su contenedor: ahí va la variable.
+  const franja = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const el = franja.current
+    const contenedor = el?.parentElement
+    if (!el || !contenedor || typeof ResizeObserver === 'undefined') return
+    const raiz = document.documentElement
+    const observador = new ResizeObserver(() => {
+      const alto = `${el.offsetHeight}px`
+      contenedor.style.setProperty('--alto-franja', alto)
+      raiz.style.scrollPaddingTop = `calc(var(--alto-barra) + ${alto} + 0.5rem)`
+    })
+    observador.observe(el)
+    return () => {
+      observador.disconnect()
+      contenedor.style.removeProperty('--alto-franja')
+      raiz.style.scrollPaddingTop = ''
+    }
+  }, [])
+
   const datos = [
     { termino: 'Identificación', valor: identificacion },
     { termino: 'Edad', valor: edad },
@@ -32,6 +53,7 @@ export function FranjaPaciente({
   ].filter((d) => d.valor)
   return (
     <section
+      ref={franja}
       aria-label="Paciente"
       className={cn(
         'sticky top-(--alto-barra) z-pegajoso flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-b-lg border bg-surface px-4 py-2 text-surface-foreground shadow-sm print:hidden',

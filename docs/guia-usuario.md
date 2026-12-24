@@ -165,18 +165,20 @@ Cerrada la caja, ya no se cobra con ese usuario. Si hubo un error, solo el admin
 
 ### 1. Bandeja de trabajo
 
-Menú **Bandeja**: los estudios de su área, ordenados por turno. Los **atrasados** salen en rojo. Cada tarjeta muestra el turno, el estudio, el paciente y la hora de entrega.
+Menú **Bandeja**: los estudios de su área, ordenados por turno. Los **atrasados** salen en rojo. Cada tarjeta muestra el turno, el estudio, el paciente y la hora de entrega. Abajo está la acción que toca (**Iniciar** o **Ingresar resultados**) y **Llamar**; el **Historial del paciente** y lo demás están en el botón **⋯**.
 
 Si dice **Pago pendiente en Recepción**, no puede iniciarlo todavía.
 
 ### 2. Laboratorio
 
-1. En la tarjeta, botón **Iniciar**.
-2. Botón **Ingresar resultados**. Escriba cada valor; los obligatorios llevan `*`. Puede escribir límites como `<0.5`.
+1. En la tarjeta, botón **Iniciar**. El aviso que aparece trae **Ingresar resultados** para seguir de una vez; también queda en la tarjeta.
+2. Escriba cada valor; los obligatorios llevan `*`. **Enter** pasa al campo siguiente y **Mayús + Enter** al anterior; en el último, Enter lleva a **Guardar**. Pasar de campo nunca guarda ni envía. Puede escribir límites como `<0.5`. La barra de abajo dice cuántos obligatorios lleva.
 3. Los valores **fuera de rango** se marcan en rojo con una alerta. Revíselos antes de seguir.
 4. Botón **Guardar y enviar a validar**.
 5. Revise y pulse **Validar y firmar**. Queda **Completado**; si hace falta, **Devolver a en proceso**.
 6. Botón **Imprimir informe** (A4).
+
+**Cambios sin guardar.** Si escribió algo y no lo guardó, al ir a otro módulo, volver, bloquear o cerrar sesión el sistema pregunta **¿Salir sin guardar?**: **Seguir editando** lo deja donde estaba. Al cerrar o recargar la pestaña pregunta el navegador. Funciona igual en los informes de imagen.
 
 **Resultado anterior.** Si el paciente ya tuvo ese examen validado antes (por ejemplo, controles repetidos de glucosa), la columna **Anterior** muestra su último valor con la fecha y una flecha: **↑** subió, **↓** bajó, **=** igual. Solo cuentan informes firmados y no anulados; si no hay resultado anterior, no aparece nada. En el informe impreso sale la columna **Resultado anterior**; para quitarla, desmarque **Incluir resultado anterior** antes de imprimir (viene marcada). En el **historial del paciente**, la sección **Tendencia de laboratorio** muestra una mini-gráfica con los últimos valores de cada parámetro numérico que tenga dos o más resultados.
 

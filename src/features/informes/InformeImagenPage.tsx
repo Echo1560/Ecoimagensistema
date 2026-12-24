@@ -1,18 +1,25 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { Aviso } from '@/components/ui/aviso'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { DialogoConfirmar } from '@/components/ui/dialogo-confirmar'
+import { EstadoCarga } from '@/components/ui/estado-carga'
+import { FranjaPaciente } from '@/components/ui/franja-paciente'
 import { BadgeEstudio } from '@/components/ui/badge-estado'
 import { buttonVariants } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
+import { campoBase, Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/features/auth/auth-context'
 import { esAdminONegocio } from '@/features/auth/permisos'
 import { useDatosCentro } from '@/features/centro/useDatosCentro'
 import { cambiarEstado, validarEstudio } from '@/features/estudios/api'
-import { fechaHora } from '@/features/estudios/resultados'
+import { BarraAcciones } from '@/features/estudios/BarraAcciones'
 import { cabeceraEstudio, type CabeceraEstudio } from '@/features/estudios/resultadosApi'
 import { mensajeDeError } from '@/lib/errores'
+import { formatearFechaHora } from '@/lib/fechas'
+import { quitarPaso } from '@/lib/notificaciones'
+import { useCambiosSinGuardar, useSalirCon } from '@/lib/salida'
 import {
   descartarCorreccionInforme,
   firmarCorreccionInforme,
@@ -28,6 +35,9 @@ import { InformeImagenImpreso } from './InformeImagenImpreso'
 
 const BOTON = buttonVariants({ variant: 'contorno', size: 'sm' })
 const BOTON_PRIMARIO = buttonVariants({ variant: 'principal', size: 'sm' })
+
+/** El campo enfocado no queda debajo de la barra de acciones. */
+const CAMPO_TEXTO = 'scroll-mt-8 scroll-mb-44 sm:scroll-mb-28'
 
 const EN_BLANCO: ContenidoInforme = {
   plantillaId: null,
@@ -65,6 +75,11 @@ export function InformeImagenPage() {
   const [datos, setDatos] = useState<InformeDeEstudio | null>(null)
   const [plantillas, setPlantillas] = useState<PlantillaInforme[]>([])
   const [contenido, setContenido] = useState<ContenidoInforme | null>(null)
+  /** Lo último guardado (o la plantilla recién elegida): contra esto se sabe si hay cambios. */
+  const [guardado, setGuardado] = useState<ContenidoInforme | null>(null)
+  const [descartando, setDescartando] = useState(false)
+  const pantalla = useRef<HTMLElement>(null)
+  const salirCon = useSalirCon()
   const [verVersion, setVerVersion] = useState<number | null>(null)
   const [motivo, setMotivo] = useState('')
   const [pidiendoMotivo, setPidiendoMotivo] = useState(false)
@@ -87,16 +102,16 @@ export function InformeImagenPage() {
         setPlantillas(lista.filter((p) => p.activo && p.area === c.area))
         const borrador = verVersion === null && puedeEditar ? d.borrador : null
         const origen = borrador ?? d.informe
-        setContenido(
-          origen
-            ? {
-                plantillaId: origen.plantilla_id,
-                titulo: origen.titulo,
-                secciones: origen.secciones.map((s) => ({ ...s })),
-                conclusion: origen.conclusion,
-              }
-            : null,
-        )
+        const cargado = origen
+          ? {
+              plantillaId: origen.plantilla_id,
+              titulo: origen.titulo,
+              secciones: origen.secciones.map((s) => ({ ...s })),
+              conclusion: origen.conclusion,
+            }
+          : null
+        setContenido(cargado)
+        setGuardado(cargado)
         setError('')
       } catch (e) {
         if (vigente) setError(mensajeDeError(e))
@@ -107,6 +122,8 @@ export function InformeImagenPage() {
       vigente = false
     }
   }, [id, verVersion, recarga, puedeEditar])
+
+  useEffect(quitarPaso, [])
 
   const recargar = useCallback(() => setRecarga((v) => v + 1), [])
 
@@ -131,11 +148,15 @@ export function InformeImagenPage() {
       setError(mensajeDeError(e))
     } finally {
       setOcupado(false)
+      // El botón pulsado se deshabilitó y soltó el foco: se queda en la pantalla.
+      if (document.activeElement === document.body) pantalla.current?.focus({ preventScroll: true })
     }
   }
 
   async function guardar() {
-    if (contenido) await guardarInforme(id, contenido)
+    if (!contenido) return
+    await guardarInforme(id, contenido)
+    setGuardado(contenido)
   }
 
   function cambiarSeccion(i: number, texto: string) {
@@ -144,58 +165,67 @@ export function InformeImagenPage() {
     )
   }
 
-  if (!Number.isInteger(id)) return <p role="alert">Estudio no válido.</p>
+  const sinGuardar = editable && JSON.stringify(contenido) !== JSON.stringify(guardado)
+  useCambiosSinGuardar(sinGuardar)
+
+  if (!Number.isInteger(id)) return <Aviso tipo="error">Estudio no válido.</Aviso>
 
   const vistaFirmada = datos?.informe ?? null
   const conclusionVacia = (contenido?.conclusion ?? '').trim() === ''
 
   return (
-    <section aria-label="Informe del estudio" className="mx-auto max-w-4xl space-y-3">
-      <Link to={esRecepcion ? '/recepcion' : '/estudios'} className="text-sm underline">
-        {esRecepcion ? '← Volver a Recepción' : '← Volver a Estudios'}
-      </Link>
-      <h1 className="text-2xl font-semibold">Informe del estudio</h1>
+    <section
+      ref={pantalla}
+      tabIndex={-1}
+      aria-label="Informe del estudio"
+      className="max-w-4xl space-y-4 outline-none"
+    >
+      <CabeceraPagina
+        titulo="Informe del estudio"
+        ayuda={cabecera?.servicio}
+        volver={
+          esRecepcion
+            ? { a: '/recepcion', etiqueta: 'Volver a Recepción' }
+            : { a: '/estudios', etiqueta: 'Volver a Estudios' }
+        }
+      />
       {cabecera && (
-        <p className="text-sm text-muted-foreground">
-          {cabecera.servicio} · Orden {cabecera.ordenCodigo} · {cabecera.paciente.nombre} ·{' '}
-          {cabecera.paciente.identificacion} · {cabecera.paciente.sexo} · {cabecera.paciente.edad}
-        </p>
-      )}
-      {aviso && (
-        <p
-          role="status"
-          className="rounded-md bg-estado-completado p-2 text-sm text-estado-completado-fg"
+        <FranjaPaciente
+          nombre={cabecera.paciente.nombre}
+          identificacion={cabecera.paciente.identificacion}
+          edad={cabecera.paciente.edad}
+          sexo={cabecera.paciente.sexo}
+          orden={cabecera.ordenCodigo}
         >
-          {aviso}
-        </p>
+          {datos && <BadgeEstudio estado={datos.estado} />}
+        </FranjaPaciente>
       )}
+      {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
       {error && (
-        <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
+        <Aviso
+          tipo="error"
+          accion={
+            !datos && (
+              <button type="button" className={BOTON} onClick={recargar}>
+                Reintentar
+              </button>
+            )
+          }
+        >
           {error}
-        </p>
+        </Aviso>
       )}
-      {!datos && !error && (
-        <div role="status" aria-label="Cargando informe" className="space-y-2">
-          <Skeleton className="h-8" />
-          <Skeleton className="h-24" />
-        </div>
-      )}
+      {!datos && !error && <EstadoCarga forma="ficha" filas={6} etiqueta="Cargando informe" />}
 
       {datos && (
         <>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <BadgeEstudio estado={datos.estado} />
-            {esCorreccion && (
-              <span className="rounded-full bg-estado-validar px-2.5 py-0.5 font-medium text-estado-validar-fg">
-                Corrección en borrador (versión {borrador.version})
-              </span>
-            )}
-            {!esCorreccion && vistaFirmada && vistaFirmada.version > 1 && (
-              <span className="rounded-full bg-estado-validar px-2.5 py-0.5 font-medium text-estado-validar-fg">
-                Informe corregido — versión {vistaFirmada.version}
-              </span>
-            )}
-          </div>
+          {(esCorreccion || (vistaFirmada && vistaFirmada.version > 1)) && (
+            <p className="w-fit rounded-full bg-estado-validar px-2.5 py-0.5 text-sm font-medium text-estado-validar-fg">
+              {esCorreccion
+                ? `Corrección en borrador (versión ${borrador.version})`
+                : `Informe corregido — versión ${vistaFirmada?.version}`}
+            </p>
+          )}
           {(esCorreccion ? borrador.motivo_correccion : vistaFirmada?.motivo_correccion) && (
             <p className="text-sm">
               <strong>Motivo de la corrección:</strong>{' '}
@@ -220,21 +250,23 @@ export function InformeImagenPage() {
           {/* Elegir plantilla para empezar */}
           {sinInforme && enProceso && puedeEditar && !contenido && (
             <form
-              className="space-y-2 rounded-lg border bg-card p-3"
+              className="space-y-2 rounded-lg border bg-card p-4"
               onSubmit={(ev) => {
                 ev.preventDefault()
                 const p = plantillas.find((x) => String(x.id) === eligiendo)
-                setContenido(p ? dePlantilla(p) : EN_BLANCO)
+                const inicial = p ? dePlantilla(p) : EN_BLANCO
+                setContenido(inicial)
+                setGuardado(inicial)
               }}
             >
-              <label htmlFor="plantilla" className="block text-sm font-medium">
+              <label htmlFor="plantilla" className="mb-1 block text-sm font-medium">
                 Plantilla del informe
               </label>
               <select
                 id="plantilla"
                 value={eligiendo}
                 onChange={(ev) => setEligiendo(ev.target.value)}
-                className="min-h-10 w-full rounded-md border bg-background px-2 text-sm"
+                className={`${campoBase} min-h-10`}
               >
                 <option value="">Sin plantilla (informe en blanco)</option>
                 {plantillas.map((p) => (
@@ -252,9 +284,9 @@ export function InformeImagenPage() {
           {contenido && (
             <div className="space-y-3">
               {editable ? (
-                <>
+                <div className="space-y-4 rounded-lg border bg-card p-4">
                   <div>
-                    <label htmlFor="titulo-informe" className="block text-sm font-medium">
+                    <label htmlFor="titulo-informe" className="mb-1 block text-sm font-medium">
                       Título del informe
                     </label>
                     <Input
@@ -266,26 +298,28 @@ export function InformeImagenPage() {
                   </div>
                   {contenido.secciones.map((s, i) => (
                     <div key={`${i}-${s.titulo}`}>
-                      <label htmlFor={`sec-${i}`} className="block text-sm font-medium">
+                      <label htmlFor={`sec-${i}`} className="mb-1 block text-sm font-medium">
                         {s.titulo}
                       </label>
                       <Textarea
                         id={`sec-${i}`}
                         value={s.texto}
                         rows={3}
+                        className={CAMPO_TEXTO}
                         maxLength={4000}
                         onChange={(ev) => cambiarSeccion(i, ev.target.value)}
                       />
                     </div>
                   ))}
                   <div>
-                    <label htmlFor="conclusion-informe" className="block text-sm font-medium">
+                    <label htmlFor="conclusion-informe" className="mb-1 block text-sm font-medium">
                       Conclusión <span aria-hidden="true">*</span>
                     </label>
                     <Textarea
                       id="conclusion-informe"
                       value={contenido.conclusion}
                       rows={3}
+                      className={CAMPO_TEXTO}
                       maxLength={4000}
                       onChange={(ev) => setContenido({ ...contenido, conclusion: ev.target.value })}
                     />
@@ -294,9 +328,9 @@ export function InformeImagenPage() {
                     Reemplace cada ___ por el dato del estudio. La conclusión es obligatoria para
                     enviar a validar. Las imágenes se siguen subiendo desde Estudios.
                   </p>
-                </>
+                </div>
               ) : (
-                <article className="space-y-3 rounded-lg border bg-card p-3 text-sm">
+                <article className="space-y-3 rounded-lg border bg-card p-4 text-sm">
                   <h2 className="text-lg font-semibold">{contenido.titulo}</h2>
                   {contenido.secciones.map((s, i) => (
                     <div key={`${i}-${s.titulo}`}>
@@ -316,7 +350,9 @@ export function InformeImagenPage() {
                       {vistaFirmada.validado_registro
                         ? ` · Registro ${vistaFirmada.validado_registro}`
                         : ''}
-                      {vistaFirmada.validado_at ? ` · ${fechaHora(vistaFirmada.validado_at)}` : ''}
+                      {vistaFirmada.validado_at
+                        ? ` · ${formatearFechaHora(vistaFirmada.validado_at)}`
+                        : ''}
                     </p>
                   )}
                 </article>
@@ -324,7 +360,86 @@ export function InformeImagenPage() {
             </div>
           )}
 
-          <div className="flex flex-wrap gap-2">
+          {enProceso && editable && conclusionVacia && contenido && (
+            <p className="text-sm font-medium text-estado-validar-fg">
+              Escriba la conclusión para poder enviar a validar.
+            </p>
+          )}
+
+          {!esRecepcion && datos.versiones.length > 1 && (
+            <section aria-label="Versiones del informe" className="space-y-1">
+              <h2 className="text-lg font-semibold">Versiones del informe</h2>
+              <ul className="space-y-1 text-sm">
+                {datos.versiones.map((v, i) => (
+                  <li key={v.version} className="flex flex-wrap items-center gap-2">
+                    <span>
+                      Versión {v.version} · {formatearFechaHora(v.validado_at)} ·{' '}
+                      {v.validado_nombre}
+                      {v.motivo_correccion ? ` · ${v.motivo_correccion}` : ''}
+                    </span>
+                    <button
+                      type="button"
+                      className="font-medium text-primary underline underline-offset-4"
+                      onClick={() => salirCon(() => setVerVersion(i === 0 ? null : v.version))}
+                    >
+                      {i === 0 ? 'Ver vigente' : 'Ver esta versión'}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {verVersion !== null && (
+                <p className="text-sm font-medium text-estado-validar-fg">
+                  Está viendo la versión {verVersion}, que fue reemplazada.
+                </p>
+              )}
+            </section>
+          )}
+
+          {pidiendoMotivo && (
+            <form
+              className="space-y-2 rounded-lg border bg-card p-4"
+              onSubmit={(ev) => {
+                ev.preventDefault()
+                void ejecutar(async () => {
+                  await iniciarCorreccionInforme(id, motivo.trim())
+                  setPidiendoMotivo(false)
+                  setMotivo('')
+                  setVerVersion(null)
+                  return 'Corrección abierta. Edite el informe y firme.'
+                })
+              }}
+            >
+              <label htmlFor="motivo-correccion" className="mb-1 block text-sm font-medium">
+                Motivo de la corrección
+              </label>
+              <Textarea
+                id="motivo-correccion"
+                value={motivo}
+                maxLength={300}
+                required
+                autoFocus
+                onChange={(ev) => setMotivo(ev.target.value)}
+              />
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={ocupado || motivo.trim() === ''}
+                  className={BOTON_PRIMARIO}
+                >
+                  Abrir corrección
+                </button>
+                <button type="button" className={BOTON} onClick={() => setPidiendoMotivo(false)}>
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          )}
+
+          <BarraAcciones
+            estado={
+              sinGuardar && <span className="text-muted-foreground">Cambios sin guardar</span>
+            }
+          >
             {editable && contenido && (
               <button
                 type="button"
@@ -406,12 +521,7 @@ export function InformeImagenPage() {
                   type="button"
                   disabled={ocupado}
                   className={BOTON}
-                  onClick={() =>
-                    void ejecutar(async () => {
-                      await descartarCorreccionInforme(id)
-                      return 'Corrección descartada.'
-                    })
-                  }
+                  onClick={() => setDescartando(true)}
                 >
                   Descartar corrección
                 </button>
@@ -451,79 +561,21 @@ export function InformeImagenPage() {
                 Imprimir informe
               </button>
             )}
-          </div>
-          {enProceso && editable && conclusionVacia && contenido && (
-            <p className="text-sm font-medium text-estado-validar-fg">
-              Escriba la conclusión para poder enviar a validar.
-            </p>
-          )}
-
-          {pidiendoMotivo && (
-            <form
-              className="space-y-2 rounded-lg border bg-card p-3"
-              onSubmit={(ev) => {
-                ev.preventDefault()
-                void ejecutar(async () => {
-                  await iniciarCorreccionInforme(id, motivo.trim())
-                  setPidiendoMotivo(false)
-                  setMotivo('')
-                  setVerVersion(null)
-                  return 'Corrección abierta. Edite el informe y firme.'
-                })
-              }}
-            >
-              <label htmlFor="motivo-correccion" className="block text-sm font-medium">
-                Motivo de la corrección
-              </label>
-              <Textarea
-                id="motivo-correccion"
-                value={motivo}
-                maxLength={300}
-                required
-                onChange={(ev) => setMotivo(ev.target.value)}
-              />
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  disabled={ocupado || motivo.trim() === ''}
-                  className={BOTON_PRIMARIO}
-                >
-                  Abrir corrección
-                </button>
-                <button type="button" className={BOTON} onClick={() => setPidiendoMotivo(false)}>
-                  Cancelar
-                </button>
-              </div>
-            </form>
-          )}
-
-          {!esRecepcion && datos.versiones.length > 1 && (
-            <section aria-label="Versiones del informe" className="space-y-1">
-              <h2 className="font-medium">Versiones del informe</h2>
-              <ul className="space-y-1 text-sm">
-                {datos.versiones.map((v, i) => (
-                  <li key={v.version} className="flex flex-wrap items-center gap-2">
-                    <span>
-                      Versión {v.version} · {fechaHora(v.validado_at)} · {v.validado_nombre}
-                      {v.motivo_correccion ? ` · ${v.motivo_correccion}` : ''}
-                    </span>
-                    <button
-                      type="button"
-                      className="underline"
-                      onClick={() => setVerVersion(i === 0 ? null : v.version)}
-                    >
-                      {i === 0 ? 'Ver vigente' : 'Ver esta versión'}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {verVersion !== null && (
-                <p className="text-sm font-medium text-estado-validar-fg">
-                  Está viendo la versión {verVersion}, que fue reemplazada.
-                </p>
-              )}
-            </section>
-          )}
+          </BarraAcciones>
+          <DialogoConfirmar
+            abierto={descartando}
+            alCambiar={setDescartando}
+            titulo="¿Descartar la corrección?"
+            descripcion="Se borra el borrador con sus cambios. El informe firmado queda como estaba."
+            confirmar="Sí, descartar corrección"
+            alConfirmar={() =>
+              void ejecutar(async () => {
+                await descartarCorreccionInforme(id)
+                setGuardado(contenido)
+                return 'Corrección descartada.'
+              })
+            }
+          />
         </>
       )}
       {imprimible &&

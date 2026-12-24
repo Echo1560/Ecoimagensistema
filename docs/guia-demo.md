@@ -150,6 +150,12 @@ Para imprimir en la impresora térmica real, siga la sección _Impresora térmic
 4. En la cita, **Llegó → Crear orden**: complete la ficha del paciente y cobre la orden. Al volver a la agenda la cita dice **Orden creada** y ya no ofrece otra.
 5. Menú **Turnos del día**: el turno de Ecografía lleva la marca **Con cita**.
 
+### Resultados con el teclado y salida sin guardar
+
+1. Como `laboratorio@ejemplo.test`, menú **Bandeja**: pulse **Iniciar** en una biometría pagada y luego **Ingresar resultados** en el aviso.
+2. Escriba los 13 valores pasando con **Enter** (**Mayús + Enter** vuelve al anterior). En el último, Enter lleva a **Guardar** sin guardar todavía.
+3. Antes de guardar, pulse otro módulo de la barra: pregunta **¿Salir sin guardar?**. Con **Seguir editando** no se pierde nada; después de guardar ya no pregunta.
+
 ### Resultado anterior y tendencia (laboratorio)
 
 1. Cree y cobre dos órdenes del mismo examen de laboratorio para el mismo paciente. Como técnico de laboratorio, ingrese y **valide** la primera (por ejemplo, glucosa 150).

@@ -1,8 +1,9 @@
+import { Aviso } from '@/components/ui/aviso'
+import { EstadoCarga } from '@/components/ui/estado-carga'
 import { campoBase } from '@/components/ui/input'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { BadgeEstudio } from '@/components/ui/badge-estado'
-import { EstadoCarga } from '@/components/ui/estado-carga'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { mensajeDeError } from '@/lib/errores'
@@ -179,25 +180,29 @@ export function HistorialPaciente({
       </div>
       <TendenciaLab pacienteId={pacienteId} />
       {rangoInvalido && (
-        <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
-          La fecha inicial no puede ser posterior a la final.
-        </p>
+        <Aviso tipo="error">La fecha inicial no puede ser posterior a la final.</Aviso>
       )}
-      {aviso && (
-        <p
-          role="status"
-          className="rounded-md bg-estado-completado p-2 text-sm text-estado-completado-fg"
-        >
-          {aviso}
-        </p>
-      )}
+      {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
       {error && (
-        <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
+        <Aviso
+          tipo="error"
+          accion={
+            ordenes === null && (
+              <button
+                type="button"
+                className={buttonVariants({ variant: 'contorno', size: 'sm' })}
+                onClick={() => setVersion((v) => v + 1)}
+              >
+                Reintentar
+              </button>
+            )
+          }
+        >
           {error}
-        </p>
+        </Aviso>
       )}
       {!rangoInvalido && ordenes === null && !error && (
-        <EstadoCarga filas={3} etiqueta="Cargando historial…" />
+        <EstadoCarga forma="ficha" filas={3} etiqueta="Cargando historial…" />
       )}
       {!rangoInvalido && ordenes?.length === 0 && (
         <p className="text-sm text-muted-foreground">
@@ -221,7 +226,7 @@ export function HistorialPaciente({
               </p>
               <ul className="space-y-2">
                 {o.estudios.map((e) => (
-                  <li key={e.id} className="rounded-md border bg-card p-2">
+                  <li key={e.id} className="rounded-lg border bg-card p-3">
                     <p>
                       <span className="font-medium">{e.servicio}</span>{' '}
                       <span className="text-muted-foreground">({e.area})</span> ·{' '}

@@ -189,6 +189,7 @@ describe('InformeImagenPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar y firmar corrección' }))
     await waitFor(() => expect(api.firmarCorreccionInforme).toHaveBeenCalledWith(1))
     fireEvent.click(screen.getByRole('button', { name: 'Descartar corrección' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar corrección' }))
     await waitFor(() => expect(api.descartarCorreccionInforme).toHaveBeenCalledWith(1))
   })
 

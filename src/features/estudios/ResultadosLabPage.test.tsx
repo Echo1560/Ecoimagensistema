@@ -196,7 +196,7 @@ describe('ResultadosLabPage', () => {
     it('vuelve a Recepción, no a la bandeja', async () => {
       api.obtenerResultados.mockResolvedValue(completado())
       montar('recepcion')
-      expect(await screen.findByRole('link', { name: '← Volver a Recepción' })).toHaveAttribute(
+      expect(await screen.findByRole('link', { name: 'Volver a Recepción' })).toHaveAttribute(
         'href',
         '/recepcion',
       )
@@ -261,5 +261,64 @@ describe('ResultadosLabPage', () => {
       expect(screen.queryByRole('region', { name: 'Versiones del informe' })).toBeNull()
       expect(screen.queryByText('Versiones del informe')).toBeNull()
     })
+  })
+
+  describe('teclado', () => {
+    const enter = (el: Element, o = {}) => fireEvent.keyDown(el, { key: 'Enter', ...o })
+    const tres = () =>
+      datos({ parametros: [param('P1', null), param('P2', '4'), param('P3', null)] as never })
+
+    it('Enter avanza, Mayús+Enter retrocede y en el último va a Guardar, sin guardar', async () => {
+      api.obtenerResultados.mockResolvedValue(tres())
+      montar()
+      const a = await screen.findByLabelText(/^P1/)
+      const b = screen.getByLabelText(/^P2/)
+      const c = screen.getByLabelText(/^P3/)
+      a.focus()
+      fireEvent.change(a, { target: { value: '5' } })
+      enter(a)
+      expect(b).toHaveFocus()
+      enter(b)
+      expect(c).toHaveFocus()
+      enter(c, { shiftKey: true })
+      expect(b).toHaveFocus()
+      enter(b)
+      enter(c)
+      const guardar = screen.getByRole('button', { name: 'Guardar' })
+      expect(guardar).toHaveFocus()
+      // Tecla mantenida: el Enter repetido no debe pulsar el botón.
+      expect(enter(guardar, { repeat: true })).toBe(false)
+      expect(api.guardarResultados).not.toHaveBeenCalled()
+      expect(estados.cambiarEstado).not.toHaveBeenCalled()
+      expect(estados.validarEstudio).not.toHaveBeenCalled()
+    })
+
+    it('sin cambios, Enter en el último se queda en el campo', async () => {
+      api.obtenerResultados.mockResolvedValue(tres())
+      montar()
+      const c = await screen.findByLabelText(/^P3/)
+      c.focus()
+      enter(c)
+      expect(c).toHaveFocus()
+    })
+
+    it('cuenta los obligatorios llenos', async () => {
+      api.obtenerResultados.mockResolvedValue(tres())
+      montar()
+      fireEvent.change(await screen.findByLabelText(/^P1/), { target: { value: '5' } })
+      expect(screen.getByText('2 de 3 obligatorios')).toBeInTheDocument()
+    })
+  })
+
+  it('descartar la corrección pide confirmación', async () => {
+    api.obtenerResultados.mockResolvedValue(
+      datos({ estado: 'COMPLETADO', version: 2, version_vigente: 1, version_borrador: 2 }),
+    )
+    api.descartarCorreccion.mockResolvedValue(undefined)
+    montar()
+    fireEvent.click(await screen.findByRole('button', { name: 'Descartar corrección' }))
+    expect(api.descartarCorreccion).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar corrección' }))
+    await waitFor(() => expect(api.descartarCorreccion).toHaveBeenCalledWith(1))
   })
 })
