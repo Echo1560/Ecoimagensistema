@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { EstadoCarga } from '@/components/ui/estado-carga'
 import { MenuAcciones } from '@/components/ui/menu-acciones'
 import { Tabla } from '@/components/ui/tabla'
+import { coincide } from '@/lib/busqueda'
 import { mensajeDeError } from '@/lib/errores'
 import { contar } from '@/lib/utils'
 import { useAuth } from '@/features/auth/auth-context'
@@ -67,11 +68,8 @@ export function InventarioPage() {
   }, [version])
 
   const visibles = useMemo(() => {
-    const t = busqueda.trim().toLowerCase()
     return stock.filter(
-      (i) =>
-        (!soloBajoMinimo || i.bajo_minimo) &&
-        (t === '' || i.nombre.toLowerCase().includes(t) || i.codigo.toLowerCase().includes(t)),
+      (i) => (!soloBajoMinimo || i.bajo_minimo) && coincide(busqueda, i.nombre, i.codigo),
     )
   }, [stock, busqueda, soloBajoMinimo])
 

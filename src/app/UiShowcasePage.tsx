@@ -39,6 +39,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabla } from '@/components/ui/tabla'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { coincide } from '@/lib/busqueda'
 import { formatearFecha, formatearFechaHora, formatearFechaLarga } from '@/lib/fechas'
 import { useFormularioDialogo } from '@/lib/formulario'
 import { notificarConDeshacer } from '@/lib/notificaciones'
@@ -93,7 +94,7 @@ export function UiShowcasePage() {
   const [archivos, setArchivos] = useState<File[]>([])
   const formulario = useFormularioDialogo(FORMULARIO)
   const [confirmar, setConfirmar] = useState(false)
-  const servicios = SERVICIOS.filter((x) => x.nombre.toLowerCase().includes(busqueda.toLowerCase()))
+  const servicios = SERVICIOS.filter((x) => coincide(busqueda, x.nombre))
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">

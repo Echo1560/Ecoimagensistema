@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { EstadoCarga } from '@/components/ui/estado-carga'
 import { recuperarFoco } from '@/components/ui/foco'
 import { Tabla } from '@/components/ui/tabla'
+import { coincide } from '@/lib/busqueda'
 import { mensajeDeError } from '@/lib/errores'
 import { contar } from '@/lib/utils'
 import { cargarAlertas, type Alertas } from './alertas'
@@ -58,18 +59,16 @@ export function AlertasPage() {
     setOcupado(null)
   }
 
-  const q = busqueda.trim().toLowerCase()
-  const coincide = (...textos: (string | null)[]) =>
-    !q || textos.some((t) => t?.toLowerCase().includes(q))
-  const lotes = alertas?.lotes.filter((l) => coincide(l.insumo_nombre, l.numero_lote)) ?? []
+  const lotes =
+    alertas?.lotes.filter((l) => coincide(busqueda, l.insumo_nombre, l.numero_lote)) ?? []
   const faltantes =
     alertas?.faltantes.filter((f) =>
-      coincide(f.insumo_nombre, f.orden_codigo, f.servicio_nombre),
+      coincide(busqueda, f.insumo_nombre, f.orden_codigo, f.servicio_nombre),
     ) ?? []
-  const reposicion = alertas?.reposicion.filter((r) => coincide(r.nombre, r.codigo)) ?? []
+  const reposicion = alertas?.reposicion.filter((r) => coincide(busqueda, r.nombre, r.codigo)) ?? []
 
   const sinAlertas = (texto: string) =>
-    q ? (
+    busqueda.trim() ? (
       <EmptyState titulo="Nada coincide con la búsqueda" className="py-6" />
     ) : (
       <EmptyState icono={<CircleCheck aria-hidden />} titulo={texto} className="py-6" />

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useDevolverFoco } from '@/components/ui/foco'
 import { Input } from '@/components/ui/input'
 import { MOV_DIALOGO, VELO } from '@/components/ui/movimiento'
+import { normalizar } from '@/lib/busqueda'
 import { cn } from '@/lib/utils'
 import { mensajeDeError } from '@/lib/errores'
 import { buscarPacientes, type Paciente } from '@/features/pacientes/api'
@@ -31,11 +32,6 @@ function rutaDePaciente(rol: Rol, p: Paciente): Destino {
   return rol === 'tecnico'
     ? { to: `/pacientes/${p.id}/historial` }
     : { to: '/recepcion', state: { paciente: p } }
-}
-
-/** Sin tildes ni mayúsculas. */
-function normalizar(s: string): string {
-  return s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
 }
 
 /** Coincide desde el comienzo de cualquier palabra: «cen» encuentra «Datos del centro». */

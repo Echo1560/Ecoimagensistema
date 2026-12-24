@@ -78,6 +78,21 @@ describe('UsuariosPage', () => {
     )
   })
 
+  it('la búsqueda ignora tildes y mayúsculas en ambos sentidos', async () => {
+    api.listarUsuarios.mockResolvedValue([
+      perfil('u2', 'Rosa Recepción'),
+      perfil('u4', 'José Pérez'),
+      perfil('u5', 'Jose Mora'),
+    ])
+    await montar()
+    for (const texto of ['Jose', 'JOSÉ']) {
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: texto } })
+      expect(screen.getByText('José Pérez')).toBeInTheDocument()
+      expect(screen.getByText('Jose Mora')).toBeInTheDocument()
+      expect(screen.queryByText('Rosa Recepción')).not.toBeInTheDocument()
+    }
+  })
+
   it('crea un técnico con su área', async () => {
     await montar()
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo usuario' }))

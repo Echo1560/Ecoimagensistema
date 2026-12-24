@@ -16,6 +16,7 @@ import { Tabla } from '@/components/ui/tabla'
 import { Textarea } from '@/components/ui/textarea'
 import { listarServicios, type Servicio } from '@/features/catalogo/api'
 import { useAlternarActivo } from '@/lib/alternarActivo'
+import { coincide } from '@/lib/busqueda'
 import { mensajeDeError } from '@/lib/errores'
 import { useFormularioDialogo } from '@/lib/formulario'
 import { contar } from '@/lib/utils'
@@ -104,12 +105,9 @@ export function PlantillasInformePage() {
   }, [version])
 
   const visibles = useMemo(() => {
-    const q = busqueda.trim().toLowerCase()
     return (plantillas ?? [])
       .filter(
-        (p) =>
-          (!filtroArea || p.area === filtroArea) &&
-          (!q || p.nombre.toLowerCase().includes(q) || p.titulo.toLowerCase().includes(q)),
+        (p) => (!filtroArea || p.area === filtroArea) && coincide(busqueda, p.nombre, p.titulo),
       )
       .sort((a, b) => ordenArea(a.area) - ordenArea(b.area))
   }, [plantillas, busqueda, filtroArea])

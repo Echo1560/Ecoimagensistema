@@ -1,4 +1,5 @@
 import type { EstadoEstudio } from '@/components/ui/badge-estado'
+import { normalizar } from '@/lib/busqueda'
 import type { TurnoDia } from './api'
 
 export const AREAS_TURNO = [
@@ -38,10 +39,6 @@ export interface FiltrosTurno {
   area: string
   estado: string
   texto: string
-}
-
-function normalizar(s: string): string {
-  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 }
 
 /** Un ausente solo cuenta como ausente: así el filtro muestra lo mismo que dice su contador. */
