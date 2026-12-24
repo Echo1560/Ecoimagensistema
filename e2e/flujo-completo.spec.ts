@@ -139,7 +139,7 @@ test('paciente → orden → cobro mixto → turno → resultado → validación
   await expect(pyg.getByRole('row', { name: /^Cobros/ })).toContainText('$31,00')
 })
 
-test('dueño: ve el negocio y la clínica, sin Usuarios ni Auditoría', async ({ page }) => {
+test('dueño: ve el negocio, la clínica y Usuarios, sin Auditoría', async ({ page }) => {
   await entrar(page, 'dueno@ejemplo.test')
   await expect(page.getByRole('heading', { name: 'Ingresos por área' })).toBeVisible()
   // Con todos los grupos y el menú de usuario abiertos: cerrados, la prueba pasaría siempre.
@@ -155,10 +155,11 @@ test('dueño: ve el negocio y la clínica, sin Usuarios ni Auditoría', async ({
   ]) {
     expect(modulos).toContain(nombre)
   }
-  expect(modulos).not.toContain('Usuarios')
+  expect(modulos).toContain('Usuarios')
   expect(modulos).not.toContain('Auditoría')
   await page.goto('/usuarios')
-  await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Usuarios', level: 1 })).toBeVisible()
+  await expect(page.getByText('Solo el Administrador').first()).toBeVisible()
   await page.goto('/auditoria')
   await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible()
 })

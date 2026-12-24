@@ -1,6 +1,8 @@
-// Lógica de la Edge Function `admin-usuarios` (M0-07): crear, editar y (des)activar
-// usuarios. Usa la service role, que solo existe en la función (nunca en el
-// frontend). Solo un admin activo puede invocarla. Los errores siguen la
+// Lógica de la Edge Function `admin-usuarios` (M0-07, TITA-285): crear, editar
+// (también correo y contraseña) y (des)activar usuarios. Eliminar es la RPC
+// `eliminar_usuario`. Usa la service role, que solo existe en la función (nunca en
+// el frontend). Solo un admin o el dueño activos pueden invocarla; el dueño no
+// toca cuentas admin (la base lo vuelve a exigir en `perfil_usuario`). Los errores siguen la
 // convención de docs/contratos.md: { message: <español>, hint: <CODIGO> }.
 //
 // Sin imports de Deno ni npm: `index.ts` inyecta el cliente y las variables de
@@ -9,7 +11,7 @@
 /** Resultado de Supabase: solo lo que esta función usa. */
 interface Resultado<T = unknown> {
   data: T
-  error: { code?: string; message?: string } | null
+  error: { code?: string; message?: string; hint?: string } | null
 }
 
 interface Consulta extends PromiseLike<Resultado> {
@@ -32,9 +34,14 @@ export interface ClienteAdmin {
         email_confirm: boolean
       }): PromiseLike<Resultado<{ user: { id: string } | null }>>
       deleteUser(id: string): PromiseLike<Resultado>
-      updateUserById(id: string, datos: { ban_duration: string }): PromiseLike<Resultado>
+      updateUserById(
+        id: string,
+        datos:
+          { ban_duration: string } | { email?: string; password?: string; email_confirm?: boolean },
+      ): PromiseLike<Resultado>
     }
   }
+  rpc(funcion: string, argumentos: Record<string, unknown>): PromiseLike<Resultado>
 }
 
 export interface Entorno {
@@ -120,6 +127,61 @@ export function validarPerfil(c: Record<string, unknown>): DatosPerfil {
   return { nombre, rol, area, registro_profesional: registro }
 }
 
+function validarCorreo(correo: string): void {
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) {
+    throw new ErrorNegocio('Ingrese un correo válido.', 'DATO_INVALIDO', 400)
+  }
+}
+
+function validarClave(clave: string): void {
+  if (clave.length < 8) {
+    throw new ErrorNegocio('La contraseña debe tener al menos 8 caracteres.', 'DATO_INVALIDO', 400)
+  }
+}
+
+/** Rechazo de las protecciones de la base: su mensaje ya está en español. */
+function rechazoDeLaBase(error: Resultado['error']): void {
+  if (error?.hint === 'PERMISO_DENEGADO') {
+    throw new ErrorNegocio(error.message ?? 'No tiene permisos.', 'PERMISO_DENEGADO', 403)
+  }
+}
+
+/**
+ * Perfil actual de la cuenta sobre la que se actúa. Se comprueba ANTES de tocar
+ * Auth: el dueño no puede cambiar nada de una cuenta admin.
+ */
+async function perfilObjetivo(
+  admin: ClienteAdmin,
+  id: string,
+  rolLlamante: unknown,
+): Promise<DatosPerfil> {
+  const { data, error } = await admin
+    .from('perfil_usuario')
+    .select('nombre, rol, area, registro_profesional')
+    .eq('id', id)
+    .maybeSingle()
+  if (error) throw new Error('No se pudo leer el perfil.')
+  if (!data) throw new ErrorNegocio('No se encontró el usuario.', 'NO_ENCONTRADO', 404)
+  if (rolLlamante === 'dueno' && data.rol === 'admin') {
+    throw new ErrorNegocio(
+      'Solo un Administrador puede crear o modificar cuentas de Administrador.',
+      'PERMISO_DENEGADO',
+      403,
+    )
+  }
+  return data as DatosPerfil
+}
+
+function exigirPuedeAsignar(rolLlamante: unknown, rol: string): void {
+  if (rolLlamante === 'dueno' && rol === 'admin') {
+    throw new ErrorNegocio(
+      'Solo un Administrador puede crear o modificar cuentas de Administrador.',
+      'PERMISO_DENEGADO',
+      403,
+    )
+  }
+}
+
 /**
  * Devuelve `perfil_usuario.activo` a `valor`. Nunca lanza: informa si la fila se
  * actualizó y, si no, solo el código del error (sin mensaje, que puede traer datos).
@@ -157,7 +219,7 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
     const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
     const admin = entorno.crearCliente(url, service)
 
-    // 1) Identificar al llamante con su JWT y exigir admin activo.
+    // 1) Identificar al llamante con su JWT y exigir admin o dueño activo.
     const { data: sesion, error: errorSesion } = await admin.auth.getUser(token)
     if (errorSesion || !sesion.user) {
       throw new ErrorNegocio('Su sesión expiró. Vuelva a iniciar sesión.', 'SESION_EXPIRADA', 401)
@@ -172,7 +234,7 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
       .select('rol, activo')
       .eq('id', yo)
       .maybeSingle()
-    if (!perfilYo || !perfilYo.activo || perfilYo.rol !== 'admin') {
+    if (!perfilYo || !perfilYo.activo || !['admin', 'dueno'].includes(String(perfilYo.rol))) {
       throw new ErrorNegocio(
         'No tiene permisos para realizar esta operación.',
         'PERMISO_DENEGADO',
@@ -186,17 +248,10 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
     if (accion === 'crear') {
       const correo = texto(cuerpo.correo).toLowerCase()
       const clave = typeof cuerpo.clave === 'string' ? cuerpo.clave : ''
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) {
-        throw new ErrorNegocio('Ingrese un correo válido.', 'DATO_INVALIDO', 400)
-      }
-      if (clave.length < 8) {
-        throw new ErrorNegocio(
-          'La contraseña debe tener al menos 8 caracteres.',
-          'DATO_INVALIDO',
-          400,
-        )
-      }
+      validarCorreo(correo)
+      validarClave(clave)
       const datos = validarPerfil(cuerpo)
+      exigirPuedeAsignar(perfilYo.rol, datos.rol)
       const { data: creado, error: errorCrear } = await admin.auth.admin.createUser({
         email: correo,
         password: clave,
@@ -243,15 +298,25 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
 
     if (accion === 'editar') {
       const datos = validarPerfil(cuerpo)
-      if (id === yo && datos.rol !== 'admin') {
+      // Correo y contraseña son opcionales: vacío = no cambiar.
+      const correo = texto(cuerpo.correo).toLowerCase()
+      const clave = typeof cuerpo.clave === 'string' ? cuerpo.clave : ''
+      if (correo) validarCorreo(correo)
+      if (clave) validarClave(clave)
+
+      const anterior = await perfilObjetivo(admin, id, perfilYo.rol)
+      if (id === yo && datos.rol !== perfilYo.rol) {
         throw new ErrorNegocio('No puede cambiar su propio rol.', 'PERMISO_DENEGADO', 403)
       }
+      exigirPuedeAsignar(perfilYo.rol, datos.rol)
+
       const { data, error } = await escritor
         .from('perfil_usuario')
         .update(datos)
         .eq('id', id)
         .select('id')
         .maybeSingle()
+      rechazoDeLaBase(error)
       if (error)
         throw new ErrorNegocio(
           'No se pudo guardar. Verifique el área y el rol.',
@@ -259,6 +324,50 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
           400,
         )
       if (!data) throw new ErrorNegocio('No se encontró el usuario.', 'NO_ENCONTRADO', 404)
+
+      if (correo || clave) {
+        const { error: errorAuth } = await admin.auth.admin.updateUserById(id, {
+          ...(correo ? { email: correo, email_confirm: true } : {}),
+          ...(clave ? { password: clave } : {}),
+        })
+        if (errorAuth) {
+          // Compensación: no dejar el perfil guardado a medias.
+          const { error: errorReversion } = await escritor
+            .from('perfil_usuario')
+            .update(anterior)
+            .eq('id', id)
+            .select('id')
+            .maybeSingle()
+          console.error('admin-usuarios: falló el cambio de acceso; se revierte el perfil', {
+            usuario: id,
+            codigoAuth: errorAuth.code ?? null,
+            revertido: !errorReversion,
+          })
+          if (errorAuth.code === 'email_exists') {
+            throw new ErrorNegocio('Ya existe un usuario con ese correo.', 'DUPLICADO', 409)
+          }
+          throw new ErrorNegocio(
+            'No se pudo cambiar el correo o la contraseña. Use otros datos e intente de nuevo.',
+            'DATO_INVALIDO',
+            400,
+          )
+        }
+      }
+      // Contraseña nueva a otra persona: sus sesiones y su PIN dejan de servir.
+      if (clave && id !== yo) {
+        const { error: errorRevocar } = await admin.rpc('revocar_sesiones_usuario', { p_id: id })
+        if (errorRevocar) {
+          console.error('admin-usuarios: no se cerraron las sesiones', {
+            usuario: id,
+            codigo: errorRevocar.code ?? null,
+          })
+          throw new ErrorNegocio(
+            'La contraseña se cambió, pero no se pudieron cerrar las sesiones abiertas. Guárdela de nuevo.',
+            'DESCONOCIDO',
+            500,
+          )
+        }
+      }
       return responder({ id })
     }
 
@@ -267,12 +376,14 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
       if (id === yo && !activo) {
         throw new ErrorNegocio('No puede desactivar su propia cuenta.', 'PERMISO_DENEGADO', 403)
       }
+      await perfilObjetivo(admin, id, perfilYo.rol)
       const { data, error } = await escritor
         .from('perfil_usuario')
         .update({ activo })
         .eq('id', id)
         .select('id')
         .maybeSingle()
+      rechazoDeLaBase(error)
       if (error) throw new ErrorNegocio('No se pudo actualizar el usuario.', 'DATO_INVALIDO', 400)
       if (!data) throw new ErrorNegocio('No se encontró el usuario.', 'NO_ENCONTRADO', 404)
       // Bloquea (o libera) el inicio de sesión en Auth además del perfil.
