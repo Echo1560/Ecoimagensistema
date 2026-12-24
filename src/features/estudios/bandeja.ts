@@ -62,3 +62,21 @@ export function accionesDe(estado: string): AccionEstado[] {
       return []
   }
 }
+
+/** Pantalla en la que sigue el trabajo de un estudio ya iniciado. */
+export function pasoDe(
+  e: Pick<EstudioBandeja, 'id' | 'area' | 'estado'>,
+): { ruta: string; etiqueta: string; principal: boolean } | null {
+  const lab = e.area === 'LAB'
+  const ruta = lab ? `/laboratorio/${e.id}` : `/informe/${e.id}`
+  switch (e.estado) {
+    case 'EN_PROCESO':
+      return { ruta, etiqueta: lab ? 'Ingresar resultados' : 'Redactar informe', principal: true }
+    case 'POR_VALIDAR':
+      return { ruta, etiqueta: lab ? 'Revisar y validar' : 'Ver informe', principal: lab }
+    case 'COMPLETADO':
+      return { ruta, etiqueta: 'Ver informe', principal: false }
+    default:
+      return null
+  }
+}
