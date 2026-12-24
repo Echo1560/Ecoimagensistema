@@ -178,3 +178,120 @@ export async function listarSesiones(): Promise<SesionCaja[]> {
     cajero: s.cajero?.nombre ?? null,
   }))
 }
+
+export interface MovimientoCaja {
+  fecha: string
+  jornada: string
+  cajero: string | null
+  tipo: 'Cobro' | 'Devolución' | 'Egreso' | 'Ingreso extraordinario'
+  medio: string
+  detalle: string | null
+  /** Con signo: las devoluciones y los egresos restan. */
+  monto: Monto
+  anulado: boolean
+}
+
+export interface DatosCajaRango {
+  cuadres: Cuadre[]
+  movimientos: MovimientoCaja[]
+}
+
+/**
+ * Sesiones de caja de un rango de jornadas con su cuadre y sus movimientos
+ * (cobros, devoluciones, egresos e ingresos). Usa las mismas consultas y RLS que
+ * la pantalla: Recepción solo obtiene sus propias sesiones.
+ */
+export async function datosCajaRango(desde: string, hasta: string): Promise<DatosCajaRango> {
+  const sesiones = (await resolver(
+    clienteSupabase()
+      .from('sesion_caja')
+      .select('id, jornada, cajero:perfil_usuario(nombre)')
+      .gte('jornada', desde)
+      .lte('jornada', hasta)
+      .order('jornada')
+      .order('id')
+      .limit(1000),
+  )) as unknown as { id: number; jornada: string; cajero: { nombre: string } | null }[]
+  if (sesiones.length === 0) return { cuadres: [], movimientos: [] }
+
+  const ids = sesiones.map((s) => s.id)
+  const porId = new Map(sesiones.map((s) => [s.id, s]))
+  const db = clienteSupabase()
+  const [cuadres, pagos, devoluciones, egresos, ingresos] = await Promise.all([
+    Promise.all(ids.map((id) => cuadreCaja(id))),
+    resolver(
+      db
+        .from('pago')
+        .select('sesion_id, created_at, metodo, monto, referencia, orden_id, anulado_at')
+        .in('sesion_id', ids)
+        .order('id'),
+    ),
+    resolver(
+      db
+        .from('devolucion')
+        .select('sesion_id, created_at, metodo, monto, motivo, orden_id')
+        .in('sesion_id', ids)
+        .order('id'),
+    ),
+    resolver(
+      db
+        .from('egreso')
+        .select('sesion_id, created_at, forma_pago, monto, concepto, anulado_at')
+        .in('sesion_id', ids)
+        .order('id'),
+    ),
+    resolver(
+      db
+        .from('ingreso_extraordinario')
+        .select('sesion_id, created_at, forma_pago, monto, concepto, anulado_at')
+        .in('sesion_id', ids)
+        .order('id'),
+    ),
+  ])
+
+  const base = (sesionId: number | null) => {
+    const s = sesionId === null ? undefined : porId.get(sesionId)
+    return { jornada: s?.jornada ?? '', cajero: s?.cajero?.nombre ?? null }
+  }
+  const negativo = (monto: number) => aMonto(-monto)
+  const movimientos: MovimientoCaja[] = [
+    ...pagos.map((p) => ({
+      ...base(p.sesion_id),
+      fecha: p.created_at,
+      tipo: 'Cobro' as const,
+      medio: p.metodo,
+      detalle: `Orden ${p.orden_id}${p.referencia ? ` · ${p.referencia}` : ''}`,
+      monto: aMonto(p.monto),
+      anulado: p.anulado_at !== null,
+    })),
+    ...devoluciones.map((d) => ({
+      ...base(d.sesion_id),
+      fecha: d.created_at,
+      tipo: 'Devolución' as const,
+      medio: d.metodo,
+      detalle: `Orden ${d.orden_id} · ${d.motivo}`,
+      monto: negativo(d.monto),
+      anulado: false,
+    })),
+    ...egresos.map((g) => ({
+      ...base(g.sesion_id),
+      fecha: g.created_at,
+      tipo: 'Egreso' as const,
+      medio: g.forma_pago,
+      detalle: g.concepto,
+      monto: negativo(g.monto),
+      anulado: g.anulado_at !== null,
+    })),
+    ...ingresos.map((i) => ({
+      ...base(i.sesion_id),
+      fecha: i.created_at,
+      tipo: 'Ingreso extraordinario' as const,
+      medio: i.forma_pago,
+      detalle: i.concepto,
+      monto: aMonto(i.monto),
+      anulado: i.anulado_at !== null,
+    })),
+  ].sort((a, b) => a.fecha.localeCompare(b.fecha))
+
+  return { cuadres, movimientos }
+}

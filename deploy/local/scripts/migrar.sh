@@ -35,6 +35,9 @@ for f in /migraciones/*.sql; do
 done
 echo "[migrar] Migraciones aplicadas ahora: $aplicadas."
 
+echo "[migrar] Marcando la instalación como local (aviso de respaldos)..."
+pg -c "insert into app.instalacion_respaldo (id, local) values (true, true) on conflict (id) do update set local = true"
+
 echo "[migrar] Guardando secretos en Vault..."
 LIMPIEZA_ADJUNTOS_URL="http://proxy:8000/functions/v1/limpiar-adjuntos" \
   bash /scripts-repo/sql-vault-limpieza.sh | pg
@@ -61,5 +64,6 @@ SQL
 if [ "${ECO_CARGAR_DEMO:-0}" = "1" ] && [ -z "$(pg -At -c 'select 1 from public.perfil_usuario limit 1')" ]; then
   echo "[migrar] ATENCIÓN: cargando datos de demostración (usuarios con clave pública Demo2026!)."
   pg -f /seed/seed.sql
+  pg -f /seed/demo/parametros-lab.sql
 fi
 echo "[migrar] Listo."

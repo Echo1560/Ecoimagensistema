@@ -94,6 +94,9 @@ async function elegirServicio(id: string) {
 }
 
 function formAgregar() {
+  if (!screen.queryByRole('form')) {
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar insumo' }))
+  }
   return within(screen.getByRole('form', { name: 'Agregar insumo a la receta' }))
 }
 
@@ -130,7 +133,7 @@ describe('RecetaPage', () => {
     fireEvent.change(formAgregar().getByLabelText('Insumo'), { target: { value: '1' } })
     fireEvent.change(formAgregar().getByLabelText('Cantidad'), { target: { value: valor } })
     fireEvent.click(screen.getByRole('button', { name: 'Agregar a la receta' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/mayor que cero/)
+    expect(formAgregar().getByLabelText('Cantidad')).toHaveAccessibleDescription(/mayor que cero/)
     expect(api.agregarLinea).not.toHaveBeenCalled()
   })
 
@@ -167,9 +170,10 @@ describe('RecetaPage', () => {
   it('habilita Guardar solo si la cantidad cambió', async () => {
     await montar()
     await elegirServicio('1')
-    const guardar = screen.getByRole('button', { name: 'Guardar cantidad de Gel' })
+    fireEvent.click(screen.getByRole('button', { name: 'Editar cantidad de Gel' }))
+    const guardar = screen.getByRole('button', { name: 'Guardar' })
     expect(guardar).toBeDisabled()
-    fireEvent.change(screen.getByLabelText('Cantidad de Gel'), { target: { value: '3' } })
+    fireEvent.change(screen.getByLabelText('Cantidad'), { target: { value: '3' } })
     expect(guardar).toBeEnabled()
     fireEvent.click(guardar)
     await waitFor(() =>
@@ -183,18 +187,18 @@ describe('RecetaPage', () => {
       linea({ id: 21, servicio_id: 2, insumo_id: 1, cantidad: 2, activo: false }),
     ])
     await montar()
-    const bloque = within(
-      screen.getByRole('heading', { name: 'Servicios que usan un insumo' }).parentElement!,
-    )
+    const bloque = within(screen.getByRole('region', { name: 'Servicios que usan un insumo' }))
     fireEvent.change(bloque.getByLabelText('Insumo'), { target: { value: '1' } })
     expect(await screen.findByText(/RX-PAN · RX panorámica/)).toBeInTheDocument()
-    expect(screen.getByText(/RX-TOR · Rx de tórax.*\(inactivo\)/)).toBeInTheDocument()
+    const inactivo = bloque.getByText(/RX-TOR · Rx de tórax/).closest('tr')!
+    expect(within(inactivo).getByText('Inactivo')).toBeInTheDocument()
   })
 
   it('para Recepción/Técnico no ofrece edición', async () => {
     await montar('tecnico')
     await elegirServicio('1')
-    expect(screen.queryByRole('form', { name: 'Agregar insumo a la receta' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Agregar insumo' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Editar / })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Desactivar / })).toBeNull()
   })
 })
