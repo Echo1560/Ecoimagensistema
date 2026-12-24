@@ -55,7 +55,7 @@ export function Aviso({
       )}
       {...props}
     >
-      <Icono className="size-5 shrink-0 self-start" aria-hidden />
+      <Icono className={cn('size-5 shrink-0', titulo && 'self-start')} aria-hidden />
       <div className="min-w-0 flex-1 basis-48">
         <span className="sr-only">{prefijo}: </span>
         {titulo && <p className="font-semibold">{titulo}</p>}

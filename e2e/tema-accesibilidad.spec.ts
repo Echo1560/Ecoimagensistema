@@ -81,9 +81,16 @@ async function entrarAdmin(page: Page) {
 
 // La app usa HashRouter: la ruta va después de `#`. `page.goto('/catalogo')` abriría Inicio.
 async function abrir(page: Page, ruta: string, titulo: string) {
-  if (ruta !== '/') await page.goto(`/#${ruta}`)
-  await expect(page.getByRole('heading', { name: titulo, exact: true, level: 1 })).toBeVisible()
-  await page.waitForLoadState('networkidle')
+  // Tras el login hay una segunda navegación a Inicio que puede pisar esta (H15 de TITA-269): se
+  // comprueba el título cuando la página ya está quieta, para no revisar la pantalla equivocada.
+  await expect(async () => {
+    if (ruta !== '/') await page.goto(`/#${ruta}`)
+    await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(250)
+    await expect(page.getByRole('heading', { name: titulo, exact: true, level: 1 })).toBeVisible({
+      timeout: 3_000,
+    })
+  }).toPass({ timeout: 20_000 })
 }
 
 for (const tema of TEMAS) {
