@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { irA, modulosDelMenu } from './navegacion'
 
 // TITA-246: cambio rápido de usuario con PIN en el PC compartido de Recepción.
 // Contrato: docs/cambio-rapido-usuario.md. Usa los usuarios demo (Recepción y Laboratorio).
@@ -18,7 +19,7 @@ async function entrarConContrasena(page: Page, correo: string) {
 }
 
 async function definirPin(page: Page, pin: string) {
-  await page.getByRole('link', { name: 'Mi cuenta' }).click()
+  await irA(page, 'Mi cuenta')
   await expect(page.getByRole('heading', { name: 'Mi cuenta', level: 1 })).toBeVisible()
   await page.getByLabel(/PIN nuevo/).fill(pin)
   await page.getByLabel('Repita el PIN').fill(pin)
@@ -63,14 +64,14 @@ test('dos usuarios alternan con PIN en ≤5 s, y 5 PIN incorrectos exigen la con
   await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible()
   expect(Date.now() - inicio).toBeLessThan(5_000)
   // Entró como Recepción: ve «Turnos del día», que el técnico no ve.
-  await expect(page.getByRole('link', { name: 'Turnos del día' })).toBeVisible()
+  expect(await modulosDelMenu(page)).toContain('Turnos del día')
 
   // Y de vuelta al técnico.
   await bloquear(page)
   await elegirTarjeta(page, /Lucía Demo Laboratorista/)
   await escribirPin(page, PIN_LABORATORIO)
   await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Turnos del día' })).toHaveCount(0)
+  expect(await modulosDelMenu(page)).not.toContain('Turnos del día')
 
   // Cinco PIN incorrectos bloquean el PIN de Recepción y exigen la contraseña.
   await bloquear(page)
@@ -110,7 +111,7 @@ for (const tema of ['claro', 'noche'] as const) {
     await page.addInitScript((t) => window.localStorage.setItem('ecoimagen.tema', t), tema)
     await entrarConContrasena(page, 'recepcion@ejemplo.test')
 
-    await page.getByRole('link', { name: 'Mi cuenta' }).click()
+    await irA(page, 'Mi cuenta')
     await expect(page.getByText('PIN para cambio rápido de usuario')).toBeVisible()
     await expect(page.getByLabel(/PIN nuevo/)).toBeVisible()
     await page.waitForLoadState('networkidle')

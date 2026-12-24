@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 export interface ColumnaTabla<T> {
@@ -12,10 +12,10 @@ export interface ColumnaTabla<T> {
 
 /** Indica si la caja se desplaza a lo ancho: solo entonces debe recibir el foco. */
 function useDesborda() {
-  const caja = useRef<HTMLDivElement>(null)
+  // Ref de callback: la caja puede aparecer después, cuando una tabla vacía recibe filas.
+  const [el, caja] = useState<HTMLDivElement | null>(null)
   const [desborda, setDesborda] = useState(false)
   useEffect(() => {
-    const el = caja.current
     if (!el || typeof ResizeObserver === 'undefined') return
     const medir = () =>
       setDesborda(el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'auto')
@@ -23,7 +23,7 @@ function useDesborda() {
     observador.observe(el)
     if (el.firstElementChild) observador.observe(el.firstElementChild)
     return () => observador.disconnect()
-  }, [])
+  }, [el])
   return { caja, desborda }
 }
 

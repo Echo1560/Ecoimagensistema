@@ -45,6 +45,8 @@ function RecepcionRuta() {
     paciente?: Paciente
     pacienteId?: number
     ordenDeCita?: OrdenDeCita
+    /** Acción «Nuevo paciente» del buscador global. */
+    nuevo?: boolean
   } | null
   const [cargado, setCargado] = useState<{ clave: string; paciente: Paciente | null } | null>(null)
   const id = estado?.paciente ? undefined : estado?.pacienteId
@@ -72,6 +74,7 @@ function RecepcionRuta() {
       key={ubicacion.key}
       pacienteInicial={paciente}
       ordenDeCita={estado?.ordenDeCita}
+      altaDirecta={estado?.nuevo}
     />
   )
 }

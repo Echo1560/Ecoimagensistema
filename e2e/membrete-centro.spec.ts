@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { cerrarSesion, irA } from './navegacion'
 
 // TITA-241: Configuración → Datos del centro. Deja los datos como estaban al terminar,
 // porque `tema-accesibilidad.spec.ts` corre después sobre la misma BD.
@@ -16,7 +17,7 @@ async function entrar(page: Page, correo: string) {
 }
 
 async function abrir(page: Page) {
-  await page.getByRole('link', { name: TITULO }).click()
+  await irA(page, TITULO)
   await expect(page.getByRole('heading', { name: TITULO, level: 1 })).toBeVisible()
   await expect(page.getByLabel('Nombre comercial')).toHaveValue(/.+/)
   await page.waitForLoadState('networkidle')
@@ -82,7 +83,7 @@ test('el dueño cambia el teléfono y se guarda; recepción solo lo lee', async 
   await expect(page.getByLabel('Teléfonos (opcional)')).toHaveValue('05 000 0241')
 
   // Recepción ve los datos guardados, sin poder editarlos.
-  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+  await cerrarSesion(page)
   await entrar(page, 'recepcion@ejemplo.test')
   await abrir(page)
   await expect(page.getByLabel('Teléfonos (opcional)')).toHaveValue('05 000 0241')
@@ -90,7 +91,7 @@ test('el dueño cambia el teléfono y se guarda; recepción solo lo lee', async 
   await expect(page.getByRole('button', { name: 'Guardar' })).toHaveCount(0)
 
   // Se deja como estaba.
-  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+  await cerrarSesion(page)
   await entrar(page, 'dueno@ejemplo.test')
   await abrir(page)
   await page.getByLabel('Teléfonos (opcional)').fill(antes)

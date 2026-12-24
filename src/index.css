@@ -103,6 +103,11 @@
   --velo: rgb(0 0 0 / 0.6);
 }
 
+/* Segunda fila de la barra (Dueño y Admin): lo pegajoso y el desplazamiento la descuentan. */
+:root:has([data-segunda-fila]) {
+  --alto-barra: calc(6rem + 3px);
+}
+
 @theme inline {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);

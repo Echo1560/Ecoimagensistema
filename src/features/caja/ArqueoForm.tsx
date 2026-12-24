@@ -171,7 +171,7 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
         </div>
       </form>
 
-      <div className="space-y-3 md:sticky md:top-4 md:self-start">
+      <div className="space-y-3 md:sticky md:top-[calc(var(--alto-barra)+1rem)] md:self-start">
         <section
           aria-label="Resumen del cuadre"
           className="space-y-2 rounded border bg-surface p-4"
@@ -217,7 +217,7 @@ export function ArqueoForm({ sesionId, onCerrada }: { sesionId: number; onCerrad
           onKeyDown={(e) => {
             if (e.key === 'Escape' && !cerrando) setConfirmando(false)
           }}
-          className="fixed inset-0 z-10 flex items-center justify-center bg-foreground/40 p-4"
+          className="fixed inset-0 z-dialogo flex items-center justify-center bg-foreground/40 p-4"
         >
           <div className="w-full max-w-md space-y-3 rounded bg-surface p-4 shadow-lg">
             <h2 id="titulo-confirmar-cierre" className="text-lg font-semibold">

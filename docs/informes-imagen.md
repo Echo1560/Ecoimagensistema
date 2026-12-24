@@ -37,5 +37,5 @@ Todo es PostgreSQL y la app: no hay ningún servicio externo. Funciona igual en 
 
 ## Decisiones
 
-- Las plantillas parten de textos genéricos (el dueño no envió informes de muestra) y se ajustan desde **Gestión → Plantillas de informe**.
+- Las plantillas parten de textos genéricos (el dueño no envió informes de muestra) y se ajustan desde **Configuración → Plantillas de informe**.
 - Un «campo rellenable» es un texto con `___` dentro de la sección; el técnico lo reemplaza al escribir.

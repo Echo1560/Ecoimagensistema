@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { modulosDelMenu } from './navegacion'
 
 // TITA-242: médicos solicitantes como catálogo. Recepción crea un médico desde la orden
 // (autocompletar + «+ Agregar»), el administrador lo ve y fusiona, y el reporte por médico
@@ -44,8 +45,10 @@ for (const tema of ['claro', 'noche'] as const) {
 
 test('recepción no ve Médicos ni el reporte y las rutas están prohibidas', async ({ page }) => {
   await entrar(page, 'recepcion@ejemplo.test')
-  await expect(page.getByRole('link', { name: 'Reporte por médico' })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Médicos', exact: true })).toHaveCount(0)
+  const modulos = await modulosDelMenu(page)
+  expect(modulos).toContain('Recepción')
+  expect(modulos).not.toContain('Reporte por médico')
+  expect(modulos).not.toContain('Médicos')
   await page.goto('/#/reporte-medicos')
   await expect(page.getByRole('heading', { name: 'Reporte por médico' })).toHaveCount(0)
 })

@@ -119,6 +119,49 @@ describe('Tabla', () => {
     expect(screen.getByText('Sin servicios')).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
+
+  it('si monta vacía y luego llegan filas que desbordan, se puede desplazar con teclado', () => {
+    // jsdom no mide: se simula una caja más angosta que su contenido.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        medir: () => void
+        constructor(medir: () => void) {
+          this.medir = medir
+        }
+        observe() {
+          this.medir()
+        }
+        disconnect() {}
+      },
+    )
+    const ancho = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(900)
+    const estilo = vi
+      .spyOn(window, 'getComputedStyle')
+      .mockReturnValue({ overflowX: 'auto' } as CSSStyleDeclaration)
+    const tabla = (f: typeof filas) => (
+      <Tabla
+        titulo="Servicios"
+        columnas={columnas}
+        filas={f}
+        claveFila={(x) => x.id}
+        vacio={<p>Sin servicios</p>}
+      />
+    )
+    try {
+      const { container, rerender } = render(tabla([]))
+      expect(screen.getByText('Sin servicios')).toBeInTheDocument()
+      rerender(tabla(filas))
+      const caja = container.firstElementChild
+      expect(caja).toHaveAttribute('role', 'region')
+      expect(caja).toHaveAttribute('tabindex', '0')
+      expect(caja).toHaveAttribute('aria-label', 'Servicios')
+    } finally {
+      ancho.mockRestore()
+      estilo.mockRestore()
+      vi.unstubAllGlobals()
+    }
+  })
 })
 
 describe('Campo', () => {

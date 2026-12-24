@@ -260,7 +260,7 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
           onKeyDown={(e) => {
             if (e.key === 'Escape' && !enviando) setReabriendo(null)
           }}
-          className="fixed inset-0 z-10 flex items-center justify-center bg-foreground/40 p-4"
+          className="fixed inset-0 z-dialogo flex items-center justify-center bg-foreground/40 p-4"
         >
           <form
             onSubmit={(ev) => void reabrir(ev)}

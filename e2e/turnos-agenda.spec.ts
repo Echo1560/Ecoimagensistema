@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { irA } from './navegacion'
 
 // No cobra: la caja de cada usuario la cierran otros recorridos y flujo-completo comprueba el total de Cobros.
 // TITA-254: agendar → llegó → orden → turno, y accesibilidad AA de la agenda.
@@ -28,7 +29,7 @@ for (const tema of ['claro', 'noche'] as const) {
 
     // 1. El administrador deja horario para todos los días de Ecografía.
     await entrar(page, 'admin@ejemplo.test')
-    await page.getByRole('link', { name: 'Agenda de citas' }).click()
+    await irA(page, 'Agenda de citas')
     await expect(page.getByRole('heading', { name: 'Agenda de citas', level: 1 })).toBeVisible()
     await page.getByText('Horario y bloqueos').click()
     for (const dia of ['1', '2', '3', '4', '5', '6', '7']) {
@@ -45,7 +46,7 @@ for (const tema of ['claro', 'noche'] as const) {
 
     // 2. Se agenda con registro rápido en un cupo de la noche.
     // Con el mismo usuario: la caja de Recepción la usa el flujo completo y no se comparte.
-    await page.getByRole('link', { name: 'Agenda de citas' }).click()
+    await irA(page, 'Agenda de citas')
     await page.getByRole('button', { name: 'Hoy' }).click()
     await page
       .getByRole('button', { name: new RegExp(`(Agendar|Forzar cita) a las ${CUPO[tema]}`) })
@@ -86,7 +87,7 @@ for (const tema of ['claro', 'noche'] as const) {
 
 test('el técnico ve la agenda de su área pero no puede gestionarla', async ({ page }) => {
   await entrar(page, 'ecografia@ejemplo.test')
-  await page.getByRole('link', { name: 'Agenda de citas' }).click()
+  await irA(page, 'Agenda de citas')
   await expect(page.getByRole('heading', { name: 'Agenda de citas', level: 1 })).toBeVisible()
   await expect(page.getByRole('button', { name: /Agendar|Forzar cita/ })).toHaveCount(0)
   await expect(page.getByText('Horario y bloqueos')).toHaveCount(0)

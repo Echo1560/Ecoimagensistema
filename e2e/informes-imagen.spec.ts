@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { cerrarSesion, irA, modulosDelMenu } from './navegacion'
 
 // TITA-253: informe de Ecografía con plantilla dentro del sistema:
 // redactar → enviar a validar → firmar → corregir (queda la versión anterior) → imprimir en Recepción.
@@ -14,11 +15,6 @@ async function entrar(page: Page, correo: string) {
   await page.getByLabel('Contraseña').fill(CLAVE)
   await page.getByRole('button', { name: 'Ingresar' }).click()
   await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible()
-}
-
-async function salir(page: Page) {
-  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
-  await expect(page.getByRole('button', { name: 'Ingresar' })).toBeVisible()
 }
 
 async function sinViolaciones(page: Page) {
@@ -35,7 +31,7 @@ test('Eco: redactar con plantilla → firmar → corregir → Recepción imprime
   // 1. Caja, paciente y orden de ecografía pagada por transferencia. Se hace con el administrador:
   // el recorrido completo ya cerró la caja de hoy de Recepción y solo el administrador puede reabrirla.
   await entrar(page, 'admin@ejemplo.test')
-  await page.getByRole('link', { name: 'Caja' }).click()
+  await irA(page, 'Caja')
   // Si la caja del administrador ya estaba abierta, solo se abre (y luego se cierra) si estaba cerrada.
   const fondo = page.getByLabel('Fondo inicial (USD)')
   const cuadre = page.getByRole('heading', { name: 'Cuadre' })
@@ -46,7 +42,7 @@ test('Eco: redactar con plantilla → firmar → corregir → Recepción imprime
     await page.getByRole('button', { name: 'Abrir caja' }).last().click()
     await expect(cuadre).toBeVisible()
   }
-  await page.getByRole('link', { name: 'Recepción' }).click()
+  await irA(page, 'Recepción')
   await page.locator('#busqueda-paciente').fill(CEDULA)
   await page.keyboard.press('Enter')
   await page.getByRole('button', { name: `Crear paciente con ${CEDULA}` }).click()
@@ -69,11 +65,11 @@ test('Eco: redactar con plantilla → firmar → corregir → Recepción imprime
   const orden = (await cobrada.innerText()).match(/ORD-\d+/)?.[0]
   expect(orden).toBeTruthy()
   await cobrada.getByRole('button', { name: 'Terminar' }).click()
-  await salir(page)
+  await cerrarSesion(page)
 
   // 2. Técnico de Eco: inicia, elige la plantilla y guarda el borrador
   await entrar(page, 'ecografia@ejemplo.test')
-  await page.getByRole('link', { name: 'Estudios' }).click()
+  await irA(page, 'Estudios')
   const tarjeta = page.getByRole('listitem').filter({ hasText: orden! })
   await tarjeta.getByRole('button', { name: 'Iniciar' }).click()
   await tarjeta.getByRole('link', { name: /Informe del estudio/ }).click()
@@ -119,7 +115,7 @@ test('Eco: redactar con plantilla → firmar → corregir → Recepción imprime
   await expect(
     page.getByText('Estudio ecográfico abdominal sin alteraciones.').first(),
   ).toBeVisible()
-  await salir(page)
+  await cerrarSesion(page)
 
   // 5. Recepción lee el informe firmado y lo imprime con el membrete y la leyenda
   await entrar(page, 'recepcion@ejemplo.test')
@@ -139,9 +135,9 @@ test('Eco: redactar con plantilla → firmar → corregir → Recepción imprime
 
   // 6. Se deja la caja como estaba
   if (abriCaja) {
-    await salir(page)
+    await cerrarSesion(page)
     await entrar(page, 'admin@ejemplo.test')
-    await page.getByRole('link', { name: 'Caja' }).click()
+    await irA(page, 'Caja')
     await page.getByLabel('Billete de $50').fill('1')
     await expect(page.getByText('La caja cuadra')).toBeVisible()
     await page.getByRole('button', { name: 'Cerrar caja' }).click()
@@ -159,7 +155,7 @@ for (const tema of ['claro', 'noche'] as const) {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.addInitScript((t) => window.localStorage.setItem('ecoimagen.tema', t), tema)
     await entrar(page, 'dueno@ejemplo.test')
-    await page.getByRole('link', { name: 'Plantillas de informe' }).click()
+    await irA(page, 'Plantillas de informe')
     await expect(
       page.getByRole('heading', { name: 'Plantillas de informe', level: 1 }),
     ).toBeVisible()
@@ -186,5 +182,8 @@ for (const tema of ['claro', 'noche'] as const) {
 
 test('recepción y técnico no ven las plantillas de informe en el menú', async ({ page }) => {
   await entrar(page, 'recepcion@ejemplo.test')
-  await expect(page.getByRole('link', { name: 'Plantillas de informe' })).toHaveCount(0)
+  expect(await modulosDelMenu(page)).not.toContain('Plantillas de informe')
+  await cerrarSesion(page)
+  await entrar(page, 'ecografia@ejemplo.test')
+  expect(await modulosDelMenu(page)).not.toContain('Plantillas de informe')
 })
