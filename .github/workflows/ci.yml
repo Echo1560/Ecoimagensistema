@@ -168,7 +168,8 @@ jobs:
       - name: Navegador de Playwright
         run: npx playwright install --with-deps chromium
       - name: Flujo completo (paciente a P&G)
-        run: npm run test:e2e -- --update-snapshots=missing
+        # El recorrido de todas las rutas (zz-recorrido) corre en paralelo en el job `recorrido`.
+        run: npm run test:e2e -- --update-snapshots=missing --grep-invert zz-recorrido
       # Líneas base visuales (R8): si falta alguna para Linux, se genera y se sube para commitearla.
       - name: Líneas base visuales generadas (Linux)
         if: always()
@@ -183,6 +184,43 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: playwright-test-results
+          path: test-results/
+          retention-days: 7
+
+  # TITA-278: todas las rutas y los 4 roles (axe, anchos, sin internet, teclado e impresión). Va
+  # aparte, con su propio Supabase, para no alargar el CI.
+  recorrido:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.db == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.4.0
+      - name: Iniciar Supabase local (migraciones desde cero y datos demo)
+        run: supabase start -x studio,imgproxy,logflare,vector
+      - uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Navegador de Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Recorrido de todas las rutas
+        run: npm run test:e2e -- zz-recorrido
+      - name: Informe de Playwright (solo si falla)
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: recorrido-test-results
           path: test-results/
           retention-days: 7
 
@@ -204,7 +242,7 @@ jobs:
   # Check único y estable para branch protection (pasa si los jobs omitidos no aplican).
   ci-ok:
     if: always()
-    needs: [changes, rapido, supabase, migraciones]
+    needs: [changes, rapido, supabase, recorrido, migraciones]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

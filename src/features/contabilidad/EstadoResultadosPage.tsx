@@ -101,7 +101,12 @@ export function EstadoResultadosPage() {
             <h2 id="er-pyg" className="text-lg font-semibold">
               Pérdidas y ganancias (base caja)
             </h2>
-            <div className="overflow-x-auto rounded-lg border bg-surface print:overflow-visible">
+            <div
+              role="region"
+              aria-label="Tabla de pérdidas y ganancias"
+              tabIndex={0}
+              className="overflow-x-auto rounded-lg border bg-surface print:overflow-visible"
+            >
               <table className="w-full text-left text-sm">
                 <tbody>
                   <tr className="bg-muted font-semibold">
@@ -142,7 +147,12 @@ export function EstadoResultadosPage() {
             {costo.lineas.length === 0 ? (
               <p className="text-sm text-muted-foreground">Sin consumo de insumos en el período.</p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border bg-surface print:overflow-visible">
+              <div
+                role="region"
+                aria-label="Tabla de costo de consumo"
+                tabIndex={0}
+                className="overflow-x-auto rounded-lg border bg-surface print:overflow-visible"
+              >
                 <table className="w-full text-left text-sm">
                   <thead className="border-b bg-muted">
                     <tr>

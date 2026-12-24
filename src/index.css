@@ -350,6 +350,33 @@
     --area-den-fg: #000;
     color-scheme: light;
   }
+  /* El resto de la paleta vuelve a la clara: cabeceras de tabla y etiquetas salían oscuras. */
+  .dark {
+    --primary: #1e3a8a;
+    --primary-foreground: #ffffff;
+    --secondary: #e8ecf4;
+    --secondary-foreground: #1e3a8a;
+    --muted: #eceff5;
+    --accent: #eceff5;
+    --accent-foreground: #0f1b2d;
+    --marca: #d9544d;
+    --destructive: #b42318;
+    --destructive-foreground: #ffffff;
+    --input: #8a94a6;
+    --ring: #1e3a8a;
+    --estado-pendiente: #e5e7eb;
+    --estado-pendiente-fg: #374151;
+    --estado-proceso: #dbeafe;
+    --estado-proceso-fg: #1d4ed8;
+    --estado-validar: #fef3c7;
+    --estado-validar-fg: #92400e;
+    --estado-completado: #dcfce7;
+    --estado-completado-fg: #166534;
+    --estado-anulado: #fee2e2;
+    --estado-anulado-fg: #991b1b;
+    --error: #fee2e2;
+    --error-fg: #b42318;
+  }
   [data-sonner-toaster] {
     display: none !important;
   }
