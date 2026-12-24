@@ -35,8 +35,8 @@ select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
    where p.pronamespace = 'public'::regnamespace
      and has_function_privilege('anon', p.oid, 'execute')),
-  array['abrir_enlace_resultado', 'descargar_resultado', 'estado_enlace_resultado'],
-  'anon solo ejecuta las tres funciones del enlace seguro de resultados');
+  array['abrir_enlace_resultado', 'datos_centro', 'descargar_resultado', 'estado_enlace_resultado'],
+  'anon solo ejecuta las tres funciones del enlace seguro de resultados y el membrete del centro');
 
 select is(
   (select count(*) from pg_class c

@@ -1,3 +1,4 @@
+import { formatearFecha } from '@/lib/fechas'
 import { clienteSupabase, resolver } from '@/lib/supabase'
 import type { Json, Tables } from '@/types/db'
 
@@ -86,12 +87,15 @@ export function valorATexto(v: Json | undefined): string {
   return typeof v === 'string' ? v : JSON.stringify(v)
 }
 
-/** Fecha y hora en Ecuador, `dd/mm/aaaa hh:mm:ss`. */
+const HORA_CON_SEGUNDOS = new Intl.DateTimeFormat('es-EC', {
+  timeZone: 'America/Guayaquil',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+})
+
+/** Fecha y hora en Ecuador, `dd/mm/aaaa hh:mm:ss`: en auditoría los segundos cuentan. */
 export function formatearFechaHora(iso: string): string {
-  return new Intl.DateTimeFormat('es-EC', {
-    timeZone: 'America/Guayaquil',
-    dateStyle: 'short',
-    timeStyle: 'medium',
-    hour12: false,
-  }).format(new Date(iso))
+  return `${formatearFecha(iso)} ${HORA_CON_SEGUNDOS.format(new Date(iso))}`
 }
