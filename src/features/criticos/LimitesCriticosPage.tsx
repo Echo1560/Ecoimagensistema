@@ -140,7 +140,7 @@ export function LimitesCriticosPage() {
     <section className="space-y-4">
       <CabeceraPagina
         titulo="Límites críticos de laboratorio"
-        ayuda="Un valor por debajo del límite bajo o por encima del alto se marca como crítico y, para validar el estudio, hay que registrar a quién se avisó. Los parámetros sin límites no cambian."
+        ayuda="Un valor que pasa el límite sale como crítico y, para validarlo, hay que registrar a quién se avisó."
         acciones={
           <Button
             ref={botonNuevo}

@@ -280,7 +280,7 @@ export function AuditoriaPage() {
             </SelectNativo>
           )}
         </Campo>
-        <Campo etiqueta="Desde" className="max-sm:flex-1">
+        <Campo etiqueta="Desde" className="max-sm:flex-1 max-sm:basis-[45%]">
           {(c) => (
             <Input
               {...c}
@@ -290,7 +290,7 @@ export function AuditoriaPage() {
             />
           )}
         </Campo>
-        <Campo etiqueta="Hasta" className="max-sm:flex-1">
+        <Campo etiqueta="Hasta" className="max-sm:flex-1 max-sm:basis-[45%]">
           {(c) => (
             <Input
               {...c}
@@ -373,7 +373,8 @@ export function AuditoriaPage() {
                     {
                       clave: 'detalle',
                       titulo: 'Detalle',
-                      className: 'sm:w-2/5 max-sm:block max-sm:text-left',
+                      className:
+                        'sm:w-2/5 max-sm:flex-col max-sm:items-stretch max-sm:gap-1 max-sm:text-left',
                       celda: (r) => (
                         <>
                           <Button

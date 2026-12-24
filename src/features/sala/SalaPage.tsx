@@ -116,20 +116,20 @@ export function SalaPage({ onAviso = sonarAviso }: { onAviso?: () => void }) {
           <div
             data-area={actual.area}
             className={cn(
-              'flex flex-1 flex-col items-center justify-center gap-4 rounded-lg p-6 text-center sm:p-12',
+              'flex flex-1 flex-col items-center justify-center gap-4 rounded-lg p-6 text-center',
               CLASE_AREA[actual.area],
             )}
           >
             <p
               data-testid="sala-actual"
-              className="text-[clamp(3rem,14vw,20rem)] leading-none font-extrabold tracking-wide whitespace-nowrap tabular-nums"
+              className="text-[clamp(3rem,min(14vw,22vh),20rem)] leading-none font-extrabold tracking-wide whitespace-nowrap tabular-nums"
             >
               {actual.codigo}
             </p>
-            <p className="text-[clamp(2rem,5vw,7rem)] leading-tight font-semibold">
+            <p className="text-[clamp(2rem,min(5vw,9vh),7rem)] leading-tight font-semibold">
               {nombreArea(actual.area)}
             </p>
-            <p className="text-[clamp(1.5rem,2.5vw,4rem)] leading-tight tabular-nums">
+            <p className="text-[clamp(1.5rem,min(2.5vw,5vh),4rem)] leading-tight tabular-nums">
               {horaTurno(actual.llamado_at)}
             </p>
           </div>
@@ -145,7 +145,7 @@ export function SalaPage({ onAviso = sonarAviso }: { onAviso?: () => void }) {
                 data-area={l.area}
                 className={cn('rounded-lg p-4 text-center', CLASE_AREA[l.area])}
               >
-                <p className="text-[clamp(2rem,3.5vw,5rem)] leading-tight font-bold whitespace-nowrap tabular-nums">
+                <p className="text-[clamp(2rem,min(3.5vw,6vh),5rem)] leading-tight font-bold whitespace-nowrap tabular-nums">
                   {l.codigo}
                 </p>
                 <p className="text-lg lg:text-3xl">{nombreArea(l.area)}</p>
