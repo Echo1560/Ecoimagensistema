@@ -5,6 +5,7 @@ import { Aviso } from '@/components/ui/aviso'
 import { BadgeEstado, type EstadoEstudio } from '@/components/ui/badge-estado'
 import { BarraFiltros } from '@/components/ui/barra-filtros'
 import { Button } from '@/components/ui/button'
+import { Casilla } from '@/components/ui/casilla'
 import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
 import { Campo } from '@/components/ui/campo'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -18,6 +19,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { DialogoConfirmar } from '@/components/ui/dialogo-confirmar'
+import { DialogoFormulario } from '@/components/ui/dialogo-formulario'
 import { EmptyState } from '@/components/ui/empty-state'
 import { EstadoCarga } from '@/components/ui/estado-carga'
 import { FranjaPaciente } from '@/components/ui/franja-paciente'
@@ -31,12 +33,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { SelectNativo } from '@/components/ui/select-nativo'
 import { SelectorArchivo } from '@/components/ui/selector-archivo'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabla } from '@/components/ui/tabla'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatearFecha, formatearFechaHora, formatearFechaLarga } from '@/lib/fechas'
+import { useFormularioDialogo } from '@/lib/formulario'
 import { notificarConDeshacer } from '@/lib/notificaciones'
 import { ConmutadorTema } from '@/theme/ConmutadorTema'
 import { useTema } from '@/theme/theme-context'
@@ -80,11 +84,14 @@ function Seccion({ titulo, children }: { titulo: string; children: React.ReactNo
 }
 
 /** Galería de componentes base (solo admin) para revisarlos en claro y noche. */
+const FORMULARIO = { nombre: '', area: 'lab', activo: true }
+
 export function UiShowcasePage() {
   const { tema, efectivo } = useTema()
   const [cargando, setCargando] = useState(false)
   const [busqueda, setBusqueda] = useState('')
   const [archivos, setArchivos] = useState<File[]>([])
+  const formulario = useFormularioDialogo(FORMULARIO)
   const [confirmar, setConfirmar] = useState(false)
   const servicios = SERVICIOS.filter((x) => x.nombre.toLowerCase().includes(busqueda.toLowerCase()))
 
@@ -332,6 +339,45 @@ export function UiShowcasePage() {
             confirmar="Sí, cerrar caja"
             alConfirmar={() => {}}
           />
+          <Button variant="contorno" onClick={() => formulario.abrir(FORMULARIO)}>
+            Abrir formulario
+          </Button>
+          <DialogoFormulario
+            abierto={formulario.abierto}
+            alCerrar={formulario.cerrar}
+            titulo="Nuevo servicio de ejemplo"
+            conCambios={formulario.conCambios}
+            alEnviar={formulario.cerrar}
+          >
+            <Campo etiqueta="Nombre del servicio">
+              {(c) => (
+                <Input
+                  {...c}
+                  required
+                  value={formulario.valores.nombre}
+                  onChange={(e) => formulario.cambiar({ nombre: e.target.value })}
+                />
+              )}
+            </Campo>
+            <Campo etiqueta="Área del servicio">
+              {(c) => (
+                <SelectNativo
+                  {...c}
+                  value={formulario.valores.area}
+                  onChange={(e) => formulario.cambiar({ area: e.target.value })}
+                >
+                  <option value="lab">Laboratorio</option>
+                  <option value="eco">Ecografía</option>
+                </SelectNativo>
+              )}
+            </Campo>
+            <Casilla
+              checked={formulario.valores.activo}
+              onChange={(e) => formulario.cambiar({ activo: e.target.checked })}
+            >
+              Activo
+            </Casilla>
+          </DialogoFormulario>
           <Button variant="contorno" onClick={() => toast('Aviso informativo')}>
             Mostrar aviso
           </Button>
