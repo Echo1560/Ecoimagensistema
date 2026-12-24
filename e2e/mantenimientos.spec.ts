@@ -256,6 +256,25 @@ test('«Deshacer» deja el registro como estaba', async ({ page }) => {
   }
 })
 
+test('«Deshacer» también actualiza la tabla si se salió y se volvió a entrar', async ({ page }) => {
+  await entrar(page)
+  await ir(page, '/proveedores', 'Proveedores')
+  const desactivar = page.getByRole('button', { name: /^Desactivar a / }).first()
+  const nombre = (await desactivar.getAttribute('aria-label'))!
+  await desactivar.click()
+  const activar = page.getByRole('button', {
+    name: nombre.replace('Desactivar', 'Activar'),
+    exact: true,
+  })
+  await expect(activar).toBeVisible()
+  await ir(page, '/alertas', 'Alertas de inventario')
+  await ir(page, '/proveedores', 'Proveedores')
+  await expect(activar).toBeVisible()
+  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(page.getByRole('button', { name: nombre, exact: true })).toBeVisible()
+  await expect(activar).toHaveCount(0)
+})
+
 test('si falla la red al deshacer, se avisa y la tabla muestra el estado real', async ({
   page,
 }) => {

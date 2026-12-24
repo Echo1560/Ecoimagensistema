@@ -14,6 +14,9 @@ export interface CambioActivo {
   desactivado: string
 }
 
+/** Pantallas a la vista: «Deshacer» puede pulsarse tras salir y volver a entrar. */
+const aLaVista = new Set<() => void>()
+
 /**
  * Activar y desactivar registros (docs/diseno-ui.md, «Confirmar o deshacer»): se hace al momento.
  * Falle o no, `recargar` trae el estado real. El error queda en la pantalla; si ya se salió de
@@ -29,32 +32,35 @@ export function useAlternarActivo(recargar: () => void) {
       montada.current = false
     }
   }, [])
+  useEffect(() => {
+    aLaVista.add(recargar)
+    return () => {
+      aLaVista.delete(recargar)
+    }
+  }, [recargar])
 
-  const alternar = useCallback(
-    async (c: CambioActivo) => {
-      async function aplicar(activo: boolean, deshaciendo: boolean) {
-        setError('')
-        try {
-          await c.ejecutar(activo, deshaciendo)
-          if (activo) toast.success(c.activado)
-          else notificarConDeshacer(c.desactivado, () => void aplicar(true, true))
-        } catch (e) {
-          const mensaje = deshaciendo
-            ? `No se pudo deshacer. ${mensajeDeError(e)}`
-            : mensajeDeError(e)
-          if (montada.current) setError(mensaje)
-          else toast.error(mensaje)
-        }
-        if (montada.current) recargar()
+  const alternar = useCallback(async (c: CambioActivo) => {
+    async function aplicar(activo: boolean, deshaciendo: boolean) {
+      setError('')
+      try {
+        await c.ejecutar(activo, deshaciendo)
+        if (activo) toast.success(c.activado)
+        else notificarConDeshacer(c.desactivado, () => void aplicar(true, true))
+      } catch (e) {
+        const mensaje = deshaciendo
+          ? `No se pudo deshacer. ${mensajeDeError(e)}`
+          : mensajeDeError(e)
+        if (montada.current) setError(mensaje)
+        else toast.error(mensaje)
       }
-      // El botón no se deshabilita, para no perder el foco: la referencia frena el doble clic.
-      if (enCurso.current.has(c.clave)) return
-      enCurso.current.add(c.clave)
-      await aplicar(c.activar, false)
-      enCurso.current.delete(c.clave)
-    },
-    [recargar],
-  )
+      aLaVista.forEach((leer) => leer())
+    }
+    // El botón no se deshabilita, para no perder el foco: la referencia frena el doble clic.
+    if (enCurso.current.has(c.clave)) return
+    enCurso.current.add(c.clave)
+    await aplicar(c.activar, false)
+    enCurso.current.delete(c.clave)
+  }, [])
 
   return { alternar, errorAlternar: error, limpiarError: () => setError('') }
 }
