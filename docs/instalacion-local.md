@@ -50,7 +50,7 @@ node deploy/local/preparar-paquete.mjs
 
 Deja `deploy/local/frontend/`, `deploy/local/funciones/` y `deploy/local/imagenes.tar` (las imágenes de Docker, ≈ 2 GB). Con `--sin-imagenes` se omite el `.tar`; entonces el servidor necesita internet **solo para la instalación**.
 
-Copie al servidor (memoria USB) estas carpetas del repositorio: `deploy/local/`, `supabase/migrations/`, `supabase/seed.sql`, `scripts/`. Mantenga la misma estructura de carpetas.
+Copie al servidor (memoria USB) estas carpetas del repositorio: `deploy/local/`, `supabase/migrations/`, `supabase/seed.sql`, `supabase/demo/`, `scripts/`. Mantenga la misma estructura de carpetas.
 
 ## 2. Instalar (en el servidor)
 
