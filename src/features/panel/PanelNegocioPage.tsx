@@ -127,7 +127,7 @@ function Cuerpo({ p, verResultados }: { p: PanelNegocio; verResultados: string }
   const alertasInv =
     inv.lotes_vencidos + inv.lotes_por_vencer + inv.reposicion_pendiente + inv.faltantes
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       {sinVentas && (
         <div className="lg:col-span-2">
           <EmptyState
@@ -187,7 +187,7 @@ function Cuerpo({ p, verResultados }: { p: PanelNegocio; verResultados: string }
         {p.top_servicios.por_monto.length === 0 ? (
           <Vacio texto="Sin servicios vendidos en el periodo." />
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <div className="space-y-2">
               <h3 className="text-sm font-medium text-muted-foreground">Por monto</h3>
               <BarrasHorizontales
