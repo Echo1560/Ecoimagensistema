@@ -1,9 +1,25 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { BotonExportarExcel } from '@/components/BotonExportarExcel'
 import { formatearUSD } from '@/lib/dinero'
 import { mensajeDeError } from '@/lib/errores'
-import { listarSesiones, reabrirCaja, type SesionCaja } from './api'
+import { formatearFecha } from '@/lib/fechas'
+import { useFiltroUrl } from '@/lib/useFiltroUrl'
+import { contar } from '@/lib/utils'
+import { datosCajaRango, listarSesiones, reabrirCaja, type SesionCaja } from './api'
+import { hojasCaja } from './exportar'
 import { ReporteSesion } from './ReporteSesion'
 import { ArqueoForm } from './ArqueoForm'
+import { Aviso } from '@/components/ui/aviso'
+import { BarraFiltros } from '@/components/ui/barra-filtros'
+import { Button } from '@/components/ui/button'
+import { Campo } from '@/components/ui/campo'
+import { DialogoConfirmar } from '@/components/ui/dialogo-confirmar'
+import { EmptyState } from '@/components/ui/empty-state'
+import { EstadoCarga } from '@/components/ui/estado-carga'
+import { Input } from '@/components/ui/input'
+import { SelectNativo } from '@/components/ui/select-nativo'
+import { Tabla } from '@/components/ui/tabla'
+import { Textarea } from '@/components/ui/textarea'
 
 const MAX_MOTIVO = 300
 const ETIQUETA_ESTADO = { ABIERTA: 'Abierta', CERRADA: 'Cerrada', REABIERTA: 'Reabierta' } as const
@@ -28,7 +44,9 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
   const [arqueando, setArqueando] = useState<SesionCaja | null>(null)
   const [reabriendo, setReabriendo] = useState<SesionCaja | null>(null)
   const [motivo, setMotivo] = useState('')
-  const [enviando, setEnviando] = useState(false)
+  const [filtro, setFiltro] = useFiltroUrl('sesiones', ['abiertas'])
+  const [desdeExp, setDesdeExp] = useState('')
+  const [hastaExp, setHastaExp] = useState('')
 
   const cargar = useCallback(async () => {
     try {
@@ -48,132 +66,183 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
     }
   }, [])
 
-  async function reabrir(ev: FormEvent) {
-    ev.preventDefault()
-    if (!reabriendo || !motivo.trim()) return
-    setEnviando(true)
+  async function reabrir(sesion: SesionCaja) {
+    await reabrirCaja(sesion.id, motivo)
     setError('')
-    try {
-      await reabrirCaja(reabriendo.id, motivo)
-      setAviso(`Caja de ${reabriendo.cajero ?? 'el cajero'} (${reabriendo.jornada}) reabierta.`)
-      setReabriendo(null)
-      setMotivo('')
-      setViendo(null)
-      await cargar()
-      onCambio()
-    } catch (e) {
-      setError(mensajeDeError(e))
-    } finally {
-      setEnviando(false)
-    }
+    setAviso(
+      `Caja de ${sesion.cajero ?? 'el cajero'} (${formatearFecha(sesion.jornada)}) reabierta.`,
+    )
+    setViendo(null)
+    await cargar()
+    onCambio()
   }
 
   const visibles = esAdmin
-    ? sesiones
+    ? (sesiones?.filter((x) => !filtro || x.estado !== 'CERRADA') ?? null)
     : (sesiones?.filter((x) => x.estado !== 'CERRADA' && x.id !== sesionActualId) ?? null)
   if (!esAdmin && !error && !viendo && !arqueando && !visibles?.length) return null
   const titulo = esAdmin ? 'Sesiones de caja' : 'Cajas de otros días sin cerrar'
 
   return (
-    <section aria-label={titulo} className="space-y-3 rounded border bg-white p-4">
+    <section aria-label={titulo} className="space-y-3 rounded-lg border bg-surface p-4">
       <h2 className="text-lg font-semibold">{titulo}</h2>
-      {aviso && (
-        <p role="status" className="rounded bg-green-50 p-3 text-green-800">
-          {aviso}
-        </p>
+      {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      {esAdmin && (
+        <fieldset className="flex flex-wrap items-end gap-3 rounded-lg border p-3">
+          <legend className="px-1 text-sm font-medium">Exportar sesiones y movimientos</legend>
+          <Campo etiqueta="Desde">
+            {(c) => (
+              <Input
+                {...c}
+                type="date"
+                value={desdeExp}
+                onChange={(e) => setDesdeExp(e.target.value)}
+                className="w-auto"
+              />
+            )}
+          </Campo>
+          <Campo etiqueta="Hasta">
+            {(c) => (
+              <Input
+                {...c}
+                type="date"
+                value={hastaExp}
+                onChange={(e) => setHastaExp(e.target.value)}
+                className="w-auto"
+              />
+            )}
+          </Campo>
+          <BotonExportarExcel
+            reporte="CAJA"
+            archivo="caja"
+            desde={desdeExp}
+            hasta={hastaExp}
+            disabled={!desdeExp || !hastaExp || desdeExp > hastaExp}
+            obtenerHojas={async () =>
+              hojasCaja(await datosCajaRango(desdeExp, hastaExp), [
+                'Ecoimagen Rocafuerte — Caja',
+                `Jornadas del ${desdeExp} al ${hastaExp}`,
+              ])
+            }
+          />
+        </fieldset>
       )}
-      {error && (
-        <p role="alert" className="rounded bg-red-50 p-3 text-red-800">
-          {error}
-        </p>
+
+      {esAdmin && (
+        <BarraFiltros
+          etiqueta="Filtrar sesiones de caja"
+          activos={filtro !== ''}
+          alLimpiar={() => setFiltro('')}
+          resultados={visibles ? contar(visibles.length, 'sesión', 'sesiones') : undefined}
+        >
+          <Campo etiqueta="Estado">
+            {(c) => (
+              <SelectNativo
+                {...c}
+                className="w-auto"
+                value={filtro}
+                onChange={(e) => setFiltro(e.target.value)}
+              >
+                <option value="">Todas</option>
+                <option value="abiertas">Sin cerrar</option>
+              </SelectNativo>
+            )}
+          </Campo>
+        </BarraFiltros>
       )}
+
       {!visibles ? (
-        <p>Cargando sesiones…</p>
-      ) : visibles.length === 0 ? (
-        <p>Todavía no hay sesiones de caja.</p>
+        !error && <EstadoCarga filas={2} etiqueta="Cargando sesiones…" />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-slate-600">
-                <th className="py-1">Jornada</th>
-                <th className="py-1">Cajero</th>
-                <th className="py-1">Estado</th>
-                <th className="py-1 text-right">Fondo</th>
-                <th className="py-1">
-                  <span className="sr-only">Acciones</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibles.map((s) => (
-                <tr key={s.id} className="border-t">
-                  <td className="py-1">{s.jornada}</td>
-                  <td className="py-1">{s.cajero ?? '—'}</td>
-                  <td className="py-1">{ETIQUETA_ESTADO[s.estado]}</td>
-                  <td className="py-1 text-right tabular-nums">{formatearUSD(s.fondo_inicial)}</td>
-                  <td className="space-x-2 py-1 text-right">
-                    {s.estado !== 'CERRADA' && s.id !== sesionActualId && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setArqueando(s)
-                          setViendo(null)
-                          setAviso('')
-                        }}
-                        className="rounded border px-2 py-1 hover:bg-slate-100"
-                      >
-                        Hacer arqueo
-                      </button>
-                    )}
-                    {s.estado === 'CERRADA' && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setViendo(s)
-                            setArqueando(null)
-                          }}
-                          className="rounded border px-2 py-1 hover:bg-slate-100"
-                        >
-                          Ver reporte
-                        </button>
-                        {esAdmin && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setReabriendo(s)
-                              setMotivo('')
-                              setAviso('')
-                            }}
-                            className="rounded border px-2 py-1 hover:bg-slate-100"
-                          >
-                            Reabrir
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Tabla
+          titulo={titulo}
+          tarjetas
+          filas={visibles}
+          claveFila={(s) => s.id}
+          columnas={[
+            {
+              clave: 'jornada',
+              titulo: 'Jornada',
+              className: 'whitespace-nowrap tabular-nums',
+              celda: (s) => formatearFecha(s.jornada),
+            },
+            { clave: 'cajero', titulo: 'Cajero', celda: (s) => s.cajero ?? '—' },
+            { clave: 'estado', titulo: 'Estado', celda: (s) => ETIQUETA_ESTADO[s.estado] },
+            {
+              clave: 'fondo',
+              titulo: 'Fondo',
+              numerica: true,
+              celda: (s) => formatearUSD(s.fondo_inicial),
+            },
+          ]}
+          acciones={(s) => (
+            <>
+              {s.estado !== 'CERRADA' && s.id !== sesionActualId && (
+                <Button
+                  variant="contorno"
+                  size="sm"
+                  onClick={() => {
+                    setArqueando(s)
+                    setViendo(null)
+                    setAviso('')
+                  }}
+                >
+                  Hacer arqueo
+                </Button>
+              )}
+              {s.estado === 'CERRADA' && (
+                <Button
+                  variant="contorno"
+                  size="sm"
+                  onClick={() => {
+                    setViendo(s)
+                    setArqueando(null)
+                  }}
+                >
+                  Ver reporte
+                </Button>
+              )}
+              {s.estado === 'CERRADA' && esAdmin && (
+                <Button
+                  variant="contorno"
+                  size="sm"
+                  onClick={() => {
+                    setReabriendo(s)
+                    setMotivo('')
+                    setAviso('')
+                  }}
+                >
+                  Reabrir
+                </Button>
+              )}
+            </>
+          )}
+          vacio={
+            filtro ? (
+              <EmptyState
+                titulo="No hay cajas sin cerrar."
+                descripcion="Pulse «Limpiar» para ver todas las sesiones."
+              />
+            ) : (
+              <EmptyState
+                titulo="Todavía no hay sesiones de caja."
+                descripcion="Cuando se abra una caja, aparecerá aquí."
+              />
+            )
+          }
+        />
       )}
 
       {viendo && (
         <div className="space-y-2 border-t pt-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-semibold">
-              Reporte de {viendo.cajero ?? 'cajero'} · {viendo.jornada}
+              Reporte de {viendo.cajero ?? 'cajero'} · {formatearFecha(viendo.jornada)}
             </h3>
-            <button
-              type="button"
-              onClick={() => setViendo(null)}
-              className="rounded border px-2 py-1"
-            >
+            <Button variant="contorno" size="sm" type="button" onClick={() => setViendo(null)}>
               Ocultar
-            </button>
+            </Button>
           </div>
           <ReporteSesion key={viendo.id} sesionId={viendo.id} />
         </div>
@@ -181,17 +250,13 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
 
       {arqueando && (
         <div className="space-y-2 border-t pt-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-semibold">
-              Arqueo de {arqueando.cajero ?? 'cajero'} · {arqueando.jornada}
+              Arqueo de {arqueando.cajero ?? 'cajero'} · {formatearFecha(arqueando.jornada)}
             </h3>
-            <button
-              type="button"
-              onClick={() => setArqueando(null)}
-              className="rounded border px-2 py-1"
-            >
+            <Button variant="contorno" size="sm" type="button" onClick={() => setArqueando(null)}>
               Cancelar arqueo
-            </button>
+            </Button>
           </div>
           <ArqueoForm
             key={arqueando.id}
@@ -206,58 +271,36 @@ export function SesionesCaja({ esAdmin, sesionActualId, onCambio }: Props) {
         </div>
       )}
 
-      {reabriendo && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="titulo-reabrir"
-          className="fixed inset-0 z-10 flex items-center justify-center bg-black/40 p-4"
-        >
-          <form
-            onSubmit={(ev) => void reabrir(ev)}
-            className="w-full max-w-md space-y-3 rounded bg-white p-4 shadow-lg"
-          >
-            <h2 id="titulo-reabrir" className="text-lg font-semibold">
-              Reabrir caja
-            </h2>
-            <p className="text-sm">
-              Caja de {reabriendo.cajero ?? 'el cajero'} del {reabriendo.jornada}. Queda registrado
-              quién la reabrió y por qué.
-            </p>
-            <div>
-              <label htmlFor="motivo-reapertura" className="block text-sm font-medium">
-                Motivo de la reapertura
-              </label>
-              <textarea
-                id="motivo-reapertura"
-                required
-                value={motivo}
-                maxLength={MAX_MOTIVO}
-                onChange={(ev) => setMotivo(ev.target.value)}
-                rows={3}
-                className="w-full rounded border px-3 py-2"
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={enviando}
-                onClick={() => setReabriendo(null)}
-                className="rounded border px-4 py-2 hover:bg-slate-100"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={enviando || !motivo.trim()}
-                className="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-50"
-              >
-                {enviando ? 'Reabriendo…' : 'Reabrir caja'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      <DialogoConfirmar
+        abierto={reabriendo !== null}
+        alCambiar={(abierto) => !abierto && setReabriendo(null)}
+        titulo="¿Reabrir la caja?"
+        descripcion={
+          reabriendo && (
+            <>
+              Caja de {reabriendo.cajero ?? 'el cajero'} del {formatearFecha(reabriendo.jornada)}.
+              Queda registrado quién la reabrió y por qué.
+            </>
+          )
+        }
+        confirmar="Sí, reabrir caja"
+        tono="principal"
+        deshabilitado={!motivo.trim()}
+        alConfirmar={() => (reabriendo ? reabrir(reabriendo) : undefined)}
+      >
+        <Campo etiqueta="Motivo de la reapertura">
+          {(c) => (
+            <Textarea
+              {...c}
+              required
+              value={motivo}
+              maxLength={MAX_MOTIVO}
+              onChange={(ev) => setMotivo(ev.target.value)}
+              rows={3}
+            />
+          )}
+        </Campo>
+      </DialogoConfirmar>
     </section>
   )
 }

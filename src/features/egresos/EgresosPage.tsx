@@ -1,4 +1,6 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { esAdminONegocio } from '@/features/auth/permisos'
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { BotonExportarExcel } from '@/components/BotonExportarExcel'
 import { useAuth } from '@/features/auth/auth-context'
 import { esMontoValido, formatearUSD } from '@/lib/dinero'
 import { mensajeDeError } from '@/lib/errores'
@@ -22,12 +24,30 @@ import {
   type FormaPago,
   type IngresoExtraordinario,
 } from './api'
+import { hojasEgresos } from './exportar'
+import { Aviso } from '@/components/ui/aviso'
+import { BarraFiltros } from '@/components/ui/barra-filtros'
+import { Button } from '@/components/ui/button'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { Campo } from '@/components/ui/campo'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { DialogoConfirmar } from '@/components/ui/dialogo-confirmar'
+import { EmptyState } from '@/components/ui/empty-state'
+import { EstadoCarga } from '@/components/ui/estado-carga'
+import { campoBase, Input } from '@/components/ui/input'
+import { Tabla, type ColumnaTabla } from '@/components/ui/tabla'
+import { formatearFecha } from '@/lib/fechas'
 
-const CLASE_CAMPO = 'w-full rounded border px-3 py-2'
-const CLASE_BOTON =
-  'rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60'
-const CLASE_FORM = 'grid max-w-xl gap-3 rounded-lg border bg-white p-4'
-const CLASE_TABLA = 'overflow-x-auto rounded-lg border bg-white'
+const CLASE_LISTA = `${campoBase} min-h-10`
+const SIN_FILTRO: FiltroMovimientos = { desde: '', hasta: '', estado: 'VIGENTES' }
+const MONTO_INVALIDO = 'Ingrese un monto mayor a cero, con hasta 2 decimales.'
 
 type Anulando = { tipo: 'egreso' | 'ingreso'; id: number; resumen: string } | null
 
@@ -52,57 +72,106 @@ function montoValido(texto: string): boolean {
   return esMontoValido(texto) && Number(texto) > 0
 }
 
-function Campo({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
+/** Alta en un diálogo. Pulsar fuera no lo cierra: se perdería lo escrito. */
+function DialogoAlta({
+  titulo,
+  ayuda,
+  guardando,
+  error,
+  alCerrar,
+  alGuardar,
+  children,
+}: {
+  titulo: string
+  ayuda: string
+  guardando: boolean
+  error: string
+  alCerrar: () => void
+  alGuardar: () => void
+  children: ReactNode
+}) {
   return (
-    <label className="space-y-1 text-sm font-medium">
-      {etiqueta}
-      {children}
-    </label>
-  )
-}
-
-function Botones({ guardando, alCancelar }: { guardando: boolean; alCancelar: () => void }) {
-  return (
-    <div className="flex gap-2">
-      <button type="submit" disabled={guardando} className={CLASE_BOTON}>
-        {guardando ? 'Guardando…' : 'Guardar'}
-      </button>
-      <button
-        type="button"
-        onClick={alCancelar}
-        className="rounded border px-3 py-2 text-sm font-medium"
+    <Dialog open onOpenChange={(abierto) => !abierto && !guardando && alCerrar()}>
+      <DialogContent
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        onInteractOutside={(e) => e.preventDefault()}
       >
-        Cancelar
-      </button>
-    </div>
+        <DialogHeader className="pr-8">
+          <DialogTitle>{titulo}</DialogTitle>
+          <DialogDescription>{ayuda}</DialogDescription>
+        </DialogHeader>
+        <form
+          aria-label={titulo}
+          className="grid gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            alGuardar()
+          }}
+        >
+          {children}
+          {error && <Aviso tipo="error">{error}</Aviso>}
+          <DialogFooter>
+            <Button variant="contorno" disabled={guardando} onClick={alCerrar}>
+              Cancelar
+            </Button>
+            <Button type="submit" cargando={guardando}>
+              Guardar
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 
-function EstadoFila({ anuladoAt, motivo }: { anuladoAt: string | null; motivo: string | null }) {
-  return <td className="p-2">{anuladoAt ? `Anulado: ${motivo ?? ''}` : 'Vigente'}</td>
+/** Monto en dólares: si no vale, el foco va aquí y el mensaje queda junto al campo. */
+function CampoMonto({
+  error,
+  ...props
+}: { error: string } & Omit<ComponentProps<typeof Input>, 'id'>) {
+  const control = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (error) control.current?.focus()
+  }, [error])
+  return (
+    <Campo etiqueta="Monto (USD)" error={error}>
+      {(c) => (
+        <Input {...props} {...c} ref={control} required inputMode="decimal" autoComplete="off" />
+      )}
+    </Campo>
+  )
+}
+
+const CONCEPTO = 'min-w-32 wrap-anywhere'
+
+interface Datos {
+  filtro: FiltroMovimientos
+  categoria: string
+  egresos: Egreso[]
+  ingresos: IngresoExtraordinario[]
+}
+
+function estadoFila(anuladoAt: string | null, motivo: string | null) {
+  return anuladoAt ? `Anulado: ${motivo ?? ''}` : 'Vigente'
 }
 
 export function EgresosPage() {
   const { perfil } = useAuth()
-  const esAdmin = perfil?.rol === 'admin'
-  const [filtro, setFiltro] = useState<FiltroMovimientos>({
-    desde: '',
-    hasta: '',
-    estado: 'VIGENTES',
-  })
+  const esAdmin = esAdminONegocio(perfil?.rol)
+  const [filtro, setFiltro] = useState<FiltroMovimientos>(SIN_FILTRO)
   const [categoriaFiltro, setCategoriaFiltro] = useState('')
-  const [egresos, setEgresos] = useState<Egreso[]>([])
-  const [ingresos, setIngresos] = useState<IngresoExtraordinario[]>([])
+  const [datos, setDatos] = useState<Datos | null>(null)
   const [proveedores, setProveedores] = useState<{ id: number; nombre: string }[]>([])
-  const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
   const [version, setVersion] = useState(0)
   const [formEgreso, setFormEgreso] = useState<DatosEgreso | null>(null)
   const [formIngreso, setFormIngreso] = useState<DatosIngreso | null>(null)
+  const [errorMonto, setErrorMonto] = useState('')
+  const [errorAlta, setErrorAlta] = useState('')
+  const [guardando, setGuardando] = useState(false)
   const [anulando, setAnulando] = useState<Anulando>(null)
   const [motivo, setMotivo] = useState('')
-  const [guardando, setGuardando] = useState(false)
 
   useEffect(() => {
     if (!esAdmin) return
@@ -126,536 +195,606 @@ export function EgresosPage() {
       listarEgresos(filtro, categoriaFiltro),
       esAdmin ? listarIngresos(filtro) : Promise.resolve<IngresoExtraordinario[]>([]),
     ])
-      .then(([e, i]) => {
+      .then(([egresos, ingresos]) => {
         if (!vigente) return
-        setEgresos(e)
-        setIngresos(i)
+        setDatos({ filtro, categoria: categoriaFiltro, egresos, ingresos })
         setError('')
       })
       .catch((err: unknown) => {
         if (vigente) setError(mensajeDeError(err))
-      })
-      .finally(() => {
-        if (vigente) setCargando(false)
       })
     return () => {
       vigente = false
     }
   }, [perfil, esAdmin, filtro, categoriaFiltro, version])
 
-  function cambiarEgreso<K extends keyof DatosEgreso>(campo: K, valor: DatosEgreso[K]) {
-    setFormEgreso((f) => (f ? { ...f, [campo]: valor } : f))
+  function cambiarEgreso(cambio: Partial<DatosEgreso>) {
+    setFormEgreso((f) => (f ? { ...f, ...cambio } : f))
   }
-  function cambiarIngreso<K extends keyof DatosIngreso>(campo: K, valor: DatosIngreso[K]) {
-    setFormIngreso((f) => (f ? { ...f, [campo]: valor } : f))
+  function cambiarIngreso(cambio: Partial<DatosIngreso>) {
+    setFormIngreso((f) => (f ? { ...f, ...cambio } : f))
   }
 
-  async function ejecutar(accion: () => Promise<void>, exito: string): Promise<boolean> {
+  function cerrarAlta() {
+    setFormEgreso(null)
+    setFormIngreso(null)
+    setErrorMonto('')
+    setErrorAlta('')
+  }
+
+  function hecho(mensaje: string) {
+    setAviso(mensaje)
+    setVersion((v) => v + 1)
+  }
+
+  async function guardar(monto: string, registrar: () => Promise<void>, exito: string) {
+    setErrorAlta('')
+    if (!montoValido(monto)) {
+      setErrorMonto(MONTO_INVALIDO)
+      return
+    }
     setGuardando(true)
-    setError('')
-    setAviso('')
     try {
-      await accion()
-      setAviso(exito)
-      setVersion((v) => v + 1)
-      return true
+      await registrar()
+      cerrarAlta()
+      hecho(exito)
     } catch (err) {
-      setError(mensajeDeError(err))
-      return false
+      setErrorAlta(mensajeDeError(err))
     } finally {
       setGuardando(false)
     }
   }
 
-  async function guardarEgreso(e: FormEvent) {
-    e.preventDefault()
-    if (!formEgreso) return
-    if (!montoValido(formEgreso.monto)) {
-      setError('Ingrese un monto mayor a cero, con hasta 2 decimales.')
-      return
-    }
-    if (await ejecutar(() => registrarEgreso(formEgreso), 'Egreso registrado.')) setFormEgreso(null)
+  async function anular(a: NonNullable<Anulando>) {
+    await (a.tipo === 'egreso' ? anularEgreso(a.id, motivo) : anularIngreso(a.id, motivo))
+    hecho('Registro anulado.')
   }
 
-  async function guardarIngreso(e: FormEvent) {
-    e.preventDefault()
-    if (!formIngreso) return
-    if (!montoValido(formIngreso.monto)) {
-      setError('Ingrese un monto mayor a cero, con hasta 2 decimales.')
-      return
-    }
-    if (await ejecutar(() => registrarIngreso(formIngreso), 'Ingreso registrado.'))
-      setFormIngreso(null)
-  }
-
-  async function confirmarAnulacion(e: FormEvent) {
-    e.preventDefault()
-    if (!anulando) return
-    const a = anulando
-    const ok = await ejecutar(
-      () => (a.tipo === 'egreso' ? anularEgreso(a.id, motivo) : anularIngreso(a.id, motivo)),
-      'Registro anulado.',
+  function botonAnular(a: NonNullable<Anulando>, concepto: string) {
+    return (
+      <Button
+        variant="contorno"
+        size="sm"
+        aria-label={`Anular ${a.tipo} ${concepto}`}
+        onClick={() => {
+          setAnulando(a)
+          setMotivo('')
+          setAviso('')
+        }}
+      >
+        Anular
+      </Button>
     )
-    if (ok) {
-      setAnulando(null)
-      setMotivo('')
-    }
-  }
-
-  function pedirAnulacion(a: NonNullable<Anulando>) {
-    setAnulando(a)
-    setMotivo('')
-    setError('')
-    setAviso('')
   }
 
   const categoriasPermitidas: readonly CategoriaEgreso[] = esAdmin ? CATEGORIAS : ['CAJA_CHICA']
   const cajaChica = formEgreso?.categoria === 'CAJA_CHICA'
+  const hayFiltros =
+    filtro.desde !== '' ||
+    filtro.hasta !== '' ||
+    filtro.estado !== 'VIGENTES' ||
+    categoriaFiltro !== ''
+  // Lo que se exporta es lo que se ve: hasta que llega la consulta nueva, no hay qué exportar.
+  const alDia = datos !== null && datos.filtro === filtro && datos.categoria === categoriaFiltro
+
+  const columnasEgreso: ColumnaTabla<Egreso>[] = [
+    {
+      clave: 'fecha',
+      titulo: 'Fecha',
+      className: 'whitespace-nowrap tabular-nums',
+      celda: (g) => formatearFecha(g.fecha_pago),
+    },
+    {
+      clave: 'categoria',
+      titulo: 'Categoría',
+      celda: (g) => ETIQUETA_CATEGORIA[g.categoria] ?? g.categoria,
+    },
+    { clave: 'concepto', titulo: 'Concepto', className: CONCEPTO, celda: (g) => g.concepto },
+    {
+      clave: 'proveedor',
+      titulo: 'Proveedor',
+      className: 'wrap-anywhere',
+      celda: (g) => g.proveedor?.nombre ?? '—',
+    },
+    {
+      clave: 'comprobante',
+      titulo: 'Comprobante',
+      className: 'wrap-anywhere xl:min-w-44',
+      celda: (g) => (
+        <>
+          {g.comprobante ?? '—'}
+          {g.ruc && <span className="block text-xs text-muted-foreground">RUC {g.ruc}</span>}
+        </>
+      ),
+    },
+    {
+      clave: 'pago',
+      titulo: 'Pago',
+      celda: (g) => ETIQUETA_FORMA_PAGO[g.forma_pago] ?? g.forma_pago,
+    },
+    { clave: 'monto', titulo: 'Monto', numerica: true, celda: (g) => formatearUSD(g.monto) },
+    {
+      clave: 'estado',
+      titulo: 'Estado',
+      className: 'wrap-anywhere',
+      celda: (g) => estadoFila(g.anulado_at, g.motivo_anulacion),
+    },
+  ]
+  const columnasIngreso: ColumnaTabla<IngresoExtraordinario>[] = [
+    {
+      clave: 'fecha',
+      titulo: 'Fecha',
+      className: 'whitespace-nowrap tabular-nums',
+      celda: (i) => formatearFecha(i.fecha),
+    },
+    { clave: 'concepto', titulo: 'Concepto', className: CONCEPTO, celda: (i) => i.concepto },
+    {
+      clave: 'pago',
+      titulo: 'Pago',
+      celda: (i) => ETIQUETA_FORMA_PAGO[i.forma_pago] ?? i.forma_pago,
+    },
+    {
+      clave: 'referencia',
+      titulo: 'Referencia',
+      className: 'wrap-anywhere',
+      celda: (i) => i.referencia ?? '—',
+    },
+    { clave: 'monto', titulo: 'Monto', numerica: true, celda: (i) => formatearUSD(i.monto) },
+    {
+      clave: 'estado',
+      titulo: 'Estado',
+      className: 'wrap-anywhere',
+      celda: (i) => estadoFila(i.anulado_at, i.motivo_anulacion),
+    },
+  ]
+  const vacio = (que: string) =>
+    hayFiltros ? (
+      <EmptyState
+        titulo={`No hay ${que} con estos filtros.`}
+        descripcion="Pruebe con otro rango o pulse «Limpiar»."
+      />
+    ) : (
+      <EmptyState
+        titulo={`No hay ${que} vigentes.`}
+        descripcion="Cuando registre uno, aparecerá aquí."
+      />
+    )
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{esAdmin ? 'Egresos e ingresos' : 'Caja chica'}</h1>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            className={CLASE_BOTON}
-            onClick={() => {
-              setFormIngreso(null)
-              setFormEgreso(nuevoEgreso(esAdmin ? 'GASTOS_FIJOS' : 'CAJA_CHICA'))
-            }}
-          >
-            {esAdmin ? 'Nuevo egreso' : 'Nuevo gasto de caja chica'}
-          </button>
-          {esAdmin && (
-            <button
-              type="button"
-              className={CLASE_BOTON}
+      <CabeceraPagina
+        titulo={esAdmin ? 'Egresos e ingresos' : 'Caja chica'}
+        ayuda={
+          esAdmin
+            ? undefined
+            : 'Aquí registra los gastos menores pagados en efectivo desde su caja de hoy. Los demás egresos los registra el administrador.'
+        }
+        acciones={
+          <>
+            <Button
               onClick={() => {
-                setFormEgreso(null)
-                setFormIngreso(nuevoIngreso())
+                setAviso('')
+                setFormEgreso(nuevoEgreso(esAdmin ? 'GASTOS_FIJOS' : 'CAJA_CHICA'))
               }}
             >
-              Nuevo ingreso extraordinario
-            </button>
-          )}
-        </div>
-      </div>
-
-      {!esAdmin && (
-        <p className="text-sm text-slate-600">
-          Aquí registra los gastos menores pagados en efectivo desde su caja de hoy. Los demás
-          egresos los registra el administrador.
-        </p>
-      )}
+              {esAdmin ? 'Nuevo egreso' : 'Nuevo gasto de caja chica'}
+            </Button>
+            {esAdmin && (
+              <Button
+                variant="contorno"
+                onClick={() => {
+                  setAviso('')
+                  setFormIngreso(nuevoIngreso())
+                }}
+              >
+                Nuevo ingreso extraordinario
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {error && (
-        <p
-          role="alert"
-          className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+        <Aviso
+          tipo="error"
+          accion={
+            <Button variant="contorno" size="sm" onClick={() => setVersion((v) => v + 1)}>
+              Reintentar
+            </Button>
+          }
         >
           {error}
-        </p>
+        </Aviso>
       )}
-      {aviso && (
-        <p
-          role="status"
-          className="rounded border border-green-200 bg-green-50 p-3 text-sm text-green-800"
-        >
-          {aviso}
-        </p>
-      )}
+      {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
 
-      {formEgreso && (
-        <form
-          onSubmit={(e) => void guardarEgreso(e)}
-          aria-label="Nuevo egreso"
-          className={CLASE_FORM}
-        >
-          <h2 className="font-semibold">Nuevo egreso</h2>
-          <Campo etiqueta="Categoría">
-            <select
-              value={formEgreso.categoria}
-              disabled={!esAdmin}
-              onChange={(e) => {
-                const categoria = e.target.value as CategoriaEgreso
-                cambiarEgreso('categoria', categoria)
-                if (categoria === 'CAJA_CHICA') cambiarEgreso('formaPago', 'EFECTIVO')
-              }}
-              className={CLASE_CAMPO}
-            >
-              {categoriasPermitidas.map((c) => (
-                <option key={c} value={c}>
-                  {ETIQUETA_CATEGORIA[c]}
-                </option>
-              ))}
-            </select>
-          </Campo>
-          <Campo etiqueta="Concepto">
-            <input
-              required
-              maxLength={200}
-              value={formEgreso.concepto}
-              onChange={(e) => cambiarEgreso('concepto', e.target.value)}
-              className={CLASE_CAMPO}
+      <BarraFiltros
+        activos={hayFiltros}
+        alLimpiar={() => {
+          setFiltro(SIN_FILTRO)
+          setCategoriaFiltro('')
+        }}
+        resultados={
+          datos
+            ? `${datos.egresos.length} ${datos.egresos.length === 1 ? 'egreso' : 'egresos'}`
+            : undefined
+        }
+      >
+        <Campo etiqueta="Desde">
+          {(c) => (
+            <Input
+              {...c}
+              type="date"
+              value={filtro.desde}
+              onChange={(e) => setFiltro({ ...filtro, desde: e.target.value })}
+              className="w-auto"
             />
-          </Campo>
-          <Campo etiqueta="Monto (USD)">
-            <input
-              required
-              inputMode="decimal"
-              value={formEgreso.monto}
-              onChange={(e) => cambiarEgreso('monto', e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </Campo>
-          {cajaChica ? (
-            <p className="text-sm text-slate-600">
-              Se paga en efectivo y baja el efectivo esperado de la caja de hoy.
-            </p>
-          ) : (
-            <>
-              <Campo etiqueta="Forma de pago">
-                <select
-                  value={formEgreso.formaPago}
-                  onChange={(e) => cambiarEgreso('formaPago', e.target.value as FormaPago)}
-                  className={CLASE_CAMPO}
-                >
-                  <option value="TRANSFERENCIA">Transferencia</option>
-                  <option value="EFECTIVO">Efectivo</option>
-                </select>
-              </Campo>
-              <Campo etiqueta="Fecha de pago">
-                <input
-                  type="date"
-                  required
-                  max={hoyEcuador()}
-                  value={formEgreso.fechaPago}
-                  onChange={(e) => cambiarEgreso('fechaPago', e.target.value)}
-                  className={CLASE_CAMPO}
-                />
-              </Campo>
-              <Campo etiqueta="Proveedor (opcional)">
-                <select
-                  value={formEgreso.proveedorId ?? ''}
-                  onChange={(e) =>
-                    cambiarEgreso('proveedorId', e.target.value ? Number(e.target.value) : null)
-                  }
-                  className={CLASE_CAMPO}
-                >
-                  <option value="">Sin proveedor</option>
-                  {proveedores.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nombre}
-                    </option>
-                  ))}
-                </select>
-              </Campo>
-            </>
           )}
-          <Campo etiqueta="N.º de comprobante (opcional)">
-            <input
-              maxLength={60}
-              value={formEgreso.comprobante}
-              onChange={(e) => cambiarEgreso('comprobante', e.target.value)}
-              className={CLASE_CAMPO}
+        </Campo>
+        <Campo etiqueta="Hasta">
+          {(c) => (
+            <Input
+              {...c}
+              type="date"
+              value={filtro.hasta}
+              onChange={(e) => setFiltro({ ...filtro, hasta: e.target.value })}
+              className="w-auto"
             />
-          </Campo>
-          <Campo etiqueta="RUC del emisor (13 dígitos, opcional)">
-            <input
-              inputMode="numeric"
-              pattern="[0-9]{13}"
-              title="El RUC tiene 13 dígitos"
-              maxLength={13}
-              value={formEgreso.ruc}
-              onChange={(e) => cambiarEgreso('ruc', e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </Campo>
-          <Botones guardando={guardando} alCancelar={() => setFormEgreso(null)} />
-        </form>
-      )}
-
-      {formIngreso && (
-        <form
-          onSubmit={(e) => void guardarIngreso(e)}
-          aria-label="Nuevo ingreso extraordinario"
-          className={CLASE_FORM}
-        >
-          <h2 className="font-semibold">Nuevo ingreso extraordinario</h2>
-          <Campo etiqueta="Concepto">
-            <input
-              required
-              maxLength={200}
-              value={formIngreso.concepto}
-              onChange={(e) => cambiarIngreso('concepto', e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </Campo>
-          <Campo etiqueta="Monto (USD)">
-            <input
-              required
-              inputMode="decimal"
-              value={formIngreso.monto}
-              onChange={(e) => cambiarIngreso('monto', e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </Campo>
-          <Campo etiqueta="Forma de pago">
-            <select
-              value={formIngreso.formaPago}
-              onChange={(e) => cambiarIngreso('formaPago', e.target.value as FormaPago)}
-              className={CLASE_CAMPO}
-            >
-              <option value="EFECTIVO">Efectivo</option>
-              <option value="TRANSFERENCIA">Transferencia</option>
-            </select>
-          </Campo>
-          {formIngreso.formaPago === 'EFECTIVO' ? (
-            <p className="text-sm text-slate-600">
-              Entra por su caja abierta de hoy y sube el efectivo esperado.
-            </p>
-          ) : (
-            <>
-              <Campo etiqueta="Referencia de la transferencia">
-                <input
-                  required
-                  maxLength={100}
-                  value={formIngreso.referencia}
-                  onChange={(e) => cambiarIngreso('referencia', e.target.value)}
-                  className={CLASE_CAMPO}
-                />
-              </Campo>
-              <Campo etiqueta="Fecha">
-                <input
-                  type="date"
-                  required
-                  max={hoyEcuador()}
-                  value={formIngreso.fecha}
-                  onChange={(e) => cambiarIngreso('fecha', e.target.value)}
-                  className={CLASE_CAMPO}
-                />
-              </Campo>
-            </>
           )}
-          <Botones guardando={guardando} alCancelar={() => setFormIngreso(null)} />
-        </form>
-      )}
-
-      {anulando && (
-        <form
-          onSubmit={(e) => void confirmarAnulacion(e)}
-          aria-label="Anular registro"
-          className={`${CLASE_FORM} border-red-200`}
-        >
-          <h2 className="font-semibold">Anular: {anulando.resumen}</h2>
-          <Campo etiqueta="Motivo de la anulación">
-            <input
-              required
-              maxLength={300}
-              value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </Campo>
-          <div className="flex gap-2">
-            <button type="submit" disabled={guardando || !motivo.trim()} className={CLASE_BOTON}>
-              {guardando ? 'Anulando…' : 'Confirmar anulación'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setAnulando(null)}
-              className="rounded border px-3 py-2 text-sm font-medium"
-            >
-              Cancelar
-            </button>
-          </div>
-        </form>
-      )}
-
-      <fieldset className="flex flex-wrap items-end gap-3 rounded-lg border bg-white p-3">
-        <legend className="px-1 text-sm font-medium">Filtros</legend>
-        <label className="space-y-1 text-sm">
-          Desde
-          <input
-            type="date"
-            value={filtro.desde}
-            onChange={(e) => setFiltro({ ...filtro, desde: e.target.value })}
-            className="block rounded border px-2 py-1"
-          />
-        </label>
-        <label className="space-y-1 text-sm">
-          Hasta
-          <input
-            type="date"
-            value={filtro.hasta}
-            onChange={(e) => setFiltro({ ...filtro, hasta: e.target.value })}
-            className="block rounded border px-2 py-1"
-          />
-        </label>
+        </Campo>
         {esAdmin && (
-          <label className="space-y-1 text-sm">
-            Categoría
-            <select
-              value={categoriaFiltro}
-              onChange={(e) => setCategoriaFiltro(e.target.value)}
-              className="block rounded border px-2 py-1"
-            >
-              <option value="">Todas</option>
-              {CATEGORIAS.map((c) => (
-                <option key={c} value={c}>
-                  {ETIQUETA_CATEGORIA[c]}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Campo etiqueta="Categoría">
+            {(c) => (
+              <select
+                {...c}
+                value={categoriaFiltro}
+                onChange={(e) => setCategoriaFiltro(e.target.value)}
+                className={`${CLASE_LISTA} w-auto`}
+              >
+                <option value="">Todas</option>
+                {CATEGORIAS.map((k) => (
+                  <option key={k} value={k}>
+                    {ETIQUETA_CATEGORIA[k]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Campo>
         )}
-        <label className="space-y-1 text-sm">
-          Estado
-          <select
-            value={filtro.estado}
-            onChange={(e) =>
-              setFiltro({ ...filtro, estado: e.target.value as FiltroMovimientos['estado'] })
-            }
-            className="block rounded border px-2 py-1"
-          >
-            <option value="VIGENTES">Vigentes</option>
-            <option value="ANULADOS">Anulados</option>
-            <option value="TODOS">Todos</option>
-          </select>
-        </label>
-      </fieldset>
+        <Campo etiqueta="Estado">
+          {(c) => (
+            <select
+              {...c}
+              value={filtro.estado}
+              onChange={(e) =>
+                setFiltro({ ...filtro, estado: e.target.value as FiltroMovimientos['estado'] })
+              }
+              className={`${CLASE_LISTA} w-auto`}
+            >
+              <option value="VIGENTES">Vigentes</option>
+              <option value="ANULADOS">Anulados</option>
+              <option value="TODOS">Todos</option>
+            </select>
+          )}
+        </Campo>
+        <BotonExportarExcel
+          reporte="EGRESOS"
+          archivo="egresos"
+          desde={filtro.desde || undefined}
+          hasta={filtro.hasta || undefined}
+          detalle={[
+            `Estado: ${filtro.estado}`,
+            categoriaFiltro ? `Categoría: ${categoriaFiltro}` : '',
+          ]
+            .filter(Boolean)
+            .join('; ')}
+          disabled={!alDia}
+          obtenerHojas={() =>
+            hojasEgresos(datos?.egresos ?? [], esAdmin ? (datos?.ingresos ?? []) : null, [
+              'Ecoimagen Rocafuerte — Egresos',
+              `Rango: ${filtro.desde || 'inicio'} al ${filtro.hasta || 'hoy'}; estado: ${filtro.estado}${categoriaFiltro ? `; categoría: ${ETIQUETA_CATEGORIA[categoriaFiltro] ?? categoriaFiltro}` : ''}`,
+            ])
+          }
+        />
+      </BarraFiltros>
 
-      {cargando ? (
-        <p role="status">Cargando…</p>
+      {datos === null ? (
+        !error && <EstadoCarga />
       ) : (
         <>
           <div className="space-y-2">
             <h2 className="text-lg font-semibold">Egresos</h2>
-            <div className={CLASE_TABLA}>
-              <table className="w-full text-left text-sm">
-                <thead className="border-b bg-slate-100">
-                  <tr>
-                    <th className="p-2">Fecha</th>
-                    <th className="p-2">Categoría</th>
-                    <th className="p-2">Concepto</th>
-                    <th className="p-2">Proveedor</th>
-                    <th className="p-2">Comprobante</th>
-                    <th className="p-2">Pago</th>
-                    <th className="p-2 text-right">Monto</th>
-                    <th className="p-2">Estado</th>
-                    <th className="p-2">
-                      <span className="sr-only">Acciones</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {egresos.length === 0 && (
-                    <tr>
-                      <td colSpan={9} className="p-3 text-slate-600">
-                        No hay egresos con estos filtros.
-                      </td>
-                    </tr>
-                  )}
-                  {egresos.map((g) => (
-                    <tr key={g.id} className="border-b last:border-0">
-                      <td className="p-2">{g.fecha_pago}</td>
-                      <td className="p-2">{ETIQUETA_CATEGORIA[g.categoria] ?? g.categoria}</td>
-                      <td className="p-2">{g.concepto}</td>
-                      <td className="p-2">{g.proveedor?.nombre ?? '—'}</td>
-                      <td className="p-2">
-                        {g.comprobante ?? '—'}
-                        {g.ruc && <span className="block text-xs text-slate-500">RUC {g.ruc}</span>}
-                      </td>
-                      <td className="p-2">{ETIQUETA_FORMA_PAGO[g.forma_pago] ?? g.forma_pago}</td>
-                      <td className="p-2 text-right">{formatearUSD(g.monto)}</td>
-                      <EstadoFila anuladoAt={g.anulado_at} motivo={g.motivo_anulacion} />
-                      <td className="p-2 text-right">
-                        {!g.anulado_at && (esAdmin || g.fecha_pago === hoyEcuador()) && (
-                          <button
-                            type="button"
-                            className="rounded border px-2 py-1"
-                            aria-label={`Anular egreso ${g.concepto}`}
-                            onClick={() =>
-                              pedirAnulacion({
-                                tipo: 'egreso',
-                                id: g.id,
-                                resumen: `${g.concepto} (${formatearUSD(g.monto)})`,
-                              })
-                            }
-                          >
-                            Anular
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Tabla
+              titulo="Egresos"
+              tarjetas
+              columnas={columnasEgreso}
+              filas={datos.egresos}
+              claveFila={(g) => g.id}
+              acciones={(g) =>
+                !g.anulado_at &&
+                (esAdmin || g.fecha_pago === hoyEcuador()) &&
+                botonAnular(
+                  {
+                    tipo: 'egreso',
+                    id: g.id,
+                    resumen: `${g.concepto} (${formatearUSD(g.monto)})`,
+                  },
+                  g.concepto,
+                )
+              }
+              vacio={vacio('egresos')}
+            />
           </div>
 
           {esAdmin && (
             <div className="space-y-2">
               <h2 className="text-lg font-semibold">Ingresos extraordinarios</h2>
-              <div className={CLASE_TABLA}>
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b bg-slate-100">
-                    <tr>
-                      <th className="p-2">Fecha</th>
-                      <th className="p-2">Concepto</th>
-                      <th className="p-2">Pago</th>
-                      <th className="p-2">Referencia</th>
-                      <th className="p-2 text-right">Monto</th>
-                      <th className="p-2">Estado</th>
-                      <th className="p-2">
-                        <span className="sr-only">Acciones</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ingresos.length === 0 && (
-                      <tr>
-                        <td colSpan={7} className="p-3 text-slate-600">
-                          No hay ingresos extraordinarios con estos filtros.
-                        </td>
-                      </tr>
-                    )}
-                    {ingresos.map((i) => (
-                      <tr key={i.id} className="border-b last:border-0">
-                        <td className="p-2">{i.fecha}</td>
-                        <td className="p-2">{i.concepto}</td>
-                        <td className="p-2">{ETIQUETA_FORMA_PAGO[i.forma_pago] ?? i.forma_pago}</td>
-                        <td className="p-2">{i.referencia ?? '—'}</td>
-                        <td className="p-2 text-right">{formatearUSD(i.monto)}</td>
-                        <EstadoFila anuladoAt={i.anulado_at} motivo={i.motivo_anulacion} />
-                        <td className="p-2 text-right">
-                          {!i.anulado_at && (
-                            <button
-                              type="button"
-                              className="rounded border px-2 py-1"
-                              aria-label={`Anular ingreso ${i.concepto}`}
-                              onClick={() =>
-                                pedirAnulacion({
-                                  tipo: 'ingreso',
-                                  id: i.id,
-                                  resumen: `${i.concepto} (${formatearUSD(i.monto)})`,
-                                })
-                              }
-                            >
-                              Anular
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <Tabla
+                titulo="Ingresos extraordinarios"
+                tarjetas
+                columnas={columnasIngreso}
+                filas={datos.ingresos}
+                claveFila={(i) => i.id}
+                acciones={(i) =>
+                  !i.anulado_at &&
+                  botonAnular(
+                    {
+                      tipo: 'ingreso',
+                      id: i.id,
+                      resumen: `${i.concepto} (${formatearUSD(i.monto)})`,
+                    },
+                    i.concepto,
+                  )
+                }
+                vacio={vacio('ingresos extraordinarios')}
+              />
             </div>
           )}
         </>
       )}
+
+      {formEgreso && (
+        <DialogoAlta
+          titulo="Nuevo egreso"
+          ayuda={
+            cajaChica
+              ? 'Se paga en efectivo y baja el efectivo esperado de la caja de hoy.'
+              : 'Queda registrado en el Estado de resultados.'
+          }
+          guardando={guardando}
+          error={errorAlta}
+          alCerrar={cerrarAlta}
+          alGuardar={() =>
+            void guardar(formEgreso.monto, () => registrarEgreso(formEgreso), 'Egreso registrado.')
+          }
+        >
+          <Campo etiqueta="Categoría">
+            {(c) => (
+              <select
+                {...c}
+                value={formEgreso.categoria}
+                disabled={!esAdmin}
+                onChange={(e) => {
+                  const categoria = e.target.value as CategoriaEgreso
+                  cambiarEgreso(
+                    categoria === 'CAJA_CHICA'
+                      ? { categoria, formaPago: 'EFECTIVO' }
+                      : { categoria },
+                  )
+                }}
+                className={CLASE_LISTA}
+              >
+                {categoriasPermitidas.map((k) => (
+                  <option key={k} value={k}>
+                    {ETIQUETA_CATEGORIA[k]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Campo>
+          <Campo etiqueta="Concepto">
+            {(c) => (
+              <Input
+                {...c}
+                required
+                maxLength={200}
+                value={formEgreso.concepto}
+                onChange={(e) => cambiarEgreso({ concepto: e.target.value })}
+              />
+            )}
+          </Campo>
+          <CampoMonto
+            error={errorMonto}
+            value={formEgreso.monto}
+            onChange={(e) => {
+              setErrorMonto('')
+              cambiarEgreso({ monto: e.target.value })
+            }}
+          />
+          {!cajaChica && (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Campo etiqueta="Forma de pago">
+                  {(c) => (
+                    <select
+                      {...c}
+                      value={formEgreso.formaPago}
+                      onChange={(e) => cambiarEgreso({ formaPago: e.target.value as FormaPago })}
+                      className={CLASE_LISTA}
+                    >
+                      <option value="TRANSFERENCIA">Transferencia</option>
+                      <option value="EFECTIVO">Efectivo</option>
+                    </select>
+                  )}
+                </Campo>
+                <Campo etiqueta="Fecha de pago">
+                  {(c) => (
+                    <Input
+                      {...c}
+                      type="date"
+                      required
+                      max={hoyEcuador()}
+                      value={formEgreso.fechaPago}
+                      onChange={(e) => cambiarEgreso({ fechaPago: e.target.value })}
+                    />
+                  )}
+                </Campo>
+              </div>
+              <Campo etiqueta="Proveedor" opcional>
+                {(c) => (
+                  <select
+                    {...c}
+                    value={formEgreso.proveedorId ?? ''}
+                    onChange={(e) =>
+                      cambiarEgreso({ proveedorId: e.target.value ? Number(e.target.value) : null })
+                    }
+                    className={CLASE_LISTA}
+                  >
+                    <option value="">Sin proveedor</option>
+                    {proveedores.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nombre}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Campo>
+            </>
+          )}
+          <Campo etiqueta="N.º de comprobante" opcional>
+            {(c) => (
+              <Input
+                {...c}
+                maxLength={60}
+                value={formEgreso.comprobante}
+                onChange={(e) => cambiarEgreso({ comprobante: e.target.value })}
+              />
+            )}
+          </Campo>
+          <Campo etiqueta="RUC del emisor" opcional ayuda="13 dígitos.">
+            {(c) => (
+              <Input
+                {...c}
+                inputMode="numeric"
+                pattern="[0-9]{13}"
+                title="El RUC tiene 13 dígitos"
+                maxLength={13}
+                value={formEgreso.ruc}
+                onChange={(e) => cambiarEgreso({ ruc: e.target.value })}
+              />
+            )}
+          </Campo>
+        </DialogoAlta>
+      )}
+
+      {formIngreso && (
+        <DialogoAlta
+          titulo="Nuevo ingreso extraordinario"
+          ayuda={
+            formIngreso.formaPago === 'EFECTIVO'
+              ? 'Entra por su caja abierta de hoy y sube el efectivo esperado.'
+              : 'No cambia el efectivo de la caja.'
+          }
+          guardando={guardando}
+          error={errorAlta}
+          alCerrar={cerrarAlta}
+          alGuardar={() =>
+            void guardar(
+              formIngreso.monto,
+              () => registrarIngreso(formIngreso),
+              'Ingreso registrado.',
+            )
+          }
+        >
+          <Campo etiqueta="Concepto">
+            {(c) => (
+              <Input
+                {...c}
+                required
+                maxLength={200}
+                value={formIngreso.concepto}
+                onChange={(e) => cambiarIngreso({ concepto: e.target.value })}
+              />
+            )}
+          </Campo>
+          <CampoMonto
+            error={errorMonto}
+            value={formIngreso.monto}
+            onChange={(e) => {
+              setErrorMonto('')
+              cambiarIngreso({ monto: e.target.value })
+            }}
+          />
+          <Campo etiqueta="Forma de pago">
+            {(c) => (
+              <select
+                {...c}
+                value={formIngreso.formaPago}
+                onChange={(e) => cambiarIngreso({ formaPago: e.target.value as FormaPago })}
+                className={CLASE_LISTA}
+              >
+                <option value="EFECTIVO">Efectivo</option>
+                <option value="TRANSFERENCIA">Transferencia</option>
+              </select>
+            )}
+          </Campo>
+          {formIngreso.formaPago === 'TRANSFERENCIA' && (
+            <>
+              <Campo etiqueta="Referencia de la transferencia">
+                {(c) => (
+                  <Input
+                    {...c}
+                    required
+                    maxLength={100}
+                    value={formIngreso.referencia}
+                    onChange={(e) => cambiarIngreso({ referencia: e.target.value })}
+                  />
+                )}
+              </Campo>
+              <Campo etiqueta="Fecha">
+                {(c) => (
+                  <Input
+                    {...c}
+                    type="date"
+                    required
+                    max={hoyEcuador()}
+                    value={formIngreso.fecha}
+                    onChange={(e) => cambiarIngreso({ fecha: e.target.value })}
+                  />
+                )}
+              </Campo>
+            </>
+          )}
+        </DialogoAlta>
+      )}
+
+      <DialogoConfirmar
+        abierto={anulando !== null}
+        alCambiar={(abierto) => !abierto && setAnulando(null)}
+        titulo={`¿Anular el ${anulando?.tipo ?? 'registro'}?`}
+        descripcion={
+          anulando && (
+            <span className="wrap-anywhere">
+              {anulando.resumen}. No se borra: queda como anulado, con el motivo.
+            </span>
+          )
+        }
+        confirmar="Confirmar anulación"
+        deshabilitado={!motivo.trim()}
+        alConfirmar={() => (anulando ? anular(anulando) : undefined)}
+      >
+        <Campo etiqueta="Motivo de la anulación">
+          {(c) => (
+            <Input
+              {...c}
+              required
+              maxLength={300}
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+            />
+          )}
+        </Campo>
+      </DialogoConfirmar>
     </section>
   )
 }
