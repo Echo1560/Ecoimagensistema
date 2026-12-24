@@ -21,6 +21,9 @@ export const ETIQUETA_ESTADO_TURNO: Record<string, string> = Object.fromEntries(
   ESTADOS_TURNO.map((e) => [e.codigo, e.etiqueta]),
 )
 
+/** Filtro propio de la pantalla: en la base, un ausente conserva el estado que tenía. */
+export const AUSENTE = 'NO_SE_PRESENTO'
+
 /** Color de la insignia (se reutilizan los de estudio); el texto siempre dice el estado. */
 export const ESTILO_ESTADO_TURNO: Record<string, EstadoEstudio> = {
   EN_ESPERA: 'pendiente',
@@ -41,12 +44,19 @@ function normalizar(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 }
 
+/** Un ausente solo cuenta como ausente: así el filtro muestra lo mismo que dice su contador. */
+function cumpleEstado(t: TurnoDia, estado: string): boolean {
+  if (!estado) return true
+  if (t.no_se_presento_at) return estado === AUSENTE
+  return t.estado === estado
+}
+
 /** Filtra por área y estado exactos y busca el texto en turno, paciente y cédula. */
 export function filtrarTurnos(turnos: TurnoDia[], f: FiltrosTurno): TurnoDia[] {
   const q = normalizar(f.texto)
   return turnos.filter((t) => {
     if (f.area && t.area !== f.area) return false
-    if (f.estado && t.estado !== f.estado) return false
+    if (!cumpleEstado(t, f.estado)) return false
     if (!q) return true
     const campo = normalizar(
       `${t.turno} ${t.paciente_apellidos} ${t.paciente_nombres} ${t.paciente_identificacion}`,
@@ -62,10 +72,11 @@ export interface Contadores {
   listos: number
   entregados: number
   porPagar: number
+  ausentes: number
 }
 
 export function contarTurnos(turnos: TurnoDia[]): Contadores {
-  const n = (e: string) => turnos.filter((t) => t.estado === e).length
+  const n = (e: string) => turnos.filter((t) => cumpleEstado(t, e)).length
   return {
     total: turnos.length,
     enEspera: n('EN_ESPERA'),
@@ -73,6 +84,7 @@ export function contarTurnos(turnos: TurnoDia[]): Contadores {
     listos: n('LISTO'),
     entregados: n('ENTREGADO'),
     porPagar: n('POR_PAGAR'),
+    ausentes: n(AUSENTE),
   }
 }
 

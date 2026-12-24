@@ -1,8 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { CalendarDays, MessageCircle } from 'lucide-react'
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  CircleX,
+  MessageCircle,
+  UserX,
+} from 'lucide-react'
+import { Aviso } from '@/components/ui/aviso'
 import { Button } from '@/components/ui/button'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { Campo } from '@/components/ui/campo'
 import { BadgeEstado, type EstadoEstudio } from '@/components/ui/badge-estado'
 import {
   Dialog,
@@ -11,15 +21,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { DialogoConfirmar } from '@/components/ui/dialogo-confirmar'
 import { EmptyState } from '@/components/ui/empty-state'
+import { EstadoCarga } from '@/components/ui/estado-carga'
 import { campoBase, Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
+import { MenuAcciones, type AccionMenu } from '@/components/ui/menu-acciones'
+import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '@/components/ui/pestanas'
+import { Tabla, type ColumnaTabla } from '@/components/ui/tabla'
 import { useAuth } from '@/features/auth/auth-context'
 import type { OrdenCreada } from '@/features/ordenes/api'
 import { listarServicios, type Servicio } from '@/features/catalogo/api'
 import { PacienteForm } from '@/features/pacientes/PacienteForm'
 import { hoyEcuador, valoresVacios } from '@/features/pacientes/valores'
 import { mensajeDeError } from '@/lib/errores'
+import { formatearFechaLarga } from '@/lib/fechas'
 import { urlWhatsApp } from '@/lib/whatsapp'
 import { cn } from '@/lib/utils'
 import {
@@ -39,7 +54,6 @@ import {
   diasDeSemana,
   ETIQUETA_ESTADO_CITA,
   fechaCorta,
-  fechaLarga,
   horaCorta,
   mensajeCita,
   puedeCrearOrden,
@@ -65,6 +79,27 @@ interface Formulario {
   aviso: string
 }
 
+interface Datos {
+  /** Área, vista y fecha a las que corresponden: nunca se muestran bajo otra fecha. */
+  clave: string
+  citas: Cita[]
+  cupos: Cupo[]
+  nombres: Record<number, string>
+}
+
+interface Fila {
+  hora: string
+  cupo: Cupo | null
+}
+
+/** Lleva a «Horario y bloqueos», al pie, y lo abre. */
+function abrirConfiguracion() {
+  const panel = document.getElementById('config-agenda')
+  if (!(panel instanceof HTMLDetailsElement)) return
+  panel.open = true
+  panel.querySelector('summary')?.focus()
+}
+
 /** Agenda de citas de Ecografía y Rayos X, por día y por semana (TITA-254). */
 export function AgendaPage() {
   const { perfil } = useAuth()
@@ -76,35 +111,45 @@ export function AgendaPage() {
   const [area, setArea] = useState<string>('ECO')
   const [fecha, setFecha] = useState(hoyEcuador)
   const [vista, setVista] = useState<Vista>('dia')
-  const [cupos, setCupos] = useState<Cupo[]>([])
-  const [citas, setCitas] = useState<Cita[] | null>(null)
-  const [nombres, setNombres] = useState<Record<number, string>>({})
+  const [datos, setDatos] = useState<Datos | null>(null)
   const [servicios, setServicios] = useState<Servicio[]>([])
   const [error, setError] = useState('')
   const [formulario, setFormulario] = useState<Formulario | null>(null)
   const [cancelando, setCancelando] = useState<Cita | null>(null)
+  const [motivo, setMotivo] = useState('')
   const [registrando, setRegistrando] = useState<Cita | null>(null)
 
   const dias = useMemo(() => diasDeSemana(fecha), [fecha])
   const desde = vista === 'dia' ? fecha : dias[0]!
   const hasta = vista === 'dia' ? fecha : dias[6]!
 
+  const clave = `${area}|${vista}|${desde}`
+  const pedido = useRef(0)
+
   const cargar = useCallback(async () => {
+    const actual = ++pedido.current
     try {
-      const lista = await listarCitas(area, desde, hasta)
-      const delDia = vista === 'dia' ? await cuposDelDia(area, fecha) : []
+      const [citas, cupos] = await Promise.all([
+        listarCitas(area, desde, hasta),
+        vista === 'dia' ? cuposDelDia(area, desde) : Promise.resolve<Cupo[]>([]),
+      ])
       const ids = [
-        ...new Set(lista.map((c) => c.paciente_id).filter((i): i is number => i !== null)),
+        ...new Set(citas.map((c) => c.paciente_id).filter((i): i is number => i !== null)),
       ]
       const pacientes = await listarPacientesCitas(ids)
-      setNombres(Object.fromEntries(pacientes.map((p) => [p.id, `${p.apellidos} ${p.nombres}`])))
-      setCupos(delDia)
-      setCitas(lista)
+      // Con las flechas se cambia rápido de día: solo vale la última consulta.
+      if (actual !== pedido.current) return
+      setDatos({
+        clave,
+        citas,
+        cupos,
+        nombres: Object.fromEntries(pacientes.map((p) => [p.id, `${p.apellidos} ${p.nombres}`])),
+      })
       setError('')
     } catch (e) {
-      setError(mensajeDeError(e))
+      if (actual === pedido.current) setError(mensajeDeError(e))
     }
-  }, [area, desde, hasta, vista, fecha])
+  }, [area, desde, hasta, vista, clave])
 
   useEffect(() => {
     const t = setTimeout(() => void cargar(), 0)
@@ -120,6 +165,9 @@ export function AgendaPage() {
       vigente = false
     }
   }, [])
+
+  const vigentes = datos?.clave === clave ? datos : null
+  const nombres = vigentes?.nombres ?? {}
 
   const serviciosArea = servicios.filter((s) => s.area === area && s.activo)
   const nombreServicio = (id: number) => servicios.find((s) => s.id === id)?.nombre ?? 'Servicio'
@@ -174,24 +222,52 @@ export function AgendaPage() {
   function accionesCita(c: Cita) {
     const sig = siguientesEstados(c)
     const et = `${horaCorta(c.hora)} ${nombreDe(c)}`
+    const orden = c.orden_id !== null && (
+      <span className="rounded bg-muted px-1.5 py-0.5 text-xs">Orden creada</span>
+    )
+    if (!puedeGestionar) return orden
+    const secundarias: AccionMenu[] = []
+    if (citaActiva(c))
+      secundarias.push({
+        etiqueta: 'Recordar por WhatsApp',
+        icono: <MessageCircle />,
+        alElegir: () => void recordar(c),
+      })
+    if (sig.includes('NO_ASISTIO'))
+      secundarias.push({
+        etiqueta: 'No asistió',
+        icono: <UserX />,
+        alElegir: () =>
+          void actuar(() => cambiarEstadoCita(c.id, 'NO_ASISTIO'), 'Marcada como no asistió'),
+      })
+    if (sig.includes('CANCELADA'))
+      secundarias.push({
+        etiqueta: 'Cancelar cita',
+        icono: <CircleX />,
+        peligro: true,
+        alElegir: () => {
+          setMotivo('')
+          setCancelando(c)
+        },
+      })
     return (
-      <span className="flex flex-wrap gap-1">
-        {c.orden_id !== null && (
-          <span className="rounded bg-muted px-1.5 py-0.5 text-xs">Orden creada</span>
-        )}
-        {puedeGestionar && puedeCrearOrden(c) && (
+      <span className="flex items-center gap-1 sm:ml-auto">
+        {orden}
+        {puedeCrearOrden(c) && (
           <Button
             size="sm"
+            className="px-2.5"
             aria-label={`Llegó, crear orden · ${et}`}
             onClick={() => (c.paciente_id === null ? setRegistrando(c) : void crearOrden(c))}
           >
             Llegó → Crear orden
           </Button>
         )}
-        {puedeGestionar && sig.includes('CONFIRMADA') && (
+        {sig.includes('CONFIRMADA') && (
           <Button
             size="sm"
             variant="contorno"
+            className="px-2.5"
             aria-label={`Confirmar · ${et}`}
             onClick={() =>
               void actuar(() => cambiarEstadoCita(c.id, 'CONFIRMADA'), 'Cita confirmada')
@@ -200,45 +276,14 @@ export function AgendaPage() {
             Confirmar
           </Button>
         )}
-        {puedeGestionar && sig.includes('NO_ASISTIO') && (
-          <Button
-            size="sm"
-            variant="contorno"
-            aria-label={`No asistió · ${et}`}
-            onClick={() =>
-              void actuar(() => cambiarEstadoCita(c.id, 'NO_ASISTIO'), 'Marcada como no asistió')
-            }
-          >
-            No asistió
-          </Button>
-        )}
-        {puedeGestionar && sig.includes('CANCELADA') && (
-          <Button
-            size="sm"
-            variant="contorno"
-            aria-label={`Cancelar cita · ${et}`}
-            onClick={() => setCancelando(c)}
-          >
-            Cancelar
-          </Button>
-        )}
-        {puedeGestionar && citaActiva(c) && (
-          <Button
-            size="sm"
-            variant="fantasma"
-            aria-label={`Recordar por WhatsApp · ${et}`}
-            onClick={() => void recordar(c)}
-          >
-            <MessageCircle aria-hidden="true" /> Recordar
-          </Button>
-        )}
+        <MenuAcciones registro={et} acciones={secundarias} />
       </span>
     )
   }
 
   function filaCita(c: Cita) {
     return (
-      <div key={c.id} className="flex flex-wrap items-center gap-2 py-1" data-cita={c.id}>
+      <div key={c.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1" data-cita={c.id}>
         <span className="font-medium">{nombreDe(c)}</span>
         <span className="text-sm text-muted-foreground">{nombreServicio(c.servicio_id)}</span>
         <BadgeEstado
@@ -256,13 +301,14 @@ export function AgendaPage() {
     )
   }
 
-  const delPeriodo = citas ?? []
+  const delPeriodo = vigentes?.citas ?? []
+  const cupos = vigentes?.cupos ?? []
   const horasCupo = new Set(cupos.map((c) => horaCorta(c.hora)))
   // Citas forzadas fuera de horario: no tienen cupo, pero se muestran igual.
   const sueltas = delPeriodo.filter((c) => !horasCupo.has(horaCorta(c.hora)))
-  const filas = [
-    ...cupos.map((q) => ({ hora: horaCorta(q.hora), cupo: q as Cupo | null })),
-    ...sueltas.map((c) => ({ hora: horaCorta(c.hora), cupo: null as Cupo | null })),
+  const filas: Fila[] = [
+    ...cupos.map((q) => ({ hora: horaCorta(q.hora), cupo: q })),
+    ...sueltas.map((c) => ({ hora: horaCorta(c.hora), cupo: null })),
   ]
     .sort((a, b) => a.hora.localeCompare(b.hora))
     .filter((f, i, todo) => todo.findIndex((o) => o.hora === f.hora) === i)
@@ -278,204 +324,217 @@ export function AgendaPage() {
   }
 
   const porFecha = citasPorFecha(delPeriodo)
+  const paso = vista === 'dia' ? 1 : 7
+  const unidad = vista === 'dia' ? 'Día' : 'Semana'
+
+  const columnas: ColumnaTabla<Fila>[] = [
+    {
+      clave: 'hora',
+      titulo: 'Hora',
+      className: 'w-20 font-semibold whitespace-nowrap tabular-nums',
+      celda: (f) => f.hora,
+    },
+    {
+      clave: 'citas',
+      titulo: 'Citas',
+      // En tarjeta, la cita ocupa todo el ancho y no necesita el nombre de la columna.
+      className: 'max-sm:block max-sm:text-left max-sm:[&>span:first-child]:hidden',
+      celda: ({ hora, cupo }) => {
+        const deHora = delPeriodo.filter((c) => horaCorta(c.hora) === hora)
+        return (
+          <>
+            {deHora.length > 0
+              ? deHora.map((c) => filaCita(c))
+              : !cupo?.bloqueado && <span className="text-muted-foreground">Libre</span>}
+            {cupo?.bloqueado && (
+              <span className="text-xs font-medium text-error-fg">
+                Bloqueado: {cupo.motivo_bloqueo}
+              </span>
+            )}
+          </>
+        )
+      },
+    },
+  ]
+
+  const cuerpo = (dibujar: () => ReactNode) =>
+    vigentes ? dibujar() : error ? null : <EstadoCarga etiqueta="Cargando agenda…" />
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Agenda de citas</h1>
+      <CabeceraPagina titulo="Agenda de citas" />
       <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <label htmlFor="agenda-area" className="block text-sm font-medium">
-            Área
-          </label>
-          <select
-            id="agenda-area"
-            value={area}
-            onChange={(e) => {
-              setCitas(null)
-              setArea(e.target.value)
-            }}
-            className={`${campoBase} min-h-10 w-auto`}
-          >
-            {AREAS_AGENDA.map((a) => (
-              <option key={a.codigo} value={a.codigo}>
-                {a.nombre}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="agenda-fecha" className="block text-sm font-medium">
-            Fecha
-          </label>
-          <Input
-            id="agenda-fecha"
-            type="date"
-            value={fecha}
-            onChange={(e) => e.target.value && setFecha(e.target.value)}
-            className="w-44"
-          />
-        </div>
-        <div className="flex gap-2">
+        <Campo etiqueta="Área">
+          {(c) => (
+            <select
+              {...c}
+              value={area}
+              onChange={(e) => setArea(e.target.value)}
+              className={`${campoBase} min-h-10 w-auto`}
+            >
+              {AREAS_AGENDA.map((a) => (
+                <option key={a.codigo} value={a.codigo}>
+                  {a.nombre}
+                </option>
+              ))}
+            </select>
+          )}
+        </Campo>
+        <Campo etiqueta="Fecha">
+          {(c) => (
+            <Input
+              {...c}
+              type="date"
+              value={fecha}
+              onChange={(e) => e.target.value && setFecha(e.target.value)}
+              className="w-40"
+            />
+          )}
+        </Campo>
+        <div className="flex gap-1">
           <Button
             variant="contorno"
-            onClick={() => setFecha(sumarDias(fecha, vista === 'dia' ? -1 : -7))}
+            size="icon"
+            aria-label={`${unidad} anterior`}
+            title={`${unidad} anterior`}
+            onClick={() => setFecha(sumarDias(fecha, -paso))}
           >
-            Anterior
+            <ChevronLeft aria-hidden />
           </Button>
           <Button variant="contorno" onClick={() => setFecha(hoyEcuador())}>
             Hoy
           </Button>
           <Button
             variant="contorno"
-            onClick={() => setFecha(sumarDias(fecha, vista === 'dia' ? 1 : 7))}
+            size="icon"
+            aria-label={`${unidad} siguiente`}
+            title={`${unidad} siguiente`}
+            onClick={() => setFecha(sumarDias(fecha, paso))}
           >
-            Siguiente
+            <ChevronRight aria-hidden />
           </Button>
         </div>
-        <div role="group" aria-label="Vista de la agenda" className="flex gap-2">
-          {(['dia', 'semana'] as const).map((v) => (
-            <Button
-              key={v}
-              variant={vista === v ? 'principal' : 'contorno'}
-              aria-pressed={vista === v}
-              onClick={() => {
-                setCitas(null)
-                setVista(v)
-              }}
-            >
-              {v === 'dia' ? 'Día' : 'Semana'}
-            </Button>
-          ))}
-        </div>
       </div>
-      <h2 className="text-lg font-medium capitalize">
+      <h2 aria-live="polite" className="text-lg font-semibold first-letter:uppercase">
         {vista === 'dia'
-          ? fechaLarga(fecha)
+          ? formatearFechaLarga(fecha)
           : `Semana del ${fechaCorta(dias[0]!)} al ${fechaCorta(dias[6]!)}`}
       </h2>
       {error && (
-        <p role="alert" className="rounded-md bg-error p-3 text-error-fg">
+        <Aviso
+          tipo="error"
+          accion={
+            <Button variant="contorno" size="sm" onClick={() => void cargar()}>
+              Reintentar
+            </Button>
+          }
+        >
           {error}
-        </p>
+        </Aviso>
       )}
-      {citas === null && !error ? (
-        <div role="status" aria-label="Cargando agenda" className="space-y-2">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-12" />
+      <Pestanas value={vista} onValueChange={(v) => setVista(v as Vista)}>
+        <ListaPestanas aria-label="Vista de la agenda">
+          <Pestana value="dia">Día</Pestana>
+          <Pestana value="semana">Semana</Pestana>
+        </ListaPestanas>
+        <PanelPestana value="dia">
+          {cuerpo(() => (
+            <Tabla
+              titulo="Cupos y citas del día"
+              columnas={columnas}
+              filas={filas}
+              claveFila={(f) => f.hora}
+              tarjetas
+              acciones={
+                puedeGestionar
+                  ? ({ hora, cupo }) => {
+                      if (!cupo) return null
+                      const forzar = cupo.bloqueado || cupo.citas > 0
+                      return (
+                        <Button
+                          size="sm"
+                          variant={forzar ? 'fantasma' : 'contorno'}
+                          aria-label={`${forzar ? 'Forzar cita' : 'Agendar'} a las ${hora}`}
+                          onClick={() => abrirCupo(cupo)}
+                        >
+                          {forzar ? 'Forzar cita' : 'Agendar'}
+                        </Button>
+                      )
+                    }
+                  : undefined
+              }
+              vacio={
+                <EmptyState
+                  icono={<CalendarDays aria-hidden="true" />}
+                  titulo="No hay cupos este día"
+                  descripcion={
+                    puedeConfigurar
+                      ? `${nombreArea} no tiene horario de citas para este día.`
+                      : `${nombreArea} no tiene horario de citas para este día. Pida al administrador que configure el horario.`
+                  }
+                  accion={
+                    puedeConfigurar && (
+                      <Button variant="contorno" onClick={abrirConfiguracion}>
+                        Configurar el horario
+                      </Button>
+                    )
+                  }
+                />
+              }
+            />
           ))}
-        </div>
-      ) : citas === null ? null : vista === 'dia' ? (
-        filas.length === 0 ? (
-          <EmptyState
-            icono={<CalendarDays aria-hidden="true" />}
-            titulo="No hay cupos este día"
-            descripcion="El área no atiende por cita ese día, o está bloqueado. Configure el horario abajo."
-          />
-        ) : (
-          <div className="overflow-x-auto rounded-lg border bg-card">
-            <table className="w-full text-sm">
-              <caption className="sr-only">Cupos y citas del día</caption>
-              <thead className="bg-muted text-left">
-                <tr>
-                  <th scope="col" className="px-3 py-2">
-                    Hora
-                  </th>
-                  <th scope="col" className="px-3 py-2">
-                    Citas
-                  </th>
-                  <th scope="col" className="px-3 py-2">
-                    Cupo
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {filas.map(({ hora, cupo }) => {
-                  const deHora = delPeriodo.filter((c) => horaCorta(c.hora) === hora)
-                  const forzar = cupo !== null && (cupo.bloqueado || cupo.citas > 0)
-                  return (
-                    <tr key={hora} className="border-t align-top">
-                      <th scope="row" className="px-3 py-2 text-left tabular-nums">
-                        {hora}
-                      </th>
-                      <td className="px-3 py-2">
-                        {deHora.length === 0 ? (
-                          <span className="text-muted-foreground">Libre</span>
-                        ) : (
-                          deHora.map((c) => filaCita(c))
-                        )}
-                      </td>
-                      <td className="px-3 py-2">
-                        {cupo?.bloqueado && (
-                          <span className="mr-2 text-xs font-medium text-error-fg">
-                            Bloqueado: {cupo.motivo_bloqueo}
-                          </span>
-                        )}
-                        {puedeGestionar && cupo && (
-                          <Button
-                            size="sm"
-                            variant="contorno"
-                            aria-label={`${forzar ? 'Forzar cita' : 'Agendar'} a las ${hora}`}
-                            onClick={() => abrirCupo(cupo)}
-                          >
-                            {forzar ? 'Forzar cita' : 'Agendar'}
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )
-      ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          {dias.map((d) => {
-            const delaFecha = porFecha[d] ?? []
-            return (
-              <section
-                key={d}
-                aria-label={fechaCorta(d)}
-                className={cn(
-                  'rounded-lg border bg-card p-3',
-                  d === hoyEcuador() && 'border-primary',
-                )}
-              >
-                <h3 className="flex items-center justify-between font-medium capitalize">
-                  {fechaCorta(d)}
-                  <Button
-                    size="sm"
-                    variant="fantasma"
-                    aria-label={`Ver el día ${fechaLarga(d)}`}
-                    onClick={() => {
-                      setCitas(null)
-                      setFecha(d)
-                      setVista('dia')
-                    }}
+        </PanelPestana>
+        <PanelPestana value="semana">
+          {cuerpo(() => (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              {dias.map((d) => {
+                const delaFecha = porFecha[d] ?? []
+                return (
+                  <section
+                    key={d}
+                    aria-label={fechaCorta(d)}
+                    className={cn(
+                      'min-w-0 rounded-lg border bg-card p-3',
+                      d === hoyEcuador() && 'border-primary',
+                    )}
                   >
-                    Ver día
-                  </Button>
-                </h3>
-                {delaFecha.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Sin citas.</p>
-                ) : (
-                  <ul className="space-y-1">
-                    {delaFecha.map((c) => (
-                      <li key={c.id} className="text-sm">
-                        <span className="tabular-nums">{horaCorta(c.hora)}</span> · {nombreDe(c)}{' '}
-                        <BadgeEstado
-                          estado={ESTILO_ESTADO[c.estado] ?? 'pendiente'}
-                          etiqueta={ETIQUETA_ESTADO_CITA[c.estado]}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            )
-          })}
-        </div>
-      )}
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-semibold first-letter:uppercase">{fechaCorta(d)}</h3>
+                      <Button
+                        size="sm"
+                        variant="fantasma"
+                        aria-label={`Ver el día ${formatearFechaLarga(d)}`}
+                        onClick={() => {
+                          setFecha(d)
+                          setVista('dia')
+                        }}
+                      >
+                        Ver día
+                      </Button>
+                    </div>
+                    {delaFecha.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">Sin citas.</p>
+                    ) : (
+                      <ul className="space-y-1">
+                        {delaFecha.map((c) => (
+                          <li key={c.id} className="text-sm wrap-anywhere">
+                            <span className="tabular-nums">{horaCorta(c.hora)}</span> ·{' '}
+                            {nombreDe(c)}{' '}
+                            <BadgeEstado
+                              estado={ESTILO_ESTADO[c.estado] ?? 'pendiente'}
+                              etiqueta={ETIQUETA_ESTADO_CITA[c.estado]}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                )
+              })}
+            </div>
+          ))}
+        </PanelPestana>
+      </Pestanas>
       {puedeConfigurar && <ConfigAgenda area={area} onCambio={() => void cargar()} />}
 
       {formulario && (
@@ -494,18 +553,27 @@ export function AgendaPage() {
           }}
         />
       )}
-      {cancelando && (
-        <CancelarCita
-          cita={cancelando}
-          nombre={nombreDe(cancelando)}
-          onCerrar={() => setCancelando(null)}
-          onHecho={() => {
-            setCancelando(null)
-            toast.success('Cita cancelada')
-            void cargar()
-          }}
-        />
-      )}
+      <DialogoConfirmar
+        abierto={cancelando !== null}
+        alCambiar={(abierto) => !abierto && setCancelando(null)}
+        titulo="¿Cancelar la cita?"
+        descripcion={
+          cancelando &&
+          `${nombreDe(cancelando)} · ${horaCorta(cancelando.hora)}. El cupo queda libre para otra persona.`
+        }
+        cancelar="Volver"
+        confirmar="Sí, cancelar cita"
+        alConfirmar={async () => {
+          if (!cancelando) return
+          await cambiarEstadoCita(cancelando.id, 'CANCELADA', motivo.trim() || undefined)
+          toast.success('Cita cancelada')
+          void cargar()
+        }}
+      >
+        <Campo etiqueta="Motivo" opcional>
+          {(c) => <Input {...c} value={motivo} onChange={(e) => setMotivo(e.target.value)} />}
+        </Campo>
+      </DialogoConfirmar>
       {registrando && (
         <Dialog open onOpenChange={(a) => !a && setRegistrando(null)}>
           <DialogContent className="max-h-[90vh] max-w-2xl overflow-auto">
@@ -532,65 +600,5 @@ export function AgendaPage() {
         </Dialog>
       )}
     </div>
-  )
-}
-
-function CancelarCita({
-  cita,
-  nombre,
-  onCerrar,
-  onHecho,
-}: {
-  cita: Cita
-  nombre: string
-  onCerrar: () => void
-  onHecho: () => void
-}) {
-  const [motivo, setMotivo] = useState('')
-  const [error, setError] = useState('')
-  return (
-    <Dialog open onOpenChange={(a) => !a && onCerrar()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Cancelar la cita</DialogTitle>
-          <DialogDescription>
-            {nombre} · {horaCorta(cita.hora)}
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          className="grid gap-3"
-          onSubmit={(ev) => {
-            ev.preventDefault()
-            cambiarEstadoCita(cita.id, 'CANCELADA', motivo.trim() || undefined)
-              .then(onHecho)
-              .catch((e) => setError(mensajeDeError(e)))
-          }}
-        >
-          <div>
-            <label htmlFor="cancelar-motivo" className="block text-sm font-medium">
-              Motivo (opcional)
-            </label>
-            <Input
-              id="cancelar-motivo"
-              value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
-            />
-          </div>
-          {error && (
-            <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
-              {error}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="contorno" onClick={onCerrar}>
-              Volver
-            </Button>
-            <Button type="submit" variant="peligro">
-              Cancelar cita
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
   )
 }

@@ -1,15 +1,21 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ListChecks } from 'lucide-react'
-import { buttonVariants } from '@/components/ui/button'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ListChecks, Printer, UserX } from 'lucide-react'
+import { Aviso } from '@/components/ui/aviso'
 import { BadgeEstado } from '@/components/ui/badge-estado'
+import { BarraFiltros } from '@/components/ui/barra-filtros'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { Campo } from '@/components/ui/campo'
 import { EmptyState } from '@/components/ui/empty-state'
-import { campoBase, Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
+import { EstadoCarga } from '@/components/ui/estado-carga'
+import { campoBase } from '@/components/ui/input'
+import { MenuAcciones, type AccionMenu } from '@/components/ui/menu-acciones'
+import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '@/components/ui/pestanas'
+import { Tabla, type ColumnaTabla } from '@/components/ui/tabla'
 import { mensajeDeError } from '@/lib/errores'
 import { cn } from '@/lib/utils'
 import { CodigoTurno } from './AreaChip'
-import { Button } from '@/components/ui/button'
 import {
   deshacerNoSePresento,
   listarTurnosDia,
@@ -19,8 +25,8 @@ import {
 } from './api'
 import {
   armarCola,
-  CLASE_AREA,
   AREAS_TURNO,
+  AUSENTE,
   contarTurnos,
   ESTADOS_TURNO,
   esperaDe,
@@ -74,233 +80,264 @@ function EsperaTurno({ t, ahora }: { t: TurnoDia; ahora: number }) {
   )
 }
 
-/** Acciones que llevan a la ficha del paciente en Recepción (cobro, impresión y entrega). */
-function AccionesTurno({
-  t,
-  ahora,
-  onLlamar,
-}: {
-  t: TurnoDia
-  ahora: number
-  onLlamar: (t: TurnoDia, accion: 'llamar' | 'ausente' | 'deshacer') => void
-}) {
+type Accion = (t: TurnoDia, accion: 'llamar' | 'ausente' | 'deshacer') => void
+
+/** «Llamar» y la acción que toca, a la vista; lo demás, en «⋯». Siempre en una sola fila. */
+function AccionesTurno({ t, onLlamar }: { t: TurnoDia; onLlamar: Accion }) {
+  const navegar = useNavigate()
   if (t.estado === 'ANULADO') return null
-  const ausente = Boolean(t.no_se_presento_at)
-  const hace = llamadoHace(t, ahora)
-  if (ausente) {
+  if (t.no_se_presento_at) {
     return (
-      <span className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium">No se presentó</span>
-        <Button
-          variant="contorno"
-          size="sm"
-          aria-label={`Deshacer «No se presentó» · ${t.turno}`}
-          onClick={() => onLlamar(t, 'deshacer')}
-        >
-          Deshacer
-        </Button>
-      </span>
+      <Button
+        variant="contorno"
+        size="sm"
+        aria-label={`Deshacer «No se presentó» · ${t.turno}`}
+        onClick={() => onLlamar(t, 'deshacer')}
+      >
+        Deshacer
+      </Button>
     )
   }
-  const abrir = (etiqueta: string, visible: boolean, variante: 'principal' | 'contorno') =>
-    visible && (
-      <Link
-        to="/recepcion"
-        state={{ pacienteId: t.paciente_id }}
-        aria-label={`${etiqueta} · ${t.turno}`}
-        className={buttonVariants({ variant: variante, size: 'sm' })}
-      >
-        {etiqueta}
-      </Link>
-    )
+  // La ficha del paciente en Recepción: ahí se cobra, se entrega y se reimprime.
+  const ficha = { pacienteId: t.paciente_id }
+  const paso =
+    t.estado === 'POR_PAGAR' ? 'Cobrar' : t.estado === 'LISTO' ? 'Entregar resultado' : null
+  const enCurso = t.estado !== 'ENTREGADO'
+  const secundarias: AccionMenu[] = [
+    {
+      etiqueta: 'Reimprimir ticket',
+      icono: <Printer />,
+      alElegir: () => void navegar('/recepcion', { state: ficha }),
+    },
+  ]
+  if (enCurso) {
+    secundarias.unshift({
+      etiqueta: 'No se presentó',
+      icono: <UserX />,
+      alElegir: () => onLlamar(t, 'ausente'),
+    })
+  }
   return (
-    <span className="flex flex-wrap items-center gap-1">
-      {hace && (
-        <span data-llamado="true" className="text-xs font-medium text-muted-foreground">
-          {hace}
-        </span>
+    <>
+      {enCurso && (
+        <Button
+          variant={paso ? 'contorno' : 'principal'}
+          size="sm"
+          className="px-2.5"
+          aria-label={`${t.llamado_at ? 'Volver a llamar' : 'Llamar'} · ${t.turno}`}
+          onClick={() => onLlamar(t, 'llamar')}
+        >
+          {t.llamado_at ? 'Volver a llamar' : 'Llamar'}
+        </Button>
       )}
-      {t.estado !== 'ENTREGADO' && (
-        <>
-          <Button
-            variant="principal"
-            size="sm"
-            aria-label={`Llamar · ${t.turno}`}
-            onClick={() => onLlamar(t, 'llamar')}
-          >
-            {t.llamado_at ? 'Volver a llamar' : 'Llamar'}
-          </Button>
-          <Button
-            variant="contorno"
-            size="sm"
-            aria-label={`No se presentó · ${t.turno}`}
-            onClick={() => onLlamar(t, 'ausente')}
-          >
-            No se presentó
-          </Button>
-        </>
+      {paso && (
+        <Link
+          to="/recepcion"
+          state={ficha}
+          aria-label={`${paso} · ${t.turno}`}
+          className={cn(buttonVariants({ size: 'sm' }), 'px-2.5')}
+        >
+          {paso}
+        </Link>
       )}
-      {abrir('Cobrar', t.estado === 'POR_PAGAR', 'principal')}
-      {abrir('Entregar resultado', t.estado === 'LISTO', 'principal')}
-      {abrir('Reimprimir ticket', true, 'contorno')}
-    </span>
+      <MenuAcciones registro={t.turno} acciones={secundarias} />
+    </>
   )
 }
-
-type Accion = (t: TurnoDia, accion: 'llamar' | 'ausente' | 'deshacer') => void
 
 function nombrePaciente(t: TurnoDia) {
   return `${t.paciente_apellidos} ${t.paciente_nombres}`
 }
 
-function Contador({ etiqueta, valor }: { etiqueta: string; valor: number }) {
+/** Código, hora y espera, siempre en una línea. */
+function LineaTurno({ t, ahora }: { t: TurnoDia; ahora: number }) {
   return (
-    <div className="rounded-lg border bg-card px-4 py-2 shadow-xs">
-      <dt className="text-xs text-muted-foreground">{etiqueta}</dt>
-      <dd className="text-2xl font-semibold tabular-nums">{valor}</dd>
-    </div>
+    <span className="flex items-center gap-2 whitespace-nowrap">
+      <CodigoTurno turno={t.turno} area={t.area} />
+      <span className="text-muted-foreground tabular-nums">{horaTurno(t.hora)}</span>
+      <EsperaTurno t={t} ahora={ahora} />
+    </span>
   )
 }
 
+/** Estado del turno y, debajo, hace cuánto se llamó. */
+function EstadoTurno({ t, ahora }: { t: TurnoDia; ahora: number }) {
+  const hace = t.no_se_presento_at || t.estado === 'ANULADO' ? null : llamadoHace(t, ahora)
+  return (
+    <span className="inline-flex flex-col items-start gap-0.5 max-sm:items-end">
+      {t.no_se_presento_at ? (
+        <BadgeEstado estado="por_validar" etiqueta="No se presentó" />
+      ) : (
+        <InsigniaTurno estado={t.estado} />
+      )}
+      {hace && (
+        <span data-llamado="true" className="text-xs text-muted-foreground tabular-nums">
+          {hace}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** Contador que filtra la lista al pulsarlo; la cifra no se anima. */
+function Contador({
+  etiqueta,
+  valor,
+  activo,
+  alPulsar,
+}: {
+  etiqueta: string
+  valor: number
+  activo: boolean
+  alPulsar: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={activo}
+      onClick={alPulsar}
+      className={cn(
+        'flex flex-col rounded-lg border bg-card px-4 py-2 text-left shadow-xs transition-colors duration-rapido ease-estandar hover:bg-muted',
+        activo && 'border-primary bg-primary/10 ring-1 ring-primary hover:bg-primary/10',
+      )}
+    >
+      <span className="text-xs text-muted-foreground">{etiqueta}</span>
+      <span className="text-2xl font-semibold tabular-nums">{valor}</span>
+    </button>
+  )
+}
+
+/** En tarjeta, la primera línea no lleva el nombre de la columna: ocupa todo el ancho. */
+const SIN_ROTULO = 'max-sm:[&>span:first-child]:hidden'
+
 function Lista({
   turnos,
+  hayFiltros,
   ahora,
+  destello,
   onLlamar,
 }: {
   turnos: TurnoDia[]
+  hayFiltros: boolean
   ahora: number
+  destello: number | null
   onLlamar: Accion
 }) {
-  if (turnos.length === 0) {
-    return (
-      <EmptyState
-        icono={<ListChecks aria-hidden="true" />}
-        titulo="No hay turnos para mostrar"
-        descripcion="Cuando se cobre una orden, sus turnos aparecerán aquí."
-      />
-    )
-  }
+  const columnas: ColumnaTabla<TurnoDia>[] = [
+    {
+      clave: 'turno',
+      titulo: 'Turno, hora y espera',
+      className: SIN_ROTULO,
+      celda: (t) => <LineaTurno t={t} ahora={ahora} />,
+    },
+    {
+      clave: 'paciente',
+      titulo: 'Paciente',
+      celda: (t) => (
+        <>
+          {nombrePaciente(t)} <ConCita t={t} />
+        </>
+      ),
+    },
+    {
+      clave: 'area',
+      titulo: 'Área y servicios',
+      celda: (t) => (
+        <>
+          <span className="block text-xs font-medium">
+            {AREAS_TURNO.find((a) => a.codigo === t.area)?.nombre ?? t.area}
+          </span>
+          <span className="block text-muted-foreground">{(t.servicios ?? []).join(', ')}</span>
+        </>
+      ),
+    },
+    {
+      clave: 'estado',
+      titulo: 'Estado',
+      className: 'whitespace-nowrap',
+      celda: (t) => <EstadoTurno t={t} ahora={ahora} />,
+    },
+  ]
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card">
-      <table className="w-full text-sm">
-        <caption className="sr-only">Turnos de hoy</caption>
-        <thead className="bg-muted text-left">
-          <tr>
-            <th scope="col" className="px-3 py-2">
-              Turno
-            </th>
-            <th scope="col" className="px-3 py-2">
-              Hora
-            </th>
-            <th scope="col" className="px-3 py-2">
-              Paciente
-            </th>
-            <th scope="col" className="px-3 py-2">
-              Área
-            </th>
-            <th scope="col" className="px-3 py-2">
-              Servicios
-            </th>
-            <th scope="col" className="px-3 py-2">
-              Estado
-            </th>
-            <th scope="col" className="px-3 py-2">
-              Espera
-            </th>
-            <th scope="col" className="px-3 py-2">
-              Acciones
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {turnos.map((t) => (
-            <tr key={t.id} className="border-t align-top">
-              <th scope="row" className="px-3 py-2 text-left">
-                <CodigoTurno turno={t.turno} area={t.area} />
-              </th>
-              <td className="px-3 py-2 tabular-nums">{horaTurno(t.hora)}</td>
-              <td className="px-3 py-2">
-                {nombrePaciente(t)} <ConCita t={t} />
-              </td>
-              <td className="px-3 py-2">
-                <span
-                  className={cn('rounded px-1.5 py-0.5 text-xs font-medium', CLASE_AREA[t.area])}
-                >
-                  {AREAS_TURNO.find((a) => a.codigo === t.area)?.nombre ?? t.area}
-                </span>
-              </td>
-              <td className="px-3 py-2">{(t.servicios ?? []).join(', ')}</td>
-              <td className="px-3 py-2">
-                <InsigniaTurno estado={t.estado} />
-              </td>
-              <td className="px-3 py-2">
-                <EsperaTurno t={t} ahora={ahora} />
-              </td>
-              <td className="px-3 py-2">
-                <AccionesTurno t={t} ahora={ahora} onLlamar={onLlamar} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Tabla
+      titulo="Turnos de hoy"
+      columnas={columnas}
+      filas={turnos}
+      claveFila={(t) => t.id}
+      datosFila={(t) => ({ 'data-turno': String(t.id) })}
+      claseFila={(t) => (t.id === destello ? 'animate-resaltar' : undefined)}
+      acciones={(t) => <AccionesTurno t={t} onLlamar={onLlamar} />}
+      tarjetas
+      vacio={
+        hayFiltros ? (
+          <EmptyState
+            icono={<ListChecks aria-hidden="true" />}
+            titulo="Ningún turno coincide con estos filtros"
+            descripcion="Pruebe con otra búsqueda o pulse «Limpiar»."
+          />
+        ) : (
+          <EmptyState
+            icono={<ListChecks aria-hidden="true" />}
+            titulo="No hay turnos para mostrar"
+            descripcion="Cuando se cobre una orden, sus turnos aparecerán aquí."
+          />
+        )
+      }
+    />
   )
+}
+
+interface PropsCola {
+  ahora: number
+  destello: number | null
+  onLlamar: Accion
 }
 
 function TarjetaCola({
   t,
   ahora,
   siguiente,
+  destello,
   onLlamar,
-}: {
-  t: TurnoDia
-  ahora: number
-  siguiente?: boolean
-  onLlamar: Accion
-}) {
+}: PropsCola & { t: TurnoDia; siguiente?: boolean }) {
+  const conEstado =
+    t.llamado_at ||
+    t.no_se_presento_at ||
+    ['LISTO', 'ENTREGADO', 'ANULADO'].includes(t.estado ?? '')
   return (
     <li
-      className={cn('rounded-lg border bg-card p-3 shadow-xs', siguiente && 'border-primary')}
+      className={cn(
+        'rounded-lg border bg-card p-3 shadow-xs',
+        siguiente && 'border-primary',
+        t.id === destello && 'animate-resaltar',
+      )}
+      data-turno={t.id}
       data-siguiente={siguiente ? 'true' : undefined}
     >
-      <p className="flex flex-wrap items-center gap-2 font-semibold">
-        <CodigoTurno turno={t.turno} area={t.area} />
-        {siguiente && <span className="text-xs font-medium text-primary">Siguiente</span>}
-        <span className="ml-auto text-xs font-normal text-muted-foreground tabular-nums">
-          {horaTurno(t.hora)}
-        </span>
-      </p>
-      <p className="text-sm">
+      {siguiente && <p className="mb-1 text-xs font-medium text-primary">Siguiente</p>}
+      <LineaTurno t={t} ahora={ahora} />
+      <p className="mt-1 text-sm break-words">
         {nombrePaciente(t)} <ConCita t={t} />
       </p>
-      <p className="text-xs text-muted-foreground">{(t.servicios ?? []).join(', ')}</p>
-      <p className="mt-1 flex flex-wrap items-center gap-2">
-        <EsperaTurno t={t} ahora={ahora} />
-        <AccionesTurno t={t} ahora={ahora} onLlamar={onLlamar} />
-      </p>
-      {(t.estado === 'LISTO' || t.estado === 'ENTREGADO' || t.estado === 'ANULADO') && (
-        <p className="mt-1">
-          <InsigniaTurno estado={t.estado} />
-        </p>
+      <p className="text-xs break-words text-muted-foreground">{(t.servicios ?? []).join(', ')}</p>
+      {conEstado && (
+        <div className="mt-1">
+          <EstadoTurno t={t} ahora={ahora} />
+        </div>
       )}
+      <div className="mt-2 flex items-center gap-1 empty:hidden">
+        <AccionesTurno t={t} onLlamar={onLlamar} />
+      </div>
     </li>
   )
 }
 
-function Cola({
-  turnos,
-  ahora,
-  onLlamar,
-}: {
-  turnos: TurnoDia[]
-  ahora: number
-  onLlamar: Accion
-}) {
+function Cola({ turnos, ...comunes }: PropsCola & { turnos: TurnoDia[] }) {
   const columnas = armarCola(turnos)
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
       {columnas.map((c) => (
-        <section key={c.area} aria-label={c.nombre} className="space-y-3">
+        <section key={c.area} aria-label={c.nombre} className="min-w-0 space-y-3">
           <h2 className="font-semibold">
             {c.nombre} <span className="text-xs text-muted-foreground">({c.area})</span>
           </h2>
@@ -311,7 +348,7 @@ function Cola({
             ) : (
               <ul className="space-y-2">
                 {c.enAtencion.map((t) => (
-                  <TarjetaCola key={t.id} t={t} ahora={ahora} onLlamar={onLlamar} />
+                  <TarjetaCola key={t.id} t={t} {...comunes} />
                 ))}
               </ul>
             )}
@@ -323,13 +360,7 @@ function Cola({
             ) : (
               <ul className="space-y-2">
                 {c.enEspera.map((t, i) => (
-                  <TarjetaCola
-                    key={t.id}
-                    t={t}
-                    ahora={ahora}
-                    siguiente={i === 0}
-                    onLlamar={onLlamar}
-                  />
+                  <TarjetaCola key={t.id} t={t} siguiente={i === 0} {...comunes} />
                 ))}
               </ul>
             )}
@@ -342,7 +373,7 @@ function Cola({
               </p>
               <ul className="space-y-2">
                 {c.porPagar.map((t) => (
-                  <TarjetaCola key={t.id} t={t} ahora={ahora} onLlamar={onLlamar} />
+                  <TarjetaCola key={t.id} t={t} {...comunes} />
                 ))}
               </ul>
             </div>
@@ -354,7 +385,7 @@ function Cola({
               </summary>
               <ul className="mt-2 space-y-2">
                 {c.ausentes.map((t) => (
-                  <TarjetaCola key={t.id} t={t} ahora={ahora} onLlamar={onLlamar} />
+                  <TarjetaCola key={t.id} t={t} {...comunes} />
                 ))}
               </ul>
             </details>
@@ -366,7 +397,7 @@ function Cola({
               </summary>
               <ul className="mt-2 space-y-2">
                 {c.atendidos.map((t) => (
-                  <TarjetaCola key={t.id} t={t} ahora={ahora} onLlamar={onLlamar} />
+                  <TarjetaCola key={t.id} t={t} {...comunes} />
                 ))}
               </ul>
             </details>
@@ -379,31 +410,63 @@ function Cola({
 
 type Vista = 'lista' | 'cola'
 
+/** Un menú abierto en la pantalla: el sondeo espera para no moverlo ni cerrarlo. */
+const hayMenuAbierto = () => document.querySelector('[role="menu"][data-state="open"]') !== null
+
+/** Turno de la fila o tarjeta que tiene el foco. */
+const turnoConFoco = () =>
+  document.activeElement?.closest<HTMLElement>('[data-turno]')?.dataset.turno ?? null
+
 /** Turnos del día de todas las áreas, en lista y en cola (TITA-239). Se actualiza por sondeo. */
 export function TurnosPage() {
   const [turnos, setTurnos] = useState<TurnoDia[] | null>(null)
+  const [errorCarga, setErrorCarga] = useState('')
   const [error, setError] = useState('')
+  const [aviso, setAviso] = useState('')
   const [vista, setVista] = useState<Vista>('lista')
   const [area, setArea] = useState('')
   const [estado, setEstado] = useState('')
   const [texto, setTexto] = useState('')
   const [ahora, setAhora] = useState(() => Date.now())
+  const [destello, setDestello] = useState<number | null>(null)
+  const contenido = useRef<HTMLDivElement>(null)
+  const focoEn = useRef<string | null>(null)
+  const pedidos = useRef({ ultimo: 0, aplicado: 0 })
+  const enCurso = useRef(new Set<number>())
 
-  const cargar = useCallback(async () => {
+  const cargar = useCallback(async (automatica = false) => {
+    const pedido = ++pedidos.current.ultimo
     try {
-      setTurnos(await listarTurnosDia())
+      const lista = await listarTurnosDia()
+      // Una respuesta atrasada no pisa a otra más nueva.
+      if (pedido < pedidos.current.aplicado || (automatica && hayMenuAbierto())) return
+      pedidos.current.aplicado = pedido
+      focoEn.current = turnoConFoco()
+      setTurnos(lista)
       setAhora(Date.now())
-      setError('')
+      setErrorCarga('')
     } catch (e) {
-      setError(mensajeDeError(e))
+      if (pedido >= pedidos.current.aplicado) setErrorCarga(mensajeDeError(e))
     }
   }, [])
+
+  // Si el turno con el foco cambió de sitio o perdió ese botón, el foco lo sigue.
+  useLayoutEffect(() => {
+    const id = focoEn.current
+    focoEn.current = null
+    if (id === null || (document.activeElement && document.activeElement !== document.body)) return
+    const destino =
+      contenido.current?.querySelector<HTMLElement>(
+        `[data-turno="${id}"] :is(button, a):not(:disabled)`,
+      ) ?? contenido.current
+    destino?.focus({ preventScroll: true })
+  }, [turnos])
 
   useEffect(() => {
     // La carga inicial y el sondeo salen del mismo callback asíncrono.
     const primera = setTimeout(() => void cargar(), 0)
     const id = setInterval(() => {
-      if (!document.hidden) void cargar()
+      if (!document.hidden && !hayMenuAbierto()) void cargar(true)
     }, INTERVALO_SONDEO_MS)
     // Los minutos de espera avanzan aunque no haya datos nuevos.
     const reloj = setInterval(() => setAhora(Date.now()), 30_000)
@@ -414,14 +477,16 @@ export function TurnosPage() {
     }
   }, [cargar])
 
-  const [aviso, setAviso] = useState('')
   const accionar = useCallback<Accion>(
     async (t, accion) => {
+      if (enCurso.current.has(t.id)) return
+      enCurso.current.add(t.id)
       setError('')
       try {
         if (accion === 'llamar') {
           await llamarTurno(t.id)
           setAviso(`Turno ${t.turno} llamado.`)
+          setDestello(t.id)
         } else if (accion === 'ausente') {
           await marcarNoSePresento(t.id)
           setAviso(`Turno ${t.turno}: no se presentó.`)
@@ -432,143 +497,150 @@ export function TurnosPage() {
         await cargar()
       } catch (e) {
         setError(mensajeDeError(e))
+      } finally {
+        enCurso.current.delete(t.id)
       }
     },
     [cargar],
   )
 
-  const c = contarTurnos((turnos ?? []).filter((t) => !t.no_se_presento_at))
-  const visibles = filtrarTurnos(turnos ?? [], { area, estado, texto })
+  const c = contarTurnos(turnos ?? [])
+  const contadores = [
+    { codigo: '', etiqueta: 'Total', valor: c.total },
+    { codigo: 'EN_ESPERA', etiqueta: 'En espera', valor: c.enEspera },
+    { codigo: 'EN_ATENCION', etiqueta: 'En atención', valor: c.enAtencion },
+    { codigo: 'LISTO', etiqueta: 'Listos para entregar', valor: c.listos },
+    { codigo: 'ENTREGADO', etiqueta: 'Entregados', valor: c.entregados },
+    { codigo: 'POR_PAGAR', etiqueta: 'Por pagar', valor: c.porPagar, soloSiHay: true },
+    { codigo: AUSENTE, etiqueta: 'No se presentaron', valor: c.ausentes, soloSiHay: true },
+  ].filter((k) => !k.soloSiHay || k.valor > 0 || k.codigo === estado)
 
-  const pestana = (v: Vista, etiqueta: string) => (
-    <button
-      type="button"
-      role="tab"
-      id={`turnos-tab-${v}`}
-      aria-selected={vista === v}
-      aria-controls="turnos-panel"
-      tabIndex={vista === v ? 0 : -1}
-      onClick={() => setVista(v)}
-      className={cn(
-        'min-h-10 rounded-md px-4 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
-        vista === v ? 'bg-primary text-primary-foreground' : 'hover:bg-muted',
-      )}
-    >
-      {etiqueta}
-    </button>
-  )
+  // La cola ya separa por estado: ese filtro es solo de la lista.
+  const enLista = vista === 'lista'
+  const visibles = filtrarTurnos(turnos ?? [], { area, estado: enLista ? estado : '', texto })
+  const hayFiltros = texto !== '' || area !== '' || (enLista && estado !== '')
+
+  function filtrarPor(codigo: string) {
+    setEstado(enLista && estado === codigo ? '' : codigo)
+    setVista('lista')
+  }
+
+  const comunes = { ahora, destello, onLlamar: accionar }
+  const cuerpo = (dibujar: () => ReactNode) =>
+    turnos !== null ? dibujar() : errorCarga ? null : <EstadoCarga etiqueta="Cargando turnos…" />
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Turnos del día</h1>
-      <dl className="flex flex-wrap gap-3" aria-label="Resumen de turnos de hoy">
-        <Contador etiqueta="Total" valor={c.total} />
-        <Contador etiqueta="En espera" valor={c.enEspera} />
-        <Contador etiqueta="En atención" valor={c.enAtencion} />
-        <Contador etiqueta="Listos" valor={c.listos} />
-        <Contador etiqueta="Entregados" valor={c.entregados} />
-        {c.porPagar > 0 && <Contador etiqueta="Por pagar" valor={c.porPagar} />}
-      </dl>
-      <div role="tablist" aria-label="Vista de turnos" className="flex gap-2">
-        {pestana('lista', 'Lista')}
-        {pestana('cola', 'Cola')}
-      </div>
-      <div className="flex flex-wrap gap-3">
-        <div>
-          <label htmlFor="turnos-buscar" className="block text-sm font-medium">
-            Buscar
-          </label>
-          <Input
-            id="turnos-buscar"
-            type="search"
-            value={texto}
-            onChange={(ev) => setTexto(ev.target.value)}
-            placeholder="Paciente o turno (L-003)"
-            className="w-64"
+      <CabeceraPagina titulo="Turnos del día" ayuda="Se actualiza solo cada pocos segundos." />
+      <div role="group" aria-label="Resumen de turnos de hoy" className="flex flex-wrap gap-2">
+        {contadores.map((k) => (
+          <Contador
+            key={k.codigo}
+            etiqueta={k.etiqueta}
+            valor={k.valor}
+            activo={enLista && estado === k.codigo}
+            alPulsar={() => filtrarPor(k.codigo)}
           />
-        </div>
-        <div>
-          <label htmlFor="turnos-area" className="block text-sm font-medium">
-            Área
-          </label>
-          <select
-            id="turnos-area"
-            value={area}
-            onChange={(ev) => setArea(ev.target.value)}
-            className={`${campoBase} min-h-10 w-auto`}
-          >
-            <option value="">Todas las áreas</option>
-            {AREAS_TURNO.map((a) => (
-              <option key={a.codigo} value={a.codigo}>
-                {a.nombre}
-              </option>
-            ))}
-          </select>
-        </div>
-        {vista === 'lista' && (
-          <div>
-            <label htmlFor="turnos-estado" className="block text-sm font-medium">
-              Estado
-            </label>
+        ))}
+      </div>
+      <BarraFiltros
+        busqueda={{
+          etiqueta: 'Buscar',
+          valor: texto,
+          alCambiar: setTexto,
+          placeholder: 'Paciente o turno (L-003)',
+        }}
+        activos={hayFiltros}
+        alLimpiar={() => {
+          setTexto('')
+          setArea('')
+          setEstado('')
+        }}
+        resultados={
+          turnos === null
+            ? undefined
+            : `${visibles.length} ${visibles.length === 1 ? 'turno' : 'turnos'}`
+        }
+      >
+        <Campo etiqueta="Área">
+          {(p) => (
             <select
-              id="turnos-estado"
-              value={estado}
-              onChange={(ev) => setEstado(ev.target.value)}
+              {...p}
+              value={area}
+              onChange={(ev) => setArea(ev.target.value)}
               className={`${campoBase} min-h-10 w-auto`}
             >
-              <option value="">Todos los estados</option>
-              {ESTADOS_TURNO.map((e) => (
-                <option key={e.codigo} value={e.codigo}>
-                  {e.etiqueta}
+              <option value="">Todas las áreas</option>
+              {AREAS_TURNO.map((a) => (
+                <option key={a.codigo} value={a.codigo}>
+                  {a.nombre}
                 </option>
               ))}
             </select>
-          </div>
+          )}
+        </Campo>
+        {enLista && (
+          <Campo etiqueta="Estado">
+            {(p) => (
+              <select
+                {...p}
+                value={estado}
+                onChange={(ev) => setEstado(ev.target.value)}
+                className={`${campoBase} min-h-10 w-auto`}
+              >
+                <option value="">Todos los estados</option>
+                {ESTADOS_TURNO.map((e) => (
+                  <option key={e.codigo} value={e.codigo}>
+                    {e.etiqueta}
+                  </option>
+                ))}
+                <option value={AUSENTE}>No se presentó</option>
+              </select>
+            )}
+          </Campo>
         )}
-        {vista === 'lista' && (
-          <div className="self-end">
-            <button
-              type="button"
-              aria-pressed={estado === 'LISTO'}
-              onClick={() => setEstado(estado === 'LISTO' ? '' : 'LISTO')}
-              className={cn(
-                'min-h-10 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
-                estado === 'LISTO'
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-surface hover:bg-muted',
-              )}
-            >
-              Listos para entregar ({c.listos})
-            </button>
-          </div>
-        )}
-      </div>
+      </BarraFiltros>
       <p role="status" className="text-sm font-medium empty:hidden">
         {aviso}
       </p>
-      {error && (
-        <p role="alert" className="rounded-md bg-error p-3 text-error-fg">
-          {error}
-        </p>
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      {errorCarga && (
+        <Aviso
+          tipo="error"
+          accion={
+            <Button variant="contorno" size="sm" onClick={() => void cargar()}>
+              Reintentar
+            </Button>
+          }
+        >
+          {errorCarga}
+        </Aviso>
       )}
-      <div role="tabpanel" id="turnos-panel" aria-labelledby={`turnos-tab-${vista}`}>
-        {turnos === null && !error ? (
-          <div role="status" aria-label="Cargando turnos" className="space-y-2">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-12" />
+      <Pestanas value={vista} onValueChange={(v) => setVista(v as Vista)}>
+        <ListaPestanas aria-label="Vista de turnos">
+          <Pestana value="lista">Lista</Pestana>
+          <Pestana value="cola">Cola</Pestana>
+        </ListaPestanas>
+        <div
+          ref={contenido}
+          tabIndex={-1}
+          className="outline-none"
+          onAnimationEnd={(e) => {
+            if (e.animationName === 'resaltar') setDestello(null)
+          }}
+        >
+          <PanelPestana value="lista">
+            {cuerpo(() => (
+              <Lista turnos={visibles} hayFiltros={hayFiltros} {...comunes} />
             ))}
-          </div>
-        ) : turnos === null ? null : vista === 'lista' ? (
-          <Lista turnos={visibles} ahora={ahora} onLlamar={accionar} />
-        ) : (
-          <Cola
-            turnos={filtrarTurnos(turnos, { area, estado: '', texto })}
-            ahora={ahora}
-            onLlamar={accionar}
-          />
-        )}
-      </div>
-      <p className="text-xs text-muted-foreground">Se actualiza solo cada pocos segundos.</p>
+          </PanelPestana>
+          <PanelPestana value="cola">
+            {cuerpo(() => (
+              <Cola turnos={visibles} {...comunes} />
+            ))}
+          </PanelPestana>
+        </div>
+      </Pestanas>
     </div>
   )
 }

@@ -99,7 +99,7 @@ export function ConfigAgenda({ area, onCambio }: { area: string; onCambio: () =>
   )
 
   return (
-    <details className="rounded-lg border bg-card p-3">
+    <details id="config-agenda" className="rounded-lg border bg-card p-3">
       <summary className="cursor-pointer font-medium">Horario y bloqueos</summary>
       {error && (
         <p role="alert" className="mt-2 rounded-md bg-error p-2 text-sm text-error-fg">
