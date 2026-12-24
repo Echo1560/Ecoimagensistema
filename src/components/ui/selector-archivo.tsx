@@ -9,6 +9,7 @@ export function SelectorArchivo({
   ayuda,
   error,
   archivos,
+  resumen,
   alElegir,
   accept,
   multiple = false,
@@ -19,6 +20,8 @@ export function SelectorArchivo({
   ayuda?: string
   error?: string
   archivos: File[]
+  /** En lugar de los nombres, si la pantalla ya lista los archivos aparte. */
+  resumen?: string
   /** Recibe lo elegido, o una lista vacía al quitarlo. */
   alElegir: (archivos: File[]) => void
   accept?: string
@@ -68,7 +71,7 @@ export function SelectorArchivo({
           id={`${id}-nombre`}
           className={cn('min-w-0 break-all', !hay && 'text-muted-foreground')}
         >
-          {hay ? archivos.map((a) => a.name).join(', ') : 'Ningún archivo elegido'}
+          {resumen ?? (hay ? archivos.map((a) => a.name).join(', ') : 'Ningún archivo elegido')}
         </span>
         {hay && !disabled && (
           <Button

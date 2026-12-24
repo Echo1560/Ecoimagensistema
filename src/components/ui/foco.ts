@@ -21,9 +21,21 @@ export function useDevolverFoco() {
     devolver: (e: Event) => {
       const destino = origen.current
       origen.current = null
-      if (e.defaultPrevented || !destino?.isConnected) return
-      e.preventDefault()
-      destino.focus()
+      if (e.defaultPrevented) return
+      const activo = document.activeElement
+      if (activo && activo !== document.body) {
+        // Otra pantalla u otro diálogo ya tomó el foco: no se le quita.
+        e.preventDefault()
+      } else if (destino?.isConnected) {
+        e.preventDefault()
+        destino.focus()
+      } else if (destino) {
+        // Quien abrió ya no existe (una opción de un menú cerrado): mejor la pantalla que nada.
+        const contenido = document.getElementById('contenido')
+        if (!contenido) return
+        e.preventDefault()
+        contenido.focus({ preventScroll: true })
+      }
     },
   }
 }

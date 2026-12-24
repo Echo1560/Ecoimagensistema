@@ -1,3 +1,4 @@
+import { Aviso } from '@/components/ui/aviso'
 import { buttonVariants } from '@/components/ui/button'
 import { useCallback, useEffect, useState } from 'react'
 import { mensajeDeError } from '@/lib/errores'
@@ -70,16 +71,16 @@ export function ArchivosEstudio({
   return (
     <div className="text-sm">
       {error && (
-        <p role="alert" className="text-error-fg">
+        <Aviso tipo="error" className="mb-2">
           {error}
-        </p>
+        </Aviso>
       )}
       {archivos === null && !error && <p className="text-muted-foreground">Cargando archivos…</p>}
       {archivos?.length === 0 && <p className="text-muted-foreground">Sin archivos.</p>}
       <ul className="space-y-1">
         {archivos?.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center gap-2">
-            <span>
+            <span className="min-w-0 break-words">
               {a.nombre_original} · {tamano(a.tamano_bytes)}
             </span>
             <button

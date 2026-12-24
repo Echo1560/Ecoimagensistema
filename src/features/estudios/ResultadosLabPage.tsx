@@ -1,17 +1,26 @@
 import { buttonVariants } from '@/components/ui/button'
 import { BadgeEstudio } from '@/components/ui/badge-estado'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { Siren } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Siren, TriangleAlert } from 'lucide-react'
+import { useParams } from 'react-router-dom'
+import { Aviso } from '@/components/ui/aviso'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { DialogoConfirmar } from '@/components/ui/dialogo-confirmar'
+import { EstadoCarga } from '@/components/ui/estado-carga'
+import { FranjaPaciente } from '@/components/ui/franja-paciente'
+import { Tabla } from '@/components/ui/tabla'
 import { campoBase, Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/features/auth/auth-context'
 import { esAdminONegocio } from '@/features/auth/permisos'
 import { mensajeDeError } from '@/lib/errores'
+import { formatearFechaHora } from '@/lib/fechas'
+import { useCambiosSinGuardar, useSalirCon } from '@/lib/salida'
+import { cn } from '@/lib/utils'
 import { cambiarEstado, validarEstudio, type AvisoCritico } from './api'
 import { AvisoCriticoForm } from './AvisoCriticoForm'
+import { BarraAcciones } from './BarraAcciones'
 import { useDatosCentro } from '@/features/centro/useDatosCentro'
 import { InformeLab } from './InformeLab'
 import { ValorPrevio } from './ValorPrevio'
@@ -23,9 +32,9 @@ import {
   ETIQUETA_BANDERA,
   ETIQUETA_MEDIO,
   faltantes,
-  fechaHora,
   textoRango,
   valoresIniciales,
+  type ParametroResultado,
   type ResultadosEstudio,
   type ResultadosPrevios,
 } from './resultados'
@@ -57,6 +66,12 @@ export function ResultadosLabPage() {
   const [cabecera, setCabecera] = useState<CabeceraEstudio | null>(null)
   const [datos, setDatos] = useState<ResultadosEstudio | null>(null)
   const [valores, setValores] = useState<Record<string, string>>({})
+  /** Lo último guardado (o cargado): contra esto se sabe si hay cambios sin guardar. */
+  const [guardados, setGuardados] = useState<Record<string, string>>({})
+  const [descartando, setDescartando] = useState(false)
+  const pantalla = useRef<HTMLElement>(null)
+  const botonGuardar = useRef<HTMLButtonElement>(null)
+  const salirCon = useSalirCon()
   const [verVersion, setVerVersion] = useState<number | null>(null)
   const [motivo, setMotivo] = useState('')
   const [pidiendoMotivo, setPidiendoMotivo] = useState(false)
@@ -86,6 +101,7 @@ export function ResultadosLabPage() {
         setDatos(r)
         setPrevios(prev)
         setValores(valoresIniciales(r.parametros))
+        setGuardados(valoresIniciales(r.parametros))
         setError('')
       } catch (e) {
         if (vigente) setError(mensajeDeError(e))
@@ -118,6 +134,8 @@ export function ResultadosLabPage() {
       setError(mensajeDeError(e))
     } finally {
       setOcupado(false)
+      // El botón pulsado se deshabilitó y soltó el foco: se queda en la pantalla.
+      if (document.activeElement === document.body) pantalla.current?.focus({ preventScroll: true })
     }
   }
 
@@ -125,12 +143,20 @@ export function ResultadosLabPage() {
     if (!datos) return 0
     const cambios = cambiosAGuardar(datos.parametros, valores, todos || enBorrador)
     if (cambios.length > 0) await guardarResultados(id, cambios)
+    setGuardados(valores)
     return cambios.length
   }
 
-  if (!Number.isInteger(id)) return <p role="alert">Estudio no válido.</p>
+  const sinGuardar =
+    editable &&
+    datos.parametros.some(
+      (p) => (valores[p.codigo] ?? '').trim() !== (guardados[p.codigo] ?? '').trim(),
+    )
+  useCambiosSinGuardar(sinGuardar)
 
-  const sinGuardar = datos ? cambiosAGuardar(datos.parametros, valores).length > 0 : false
+  if (!Number.isInteger(id)) return <Aviso tipo="error">Estudio no válido.</Aviso>
+
+  const obligatorios = datos ? datos.parametros.filter((p) => p.obligatorio).length : 0
   const faltan = datos ? faltantes(datos.parametros, valores) : []
   const criticos = datos ? criticosDe(datos.parametros, valores) : []
   const aviso_critico = datos?.notificacion_critico ?? null
@@ -146,53 +172,161 @@ export function ResultadosLabPage() {
     return 'Corrección firmada: es la nueva versión del informe.'
   }
 
-  return (
-    <section aria-label="Resultados de laboratorio" className="mx-auto max-w-4xl space-y-3">
-      <Link to={esRecepcion ? '/recepcion' : '/bandeja'} className="text-sm underline">
-        {esRecepcion ? '← Volver a Recepción' : '← Volver a la bandeja'}
-      </Link>
-      <h1 className="text-2xl font-semibold">Resultados de laboratorio</h1>
-      {cabecera && (
-        <p className="text-sm text-muted-foreground">
-          {cabecera.servicio} · Orden {cabecera.ordenCodigo} · {cabecera.paciente.nombre} ·{' '}
-          {cabecera.paciente.identificacion} · {cabecera.paciente.sexo} · {cabecera.paciente.edad}
-        </p>
-      )}
-      {aviso && (
-        <p
-          role="status"
-          className="rounded-md bg-estado-completado p-2 text-sm text-estado-completado-fg"
+  /** Enter: campo siguiente; Mayús+Enter: anterior; en el último, a «Guardar». Nunca guarda. */
+  function alTeclear(ev: KeyboardEvent<HTMLElement>) {
+    if (ev.key !== 'Enter' || ev.ctrlKey || ev.metaKey || ev.altKey || ev.nativeEvent.isComposing)
+      return
+    const campos = Array.from(
+      ev.currentTarget.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-resultado]'),
+    )
+    const i = campos.indexOf(ev.target as HTMLInputElement)
+    if (i < 0) return
+    ev.preventDefault()
+    // Con la tecla mantenida se saltarían campos sin querer.
+    if (ev.repeat) return
+    const destino = campos[i + (ev.shiftKey ? -1 : 1)]
+    if (destino) {
+      destino.focus()
+      if (destino instanceof HTMLInputElement) destino.select()
+    } else if (!ev.shiftKey) {
+      botonGuardar.current?.focus()
+    }
+  }
+
+  function campoResultado(p: ParametroResultado) {
+    const valor = valores[p.codigo] ?? ''
+    const critico = criticoDe(p, valor)
+    const fuera = banderaDe(p, valor) !== null
+    const idCampo = `res-${p.codigo}`
+    if (!editable) {
+      return (
+        <span
+          id={idCampo}
+          className={cn(
+            'tabular-nums',
+            critico ? 'font-bold text-destructive' : fuera && 'font-bold text-error-fg',
+          )}
         >
-          {aviso}
-        </p>
+          {valor || '—'}
+        </span>
+      )
+    }
+    const comunes = {
+      id: idCampo,
+      value: valor,
+      'data-resultado': '',
+      'aria-describedby': critico || fuera ? `${idCampo}-estado` : undefined,
+    }
+    const cambiar = (nuevo: string) => setValores({ ...valores, [p.codigo]: nuevo })
+    // El campo enfocado no queda debajo de la franja del paciente ni de la barra de acciones.
+    const clase = cn(
+      'scroll-mt-32 scroll-mb-44 sm:scroll-mt-20 sm:scroll-mb-28',
+      critico
+        ? 'border-2 border-destructive font-bold text-destructive'
+        : fuera && 'border-destructive font-bold text-error-fg',
+    )
+    return p.tipo === 'OPCION' ? (
+      <select
+        {...comunes}
+        onChange={(ev) => cambiar(ev.target.value)}
+        className={cn(campoBase, 'min-h-10 w-auto', clase)}
+      >
+        <option value="">—</option>
+        {(p.opciones ?? []).map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+      </select>
+    ) : (
+      <Input
+        {...comunes}
+        autoComplete="off"
+        inputMode={p.tipo === 'NUMERICO' ? 'decimal' : 'text'}
+        onChange={(ev) => cambiar(ev.target.value)}
+        className={cn('w-32 tabular-nums', clase)}
+      />
+    )
+  }
+
+  function estadoResultado(p: ParametroResultado) {
+    const valor = valores[p.codigo] ?? ''
+    const critico = criticoDe(p, valor)
+    const bandera = banderaDe(p, valor)
+    if (critico) {
+      return (
+        <strong
+          id={`res-${p.codigo}-estado`}
+          className="inline-flex items-center gap-1 rounded bg-destructive px-1.5 py-0.5 whitespace-nowrap text-destructive-foreground"
+        >
+          <Siren aria-hidden className="size-4" /> CRÍTICO {critico === 'BAJO' ? 'bajo' : 'alto'}
+        </strong>
+      )
+    }
+    if (bandera === null) return null
+    return (
+      <strong
+        id={`res-${p.codigo}-estado`}
+        className="inline-flex items-center gap-1 whitespace-nowrap text-error-fg"
+      >
+        <TriangleAlert aria-hidden className="size-4" />{' '}
+        {ETIQUETA_BANDERA[bandera] ?? 'Fuera de rango'}
+      </strong>
+    )
+  }
+
+  return (
+    <section
+      ref={pantalla}
+      tabIndex={-1}
+      aria-label="Resultados de laboratorio"
+      className="space-y-4 outline-none"
+    >
+      <CabeceraPagina
+        titulo="Resultados de laboratorio"
+        ayuda={cabecera?.servicio}
+        volver={
+          esRecepcion
+            ? { a: '/recepcion', etiqueta: 'Volver a Recepción' }
+            : { a: '/bandeja', etiqueta: 'Volver a la bandeja' }
+        }
+      />
+      {cabecera && (
+        <FranjaPaciente
+          nombre={cabecera.paciente.nombre}
+          identificacion={cabecera.paciente.identificacion}
+          edad={cabecera.paciente.edad}
+          sexo={cabecera.paciente.sexo}
+          orden={cabecera.ordenCodigo}
+        >
+          {datos && <BadgeEstudio estado={datos.estado} />}
+        </FranjaPaciente>
       )}
+      {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
       {error && (
-        <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
+        <Aviso
+          tipo="error"
+          accion={
+            !datos && (
+              <button type="button" className={BOTON} onClick={recargar}>
+                Reintentar
+              </button>
+            )
+          }
+        >
           {error}
-        </p>
+        </Aviso>
       )}
-      {!datos && !error && (
-        <div role="status" aria-label="Cargando resultados" className="space-y-2">
-          <Skeleton className="h-8" />
-          <Skeleton className="h-8" />
-          <Skeleton className="h-8" />
-        </div>
-      )}
+      {!datos && !error && <EstadoCarga etiqueta="Cargando resultados" filas={8} />}
       {datos && (
         <>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <BadgeEstudio estado={datos.estado} />
-            {enBorrador && (
-              <span className="rounded-full bg-estado-validar px-2.5 py-0.5 font-medium text-estado-validar-fg">
-                Corrección en borrador (versión {datos.version})
-              </span>
-            )}
-            {!enBorrador && datos.version > 1 && (
-              <span className="rounded-full bg-estado-validar px-2.5 py-0.5 font-medium text-estado-validar-fg">
-                Informe corregido — versión {datos.version}
-              </span>
-            )}
-          </div>
+          {(enBorrador || datos.version > 1) && (
+            <p className="w-fit rounded-full bg-estado-validar px-2.5 py-0.5 text-sm font-medium text-estado-validar-fg">
+              {enBorrador
+                ? `Corrección en borrador (versión ${datos.version})`
+                : `Informe corregido — versión ${datos.version}`}
+            </p>
+          )}
           {criticos.length > 0 && (
             <p
               role="status"
@@ -207,7 +341,7 @@ export function ResultadosLabPage() {
             <p className="text-sm" data-testid="aviso-critico-registrado">
               <strong>Aviso de valores críticos:</strong> {aviso_critico.notificado_a} ·{' '}
               {ETIQUETA_MEDIO[aviso_critico.medio] ?? aviso_critico.medio} ·{' '}
-              {fechaHora(aviso_critico.notificado_at)}
+              {formatearFechaHora(aviso_critico.notificado_at)}
               {aviso_critico.registrado_nombre
                 ? ` · registró ${aviso_critico.registrado_nombre}`
                 : ''}
@@ -224,115 +358,183 @@ export function ResultadosLabPage() {
             </p>
           )}
 
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-b text-left">
-                <th className="py-1">Parámetro</th>
-                <th className="py-1">Resultado</th>
-                <th className="py-1">Unidad</th>
-                <th className="py-1">Referencia</th>
-                <th className="py-1">Anterior</th>
-                <th className="py-1">Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {datos.parametros.map((p) => {
+          <div onKeyDown={alTeclear}>
+            <Tabla
+              titulo="Resultados"
+              tarjetas
+              filas={datos.parametros}
+              claveFila={(p) => p.codigo}
+              datosFila={(p) => {
                 const valor = valores[p.codigo] ?? ''
-                const bandera = banderaDe(p, valor)
-                const critico = criticoDe(p, valor)
-                const fuera = bandera !== null
-                const idCampo = `res-${p.codigo}`
-                return (
-                  <tr
-                    key={p.codigo}
-                    className={`border-b ${critico ? 'border-l-4 border-l-destructive bg-destructive/15' : fuera ? 'bg-error' : ''}`}
-                    data-fuera-rango={fuera ? 'true' : 'false'}
-                    data-critico={critico ? 'true' : 'false'}
-                  >
-                    <td className="py-1 pr-2">
-                      <label htmlFor={idCampo}>
-                        {p.nombre}
-                        {p.obligatorio && <span aria-hidden="true"> *</span>}
-                      </label>
-                    </td>
-                    <td className="py-1 pr-2">
-                      {editable ? (
-                        p.tipo === 'OPCION' ? (
-                          <select
-                            id={idCampo}
-                            value={valor}
-                            onChange={(ev) =>
-                              setValores({ ...valores, [p.codigo]: ev.target.value })
-                            }
-                            className={`${campoBase} min-h-10 w-auto ${critico ? 'border-2 border-destructive font-bold text-destructive' : fuera ? 'border-destructive font-bold text-error-fg' : ''}`}
-                          >
-                            <option value="">—</option>
-                            {(p.opciones ?? []).map((o) => (
-                              <option key={o} value={o}>
-                                {o}
-                              </option>
-                            ))}
-                          </select>
-                        ) : (
-                          <Input
-                            id={idCampo}
-                            value={valor}
-                            inputMode={p.tipo === 'NUMERICO' ? 'decimal' : 'text'}
-                            onChange={(ev) =>
-                              setValores({ ...valores, [p.codigo]: ev.target.value })
-                            }
-                            className={`w-32 ${critico ? 'border-2 border-destructive font-bold text-destructive' : fuera ? 'border-destructive font-bold text-error-fg' : ''}`}
-                          />
-                        )
-                      ) : (
-                        <span
-                          id={idCampo}
-                          className={
-                            critico
-                              ? 'font-bold text-destructive'
-                              : fuera
-                                ? 'font-bold text-error-fg'
-                                : ''
-                          }
-                        >
-                          {valor || '—'}
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-1 pr-2">{p.unidad ?? ''}</td>
-                    <td className="py-1 pr-2">{textoRango(p)}</td>
-                    <td className="py-1 pr-2">
-                      <ValorPrevio actual={valor} previo={previos[p.codigo]?.[0]} />
-                    </td>
-                    <td className="py-1">
-                      {critico && (
-                        <strong className="inline-flex items-center gap-1 rounded bg-destructive px-1.5 py-0.5 text-destructive-foreground">
-                          <Siren aria-hidden className="size-4" /> CRÍTICO{' '}
-                          {critico === 'BAJO' ? 'bajo' : 'alto'}
-                        </strong>
-                      )}
-                      {!critico && fuera && (
-                        <strong className="text-error-fg">
-                          ⚠ {ETIQUETA_BANDERA[bandera] ?? 'Fuera de rango'}
-                        </strong>
-                      )}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+                return {
+                  'data-fuera-rango': String(banderaDe(p, valor) !== null),
+                  'data-critico': String(criticoDe(p, valor) !== null),
+                }
+              }}
+              claseFila={(p) => {
+                const valor = valores[p.codigo] ?? ''
+                if (criticoDe(p, valor))
+                  return 'border-l-4 border-l-destructive bg-destructive/15 hover:bg-destructive/15 max-sm:border-l-4 max-sm:border-l-destructive max-sm:bg-destructive/15'
+                return banderaDe(p, valor) !== null
+                  ? 'bg-error hover:bg-error max-sm:bg-error'
+                  : undefined
+              }}
+              columnas={[
+                {
+                  clave: 'parametro',
+                  titulo: 'Parámetro',
+                  celda: (p) => (
+                    <label htmlFor={`res-${p.codigo}`} className="font-medium">
+                      {p.nombre}
+                      {p.obligatorio && <span aria-hidden="true"> *</span>}
+                    </label>
+                  ),
+                },
+                { clave: 'resultado', titulo: 'Resultado', celda: campoResultado },
+                { clave: 'unidad', titulo: 'Unidad', celda: (p) => p.unidad ?? '' },
+                {
+                  clave: 'referencia',
+                  titulo: 'Referencia',
+                  className: 'tabular-nums',
+                  celda: textoRango,
+                },
+                {
+                  clave: 'anterior',
+                  titulo: 'Anterior',
+                  celda: (p) => (
+                    <ValorPrevio actual={valores[p.codigo] ?? ''} previo={previos[p.codigo]?.[0]} />
+                  ),
+                },
+                { clave: 'estado', titulo: 'Estado', celda: estadoResultado },
+              ]}
+            />
+          </div>
           <p className="text-xs text-muted-foreground">
             * Obligatorio. Puede ingresar límites como «&lt;0.5» o «&gt;1000». Los valores fuera de
             rango se marcan al escribir y el sistema los confirma al guardar.
+            {editable && ' Enter pasa al campo siguiente y Mayús + Enter al anterior.'}
           </p>
+          {enProceso && faltan.length > 0 && editable && (
+            <p className="text-sm font-medium text-estado-validar-fg">
+              Faltan parámetros obligatorios: {faltan.map((p) => p.nombre).join(', ')}.
+            </p>
+          )}
 
-          <div className="flex flex-wrap gap-2">
+          {!esRecepcion && datos.versiones.length > 1 && (
+            <section aria-label="Versiones del informe" className="space-y-1">
+              <h2 className="text-lg font-semibold">Versiones del informe</h2>
+              <ul className="space-y-1 text-sm">
+                {datos.versiones.map((v) => (
+                  <li key={v.version} className="flex flex-wrap items-center gap-2">
+                    <span>
+                      Versión {v.version} · {formatearFechaHora(v.validado_at)} ·{' '}
+                      {v.validado_nombre}
+                      {v.motivo ? ` · ${v.motivo}` : ''}
+                    </span>
+                    <button
+                      type="button"
+                      className="font-medium text-primary underline underline-offset-4"
+                      onClick={() =>
+                        salirCon(() =>
+                          setVerVersion(v.version === datos.version_vigente ? null : v.version),
+                        )
+                      }
+                    >
+                      {v.version === datos.version_vigente ? 'Ver vigente' : 'Ver esta versión'}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {verVersion !== null && (
+                <p className="text-sm font-medium text-estado-validar-fg">
+                  Está viendo la versión {verVersion}, que fue reemplazada.
+                </p>
+              )}
+            </section>
+          )}
+
+          {pidiendoAviso && criticos.length > 0 && (
+            <AvisoCriticoForm
+              criticos={criticos}
+              ocupado={ocupado}
+              etiquetaConfirmar={
+                pidiendoAviso === 'validar'
+                  ? 'Registrar aviso y validar'
+                  : 'Registrar aviso y firmar'
+              }
+              onCancelar={() => setPidiendoAviso(null)}
+              onConfirmar={(a) => {
+                const accion = pidiendoAviso
+                setPidiendoAviso(null)
+                void ejecutar(() => (accion === 'validar' ? validarConAviso(a) : firmarConAviso(a)))
+              }}
+            />
+          )}
+
+          {pidiendoMotivo && (
+            <form
+              className="scroll-mb-32 space-y-2 rounded-lg border bg-card p-4"
+              onSubmit={(ev) => {
+                ev.preventDefault()
+                void ejecutar(async () => {
+                  await iniciarCorreccion(id, motivo.trim())
+                  setPidiendoMotivo(false)
+                  setMotivo('')
+                  setVerVersion(null)
+                  return 'Corrección abierta. Edite los valores y firme.'
+                })
+              }}
+            >
+              <label htmlFor="motivo-correccion" className="block text-sm font-medium">
+                Motivo de la corrección
+              </label>
+              <Textarea
+                id="motivo-correccion"
+                value={motivo}
+                maxLength={300}
+                required
+                autoFocus
+                onChange={(ev) => setMotivo(ev.target.value)}
+              />
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={ocupado || motivo.trim() === ''}
+                  className={BOTON_PRIMARIO}
+                >
+                  Abrir corrección
+                </button>
+                <button type="button" className={BOTON} onClick={() => setPidiendoMotivo(false)}>
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          )}
+
+          <BarraAcciones
+            estado={
+              editable && (
+                <>
+                  <span className="font-medium tabular-nums">
+                    {obligatorios - faltan.length} de {obligatorios} obligatorios
+                  </span>
+                  {sinGuardar && (
+                    <span className="text-muted-foreground"> · Cambios sin guardar</span>
+                  )}
+                </>
+              )
+            }
+          >
             {editable && (
               <button
+                ref={botonGuardar}
                 type="button"
                 disabled={ocupado || (!sinGuardar && !enBorrador)}
                 className={BOTON}
+                // Enter mantenido desde el último campo llega aquí repetido: no debe guardar.
+                onKeyDown={(ev) => {
+                  if (ev.key === 'Enter' && ev.repeat) ev.preventDefault()
+                }}
                 onClick={() =>
                   void ejecutar(async () => {
                     const n = await guardar()
@@ -406,12 +608,7 @@ export function ResultadosLabPage() {
                   type="button"
                   disabled={ocupado}
                   className={BOTON}
-                  onClick={() =>
-                    void ejecutar(async () => {
-                      await descartarCorreccion(id)
-                      return 'Corrección descartada.'
-                    })
-                  }
+                  onClick={() => setDescartando(true)}
                 >
                   Descartar corrección
                 </button>
@@ -461,99 +658,21 @@ export function ResultadosLabPage() {
                 Incluir resultado anterior
               </label>
             )}
-          </div>
-          {enProceso && faltan.length > 0 && editable && (
-            <p className="text-sm font-medium text-estado-validar-fg">
-              Faltan parámetros obligatorios: {faltan.map((p) => p.nombre).join(', ')}.
-            </p>
-          )}
-
-          {pidiendoAviso && criticos.length > 0 && (
-            <AvisoCriticoForm
-              criticos={criticos}
-              ocupado={ocupado}
-              etiquetaConfirmar={
-                pidiendoAviso === 'validar'
-                  ? 'Registrar aviso y validar'
-                  : 'Registrar aviso y firmar'
-              }
-              onCancelar={() => setPidiendoAviso(null)}
-              onConfirmar={(a) => {
-                const accion = pidiendoAviso
-                setPidiendoAviso(null)
-                void ejecutar(() => (accion === 'validar' ? validarConAviso(a) : firmarConAviso(a)))
-              }}
-            />
-          )}
-
-          {pidiendoMotivo && (
-            <form
-              className="space-y-2 rounded-lg border bg-card p-3"
-              onSubmit={(ev) => {
-                ev.preventDefault()
-                void ejecutar(async () => {
-                  await iniciarCorreccion(id, motivo.trim())
-                  setPidiendoMotivo(false)
-                  setMotivo('')
-                  setVerVersion(null)
-                  return 'Corrección abierta. Edite los valores y firme.'
-                })
-              }}
-            >
-              <label htmlFor="motivo-correccion" className="block text-sm font-medium">
-                Motivo de la corrección
-              </label>
-              <Textarea
-                id="motivo-correccion"
-                value={motivo}
-                maxLength={300}
-                required
-                onChange={(ev) => setMotivo(ev.target.value)}
-              />
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  disabled={ocupado || motivo.trim() === ''}
-                  className={BOTON_PRIMARIO}
-                >
-                  Abrir corrección
-                </button>
-                <button type="button" className={BOTON} onClick={() => setPidiendoMotivo(false)}>
-                  Cancelar
-                </button>
-              </div>
-            </form>
-          )}
-
-          {!esRecepcion && datos.versiones.length > 1 && (
-            <section aria-label="Versiones del informe" className="space-y-1">
-              <h2 className="font-medium">Versiones del informe</h2>
-              <ul className="space-y-1 text-sm">
-                {datos.versiones.map((v) => (
-                  <li key={v.version} className="flex flex-wrap items-center gap-2">
-                    <span>
-                      Versión {v.version} · {fechaHora(v.validado_at)} · {v.validado_nombre}
-                      {v.motivo ? ` · ${v.motivo}` : ''}
-                    </span>
-                    <button
-                      type="button"
-                      className="underline"
-                      onClick={() =>
-                        setVerVersion(v.version === datos.version_vigente ? null : v.version)
-                      }
-                    >
-                      {v.version === datos.version_vigente ? 'Ver vigente' : 'Ver esta versión'}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {verVersion !== null && (
-                <p className="text-sm font-medium text-estado-validar-fg">
-                  Está viendo la versión {verVersion}, que fue reemplazada.
-                </p>
-              )}
-            </section>
-          )}
+          </BarraAcciones>
+          <DialogoConfirmar
+            abierto={descartando}
+            alCambiar={setDescartando}
+            titulo="¿Descartar la corrección?"
+            descripcion="Se borra el borrador con sus cambios. El informe firmado queda como estaba."
+            confirmar="Sí, descartar corrección"
+            alConfirmar={() =>
+              void ejecutar(async () => {
+                await descartarCorreccion(id)
+                setGuardados(valores)
+                return 'Corrección descartada.'
+              })
+            }
+          />
         </>
       )}
       {imprimible &&

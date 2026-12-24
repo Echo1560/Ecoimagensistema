@@ -40,6 +40,7 @@ export function Tabla<T>({
   tarjetas = false,
   vacio,
   claseFila,
+  datosFila,
   className,
 }: {
   /** Nombre accesible de la tabla. */
@@ -53,6 +54,8 @@ export function Tabla<T>({
   /** Se muestra en lugar de la tabla cuando no hay filas. */
   vacio?: ReactNode
   claseFila?: (fila: T) => string | undefined
+  /** Atributos `data-*` de la fila. */
+  datosFila?: (fila: T) => Record<`data-${string}`, string>
   className?: string
 }) {
   const { caja, desborda } = useDesborda()
@@ -102,6 +105,7 @@ export function Tabla<T>({
             <tr
               key={claveFila(f)}
               role={rol('row')}
+              {...datosFila?.(f)}
               className={cn(
                 'h-10 border-b transition-colors duration-rapido ease-estandar last:border-0 hover:bg-muted/50',
                 acciones && 'h-11',

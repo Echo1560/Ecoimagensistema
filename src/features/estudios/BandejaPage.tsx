@@ -1,16 +1,24 @@
-import { buttonVariants } from '@/components/ui/button'
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { FileUp, History, PackageCheck, Undo2 } from 'lucide-react'
+import { Aviso } from '@/components/ui/aviso'
 import { BadgeEstudio } from '@/components/ui/badge-estado'
-import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Button } from '@/components/ui/button'
+import { BarraFiltros } from '@/components/ui/barra-filtros'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { Campo } from '@/components/ui/campo'
 import { campoBase, Input } from '@/components/ui/input'
+import { MenuAcciones, type AccionMenu } from '@/components/ui/menu-acciones'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/auth-context'
 import { hoyEcuador } from '@/features/pacientes/valores'
 import { mensajeDeError } from '@/lib/errores'
+import { formatearFechaHora } from '@/lib/fechas'
+import { notificarConPaso } from '@/lib/notificaciones'
+import { cn } from '@/lib/utils'
 import { llamarTurno, turnoIdDe } from '@/features/turnos/api'
-import { cambiarEstado, listarBandeja, type EstudioBandeja } from './api'
-import { accionesDe, agruparBandeja } from './bandeja'
+import { cambiarEstado, listarBandeja, type EstadoDestino, type EstudioBandeja } from './api'
+import { accionesDe, agruparBandeja, pasoDe } from './bandeja'
 
 const AREAS = [
   { codigo: '', nombre: 'Todas las áreas' },
@@ -20,53 +28,116 @@ const AREAS = [
   { codigo: 'DEN', nombre: 'Radiología Dental' },
 ]
 
-function Tarjeta({
-  e,
-  ocupado,
-  onAccion,
-  onLlamar,
-}: {
-  e: EstudioBandeja
+interface PropsAcciones {
   ocupado: boolean
-  onAccion: (e: EstudioBandeja, destino: ReturnType<typeof accionesDe>[number]['destino']) => void
+  onAccion: (e: EstudioBandeja, destino: EstadoDestino) => void
   onLlamar?: (e: EstudioBandeja) => void
-}) {
+}
+
+const ICONO_DESTINO = {
+  EN_PROCESO: <Undo2 />,
+  POR_VALIDAR: <FileUp />,
+  ENTREGADO: <PackageCheck />,
+}
+
+function Tarjeta({ e, ocupado, onAccion, onLlamar }: PropsAcciones & { e: EstudioBandeja }) {
+  const navegar = useNavigate()
   const sinPago = e.estado === 'PENDIENTE' && e.estado_pago !== 'PAGADO'
-  const hora = new Date(e.fecha_compromiso).toLocaleString('es-EC', {
-    timeZone: 'America/Guayaquil',
-    dateStyle: 'short',
-    timeStyle: 'short',
-  })
+  const paciente = `${e.paciente_apellidos} ${e.paciente_nombres}`
+  const paso = pasoDe(e)
+
+  const secundarias: AccionMenu[] = [
+    {
+      etiqueta: 'Historial del paciente',
+      icono: <History />,
+      alElegir: () =>
+        void navegar(`/pacientes/${e.paciente_id}/historial`, {
+          state: { origen: '/bandeja', paciente: { nombre: paciente } },
+        }),
+    },
+  ]
+  for (const a of accionesDe(e.estado)) {
+    if (e.estado === 'PENDIENTE') continue // «Iniciar» es la acción principal.
+    if (a.destino !== 'POR_VALIDAR') {
+      secundarias.push({
+        etiqueta: a.etiqueta,
+        icono: ICONO_DESTINO[a.destino],
+        deshabilitada: ocupado,
+        alElegir: () => onAccion(e, a.destino),
+      })
+    } else if (e.area !== 'LAB') {
+      // Las imágenes se envían a validar desde Estudios, donde se suben los archivos; los
+      // resultados de laboratorio, desde su pantalla (valida los obligatorios).
+      secundarias.push({
+        etiqueta: 'Cargar archivos',
+        icono: ICONO_DESTINO.POR_VALIDAR,
+        alElegir: () => void navegar('/estudios'),
+      })
+    }
+  }
+
   return (
     <li
-      className={`rounded-lg border p-3 shadow-xs transition-colors ${e.atrasado ? 'border-destructive bg-error' : 'bg-card'}`}
+      className={cn(
+        'rounded-lg border p-3 shadow-xs transition-colors duration-rapido ease-estandar',
+        e.atrasado ? 'border-destructive bg-error' : 'bg-card',
+      )}
       data-atrasado={e.atrasado ? 'true' : 'false'}
     >
-      <p className="font-medium">
-        {e.turno ?? 'Sin turno'} · {e.servicio}
-      </p>
-      <p className="text-sm">
-        {e.paciente_apellidos} {e.paciente_nombres}
-      </p>
-      <p className="text-xs text-muted-foreground">
-        Orden {e.orden_codigo} · Entrega: {hora}
-        {e.atrasado && <strong className="ml-1 text-error-fg">Atrasado</strong>}
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 font-medium break-words">
+          <span className="whitespace-nowrap tabular-nums">{e.turno ?? 'Sin turno'}</span> ·{' '}
+          {e.servicio}
+        </p>
+        <MenuAcciones
+          registro={`${e.turno ?? e.orden_codigo}, ${e.servicio}`}
+          acciones={secundarias}
+          className="-mt-2 -mr-2"
+        />
+      </div>
+      <p className="text-sm break-words">{paciente}</p>
+      <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted-foreground tabular-nums">
+        <span className="whitespace-nowrap">Orden {e.orden_codigo}</span>
+        <span className="whitespace-nowrap">Entrega: {formatearFechaHora(e.fecha_compromiso)}</span>
+        {e.atrasado && <strong className="text-error-fg">Atrasado</strong>}
       </p>
       {e.atrasado && (
-        <p className="text-xs">
+        <p className="mt-1 text-xs">
           Estado: <BadgeEstudio estado={e.estado ?? ''} />
         </p>
       )}
       {e.estado_pago !== 'PAGADO' && (
-        <p className="text-xs font-medium text-estado-validar-fg">
+        <p className="mt-1 text-xs font-medium text-estado-validar-fg">
           Pago pendiente en Recepción{sinPago ? ': no se puede iniciar hasta que se pague.' : ''}
         </p>
       )}
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="mt-2 flex gap-2">
+        {e.estado === 'PENDIENTE' && (
+          <Button
+            size="sm"
+            className="min-w-0 flex-1 px-2"
+            disabled={ocupado || sinPago}
+            onClick={() => onAccion(e, 'EN_PROCESO')}
+          >
+            Iniciar
+          </Button>
+        )}
+        {paso && (
+          <Link
+            to={paso.ruta}
+            className={cn(
+              buttonVariants({ variant: paso.principal ? 'principal' : 'contorno', size: 'sm' }),
+              'min-w-0 flex-1 px-2',
+            )}
+          >
+            {paso.etiqueta}
+          </Link>
+        )}
         {onLlamar && e.turno && (
           <Button
-            variant="principal"
+            variant="contorno"
             size="sm"
+            className="px-2.5"
             disabled={ocupado}
             aria-label={`Llamar turno ${e.turno}`}
             onClick={() => onLlamar(e)}
@@ -74,62 +145,6 @@ function Tarjeta({
             Llamar
           </Button>
         )}
-        <Link
-          to={`/pacientes/${e.paciente_id}/historial`}
-          state={{ origen: '/bandeja' }}
-          aria-label={`Historial del paciente ${e.paciente_apellidos} ${e.paciente_nombres}`}
-          className={buttonVariants({ variant: 'contorno', size: 'sm' })}
-        >
-          Historial del paciente
-        </Link>
-        {e.area === 'LAB' && ['EN_PROCESO', 'POR_VALIDAR', 'COMPLETADO'].includes(e.estado) && (
-          <Link
-            to={`/laboratorio/${e.id}`}
-            className={buttonVariants({ variant: 'principal', size: 'sm' })}
-          >
-            {e.estado === 'EN_PROCESO'
-              ? 'Ingresar resultados'
-              : e.estado === 'POR_VALIDAR'
-                ? 'Revisar y validar'
-                : 'Ver informe'}
-          </Link>
-        )}
-        {e.area !== 'LAB' && ['EN_PROCESO', 'POR_VALIDAR', 'COMPLETADO'].includes(e.estado) && (
-          <Link
-            to={`/informe/${e.id}`}
-            className={buttonVariants({
-              variant: e.estado === 'EN_PROCESO' ? 'principal' : 'contorno',
-              size: 'sm',
-            })}
-          >
-            {e.estado === 'EN_PROCESO' ? 'Redactar informe' : 'Ver informe'}
-          </Link>
-        )}
-        {accionesDe(e.estado)
-          // Los resultados de laboratorio se envían a validar desde su pantalla (valida los obligatorios).
-          .filter((a) => !(e.area === 'LAB' && a.destino === 'POR_VALIDAR'))
-          .map((a) =>
-            // Las imágenes se envían a validar desde Estudios, donde se suben los archivos.
-            a.destino === 'POR_VALIDAR' && e.area !== 'LAB' ? (
-              <Link
-                key={a.destino + a.etiqueta}
-                to="/estudios"
-                className={buttonVariants({ variant: 'contorno', size: 'sm' })}
-              >
-                Cargar archivos
-              </Link>
-            ) : (
-              <Button
-                key={a.destino + a.etiqueta}
-                variant="contorno"
-                size="sm"
-                disabled={ocupado || (sinPago && a.destino === 'EN_PROCESO')}
-                onClick={() => onAccion(e, a.destino)}
-              >
-                {a.etiqueta}
-              </Button>
-            ),
-          )}
       </div>
     </li>
   )
@@ -138,27 +153,19 @@ function Tarjeta({
 function Columna({
   titulo,
   items,
-  ocupado,
-  onAccion,
-  onLlamar,
-}: {
-  titulo: string
-  items: EstudioBandeja[]
-  ocupado: boolean
-  onAccion: (e: EstudioBandeja, destino: ReturnType<typeof accionesDe>[number]['destino']) => void
-  onLlamar?: (e: EstudioBandeja) => void
-}) {
+  ...acciones
+}: PropsAcciones & { titulo: string; items: EstudioBandeja[] }) {
   return (
-    <section aria-label={titulo} className="space-y-2">
+    <section aria-label={titulo} className="min-w-0 space-y-2">
       <h2 className="font-semibold">
-        {titulo} ({items.length})
+        {titulo} <span className="tabular-nums">({items.length})</span>
       </h2>
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">Sin estudios.</p>
       ) : (
         <ul className="space-y-2">
           {items.map((e) => (
-            <Tarjeta key={e.id} e={e} ocupado={ocupado} onAccion={onAccion} onLlamar={onLlamar} />
+            <Tarjeta key={e.id} e={e} {...acciones} />
           ))}
         </ul>
       )}
@@ -169,6 +176,7 @@ function Columna({
 /** Bandeja de trabajo por área (M3-03, RF-11). */
 export function BandejaPage() {
   const { perfil } = useAuth()
+  const navegar = useNavigate()
   const esTecnico = perfil?.rol === 'tecnico'
   const [fecha, setFecha] = useState(hoyEcuador())
   const [area, setArea] = useState('')
@@ -196,13 +204,33 @@ export function BandejaPage() {
   }, [fecha, area, esTecnico, version])
 
   const g = agruparBandeja(estudios ?? [], turno)
+  const columnas = [
+    { titulo: 'Atrasados', items: g.atrasados },
+    { titulo: 'Pendientes', items: g.pendientes, conLlamar: true },
+    { titulo: 'En proceso', items: g.enProceso, conLlamar: true },
+    { titulo: 'Por validar', items: g.porValidar },
+    { titulo: 'Completados', items: g.completados },
+  ]
+  const total = columnas.reduce((n, c) => n + c.items.length, 0)
+  // Las columnas vacías se estrechan y dejan el sitio a las que tienen trabajo.
+  const anchos = columnas
+    .map((c) => (total > 0 && c.items.length === 0 ? '8.5rem' : 'minmax(0,1fr)'))
+    .join(' ')
 
   const cambiar = useCallback(
-    async (e: EstudioBandeja, destino: Parameters<typeof cambiarEstado>[1]) => {
+    async (e: EstudioBandeja, destino: EstadoDestino) => {
       setOcupado(true)
       setError('')
       try {
         await cambiarEstado(e.id, destino)
+        const paso = e.estado === 'PENDIENTE' ? pasoDe({ ...e, estado: destino }) : null
+        if (paso) {
+          notificarConPaso(
+            `${e.servicio} en proceso.`,
+            paso.etiqueta,
+            () => void navegar(paso.ruta),
+          )
+        }
         setVersion((v) => v + 1)
       } catch (err) {
         setError(mensajeDeError(err))
@@ -210,7 +238,7 @@ export function BandejaPage() {
         setOcupado(false)
       }
     },
-    [],
+    [navegar],
   )
 
   const [aviso, setAviso] = useState('')
@@ -226,94 +254,96 @@ export function BandejaPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Bandeja de trabajo</h1>
-      <div className="flex flex-wrap gap-3">
-        <div>
-          <label htmlFor="bandeja-fecha" className="block text-sm font-medium">
-            Fecha
-          </label>
-          <Input
-            id="bandeja-fecha"
-            type="date"
-            value={fecha}
-            onChange={(ev) => setFecha(ev.target.value)}
-            className="w-auto"
-          />
-        </div>
-        <div>
-          <label htmlFor="bandeja-turno" className="block text-sm font-medium">
-            Turno
-          </label>
-          <Input
-            id="bandeja-turno"
-            value={turno}
-            onChange={(ev) => setTurno(ev.target.value)}
-            placeholder="Ej. L-003"
-            className="w-auto"
-          />
-        </div>
+      <CabeceraPagina titulo="Bandeja de trabajo" />
+      <BarraFiltros
+        busqueda={{
+          etiqueta: 'Turno',
+          valor: turno,
+          alCambiar: setTurno,
+          placeholder: 'Ej. L-003',
+        }}
+        activos={turno !== '' || area !== '' || fecha !== hoyEcuador()}
+        alLimpiar={() => {
+          setTurno('')
+          setArea('')
+          setFecha(hoyEcuador())
+        }}
+        resultados={
+          estudios === null ? undefined : `${total} ${total === 1 ? 'estudio' : 'estudios'}`
+        }
+      >
+        <Campo etiqueta="Fecha">
+          {(c) => (
+            <Input
+              {...c}
+              type="date"
+              value={fecha}
+              onChange={(ev) => setFecha(ev.target.value)}
+              className="w-auto"
+            />
+          )}
+        </Campo>
         {!esTecnico && (
-          <div>
-            <label htmlFor="bandeja-area" className="block text-sm font-medium">
-              Área
-            </label>
-            <select
-              id="bandeja-area"
-              value={area}
-              onChange={(ev) => setArea(ev.target.value)}
-              className={`${campoBase} min-h-10 w-auto`}
-            >
-              {AREAS.map((a) => (
-                <option key={a.codigo} value={a.codigo}>
-                  {a.nombre}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Campo etiqueta="Área">
+            {(c) => (
+              <select
+                {...c}
+                value={area}
+                onChange={(ev) => setArea(ev.target.value)}
+                className={`${campoBase} min-h-10 w-auto`}
+              >
+                {AREAS.map((a) => (
+                  <option key={a.codigo} value={a.codigo}>
+                    {a.nombre}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Campo>
         )}
-      </div>
+      </BarraFiltros>
       <p role="status" className="text-sm font-medium empty:hidden">
         {aviso}
       </p>
       {error && (
-        <p role="alert" className="rounded-md bg-error p-3 text-error-fg">
-          {error}
-        </p>
-      )}
-      {estudios === null && !error ? (
-        <div
-          role="status"
-          aria-label="Cargando bandeja"
-          className="grid gap-4 md:grid-cols-2 xl:grid-cols-5"
+        <Aviso
+          tipo="error"
+          accion={
+            <Button variant="contorno" size="sm" onClick={() => setVersion((v) => v + 1)}>
+              Reintentar
+            </Button>
+          }
         >
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-32" />
-          ))}
-        </div>
+          {error}
+        </Aviso>
+      )}
+      {estudios === null ? (
+        !error && (
+          <div
+            role="status"
+            aria-label="Cargando bandeja"
+            className="grid animate-aparecer-tarde gap-4 md:grid-cols-2 xl:grid-cols-5"
+          >
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} className="h-32" />
+            ))}
+          </div>
+        )
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-          <Columna titulo="Atrasados" items={g.atrasados} ocupado={ocupado} onAccion={cambiar} />
-          <Columna
-            titulo="Pendientes"
-            items={g.pendientes}
-            ocupado={ocupado}
-            onAccion={cambiar}
-            onLlamar={llamar}
-          />
-          <Columna
-            titulo="En proceso"
-            items={g.enProceso}
-            ocupado={ocupado}
-            onAccion={cambiar}
-            onLlamar={llamar}
-          />
-          <Columna titulo="Por validar" items={g.porValidar} ocupado={ocupado} onAccion={cambiar} />
-          <Columna
-            titulo="Completados"
-            items={g.completados}
-            ocupado={ocupado}
-            onAccion={cambiar}
-          />
+        <div
+          className="grid gap-4 md:grid-cols-2 xl:grid-cols-(--columnas)"
+          style={{ '--columnas': anchos } as CSSProperties}
+        >
+          {columnas.map((c) => (
+            <Columna
+              key={c.titulo}
+              titulo={c.titulo}
+              items={c.items}
+              ocupado={ocupado}
+              onAccion={cambiar}
+              onLlamar={c.conLlamar ? llamar : undefined}
+            />
+          ))}
         </div>
       )}
     </div>

@@ -1,3 +1,5 @@
+import { Aviso } from '@/components/ui/aviso'
+import { EstadoCarga } from '@/components/ui/estado-carga'
 import { campoBase } from '@/components/ui/input'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -5,6 +7,7 @@ import { BadgeEstudio } from '@/components/ui/badge-estado'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { mensajeDeError } from '@/lib/errores'
+import { formatearFecha, formatearFechaHora } from '@/lib/fechas'
 import { Membrete } from '@/features/centro/Membrete'
 import { useDatosCentro } from '@/features/centro/useDatosCentro'
 import { LeyendaConfidencial } from '@/lib/LeyendaConfidencial'
@@ -25,14 +28,6 @@ const ETIQUETA_PAGO: Record<string, string> = {
   PENDIENTE: 'Pendiente de pago',
   PAGADO: 'Pagada',
   ANULADO: 'Anulada',
-}
-
-function fechaHora(iso: string): string {
-  return new Date(iso).toLocaleString('es-EC', {
-    timeZone: 'America/Guayaquil',
-    dateStyle: 'short',
-    timeStyle: 'short',
-  })
 }
 
 /** Hitos del estudio en orden cronológico. */
@@ -185,25 +180,29 @@ export function HistorialPaciente({
       </div>
       <TendenciaLab pacienteId={pacienteId} />
       {rangoInvalido && (
-        <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
-          La fecha inicial no puede ser posterior a la final.
-        </p>
+        <Aviso tipo="error">La fecha inicial no puede ser posterior a la final.</Aviso>
       )}
-      {aviso && (
-        <p
-          role="status"
-          className="rounded-md bg-estado-completado p-2 text-sm text-estado-completado-fg"
-        >
-          {aviso}
-        </p>
-      )}
+      {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
       {error && (
-        <p role="alert" className="rounded-md bg-error p-2 text-sm text-error-fg">
+        <Aviso
+          tipo="error"
+          accion={
+            ordenes === null && (
+              <button
+                type="button"
+                className={buttonVariants({ variant: 'contorno', size: 'sm' })}
+                onClick={() => setVersion((v) => v + 1)}
+              >
+                Reintentar
+              </button>
+            )
+          }
+        >
           {error}
-        </p>
+        </Aviso>
       )}
       {!rangoInvalido && ordenes === null && !error && (
-        <p className="text-sm text-muted-foreground">Cargando historial…</p>
+        <EstadoCarga forma="ficha" filas={3} etiqueta="Cargando historial…" />
       )}
       {!rangoInvalido && ordenes?.length === 0 && (
         <p className="text-sm text-muted-foreground">
@@ -221,12 +220,13 @@ export function HistorialPaciente({
               className={`space-y-2 text-sm ${o.estado_pago === 'ANULADO' ? 'text-muted-foreground' : ''}`}
             >
               <p className="font-medium">
-                {o.fecha} · Orden {o.codigo} · {ETIQUETA_PAGO[o.estado_pago] ?? o.estado_pago}
-                {o.anulada_at && ` el ${fechaHora(o.anulada_at)}`}
+                {formatearFecha(o.fecha)} · Orden {o.codigo} ·{' '}
+                {ETIQUETA_PAGO[o.estado_pago] ?? o.estado_pago}
+                {o.anulada_at && ` el ${formatearFechaHora(o.anulada_at)}`}
               </p>
               <ul className="space-y-2">
                 {o.estudios.map((e) => (
-                  <li key={e.id} className="rounded-md border bg-card p-2">
+                  <li key={e.id} className="rounded-lg border bg-card p-3">
                     <p>
                       <span className="font-medium">{e.servicio}</span>{' '}
                       <span className="text-muted-foreground">({e.area})</span> ·{' '}
@@ -235,7 +235,7 @@ export function HistorialPaciente({
                     <ul className="mt-1 text-muted-foreground">
                       {hitos(e).map((h) => (
                         <li key={h.texto}>
-                          {h.texto}: {fechaHora(h.at)}
+                          {h.texto}: {formatearFechaHora(h.at)}
                         </li>
                       ))}
                     </ul>

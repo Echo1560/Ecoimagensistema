@@ -39,7 +39,7 @@ export function AvisoCriticoForm({
   return (
     <form
       aria-label="Aviso de valores críticos"
-      className="space-y-3 rounded-lg border-2 border-destructive bg-card p-3"
+      className="space-y-3 rounded-lg border-2 border-destructive bg-card p-4"
       onSubmit={(ev) => {
         ev.preventDefault()
         if (!completo) return
@@ -65,9 +65,11 @@ export function AvisoCriticoForm({
           </label>
           <Input
             id="critico-nombre"
+            className="scroll-mt-40 scroll-mb-72"
             value={nombre}
             maxLength={120}
             required
+            autoFocus
             autoComplete="off"
             onChange={(ev) => setNombre(ev.target.value)}
           />

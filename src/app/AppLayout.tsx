@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/features/auth/auth-context'
 import { esRol, menuParaRol, type Perfil, type Rol } from '@/features/auth/permisos'
+import { useSalirCon } from '@/lib/salida'
 import { AvisoSinConexion } from './AvisoSinConexion'
 import { BarraSuperior } from './BarraSuperior'
 import { tituloDePagina } from './menuPresentacion'
@@ -17,6 +18,7 @@ function Marco({ perfil, rol }: { perfil: Perfil; rol: Rol }) {
   const { cerrarSesion } = useAuth()
   const { pathname } = useLocation()
   const navegar = useNavigate()
+  const salirCon = useSalirCon()
   const main = useRef<HTMLElement>(null)
   useCambioDePagina(main, pathname, tituloDePagina(pathname, menuParaRol(rol)))
 
@@ -40,7 +42,7 @@ function Marco({ perfil, rol }: { perfil: Perfil; rol: Rol }) {
         // La pantalla de bloqueo cierra la sesión una vez montada (`bloqueando`): si se cerrara
         // aquí, la ruta protegida redirigiría a /login antes de que termine la navegación.
         alBloquear={() => void navegar('/bloqueo', { replace: true, state: { bloqueando: true } })}
-        alCerrarSesion={() => void cerrarSesion()}
+        alCerrarSesion={() => salirCon(() => void cerrarSesion())}
       />
       <main
         ref={main}
