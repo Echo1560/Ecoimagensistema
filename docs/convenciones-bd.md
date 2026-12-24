@@ -686,7 +686,7 @@ erDiagram
   costo_insumo { bigint id PK bigint insumo_id FK numeric costo_unitario date vigente_desde text nota timestamptz created_at uuid created_by FK }
 ```
 
-- **Panel del negocio** (TITA-235): `public.panel_negocio(desde, hasta)` (admin y dueño, solo lectura) reutiliza `estado_resultados` para ingresos, egresos y utilidad, así cuadra siempre. Los ingresos por área y por forma de pago reparten los mismos movimientos (`app.panel_movimientos`): cada pago o devolución se prorratea por precio de estudio con el método del mayor resto, sin perder centavos. Contrato en `docs/contratos.md`.
+- **Panel del negocio** (TITA-235): `public.panel_negocio(desde, hasta)` (admin y dueño, solo lectura) usa el mismo cálculo que `estado_resultados` (`app.estado_resultados_calculo`, interno y sin comprobación de rol, para que el resumen diario funcione aunque cierre la caja Recepción o corra pg_cron; TITA-284) para ingresos, egresos y utilidad, así cuadra siempre. Los ingresos por área y por forma de pago reparten los mismos movimientos (`app.panel_movimientos`): cada pago o devolución se prorratea por precio de estudio con el método del mayor resto, sin perder centavos. Contrato en `docs/contratos.md`.
 
 ## 23. Notificaciones (outbox) (M6-01)
 
