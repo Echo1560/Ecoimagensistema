@@ -125,10 +125,16 @@ for (const tema of ['claro', 'noche'] as const) {
         await page.waitForLoadState('networkidle')
         for (const ancho of [1366, 1093, 820, 390]) {
           await page.setViewportSize({ width: ancho, height: 768 })
-          const desborde = await page.evaluate(
-            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          )
-          expect(desborde, `${ruta} a ${ancho} px`).toBeLessThanOrEqual(0)
+          // La barra se vuelve a dibujar tras cambiar el ancho: se mide cuando ya se asentó.
+          await expect
+            .poll(
+              () =>
+                page.evaluate(
+                  () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                ),
+              { message: `${ruta} a ${ancho} px` },
+            )
+            .toBeLessThanOrEqual(0)
           if (ancho !== 1366 && ancho !== 390) continue
           const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
           expect(
