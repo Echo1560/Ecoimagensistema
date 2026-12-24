@@ -1,12 +1,15 @@
 import { useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Lock, Menu, PanelLeftClose, PanelLeftOpen, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/auth-context'
 import { AvisoAlertas } from '@/features/inventario/AvisoAlertas'
 import { esRol, menuParaRol } from '@/features/auth/permisos'
 import { cn } from '@/lib/utils'
+import { ConmutadorTema } from '@/theme/ConmutadorTema'
+import { AtajosGlobales } from './AtajosGlobales'
+import { AvisoSinConexion } from './AvisoSinConexion'
 import { BuscadorGlobal } from './BuscadorGlobal'
 import { MenuLateral } from './MenuLateral'
 
@@ -23,6 +26,7 @@ function leerColapsado(): boolean {
 export function AppLayout() {
   const { perfil, cerrarSesion } = useAuth()
   const ubicacion = useLocation()
+  const navegar = useNavigate()
   const [colapsado, setColapsado] = useState(leerColapsado)
   const [cajon, setCajon] = useState(false)
   if (!perfil || !esRol(perfil.rol)) return null
@@ -39,6 +43,9 @@ export function AppLayout() {
     }
   }
 
+  // La pantalla de bloqueo cierra la sesión una vez montada (`bloqueando`): si se cerrara
+  // aquí, la ruta protegida redirigiría a /login antes de que termine la navegación.
+  const bloquear = () => void navegar('/bloqueo', { replace: true, state: { bloqueando: true } })
   const salir = () => void cerrarSesion()
   const marca = (
     <span className="flex items-center gap-2 font-semibold">
@@ -103,6 +110,7 @@ export function AppLayout() {
       </DialogPrimitive.Root>
 
       <div className="flex min-w-0 flex-1 flex-col">
+        <AvisoSinConexion />
         <header className="sticky top-0 z-30 border-t-2 border-t-marca border-b bg-surface">
           <div className="flex h-14 items-center gap-2 px-3">
             <Button
@@ -126,7 +134,24 @@ export function AppLayout() {
             </Button>
             <BuscadorGlobal rol={rol} />
             <div className="ml-auto flex items-center gap-1">
-              {/* Lugar del interruptor sol/luna: se monta en R7 (TITA-229), cuando todas las pantallas estén migradas. */}
+              <Button variant="fantasma" size="sm" asChild>
+                <Link to="/cuenta" aria-label="Mi cuenta" title="Mi cuenta">
+                  <UserRound aria-hidden />
+                  <span className="hidden lg:inline">Mi cuenta</span>
+                </Link>
+              </Button>
+              <Button
+                variant="fantasma"
+                size="sm"
+                onClick={bloquear}
+                aria-label="Bloquear / Cambiar usuario"
+                title="Bloquear / Cambiar usuario"
+              >
+                <Lock aria-hidden />
+                <span className="hidden lg:inline">Cambiar usuario</span>
+              </Button>
+              <AtajosGlobales conTurnos={rol !== 'tecnico'} />
+              <ConmutadorTema />
             </div>
           </div>
         </header>
