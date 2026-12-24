@@ -62,7 +62,7 @@ function Tarjeta({
   children: ReactNode
 }) {
   const cuerpo = (
-    <Card className="h-full transition-colors duration-150 ease-[var(--easing)] hover:border-primary/40">
+    <Card className="h-full transition-colors duration-rapido ease-estandar hover:border-primary/40">
       <CardHeader className="flex-row items-center gap-2 pb-2 text-muted-foreground [&_svg]:size-4">
         {icono}
         <CardTitle className="text-sm font-medium">{titulo}</CardTitle>

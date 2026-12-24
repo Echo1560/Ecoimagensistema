@@ -34,7 +34,7 @@ function Enlace({
       aria-label={colapsado ? item.etiqueta : undefined}
       className={({ isActive }) =>
         cn(
-          'group relative flex min-h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+          'group relative flex min-h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors duration-rapido focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
           colapsado && 'justify-center px-0',
           isActive
             ? 'bg-primary/10 text-primary dark:text-foreground'
@@ -47,7 +47,7 @@ function Enlace({
           <span
             aria-hidden
             className={cn(
-              'absolute top-2 bottom-2 left-0 w-1 origin-center rounded-r bg-marca transition-transform duration-150 ease-[var(--easing)]',
+              'absolute top-2 bottom-2 left-0 w-1 origin-center rounded-r bg-marca transition-transform duration-base ease-estandar',
               isActive ? 'scale-y-100' : 'scale-y-0',
             )}
           />

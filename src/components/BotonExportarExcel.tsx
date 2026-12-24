@@ -64,7 +64,7 @@ export function BotonExportarExcel({
         {exportando ? 'Exportando…' : 'Exportar a Excel'}
       </Button>
       {error && (
-        <span role="alert" className="text-sm text-red-700">
+        <span role="alert" className="text-sm text-destructive">
           {error}
         </span>
       )}

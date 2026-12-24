@@ -562,7 +562,7 @@ export function ResultadosLabPage() {
         createPortal(
           <div
             aria-hidden="true"
-            className="informe-a4 a-imprimir absolute top-0 -left-[9999px] w-[190mm] text-black print:static print:bg-white"
+            className="informe-a4 a-imprimir papel absolute top-0 -left-[9999px] w-[190mm] print:static"
           >
             <InformeLab
               cabecera={cabecera}

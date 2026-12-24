@@ -81,7 +81,7 @@ export function BloqueoPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary/15 via-background to-marca/15 p-4">
-      <div className="w-full max-w-md animate-in overflow-hidden rounded-lg border bg-surface shadow-md duration-300 fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none">
+      <div className="w-full max-w-md animate-in overflow-hidden rounded-lg border bg-surface shadow-md duration-panel ease-entrada fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none">
         <div aria-hidden className="h-1.5 bg-marca" />
         <div className="space-y-4 p-6">
           <div className="flex items-center gap-2">
