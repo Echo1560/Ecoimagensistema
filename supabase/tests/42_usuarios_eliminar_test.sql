@@ -1,6 +1,6 @@
 -- TITA-285: el Dueño administra cuentas; eliminar cuentas sin historial.
 begin;
-select plan(24);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-a000-000000000a01', 'admin41@ejemplo.test'),
@@ -21,7 +21,8 @@ update public.perfil_usuario set activo = false
   where rol = 'admin' and id <> '00000000-0000-4000-a000-000000000a01';
 
 create function pg_temp.como(p_id text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated')::text, true);
+  select set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated',
+    'amr', json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint)))::text, true);
   select set_config('request.jwt.claim.sub', p_id, true);
 $$;
 
@@ -39,6 +40,16 @@ select throws_ok($$ select public.eliminar_usuario('00000000-0000-4000-a000-0000
 select throws_ok($$ select * from public.correos_usuarios() $$, '42501', null, 'recepción no lee correos');
 select throws_ok($$ select public.revocar_sesiones_usuario('00000000-0000-4000-a000-000000000a01') $$,
   '42501', null, 'revocar sesiones es solo del servidor');
+
+-- Sesión de PIN (sin contraseña en `amr`): no elimina
+reset role;
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-4000-a000-000000000a02","role":"authenticated","amr":[{"method":"otp","timestamp":1}]}', true),
+  set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000a02', true);
+set local role authenticated;
+select throws_ok($$ select public.eliminar_usuario('00000000-0000-4000-a000-000000000a03') $$,
+  '42501', 'Para eliminar una cuenta debe iniciar sesión con su correo y contraseña.',
+  'una sesión de PIN no elimina cuentas');
 
 -- Dueño
 reset role;

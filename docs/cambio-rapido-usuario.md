@@ -10,6 +10,7 @@ Para pasar de una persona a otra en Recepción sin escribir correo y contraseña
 - **5 PIN incorrectos seguidos bloquean el PIN.** Solo se desbloquea con un inicio de sesión con contraseña (`registrar_dispositivo`) o definiendo un PIN nuevo desde una sesión con contraseña. Un navegador no registrado recibe `NO_DISPONIBLE` sin que se mire el PIN ni se gasten intentos del usuario.
 - El PIN no puede ser obvio (`0000`, `1234`, `654321`): `PIN_DEBIL`.
 - Auditoría: `app.evento_cambio_usuario` (solo agregar): `PIN_DEFINIDO`, `PIN_QUITADO`, `DISPOSITIVO_REGISTRADO`, `CAMBIO_PIN`, `PIN_INCORRECTO`, `PIN_BLOQUEADO`, `PIN_DESBLOQUEADO`. Solo el admin la lee con `eventos_cambio_usuario()`.
+- Una sesión nacida de un PIN tampoco cambia correo ni contraseña, ni crea o elimina cuentas (TITA-288). El cambio directo en Auth (`PUT /auth/v1/user`) lo rechaza la base con cualquier sesión.
 
 ## Contrato para el frontend
 

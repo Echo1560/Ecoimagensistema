@@ -890,7 +890,7 @@ Las escrituras en `perfil_usuario` (incluidas las compensaciones) usan un client
 | ------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 400    | `DATO_INVALIDO`       | Body que no es un objeto JSON, campos inválidos, acción desconocida                                                                                                                                   |
 | 401    | `SESION_EXPIRADA`     | JWT ausente o vencido                                                                                                                                                                                 |
-| 403    | `REQUIERE_CONTRASENA` | `editar` con `correo` o `clave` desde una sesión que no se abrió con contraseña (claim `amr`, p. ej. cambio por PIN). No se escribe nada                                                              |
+| 403    | `REQUIERE_CONTRASENA` | `crear`, o `editar` con `correo` o `clave`, desde una sesión que no se abrió con contraseña (claim `amr`, p. ej. cambio por PIN). No se escribe nada                                                  |
 | 403    | `PERMISO_DENEGADO`    | El llamante no es admin ni dueño activo, intenta cambiarse a sí mismo, el dueño toca una cuenta admin o se quedaría sin admin activo                                                                  |
 | 404    | `NO_ENCONTRADO`       | El `id` no existe                                                                                                                                                                                     |
 | 405    | `DATO_INVALIDO`       | Método distinto de `POST`                                                                                                                                                                             |
@@ -898,13 +898,17 @@ Las escrituras en `perfil_usuario` (incluidas las compensaciones) usan un client
 | 500    | `DESCONOCIDO`         | Error inesperado (queda en el log de la función)                                                                                                                                                      |
 | 500    | `DESCONOCIDO`         | Falló el bloqueo/desbloqueo en Auth; se revierte `activo` y queda en el log. Si la reversión también falla, el mensaje indica que el perfil y el login quedaron desalineados y pide repetir la acción |
 
-#### `registrar_cambio_acceso(p_id uuid, p_correo boolean, p_clave boolean) → void`
+#### `anunciar_cambio_acceso(p_id uuid, p_correo boolean, p_clave boolean) → void`
 
-Solo `service_role` (la usa `admin-usuarios`, con `x-actor-id`). Agrega a `audit_log` una fila `UPDATE` de `public.perfil_usuario` con `despues.correo_cambiado` y `despues.contrasena_cambiada`; no guarda el correo ni la contraseña. Errores: `ACTOR_REQUERIDO`, `DATO_INVALIDO` (no se indicó ningún cambio).
+Solo `service_role` (la usa `admin-usuarios`, con `x-actor-id`, antes de cambiar en Auth). Un trigger en `auth.users` agrega a `audit_log` una fila `UPDATE` de `public.perfil_usuario` por cada campo cambiado (`despues.correo_cambiado` o `despues.contrasena_cambiada`), con el actor anunciado; un cambio sin anuncio (panel de Supabase, SQL) queda sin actor. No guarda el correo ni la contraseña. Errores: `ACTOR_REQUERIDO`, `DATO_INVALIDO` (no se indicó ningún cambio), `NO_ENCONTRADO`.
+
+#### Cambio directo en Auth (`PUT /auth/v1/user`)
+
+La base rechaza cambiar el correo o la contraseña por esta vía, con cualquier sesión (Auth responde `500`). Solo cambian por `admin-usuarios`. Tampoco funciona la recuperación de contraseña por correo de Auth, que la app no usa.
 
 #### `eliminar_usuario(p_id uuid, p_solo_revisar boolean = false) → jsonb`
 
-Admin o dueño (el dueño no sobre cuentas admin; nadie sobre sí mismo). Devuelve `{ "eliminado": bool, "historial": ["órdenes", "inicios de sesión", …] }`. Solo borra (perfil y usuario de Auth, en una transacción, con registro en auditoría) si ninguna columna uuid de `public`/`app` apunta a la cuenta. Errores: `PERMISO_DENEGADO`, `NO_ENCONTRADO`.
+Admin o dueño (el dueño no sobre cuentas admin; nadie sobre sí mismo). Devuelve `{ "eliminado": bool, "historial": ["órdenes", "inicios de sesión", …] }`. Solo borra (perfil y usuario de Auth, en una transacción, con registro en auditoría) si ninguna columna uuid de `public`/`app` apunta a la cuenta. Borrar exige una sesión abierta con contraseña (`p_solo_revisar` no). Errores: `PERMISO_DENEGADO`, `REQUIERE_CONTRASENA`, `NO_ENCONTRADO`.
 
 #### `correos_usuarios() → (id, correo)`
 
