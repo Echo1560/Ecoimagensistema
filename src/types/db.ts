@@ -1697,6 +1697,9 @@ isOneToOne: false
                            } |
 { Args: { "p_insumos_usados": Json,"p_motivo": string,"p_orden_id": number }; Returns: Json
                            },
+"anunciar_cambio_acceso":
+{ Args: { "p_clave": boolean,"p_correo": boolean,"p_id": string }; Returns: undefined
+                           },
 "aplicar_descuento":
 { Args: { "p_descuento": number,"p_motivo"?: string,"p_orden_id": number }; Returns: Json
                            },
@@ -1899,9 +1902,6 @@ isOneToOne: false
                            },
 "registrar_archivo_estudio":
 { Args: { "p_estudio_id": number,"p_nombre_original": string,"p_ruta": string }; Returns: Json
-                           },
-"registrar_cambio_acceso":
-{ Args: { "p_clave": boolean,"p_correo": boolean,"p_id": string }; Returns: undefined
                            },
 "registrar_costo_insumo":
 { Args: { "p_costo_unitario": number,"p_insumo_id": number,"p_nota"?: string,"p_vigente_desde"?: string }; Returns: Json

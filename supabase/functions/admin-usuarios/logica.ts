@@ -262,6 +262,14 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
     const accion = texto(cuerpo.accion)
 
     if (accion === 'crear') {
+      // Si no, desde un PIN se crearía una cuenta con contraseña conocida.
+      if (!sesionConContrasena(token)) {
+        throw new ErrorNegocio(
+          'Para crear una cuenta debe iniciar sesión con su correo y contraseña.',
+          'REQUIERE_CONTRASENA',
+          403,
+        )
+      }
       const correo = texto(cuerpo.correo).toLowerCase()
       const clave = typeof cuerpo.clave === 'string' ? cuerpo.clave : ''
       validarCorreo(correo)
@@ -347,6 +355,16 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
         }
       }
 
+      // La base audita el cambio en Auth; aquí solo se anuncia quién lo hace.
+      if (correo || clave) {
+        const { error: errorAviso } = await escritor.rpc('anunciar_cambio_acceso', {
+          p_id: id,
+          p_correo: !!correo,
+          p_clave: !!clave,
+        })
+        if (errorAviso) throw new Error(`No se pudo anunciar el cambio (${errorAviso.code}).`)
+      }
+
       const { data, error } = await escritor
         .from('perfil_usuario')
         .update(datos)
@@ -387,26 +405,6 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
           )
         }
       }
-      // Auditoría: qué cambió y quién (actor = `x-actor-id`), nunca los valores.
-      // Si falla, el cambio ya está hecho: se avisa al final, sin dejar de cerrar sesiones.
-      let sinAuditar = false
-      if (correo || clave) {
-        const { error: errorAuditoria } = await escritor.rpc('registrar_cambio_acceso', {
-          p_id: id,
-          p_correo: !!correo,
-          p_clave: !!clave,
-        })
-        if (errorAuditoria) {
-          sinAuditar = true
-          console.error('admin-usuarios: el cambio de acceso no quedó en la auditoría', {
-            usuario: id,
-            actor: yo,
-            correo: !!correo,
-            clave: !!clave,
-            codigo: errorAuditoria.code ?? null,
-          })
-        }
-      }
       // Contraseña nueva a otra persona: sus sesiones y su PIN dejan de servir.
       if (clave && id !== yo) {
         const { error: errorRevocar } = await admin.rpc('revocar_sesiones_usuario', { p_id: id })
@@ -421,13 +419,6 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
             500,
           )
         }
-      }
-      if (sinAuditar) {
-        throw new ErrorNegocio(
-          'El cambio se hizo, pero no quedó registrado en la auditoría. Guárdelo de nuevo.',
-          'DESCONOCIDO',
-          500,
-        )
       }
       return responder({ id })
     }

@@ -13,7 +13,7 @@ function clienteFalso(
     /** Perfil de la cuenta sobre la que se actúa. */
     objetivo?: Record<string, unknown> | null
     errorRpc?: Res['error']
-    errorAuditoria?: Res['error']
+    errorAviso?: Res['error']
     errorLlamante?: Res['error']
     correoEnUso?: boolean
     /** Segundo `update` (la reversión de `activo`): error, sin fila o excepción. */
@@ -103,9 +103,9 @@ function clienteFalso(
   const rpc = (cabeceras: Record<string, string> | undefined) => {
     return (funcion: string, argumentos: unknown) => {
       rpcs.push(funcion)
-      if (funcion === 'registrar_cambio_acceso') {
+      if (funcion === 'anunciar_cambio_acceso') {
         auditorias.push({ argumentos, cabeceras })
-        return Promise.resolve({ data: null, error: opciones.errorAuditoria ?? null })
+        return Promise.resolve({ data: null, error: opciones.errorAviso ?? null })
       }
       const data = funcion === 'correo_en_uso' && !!opciones.correoEnUso
       return Promise.resolve({ data, error: opciones.errorRpc ?? null })
@@ -445,7 +445,7 @@ describe('admin-usuarios: correo y contraseña (TITA-285)', () => {
     expect(f.cambiosAuth).toEqual([
       { email: 'rosa@ejemplo.test', email_confirm: true, password: 'clave-larga' },
     ])
-    expect(f.rpcs).toEqual(['correo_en_uso', 'registrar_cambio_acceso', 'revocar_sesiones_usuario'])
+    expect(f.rpcs).toEqual(['correo_en_uso', 'anunciar_cambio_acceso', 'revocar_sesiones_usuario'])
   })
 
   it.each([[{ correo: 'mal' }], [{ clave: 'corta' }]])('valida %j antes de escribir', async (e) => {
@@ -466,11 +466,11 @@ describe('admin-usuarios: correo y contraseña (TITA-285)', () => {
     const r = await llamar(f.crear, editar({ clave: 'clave-larga' }))
     expect(r.estado).toBe(400)
     expect(f.updates.at(-1)).toEqual({ nombre: 'Previo', rol: 'recepcion', area: null })
-    expect(f.rpcs).toEqual([])
+    expect(f.rpcs).toEqual(['anunciar_cambio_acceso'])
   })
 })
 
-describe('admin-usuarios: auditoría y sesión con contraseña (TITA-287)', () => {
+describe('admin-usuarios: auditoría y sesión con contraseña (TITA-287, TITA-288)', () => {
   const editar = (extra: Record<string, unknown>, id = 'u2') =>
     JSON.stringify({ accion: 'editar', id, nombre: 'Rosa', rol: 'recepcion', ...extra })
 
@@ -478,32 +478,32 @@ describe('admin-usuarios: auditoría y sesión con contraseña (TITA-287)', () =
     [{ correo: 'rosa@ejemplo.test' }, true, false],
     [{ clave: 'clave-larga' }, false, true],
     [{ correo: 'rosa@ejemplo.test', clave: 'clave-larga' }, true, true],
-  ])('registra qué se cambió (%j), con el actor y sin la contraseña', async (e, correo, clave) => {
+  ])(
+    'anuncia qué se va a cambiar (%j), con el actor y sin la contraseña',
+    async (e, correo, clave) => {
+      const f = clienteFalso()
+      expect((await llamar(f.crear, editar(e))).estado).toBe(200)
+      expect(f.auditorias).toEqual([
+        {
+          argumentos: { p_id: 'u2', p_correo: correo, p_clave: clave },
+          cabeceras: { 'x-actor-id': 'admin1' },
+        },
+      ])
+    },
+  )
+
+  it('sin cambio de acceso no anuncia nada', async () => {
     const f = clienteFalso()
-    expect((await llamar(f.crear, editar(e))).estado).toBe(200)
-    expect(f.auditorias).toEqual([
-      {
-        argumentos: { p_id: 'u2', p_correo: correo, p_clave: clave },
-        cabeceras: { 'x-actor-id': 'admin1' },
-      },
-    ])
+    await llamar(f.crear, editar({}))
+    expect(f.auditorias).toEqual([])
   })
 
-  it('no registra nada sin cambio de acceso ni si Auth falla', async () => {
-    const sin = clienteFalso()
-    await llamar(sin.crear, editar({}))
-    const falla = clienteFalso({ errorBan: { code: 'weak_password' } })
-    await llamar(falla.crear, editar({ clave: 'clave-larga' }))
-    expect([...sin.auditorias, ...falla.auditorias]).toEqual([])
-  })
-
-  it('si no se puede registrar, igual cierra las sesiones y avisa', async () => {
+  it('si no se puede anunciar, no escribe nada', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const f = clienteFalso({ errorAuditoria: { code: '42501' } })
+    const f = clienteFalso({ errorAviso: { code: '42501' } })
     const r = await llamar(f.crear, editar({ clave: 'clave-larga' }))
     expect(r.estado).toBe(500)
-    expect(r.cuerpo.hint).toBe('DESCONOCIDO')
-    expect(f.rpcs).toContain('revocar_sesiones_usuario')
+    expect([...f.updates, ...f.cambiosAuth]).toEqual([])
     expect(JSON.stringify(log.mock.calls)).not.toContain('clave-larga')
     log.mockRestore()
   })
@@ -523,6 +523,24 @@ describe('admin-usuarios: auditoría y sesión con contraseña (TITA-287)', () =
         expect([...f.updates, ...f.cambiosAuth, ...f.auditorias]).toEqual([])
       }
     }
+  })
+
+  it.each([
+    ['cambio por PIN', token([{ method: 'otp', timestamp: 1 }])],
+    ['sin amr', token()],
+  ])('%s: no crea cuentas', async (_caso, jwt) => {
+    const f = clienteFalso()
+    const cuerpo = JSON.stringify({
+      accion: 'crear',
+      correo: 'n@ejemplo.test',
+      clave: 'clave-larga',
+      nombre: 'Nueva',
+      rol: 'recepcion',
+    })
+    const r = await llamar(f.crear, cuerpo, jwt)
+    expect(r.estado).toBe(403)
+    expect(r.cuerpo.hint).toBe('REQUIERE_CONTRASENA')
+    expect(f.inserts).toEqual([])
   })
 
   it('con PIN sí edita el resto del perfil', async () => {
