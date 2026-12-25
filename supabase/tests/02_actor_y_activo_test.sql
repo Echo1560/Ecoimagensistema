@@ -144,7 +144,7 @@ select is_empty(
   'un técnico no puede desactivar a otro usuario'
 );
 
-set local request.jwt.claims = '{"sub":"00000000-0000-4000-a000-000000000001","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-a000-000000000001","role":"authenticated","amr":[{"method":"password","timestamp":1}]}';
 select results_eq(
   $$ update public.perfil_usuario set activo = false
      where id = '00000000-0000-4000-a000-000000000003' returning activo $$,

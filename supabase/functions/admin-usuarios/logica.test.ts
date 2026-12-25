@@ -8,6 +8,7 @@ function clienteFalso(
   opciones: {
     perfilLlamante?: Record<string, unknown> | null
     errorInsert?: Res['error']
+    errorUpdate?: Res['error'] & { hint?: string }
     errorBorrar?: Res['error']
     errorBan?: Res['error']
     /** Perfil de la cuenta sobre la que se actúa. */
@@ -26,6 +27,7 @@ function clienteFalso(
   const cambiosAuth: Record<string, unknown>[] = []
   const rpcs: string[] = []
   const auditorias: { argumentos: unknown; cabeceras: Record<string, string> | undefined }[] = []
+  const retiradas: { argumentos: unknown; cabeceras: Record<string, string> | undefined }[] = []
   /** Cabeceras del cliente usado en cada escritura a una tabla. */
   const escrituras: { tabla: string; cabeceras: Record<string, string> | undefined }[] = []
   let cabecerasActuales: Record<string, string> | undefined
@@ -53,7 +55,7 @@ function clienteFalso(
         updates.push(cambios)
         escrituras.push({ tabla, cabeceras })
         escribio = true
-        resultado = { data: { id: 'u2' }, error: null }
+        resultado = { data: { id: 'u2' }, error: opciones.errorUpdate ?? null }
         const r = opciones.reversion
         if (updates.length > 1 && r) {
           if (r === 'lanza') throw new Error('red caída')
@@ -107,6 +109,10 @@ function clienteFalso(
         auditorias.push({ argumentos, cabeceras })
         return Promise.resolve({ data: null, error: opciones.errorAviso ?? null })
       }
+      if (funcion === 'retirar_anuncio_cambio_acceso') {
+        retiradas.push({ argumentos, cabeceras })
+        return Promise.resolve({ data: null, error: null })
+      }
       const data = funcion === 'correo_en_uso' && !!opciones.correoEnUso
       return Promise.resolve({ data, error: opciones.errorRpc ?? null })
     }
@@ -122,7 +128,7 @@ function clienteFalso(
       },
     }) as unknown as ClienteAdmin
 
-  return { crear, inserts, updates, borrados, escrituras, cambiosAuth, rpcs, auditorias }
+  return { crear, inserts, updates, borrados, escrituras, cambiosAuth, rpcs, auditorias, retiradas }
 }
 
 const VARIABLES: Record<string, string> = {
@@ -466,7 +472,7 @@ describe('admin-usuarios: correo y contraseña (TITA-285)', () => {
     const r = await llamar(f.crear, editar({ clave: 'clave-larga' }))
     expect(r.estado).toBe(400)
     expect(f.updates.at(-1)).toEqual({ nombre: 'Previo', rol: 'recepcion', area: null })
-    expect(f.rpcs).toEqual(['anunciar_cambio_acceso'])
+    expect(f.rpcs).toEqual(['anunciar_cambio_acceso', 'retirar_anuncio_cambio_acceso'])
   })
 })
 
@@ -541,6 +547,50 @@ describe('admin-usuarios: auditoría y sesión con contraseña (TITA-287, TITA-2
     expect(r.estado).toBe(403)
     expect(r.cuerpo.hint).toBe('REQUIERE_CONTRASENA')
     expect(f.inserts).toEqual([])
+  })
+
+  const RETIRADA = [{ argumentos: { p_id: 'u2' }, cabeceras: { 'x-actor-id': 'admin1' } }]
+
+  it('si Auth falla, retira el aviso con el mismo actor', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const f = clienteFalso({ errorBan: {} })
+    await llamar(f.crear, editar({ clave: 'clave-larga' }))
+    expect(f.retiradas).toEqual(RETIRADA)
+    log.mockRestore()
+  })
+
+  it.each([
+    ['la base rechaza el perfil', { errorUpdate: { hint: 'PERMISO_DENEGADO' } }],
+    ['falla el perfil', { errorUpdate: { code: '23514' } }],
+  ])('si %s, retira el aviso y no toca Auth', async (_caso, opciones) => {
+    const f = clienteFalso(opciones)
+    const r = await llamar(f.crear, editar({ clave: 'clave-larga' }))
+    expect(r.estado).toBeGreaterThanOrEqual(400)
+    expect(f.retiradas).toEqual(RETIRADA)
+    expect(f.cambiosAuth).toEqual([])
+  })
+
+  it('si el cambio sale bien, no retira nada', async () => {
+    const f = clienteFalso()
+    await llamar(f.crear, editar({ clave: 'clave-larga' }))
+    expect(f.retiradas).toEqual([])
+  })
+
+  it.each([
+    ['cambio por PIN', token([{ method: 'otp', timestamp: 1 }])],
+    ['sin amr', token()],
+  ])('%s: no cambia roles ni (des)activa', async (_caso, jwt) => {
+    for (const cuerpo of [
+      editar({ rol: 'admin' }),
+      JSON.stringify({ accion: 'activar', id: 'u2' }),
+      JSON.stringify({ accion: 'desactivar', id: 'u2' }),
+    ]) {
+      const f = clienteFalso()
+      const r = await llamar(f.crear, cuerpo, jwt)
+      expect(r.estado).toBe(403)
+      expect(r.cuerpo.hint).toBe('REQUIERE_CONTRASENA')
+      expect([...f.updates, ...f.cambiosAuth]).toEqual([])
+    }
   })
 
   it('con PIN sí edita el resto del perfil', async () => {
