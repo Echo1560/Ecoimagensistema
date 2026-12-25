@@ -1,4 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
+import { Campo } from '@/components/ui/campo'
+import { DialogoFormulario, DosColumnas } from '@/components/ui/dialogo-formulario'
+import { Input } from '@/components/ui/input'
+import { SelectNativo } from '@/components/ui/select-nativo'
 import { mensajeDeError } from '@/lib/errores'
 import {
   esCantidadValida,
@@ -8,22 +12,24 @@ import {
   type StockInsumo,
 } from './api'
 
-const CLASE_CAMPO = 'w-full rounded border px-3 py-2'
-
 interface Props {
-  insumo: StockInsumo
+  abierto: boolean
+  insumo: Pick<StockInsumo, 'insumo_id' | 'nombre' | 'unidad' | 'controla_caducidad'>
+  /** Se abre justo después de crear el insumo: se ofrece su primer ingreso. */
+  primero?: boolean
   onListo: () => void
   onCancelar: () => void
 }
 
 /** Ingreso de mercadería (solo Admin): proveedor, lote, caducidad y cantidad. */
-export function IngresoForm({ insumo, onListo, onCancelar }: Props) {
+export function IngresoForm({ abierto, insumo, primero, onListo, onCancelar }: Props) {
   const [proveedores, setProveedores] = useState<Proveedor[]>([])
   const [proveedorId, setProveedorId] = useState('')
   const [numeroLote, setNumeroLote] = useState('')
   const [caducidad, setCaducidad] = useState('')
   const [cantidad, setCantidad] = useState('')
   const [motivo, setMotivo] = useState('')
+  const [errorCantidad, setErrorCantidad] = useState('')
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
 
@@ -41,14 +47,12 @@ export function IngresoForm({ insumo, onListo, onCancelar }: Props) {
     }
   }, [])
 
-  async function enviar(e: FormEvent) {
-    e.preventDefault()
-    if (!esCantidadValida(cantidad)) {
-      setError('La cantidad debe ser mayor que cero, con hasta 3 decimales.')
-      return
-    }
-    setGuardando(true)
+  async function enviar() {
+    const valida = esCantidadValida(cantidad)
+    setErrorCantidad(valida ? '' : 'La cantidad debe ser mayor que cero, con hasta 3 decimales.')
     setError('')
+    if (!valida) return
+    setGuardando(true)
     try {
       await ingresarLote({
         insumoId: insumo.insumo_id,
@@ -67,99 +71,88 @@ export function IngresoForm({ insumo, onListo, onCancelar }: Props) {
   }
 
   return (
-    <form
-      onSubmit={(e) => void enviar(e)}
-      aria-label="Ingreso de mercadería"
-      className="grid max-w-xl gap-3 rounded-lg border bg-white p-4"
+    <DialogoFormulario
+      abierto={abierto}
+      alCerrar={onCancelar}
+      titulo={`Ingreso de mercadería: ${insumo.nombre}`}
+      descripcion={
+        primero
+          ? 'El insumo ya quedó guardado. Registre su primer ingreso, o pulse Cancelar para hacerlo más tarde.'
+          : insumo.controla_caducidad
+            ? undefined
+            : 'Este insumo no controla caducidad: la mercadería se suma a su lote genérico.'
+      }
+      conCambios={[proveedorId, numeroLote, caducidad, cantidad, motivo].some((v) => v !== '')}
+      guardando={guardando}
+      error={error}
+      guardar="Ingresar"
+      alEnviar={() => void enviar()}
     >
-      <h2 className="font-semibold">Ingreso de mercadería: {insumo.nombre}</h2>
-      {error && (
-        <p
-          role="alert"
-          className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800"
-        >
-          {error}
-        </p>
+      <Campo etiqueta="Proveedor">
+        {(c) => (
+          <SelectNativo
+            {...c}
+            required
+            value={proveedorId}
+            onChange={(e) => setProveedorId(e.target.value)}
+          >
+            <option value="">Seleccione un proveedor</option>
+            {proveedores.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nombre}
+              </option>
+            ))}
+          </SelectNativo>
+        )}
+      </Campo>
+      {insumo.controla_caducidad && (
+        <DosColumnas>
+          <Campo etiqueta="Número de lote">
+            {(c) => (
+              <Input
+                {...c}
+                required
+                maxLength={40}
+                value={numeroLote}
+                onChange={(e) => setNumeroLote(e.target.value)}
+              />
+            )}
+          </Campo>
+          <Campo etiqueta="Fecha de caducidad">
+            {(c) => (
+              <Input
+                {...c}
+                type="date"
+                required
+                value={caducidad}
+                onChange={(e) => setCaducidad(e.target.value)}
+              />
+            )}
+          </Campo>
+        </DosColumnas>
       )}
-      <label className="space-y-1 text-sm font-medium">
-        Proveedor
-        <select
-          required
-          value={proveedorId}
-          onChange={(e) => setProveedorId(e.target.value)}
-          className={CLASE_CAMPO}
-        >
-          <option value="">Seleccione un proveedor</option>
-          {proveedores.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.nombre}
-            </option>
-          ))}
-        </select>
-      </label>
-      {insumo.controla_caducidad ? (
-        <>
-          <label className="space-y-1 text-sm font-medium">
-            Número de lote
-            <input
-              required
-              maxLength={40}
-              value={numeroLote}
-              onChange={(e) => setNumeroLote(e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </label>
-          <label className="space-y-1 text-sm font-medium">
-            Fecha de caducidad
-            <input
-              type="date"
-              required
-              value={caducidad}
-              onChange={(e) => setCaducidad(e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </label>
-        </>
-      ) : (
-        <p className="text-sm text-slate-600">
-          Este insumo no controla caducidad: la mercadería se suma a su lote genérico.
-        </p>
-      )}
-      <label className="space-y-1 text-sm font-medium">
-        Cantidad ({insumo.unidad})
-        <input
-          required
-          inputMode="decimal"
-          value={cantidad}
-          onChange={(e) => setCantidad(e.target.value)}
-          className={CLASE_CAMPO}
-        />
-      </label>
-      <label className="space-y-1 text-sm font-medium">
-        Observación (opcional)
-        <input
-          maxLength={300}
-          value={motivo}
-          onChange={(e) => setMotivo(e.target.value)}
-          className={CLASE_CAMPO}
-        />
-      </label>
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={guardando}
-          className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
-        >
-          {guardando ? 'Guardando…' : 'Ingresar'}
-        </button>
-        <button
-          type="button"
-          onClick={onCancelar}
-          className="rounded border px-3 py-2 text-sm font-medium"
-        >
-          Cancelar
-        </button>
-      </div>
-    </form>
+      <Campo etiqueta={`Cantidad (${insumo.unidad})`} error={errorCantidad}>
+        {(c) => (
+          <Input
+            {...c}
+            required
+            inputMode="decimal"
+            className="tabular-nums"
+            value={cantidad}
+            onChange={(e) => setCantidad(e.target.value)}
+          />
+        )}
+      </Campo>
+      <Campo etiqueta="Observación" opcional>
+        {(c) => (
+          <Input
+            {...c}
+            maxLength={300}
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+          />
+        )}
+      </Campo>
+    </DialogoFormulario>
   )
 }

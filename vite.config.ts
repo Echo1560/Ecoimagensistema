@@ -13,7 +13,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test-setup.ts'],
-    css: false,
+    // Solo `src/estilo.test.ts` lee una hoja, y como texto.
+    css: { include: [/index\.css\?raw$/] },
     // Los *.spec.ts de e2e/ son de Playwright (npm run test:e2e), no de Vitest.
     exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**'],
   },

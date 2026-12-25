@@ -79,5 +79,5 @@ if (!sinImagenes) {
 
 writeFileSync(join(aqui, 'VERSION'), `${new Date().toISOString()}\n`)
 console.log(
-  '\nPaquete listo en deploy/local/. Copie esa carpeta, más supabase/migrations, supabase/seed.sql y scripts/, al servidor (ver docs/instalacion-local.md).',
+  '\nPaquete listo en deploy/local/. Copie esa carpeta, más supabase/migrations, supabase/seed.sql, supabase/demo y scripts/, al servidor (ver docs/instalacion-local.md).',
 )

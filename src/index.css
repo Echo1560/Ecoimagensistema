@@ -38,9 +38,29 @@
   --estado-anulado: #fee2e2;
   --estado-anulado-fg: #991b1b;
   --error: #fee2e2;
+  --area-lab: #ede9fe;
+  --area-lab-fg: #5b21b6;
+  --area-eco: #cffafe;
+  --area-eco-fg: #155e75;
+  --area-rx: #ffedd5;
+  --area-rx-fg: #9a3412;
+  --area-den: #fce7f3;
+  --area-den-fg: #9d174d;
   --error-fg: #b42318;
-  --duracion: 150ms;
-  --easing: cubic-bezier(0.2, 0, 0, 1);
+  /* Fondo que cubre la pantalla detrás de un diálogo. */
+  --velo: rgb(15 27 45 / 0.5);
+  /* Alto total de la barra superior: 56 px, la franja coral (2) y el borde (1). */
+  --alto-barra: calc(3.5rem + 3px);
+  /* Alto de la franja del paciente, si la pantalla la tiene (lo pone `FranjaPaciente`). */
+  --alto-franja: 0px;
+  /* Movimiento: duraciones y curvas. Solo se animan opacidad, transform y color. */
+  --mov-instante: 70ms;
+  --mov-rapido: 110ms;
+  --mov-base: 150ms;
+  --mov-panel: 200ms;
+  --curva-estandar: cubic-bezier(0.2, 0, 0.38, 0.9);
+  --curva-entrada: cubic-bezier(0, 0, 0.38, 0.9);
+  --curva-salida: cubic-bezier(0.2, 0, 1, 0.9);
 }
 
 .dark {
@@ -73,7 +93,21 @@
   --estado-anulado: #4a1d1d;
   --estado-anulado-fg: #fca5a5;
   --error: #4a1d1d;
+  --area-lab: #2e2160;
+  --area-lab-fg: #d8ccff;
+  --area-eco: #0c3a47;
+  --area-eco-fg: #9fe8f7;
+  --area-rx: #4a2a0f;
+  --area-rx-fg: #fdc79a;
+  --area-den: #4a1a33;
+  --area-den-fg: #f9b4d6;
   --error-fg: #fca5a5;
+  --velo: rgb(0 0 0 / 0.6);
+}
+
+/* Segunda fila de la barra (Dueño y Admin): lo pegajoso y el desplazamiento la descuentan. */
+:root:has([data-segunda-fila]) {
+  --alto-barra: calc(6rem + 3px);
 }
 
 @theme inline {
@@ -85,6 +119,10 @@
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-surface-foreground: var(--surface-foreground);
+  /* `card` es un alias de `surface`: las tarjetas y la barra comparten fondo. */
+  --color-card: var(--surface);
+  --color-card-foreground: var(--surface-foreground);
+  --color-velo: var(--velo);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -109,8 +147,46 @@
   --color-estado-completado-fg: var(--estado-completado-fg);
   --color-estado-anulado: var(--estado-anulado);
   --color-estado-anulado-fg: var(--estado-anulado-fg);
+  --color-area-lab: var(--area-lab);
+  --color-area-lab-fg: var(--area-lab-fg);
+  --color-area-eco: var(--area-eco);
+  --color-area-eco-fg: var(--area-eco-fg);
+  --color-area-rx: var(--area-rx);
+  --color-area-rx-fg: var(--area-rx-fg);
+  --color-area-den: var(--area-den);
+  --color-area-den-fg: var(--area-den-fg);
   --color-error: var(--error);
   --color-error-fg: var(--error-fg);
+  /* Capas: `z-pegajoso`, `z-barra`, `z-desplegable`, `z-dialogo`, `z-notificacion`. */
+  --z-index-pegajoso: 10;
+  --z-index-barra: 30;
+  --z-index-desplegable: 40;
+  --z-index-dialogo: 50;
+  --z-index-notificacion: 60;
+  /* Movimiento: `duration-rapido`, `ease-entrada`… */
+  --transition-duration-instante: var(--mov-instante);
+  --transition-duration-rapido: var(--mov-rapido);
+  --transition-duration-base: var(--mov-base);
+  --transition-duration-panel: var(--mov-panel);
+  --ease-estandar: var(--curva-estandar);
+  --ease-entrada: var(--curva-entrada);
+  --ease-salida: var(--curva-salida);
+  /* Solo opacidad: sin `transform`, que rompería lo fijo y los bloques de impresión. */
+  --animate-aparecer: aparecer var(--mov-rapido) var(--curva-entrada);
+  /* Carga: no se ve si la respuesta llega antes de 200 ms. */
+  --animate-aparecer-tarde: aparecer var(--mov-rapido) var(--curva-entrada) 200ms backwards;
+  @keyframes aparecer {
+    from {
+      opacity: 0;
+    }
+  }
+  /* Lo recién agregado a una lista: fondo que se apaga. */
+  --animate-resaltar: resaltar var(--mov-panel) var(--curva-salida) var(--mov-panel) backwards;
+  @keyframes resaltar {
+    from {
+      background-color: color-mix(in srgb, var(--primary) 10%, transparent);
+    }
+  }
   --animate-shimmer: shimmer 1.4s linear infinite;
   @keyframes shimmer {
     to {
@@ -162,7 +238,31 @@
   }
 }
 
+/* Papel: blanco con texto negro en los dos temas (vistas previas y bloques de impresión). */
+@utility papel {
+  background-color: #fff;
+  color: #000;
+}
+
 @layer base {
+  /* Lo que recibe el foco no queda debajo de la barra fija. */
+  html {
+    scroll-padding-top: calc(var(--alto-barra) + 0.5rem);
+  }
+  /* Ni debajo de la barra de cobro, que en pantallas angostas va fija al pie. */
+  @media (width < 64rem) {
+    html:has([data-barra-cobro]) {
+      scroll-padding-bottom: 8rem;
+    }
+  }
+  /* iOS hace zoom al enfocar un campo de menos de 16 px. */
+  @media (width < 40rem) {
+    input,
+    select,
+    textarea {
+      font-size: 1rem;
+    }
+  }
   * {
     @apply border-border outline-ring/50;
   }
@@ -181,6 +281,19 @@
   select {
     min-height: 2.5rem;
   }
+  /*
+   * Desplegables nativos: sin fondo propio heredan texto claro sobre una lista blanca en noche.
+   * Se les da la superficie del tema (las clases utilitarias siguen pudiendo cambiarla).
+   */
+  select {
+    background-color: var(--surface);
+    color: var(--surface-foreground);
+  }
+  option,
+  optgroup {
+    background-color: var(--surface);
+    color: var(--surface-foreground);
+  }
 }
 
 /* Cambio de tema con transición suave (la clase la pone el proveedor un instante). */
@@ -189,10 +302,20 @@
 .theme-transition *::before,
 .theme-transition *::after {
   transition:
-    background-color 200ms var(--easing),
-    border-color 200ms var(--easing),
-    color 200ms var(--easing),
-    fill 200ms var(--easing) !important;
+    background-color var(--mov-panel) var(--curva-estandar),
+    border-color var(--mov-panel) var(--curva-estandar),
+    color var(--mov-panel) var(--curva-estandar),
+    fill var(--mov-panel) var(--curva-estandar) !important;
+}
+
+/* Notificaciones (sonner fija 400 ms en su propia hoja). */
+[data-sonner-toaster] [data-sonner-toast] {
+  transition-duration: var(--mov-panel);
+  transition-timing-function: var(--curva-entrada);
+}
+[data-sonner-toaster] [data-sonner-toast][data-removed='true'] {
+  transition-duration: var(--mov-rapido);
+  transition-timing-function: var(--curva-salida);
 }
 
 /* Reduced motion: se desactiva toda animación y transición. */
@@ -217,7 +340,45 @@
     --surface-foreground: #000;
     --muted-foreground: #000;
     --border: #000;
+    --area-lab: #fff;
+    --area-lab-fg: #000;
+    --area-eco: #fff;
+    --area-eco-fg: #000;
+    --area-rx: #fff;
+    --area-rx-fg: #000;
+    --area-den: #fff;
+    --area-den-fg: #000;
     color-scheme: light;
+  }
+  /* El resto de la paleta vuelve a la clara: cabeceras de tabla y etiquetas salían oscuras. */
+  .dark {
+    --primary: #1e3a8a;
+    --primary-foreground: #ffffff;
+    --secondary: #e8ecf4;
+    --secondary-foreground: #1e3a8a;
+    --muted: #eceff5;
+    --accent: #eceff5;
+    --accent-foreground: #0f1b2d;
+    --marca: #d9544d;
+    --destructive: #b42318;
+    --destructive-foreground: #ffffff;
+    --input: #8a94a6;
+    --ring: #1e3a8a;
+    --estado-pendiente: #e5e7eb;
+    --estado-pendiente-fg: #374151;
+    --estado-proceso: #dbeafe;
+    --estado-proceso-fg: #1d4ed8;
+    --estado-validar: #fef3c7;
+    --estado-validar-fg: #92400e;
+    --estado-completado: #dcfce7;
+    --estado-completado-fg: #166534;
+    --estado-anulado: #fee2e2;
+    --estado-anulado-fg: #991b1b;
+    --error: #fee2e2;
+    --error-fg: #b42318;
+  }
+  [data-sonner-toaster] {
+    display: none !important;
   }
   html,
   body {

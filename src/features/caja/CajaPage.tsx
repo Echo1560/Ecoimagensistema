@@ -1,22 +1,32 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { esAdminONegocio } from '@/features/auth/permisos'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/features/auth/auth-context'
 import { aMonto, comparar, esMontoValido, formatearUSD } from '@/lib/dinero'
 import { mensajeDeError } from '@/lib/errores'
+import { formatearFecha } from '@/lib/fechas'
 import { abrirCaja, cajaActual, type CajaActual } from './api'
 import { ArqueoForm } from './ArqueoForm'
 import { ReporteSesion } from './ReporteSesion'
 import { SesionesCaja } from './SesionesCaja'
+import { Aviso } from '@/components/ui/aviso'
+import { Button } from '@/components/ui/button'
+import { CabeceraPagina } from '@/components/ui/cabecera-pagina'
+import { EstadoCarga } from '@/components/ui/estado-carga'
+import { Input } from '@/components/ui/input'
 
 function AbrirCaja({ onAbierta }: { onAbierta: () => void }) {
   const [fondo, setFondo] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const campo = useRef<HTMLInputElement>(null)
 
   async function abrir(ev: FormEvent) {
     ev.preventDefault()
     const texto = fondo.trim().replace(',', '.')
     if (!esMontoValido(texto) || comparar(texto, '0') < 0) {
       setError('Escriba un monto de 0 o más, con hasta 2 decimales.')
+      campo.current?.focus()
       return
     }
     setEnviando(true)
@@ -35,36 +45,28 @@ function AbrirCaja({ onAbierta }: { onAbierta: () => void }) {
     <form
       onSubmit={(ev) => void abrir(ev)}
       aria-label="Abrir caja"
-      className="mx-auto max-w-sm space-y-3 rounded border bg-white p-4"
+      className="max-w-sm space-y-3 rounded-lg border bg-surface p-4"
     >
       <h2 className="text-lg font-semibold">Abrir caja</h2>
-      <p className="text-sm text-slate-600">Todavía no ha abierto su caja de hoy.</p>
+      <p className="text-sm text-muted-foreground">Todavía no ha abierto su caja de hoy.</p>
       <div>
         <label htmlFor="fondo-inicial" className="block text-sm font-medium">
           Fondo inicial (USD)
         </label>
-        <input
+        <Input
+          ref={campo}
           id="fondo-inicial"
           inputMode="decimal"
           autoComplete="off"
           required
           value={fondo}
           onChange={(ev) => setFondo(ev.target.value)}
-          className="w-full rounded border px-3 py-2"
         />
       </div>
-      {error && (
-        <p role="alert" className="rounded bg-red-50 p-3 text-red-800">
-          {error}
-        </p>
-      )}
-      <button
-        type="submit"
-        disabled={enviando}
-        className="w-full rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-50"
-      >
-        {enviando ? 'Abriendo…' : 'Abrir caja'}
-      </button>
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      <Button className="w-full" type="submit" cargando={enviando}>
+        Abrir caja
+      </Button>
     </form>
   )
 }
@@ -72,6 +74,9 @@ function AbrirCaja({ onAbierta }: { onAbierta: () => void }) {
 /** Caja del día: apertura, arqueo y cierre; con la caja cerrada, solo el reporte (M2-02). */
 export function CajaPage() {
   const { perfil } = useAuth()
+  // Quien llega desde «Cajas abiertas» de Inicio ve primero la lista, no su propia caja.
+  const [enlace] = useSearchParams()
+  const [listaPrimero] = useState(() => enlace.get('sesiones') === 'abiertas')
   // undefined = cargando; null = sin caja hoy.
   const [caja, setCaja] = useState<CajaActual | null | undefined>(undefined)
   const [error, setError] = useState('')
@@ -102,30 +107,34 @@ export function CajaPage() {
     void cargar()
   }
 
+  const sesiones = caja !== undefined && (
+    <SesionesCaja
+      key={version}
+      esAdmin={esAdminONegocio(perfil?.rol)}
+      sesionActualId={caja?.sesion_id ?? null}
+      onCambio={() => void cargar()}
+    />
+  )
+
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Caja</h1>
-      {error && (
-        <p role="alert" className="rounded bg-red-50 p-3 text-red-800">
-          {error}
-        </p>
-      )}
+      <CabeceraPagina titulo="Caja" />
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      {listaPrimero && sesiones}
       {caja === undefined ? (
-        !error && <p>Cargando caja…</p>
+        !error && <EstadoCarga forma="ficha" etiqueta="Cargando caja…" />
       ) : caja === null ? (
         <AbrirCaja onAbierta={recargar} />
       ) : caja.estado === 'CERRADA' ? (
         <div className="space-y-3">
-          <p role="status" className="rounded bg-slate-100 p-3 text-center">
-            Su caja de hoy está cerrada. Solo el administrador puede reabrirla.
-          </p>
+          <Aviso>Su caja de hoy está cerrada. Solo el administrador puede reabrirla.</Aviso>
           <ReporteSesion key={`${caja.sesion_id}-${version}`} sesionId={caja.sesion_id} />
         </div>
       ) : (
         <div className="space-y-3">
-          <p className="text-center text-sm text-slate-600">
-            Caja {caja.estado === 'REABIERTA' ? 'reabierta' : 'abierta'} · jornada {caja.jornada} ·
-            fondo inicial {formatearUSD(caja.fondo_inicial)}
+          <p className="text-sm text-muted-foreground">
+            Caja {caja.estado === 'REABIERTA' ? 'reabierta' : 'abierta'} · jornada{' '}
+            {formatearFecha(caja.jornada)} · fondo inicial {formatearUSD(caja.fondo_inicial)}
           </p>
           <ArqueoForm
             key={`${caja.sesion_id}-${version}`}
@@ -134,14 +143,7 @@ export function CajaPage() {
           />
         </div>
       )}
-      {caja !== undefined && (
-        <SesionesCaja
-          key={version}
-          esAdmin={perfil?.rol === 'admin'}
-          sesionActualId={caja?.sesion_id ?? null}
-          onCambio={() => void cargar()}
-        />
-      )}
+      {!listaPrimero && sesiones}
     </div>
   )
 }

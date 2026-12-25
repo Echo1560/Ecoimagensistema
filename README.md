@@ -46,7 +46,7 @@ npx supabase test db    # pgTAP en supabase/tests
 
 ### Usuarios demo (solo local)
 
-`supabase db reset` carga `supabase/seed.sql` con un usuario por rol. **Contraseña de todos: `Demo2026!`** (pública, solo para la demo local; `supabase db push` no aplica el seed, así que en la nube no existen).
+`supabase db reset` carga `supabase/seed.sql` (y los parámetros de laboratorio de `supabase/demo/`) con un usuario por rol. **Contraseña de todos: `Demo2026!`** (pública, solo para la demo local; `supabase db push` no aplica el seed, así que en la nube no existen).
 
 | Correo                     | Rol         | Área              |
 | -------------------------- | ----------- | ----------------- |
@@ -97,7 +97,7 @@ Opcional, para imprimir sin diálogo: abrir Chrome con `--kiosk-printing` en un 
 
 ## CI
 
-`.github/workflows/ci.yml` corre en PR y en push a `main`: job `frontend` (lint, format, typecheck, Vitest, build), job `functions` (`deno check` de `supabase/functions/*/index.ts`) y job `db` (Supabase CLI fijado, `supabase db start`, `db reset`, `supabase test db`). Cache de npm por lockfile, filtros por ruta y cancelación de ejecuciones obsoletas. El check `ci-ok` es el requerido para proteger `main`.
+`.github/workflows/ci.yml` corre solo en PR (no en push a `main`, ni en borradores): `changes` (filtro de rutas), `rapido` (lint, format, typecheck, Vitest, build, `deno check`, deploy-local), `supabase` (un solo `supabase start`: pgTAP, Vault, tipos, concurrencia y E2E) y `ci-ok`. Cache de npm y Playwright por lockfile y cancelación de ejecuciones obsoletas. `ci-ok` es el check requerido (con "rama al día"). Reglas para minimizar minutos en [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Despliegue
 

@@ -164,6 +164,7 @@ services:
       - ../../scripts:/scripts-repo:ro
       - ../../supabase/migrations:/migraciones:ro
       - ../../supabase/seed.sql:/seed/seed.sql:ro
+      - ../../supabase/demo:/seed/demo:ro
 
   # Copia el frontend compilado al volumen que sirve Caddy, con la URL y la
   # anon key de esta instalación.
