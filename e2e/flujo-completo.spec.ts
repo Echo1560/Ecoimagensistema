@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { expect, test, type Page } from '@playwright/test'
 import { entornoSupabase } from './entorno'
+import { cerrarSesion, irA, modulosDelMenu } from './navegacion'
 
 // Datos 100 % ficticios. Contraseña de los usuarios demo: supabase/seed.sql.
 const CLAVE = 'Demo2026!'
@@ -13,11 +14,6 @@ async function entrar(page: Page, correo: string) {
   await page.getByLabel('Contraseña').fill(CLAVE)
   await page.getByRole('button', { name: 'Ingresar' }).click()
   await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible()
-}
-
-async function salir(page: Page) {
-  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
-  await expect(page.getByRole('button', { name: 'Ingresar' })).toBeVisible()
 }
 
 // Valores dentro de rango para un adulto: la biometría completa (todos obligatorios).
@@ -43,13 +39,13 @@ test('paciente → orden → cobro mixto → turno → resultado → validación
 }) => {
   // 1. Recepción: abrir caja
   await entrar(page, 'recepcion@ejemplo.test')
-  await page.getByRole('link', { name: 'Caja' }).click()
+  await irA(page, 'Caja')
   await page.getByLabel('Fondo inicial (USD)').fill('50')
   await page.getByRole('button', { name: 'Abrir caja' }).last().click()
   await expect(page.getByRole('heading', { name: 'Cuadre' })).toBeVisible()
 
   // 2. Paciente nuevo (con correo, para que se encole el aviso de turno)
-  await page.getByRole('link', { name: 'Recepción' }).click()
+  await irA(page, 'Recepción')
   await page.locator('#busqueda-paciente').fill(CEDULA)
   await page.keyboard.press('Enter')
   await page.getByRole('button', { name: `Crear paciente con ${CEDULA}` }).click()
@@ -82,9 +78,9 @@ test('paciente → orden → cobro mixto → turno → resultado → validación
   await cobrada.getByRole('button', { name: 'Terminar' }).click()
 
   // 5. Técnico de laboratorio: inicia, ingresa resultados, envía y valida
-  await salir(page)
+  await cerrarSesion(page)
   await entrar(page, 'laboratorio@ejemplo.test')
-  await page.getByRole('link', { name: 'Bandeja' }).click()
+  await irA(page, 'Bandeja')
   const tarjeta = page.getByRole('listitem').filter({ hasText: 'Prueba E2E' }).filter({
     hasText: 'Biometría',
   })
@@ -100,7 +96,7 @@ test('paciente → orden → cobro mixto → turno → resultado → validación
   await expect(page.getByRole('button', { name: 'Imprimir informe' })).toBeVisible()
 
   // 6. Los avisos al paciente quedaron en la cola (turno y resultado)
-  await salir(page)
+  await cerrarSesion(page)
   const { url, clave } = entornoSupabase()
   const api = createClient(url, clave)
   const { error: errLogin } = await api.auth.signInWithPassword({
@@ -125,7 +121,7 @@ test('paciente → orden → cobro mixto → turno → resultado → validación
 
   // 7. Recepción: cierra la caja con arqueo exacto
   await entrar(page, 'recepcion@ejemplo.test')
-  await page.getByRole('link', { name: 'Caja' }).click()
+  await irA(page, 'Caja')
   await expect(page.getByText('$70,00').first()).toBeVisible() // 50 de fondo + 20 en efectivo
   await page.getByLabel('Billete de $50').fill('1')
   await page.getByLabel('Billete de $20').fill('1')
@@ -134,11 +130,67 @@ test('paciente → orden → cobro mixto → turno → resultado → validación
   await page.getByRole('button', { name: 'Sí, cerrar caja' }).click()
   const reporte = page.getByLabel('Reporte de cierre de caja')
   await expect(reporte.getByText('CIERRE DE CAJA')).toBeVisible()
-  await salir(page)
+  await cerrarSesion(page)
 
   // 8. Administrador: P&G del día: los cobros son los $31,00 de la orden (el seed puede traer otros ingresos)
   await entrar(page, 'admin@ejemplo.test')
-  await page.getByRole('link', { name: 'Estado de resultados' }).click()
+  await irA(page, 'Estado de resultados')
   const pyg = page.getByRole('region', { name: /Pérdidas y ganancias/ })
   await expect(pyg.getByRole('row', { name: /^Cobros/ })).toContainText('$31,00')
+})
+
+test('dueño: ve el negocio, la clínica y Usuarios, sin Auditoría', async ({ page }) => {
+  await entrar(page, 'dueno@ejemplo.test')
+  await expect(page.getByRole('heading', { name: 'Ingresos por área' })).toBeVisible()
+  // Con todos los grupos y el menú de usuario abiertos: cerrados, la prueba pasaría siempre.
+  const modulos = await modulosDelMenu(page)
+  for (const nombre of [
+    'Estudios',
+    'Bandeja',
+    'Caja',
+    'Egresos',
+    'Estado de resultados',
+    'Panel del negocio',
+    'Datos del centro',
+  ]) {
+    expect(modulos).toContain(nombre)
+  }
+  expect(modulos).toContain('Usuarios')
+  expect(modulos).not.toContain('Auditoría')
+  await irA(page, 'Usuarios')
+  await expect(page.getByRole('heading', { name: 'Usuarios', level: 1 })).toBeVisible()
+  await expect(page.getByText('Solo el Administrador').first()).toBeVisible()
+  await page.goto('/auditoria')
+  await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible()
+})
+
+// TITA-285: el dueño reportó «no tiene permisos» al editar nombre y rol.
+test('administrador: crea una cuenta, le cambia nombre y rol y la elimina', async ({ page }) => {
+  const marca = Date.now()
+  const nombre = `Cuenta E2E ${marca}`
+  const nuevo = `Renombrada E2E ${marca}`
+  await entrar(page, 'admin@ejemplo.test')
+  await irA(page, 'Usuarios')
+
+  await page.getByRole('button', { name: 'Nuevo usuario' }).click()
+  await page.getByLabel('Correo').fill(`cuenta.${marca}@ejemplo.test`)
+  await page.getByLabel('Contraseña inicial').fill('Clave-e2e-2026')
+  await page.getByLabel('Nombre completo').fill(nombre)
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.getByRole('button', { name: `Editar a ${nombre}` }).click()
+  await page.getByLabel('Nombre completo').fill(nuevo)
+  await page.getByLabel('Rol').selectOption('dueno')
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.reload()
+  const fila = page.getByRole('row').filter({ hasText: nuevo })
+  await expect(fila).toContainText('Dueño')
+
+  await fila.getByRole('button', { name: `Más acciones de ${nuevo}` }).click()
+  await page.getByRole('menuitem', { name: 'Eliminar cuenta' }).click()
+  await page.getByRole('button', { name: 'Sí, eliminar' }).click()
+  await expect(fila).toHaveCount(0)
 })

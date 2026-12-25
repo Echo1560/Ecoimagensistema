@@ -80,7 +80,7 @@ end $$;
 -- Valores con límite de detección
 -- ---------------------------------------------------------------------------
 select is(pg_temp.valor(public.guardar_resultados(pg_temp.est('ALAB'), '[{"codigo":"PSA","valor":"<0.5"}]'), 'PSA'),
-  '{"codigo":"PSA","valor":"<0.5","fuera_rango":false,"bandera":null}'::jsonb,
+  '{"codigo":"PSA","valor":"<0.5","fuera_rango":false,"bandera":null,"critico":null}'::jsonb,
   'CA1: <0.5 se guarda como <0.5 (y con mínimo 0, es normal)');
 select is(pg_temp.param('ALAB', 'PSA') ->> 'valor', '<0.5', 'CA1: se lee como <0.5, no como 0.5');
 select is(pg_temp.bandera('ALAB', 'PSA', ' < 0,25 '), 'NORMAL', 'admite espacio y coma decimal');
@@ -111,7 +111,7 @@ select is(pg_temp.valor(public.guardar_resultados(pg_temp.est('ALAB'), '[{"codig
 -- Seguridad: guardar_resultados no sirve para leer
 -- ---------------------------------------------------------------------------
 select is(public.guardar_resultados(pg_temp.est('ALAB'), '[{"codigo":"GLU","valor":"95"},{"codigo":"HGB","valor":"13.0"}]'),
-  '[{"codigo":"GLU","valor":"95","fuera_rango":false,"bandera":null},{"codigo":"HGB","valor":"13.0","fuera_rango":false,"bandera":null}]'::jsonb,
+  '[{"codigo":"GLU","valor":"95","fuera_rango":false,"bandera":null,"critico":null},{"codigo":"HGB","valor":"13.0","fuera_rango":false,"bandera":null,"critico":null}]'::jsonb,
   'devuelve solo los parámetros enviados');
 reset role;
 create temp table t_accesos on commit drop as
@@ -120,7 +120,7 @@ create temp table t_accesos on commit drop as
 set local role authenticated;
 select pg_temp.como(3);
 select is(public.guardar_resultados(pg_temp.est('ALAB'), '[{"codigo":"PSA","valor":""}]'),
-  '[{"codigo":"PSA","valor":null,"fuera_rango":null,"bandera":null}]'::jsonb, 'borrar un valor devuelve solo ese parámetro');
+  '[{"codigo":"PSA","valor":null,"fuera_rango":null,"bandera":null,"critico":null}]'::jsonb, 'borrar un valor devuelve solo ese parámetro');
 reset role;
 select is((select count(*) from public.acceso_expediente
     where recurso = 'resultado:' || pg_temp.est('ALAB') and usuario_id = '00000000-0000-4000-a400-000000000003'),
@@ -292,7 +292,7 @@ select throws_ok($$ select public.firmar_correccion(pg_temp.est('ALAB')) $$,
   'no se firma con rangos de otro sexo');
 select is(public.guardar_resultados(pg_temp.est('ALAB'),
     '[{"codigo":"PSA","valor":"<0.5"},{"codigo":"GLU","valor":"105"},{"codigo":"HGB","valor":"13.0"}]') -> 2,
-  '{"codigo":"HGB","valor":"13.0","fuera_rango":true,"bandera":"BAJO"}'::jsonb, 'guardar el mismo valor lo recalcula: 13.0 es BAJO en hombre');
+  '{"codigo":"HGB","valor":"13.0","fuera_rango":true,"bandera":"BAJO","critico":null}'::jsonb, 'guardar el mismo valor lo recalcula: 13.0 es BAJO en hombre');
 select is(pg_temp.valor(public.resultados_estudio(pg_temp.est('ALAB'), 3) -> 'parametros', 'HGB') ->> 'unidad',
   'g/L', 'al volver a guardarlo toma la definición actual del catálogo');
 select is(public.firmar_correccion(pg_temp.est('ALAB')) ->> 'version', '3', 'después sí se firma');

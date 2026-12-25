@@ -1,5 +1,6 @@
 import { clienteSupabase, llamarRpc, resolver } from '@/lib/supabase'
 import type { Tables } from '@/types/db'
+import type { DatosInsumo } from './insumo'
 
 export type Proveedor = Tables<'proveedor'>
 export type StockInsumo = Tables<'v_stock_insumo'>
@@ -33,6 +34,22 @@ export function esCantidadValida(texto: string): boolean {
 
 export function listarStock(): Promise<StockInsumo[]> {
   return resolver(clienteSupabase().from('v_stock_insumo').select('*').order('nombre'))
+}
+
+/** Devuelve el id del insumo creado. */
+export async function crearInsumo(d: DatosInsumo): Promise<number> {
+  const consulta = clienteSupabase().from('insumo').insert(d).select('id').single()
+  const fila = await resolver<{ id: number }>(consulta)
+  return fila.id
+}
+
+export async function actualizarInsumo(id: number, d: DatosInsumo): Promise<void> {
+  await resolver(clienteSupabase().from('insumo').update(d).eq('id', id))
+}
+
+/** Los insumos no se borran: se desactivan. */
+export async function cambiarActivoInsumo(id: number, activo: boolean): Promise<void> {
+  await resolver(clienteSupabase().from('insumo').update({ activo }).eq('id', id))
 }
 
 /** Lotes con stock de un insumo, el que vence primero arriba. */

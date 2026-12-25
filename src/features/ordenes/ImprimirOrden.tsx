@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { mensajeDeError } from '@/lib/errores'
+import { membreteParaImprimir, type DatosCentro } from '@/features/centro/api'
 import { datosImpresion, type ImpresionOrden } from './api'
 import { TicketRecibo, TicketsTurno } from './Tickets'
+import { Button } from '@/components/ui/button'
 
 type Que = 'recibo' | 'turnos'
 
-const CLASE_BOTON = 'rounded border px-3 py-1 text-sm font-medium hover:bg-slate-100'
 const PX_POR_MM = 96 / 25.4
 
 /**
@@ -21,7 +22,11 @@ function reglaPagina(contenedor: HTMLElement): string {
 
 /** Botones para imprimir o reimprimir el recibo y los turnos en papel de 80 mm (M1-08). */
 export function ImprimirOrden({ ordenId, conRecibo }: { ordenId: number; conRecibo: boolean }) {
-  const [impresion, setImpresion] = useState<{ que: Que; orden: ImpresionOrden } | null>(null)
+  const [impresion, setImpresion] = useState<{
+    que: Que
+    orden: ImpresionOrden
+    centro: DatosCentro
+  } | null>(null)
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
   const ticket = useRef<HTMLDivElement>(null)
@@ -38,13 +43,14 @@ export function ImprimirOrden({ ordenId, conRecibo }: { ordenId: number; conReci
     setError('')
     setCargando(true)
     try {
-      const orden = await datosImpresion(ordenId)
+      // El membrete se lee en cada impresión: un cambio sale en el siguiente ticket.
+      const [orden, centro] = await Promise.all([datosImpresion(ordenId), membreteParaImprimir()])
       if (que === 'recibo' && !orden.recibo) {
         setError('La orden todavía no tiene recibo.')
         return
       }
       // El ticket debe estar en el DOM antes de abrir el diálogo.
-      flushSync(() => setImpresion({ que, orden }))
+      flushSync(() => setImpresion({ que, orden, centro }))
       if (ticket.current && estilo.current) {
         estilo.current.textContent = reglaPagina(ticket.current)
       }
@@ -60,26 +66,28 @@ export function ImprimirOrden({ ordenId, conRecibo }: { ordenId: number; conReci
     <div className="space-y-1">
       <div className="flex flex-wrap gap-2">
         {conRecibo && (
-          <button
+          <Button
+            variant="contorno"
+            size="sm"
             type="button"
             onClick={() => void imprimir('recibo')}
             disabled={cargando}
-            className={CLASE_BOTON}
           >
             Imprimir recibo
-          </button>
+          </Button>
         )}
-        <button
+        <Button
+          variant="contorno"
+          size="sm"
           type="button"
           onClick={() => void imprimir('turnos')}
           disabled={cargando}
-          className={CLASE_BOTON}
         >
           Imprimir turnos
-        </button>
+        </Button>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-error-fg">
           {error}
         </p>
       )}
@@ -94,9 +102,9 @@ export function ImprimirOrden({ ordenId, conRecibo }: { ordenId: number; conReci
               className="ticket-80mm a-imprimir absolute top-0 -left-[9999px] w-[72mm] bg-white text-[12px] leading-snug text-black print:static"
             >
               {impresion.que === 'recibo' ? (
-                <TicketRecibo orden={impresion.orden} />
+                <TicketRecibo orden={impresion.orden} centro={impresion.centro} />
               ) : (
-                <TicketsTurno orden={impresion.orden} />
+                <TicketsTurno orden={impresion.orden} centro={impresion.centro} />
               )}
             </div>
           </>,

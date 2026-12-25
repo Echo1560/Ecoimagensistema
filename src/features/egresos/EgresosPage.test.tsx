@@ -92,7 +92,7 @@ beforeEach(() => {
 describe('EgresosPage — recepción', () => {
   it('solo ofrece Caja chica, con la categoría bloqueada', async () => {
     montar('recepcion')
-    await screen.findByText('No hay egresos con estos filtros.')
+    await screen.findByText('No hay egresos vigentes.')
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo gasto de caja chica' }))
     const form = screen.getByRole('form', { name: 'Nuevo egreso' })
     const categoria = within(form).getByLabelText('Categoría')
@@ -106,7 +106,7 @@ describe('EgresosPage — recepción', () => {
 
   it('no muestra el ingreso extraordinario ni consulta los ingresos', async () => {
     montar('recepcion')
-    await screen.findByText('No hay egresos con estos filtros.')
+    await screen.findByText('No hay egresos vigentes.')
     expect(screen.queryByRole('button', { name: 'Nuevo ingreso extraordinario' })).toBeNull()
     expect(screen.queryByText('Ingresos extraordinarios')).toBeNull()
     expect(api.listarIngresos).not.toHaveBeenCalled()
@@ -115,7 +115,7 @@ describe('EgresosPage — recepción', () => {
 
   it('registra caja chica con la categoría CAJA_CHICA', async () => {
     montar('recepcion')
-    await screen.findByText('No hay egresos con estos filtros.')
+    await screen.findByText('No hay egresos vigentes.')
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo gasto de caja chica' }))
     escribir('Concepto', 'Café')
     escribir('Monto (USD)', '3.50')
@@ -141,44 +141,50 @@ describe('EgresosPage — recepción', () => {
 describe('EgresosPage — admin', () => {
   it('ofrece todas las categorías y el ingreso extraordinario', async () => {
     montar('admin')
-    await screen.findByText('No hay egresos con estos filtros.')
+    await screen.findByText('No hay egresos vigentes.')
     expect(api.listarIngresos).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Nuevo ingreso extraordinario' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo egreso' }))
     const form = screen.getByRole('form', { name: 'Nuevo egreso' })
     const categoria = within(form).getByLabelText('Categoría')
     expect(categoria).toBeEnabled()
     expect(within(categoria).getAllByRole('option')).toHaveLength(4)
-    expect(screen.getByRole('button', { name: 'Nuevo ingreso extraordinario' })).toBeInTheDocument()
   })
 
   it.each(['0', '0.00', '12.345', 'abc'])(
     'rechaza el monto "%s" sin llamar al RPC',
     async (monto) => {
       montar('admin')
-      await screen.findByText('No hay egresos con estos filtros.')
+      await screen.findByText('No hay egresos vigentes.')
       fireEvent.click(screen.getByRole('button', { name: 'Nuevo egreso' }))
       escribir('Concepto', 'Alquiler')
       escribir('Monto (USD)', monto)
       fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
-      expect(await screen.findByRole('alert')).toHaveTextContent(/monto mayor a cero/i)
+      expect(await screen.findByText(/monto mayor a cero/i)).toBeInTheDocument()
+      const campo = screen.getByLabelText('Monto (USD)')
+      expect(campo).toHaveFocus()
+      expect(campo).toHaveAccessibleDescription(/monto mayor a cero/i)
       expect(api.registrarEgreso).not.toHaveBeenCalled()
     },
   )
 
   it('rechaza un ingreso con monto 0 sin llamar al RPC', async () => {
     montar('admin')
-    await screen.findByText('No hay egresos con estos filtros.')
+    await screen.findByText('No hay egresos vigentes.')
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo ingreso extraordinario' }))
     escribir('Concepto', 'Venta')
     escribir('Monto (USD)', '0')
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/monto mayor a cero/i)
+    expect(await screen.findByText(/monto mayor a cero/i)).toBeInTheDocument()
+    const campo = screen.getByLabelText('Monto (USD)')
+    expect(campo).toHaveFocus()
+    expect(campo).toHaveAccessibleDescription(/monto mayor a cero/i)
     expect(api.registrarIngreso).not.toHaveBeenCalled()
   })
 
   it('registra un egreso válido, avisa y recarga la lista', async () => {
     montar('admin')
-    await screen.findByText('No hay egresos con estos filtros.')
+    await screen.findByText('No hay egresos vigentes.')
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo egreso' }))
     escribir('Concepto', 'Alquiler')
     escribir('Monto (USD)', '350.00')
@@ -222,7 +228,7 @@ describe('EgresosPage — admin', () => {
 
   it('consulta por defecto solo vigentes y vuelve a consultar al cambiar el filtro', async () => {
     montar('admin')
-    await screen.findByText('No hay egresos con estos filtros.')
+    await screen.findByText('No hay egresos vigentes.')
     expect(api.listarEgresos).toHaveBeenLastCalledWith(
       { desde: '', hasta: '', estado: 'VIGENTES' },
       '',
@@ -241,6 +247,27 @@ describe('EgresosPage — admin', () => {
         '',
       ),
     )
+  })
+
+  it('distingue «sin datos» de «sin resultados» y permite limpiar', async () => {
+    montar('admin')
+    await screen.findByText('No hay egresos vigentes.')
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-12-01' } })
+    expect(await screen.findByText('No hay egresos con estos filtros.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+    expect(await screen.findByText('No hay egresos vigentes.')).toBeInTheDocument()
+  })
+
+  it('si el registro falla, el error queda en el diálogo y no se pierde lo escrito', async () => {
+    api.registrarEgreso.mockRejectedValue(new Error('x'))
+    montar('admin')
+    await screen.findByText('No hay egresos vigentes.')
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo egreso' }))
+    escribir('Concepto', 'Alquiler')
+    escribir('Monto (USD)', '10')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByLabelText('Concepto')).toHaveValue('Alquiler')
   })
 
   it('muestra el error cuando falla la carga', async () => {
