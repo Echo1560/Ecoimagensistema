@@ -900,7 +900,7 @@ Las escrituras en `perfil_usuario` (incluidas las compensaciones) usan un client
 
 #### `anunciar_cambio_acceso(p_id uuid, p_correo boolean, p_clave boolean) → void`
 
-Solo `service_role` (la usa `admin-usuarios`, con `x-actor-id`, antes de cambiar en Auth). Un trigger en `auth.users` agrega a `audit_log` una fila `UPDATE` de `public.perfil_usuario` por cada campo cambiado (`despues.correo_cambiado` o `despues.contrasena_cambiada`), con el actor anunciado; un cambio sin anuncio (panel de Supabase, SQL) queda sin actor. No guarda el correo ni la contraseña. Errores: `ACTOR_REQUERIDO`, `DATO_INVALIDO` (no se indicó ningún cambio), `NO_ENCONTRADO`.
+Solo `service_role` (la usa `admin-usuarios`, con `x-actor-id`, antes de cambiar en Auth). Un trigger en `auth.users` agrega a `audit_log` una fila `UPDATE` de `public.perfil_usuario` por cada campo cambiado (`despues.correo_cambiado` o `despues.contrasena_cambiada`), con el actor anunciado; un cambio de correo sin anuncio (panel de Supabase, SQL) queda sin actor. Una contraseña nueva escrita por Auth sin anuncio se rechaza: el panel de Supabase y la API de administración no la cambian por sí solos (el SQL directo sí, y no queda auditado). No guarda el correo ni la contraseña. Errores: `ACTOR_REQUERIDO`, `DATO_INVALIDO` (no se indicó ningún cambio), `NO_ENCONTRADO`.
 
 #### Cambio directo en Auth (`PUT /auth/v1/user`)
 

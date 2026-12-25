@@ -8,11 +8,16 @@
 --   * cambio de correo directo: escribe `email_change` (la API de administración
 --     escribe solo `email`);
 --   * cambio de contraseña: escribe `reauthentication_token` junto con
---     `encrypted_password` (el re-cifrado al iniciar sesión, no). La API de
---     administración cierra todas las sesiones de la cuenta en la misma
---     transacción; el cambio directo conserva la sesión que lo pide.
+--     `encrypted_password` (el re-cifrado al iniciar sesión, no).
 -- La auditoría del cambio pasa a un trigger en auth.users: la Edge Function
--- anuncia el actor antes de cambiar (public.anunciar_cambio_acceso).
+-- anuncia el actor antes de cambiar (public.anunciar_cambio_acceso). Una
+-- contraseña nueva escrita por Auth sin anuncio se rechaza: mirar solo las
+-- sesiones no basta, porque GoTrue valida la sesión antes de abrir la
+-- transacción y un cierre de sesión en paralelo deja la cuenta sin ninguna.
+-- Además, la cuenta no debe conservar sesiones (la API de administración las
+-- cierra todas), por si queda un anuncio sin usar. Por eso el panel de Supabase
+-- y la API de administración sin anuncio no cambian contraseñas; el SQL directo
+-- (crear-admin.sh, usuarios demo) sí.
 -- Reversión: supabase/rollbacks/20261224030000_usuarios_acceso_directo.down.sql
 -- =============================================================================
 
@@ -81,6 +86,11 @@ begin
   delete from app.aviso_cambio_acceso a
   where a.usuario_id = new.id::text and a.campo = v_campo and a.vence > now()
   returning a.actor_id into v_actor;
+
+  if v_actor is null and v_campo = 'clave' then
+    raise exception using errcode = '42501', hint = 'PERMISO_DENEGADO',
+      message = 'El correo y la contraseña se cambian desde la pantalla de Usuarios.';
+  end if;
 
   insert into public.audit_log (tabla, registro_id, accion, antes, despues, usuario_id)
   values (

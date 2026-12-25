@@ -1,7 +1,7 @@
 -- TITA-287/288: el cambio de correo o contraseña queda en la auditoría y el
 -- cambio directo en Auth (lo que hace PUT /auth/v1/user) se rechaza.
 begin;
-select plan(12);
+select plan(13);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-a000-000000000b01', 'admin43@ejemplo.test'),
@@ -73,7 +73,13 @@ select is((select jsonb_agg(jsonb_build_object('actor', usuario_id, 'despues', d
   '[{"actor":"00000000-0000-4000-a000-000000000b01","despues":{"id":"00000000-0000-4000-a000-000000000b02","contrasena_cambiada":true}}]'::jsonb,
   'una sola fila: quién y qué, sin valores (el re-cifrado no cuenta)');
 
--- Sin anuncio (panel de Supabase, SQL): queda auditado sin actor.
+-- El estado que deja un cierre de sesión en paralelo: sin sesiones y sin anuncio.
+select throws_ok($$
+  update auth.users set encrypted_password = 'carrera', reauthentication_token = ''
+  where id = '00000000-0000-4000-a000-000000000b02'
+$$, '42501', null, 'sin anuncio y sin sesiones se rechaza');
+
+-- Correo sin anuncio (panel de Supabase, SQL): queda auditado sin actor.
 update auth.users set email = 'nuevo43@ejemplo.test'
   where id = '00000000-0000-4000-a000-000000000b02';
 select is((select count(*)::int from public.audit_log
