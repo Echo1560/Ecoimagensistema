@@ -13,6 +13,7 @@ function clienteFalso(
     /** Perfil de la cuenta sobre la que se actúa. */
     objetivo?: Record<string, unknown> | null
     errorRpc?: Res['error']
+    errorAuditoria?: Res['error']
     errorLlamante?: Res['error']
     correoEnUso?: boolean
     /** Segundo `update` (la reversión de `activo`): error, sin fila o excepción. */
@@ -24,6 +25,7 @@ function clienteFalso(
   const borrados: string[] = []
   const cambiosAuth: Record<string, unknown>[] = []
   const rpcs: string[] = []
+  const auditorias: { argumentos: unknown; cabeceras: Record<string, string> | undefined }[] = []
   /** Cabeceras del cliente usado en cada escritura a una tabla. */
   const escrituras: { tabla: string; cabeceras: Record<string, string> | undefined }[] = []
   let cabecerasActuales: Record<string, string> | undefined
@@ -97,23 +99,30 @@ function clienteFalso(
         },
       },
     },
-    rpc: (funcion: string) => {
+  }
+  const rpc = (cabeceras: Record<string, string> | undefined) => {
+    return (funcion: string, argumentos: unknown) => {
       rpcs.push(funcion)
+      if (funcion === 'registrar_cambio_acceso') {
+        auditorias.push({ argumentos, cabeceras })
+        return Promise.resolve({ data: null, error: opciones.errorAuditoria ?? null })
+      }
       const data = funcion === 'correo_en_uso' && !!opciones.correoEnUso
       return Promise.resolve({ data, error: opciones.errorRpc ?? null })
-    },
+    }
   }
   /** Equivale a `Entorno.crearCliente`: cada cliente recuerda sus cabeceras. */
   const crear = (cabeceras?: Record<string, string>) =>
     ({
       ...base,
+      rpc: rpc(cabeceras),
       from: (tabla: string) => {
         cabecerasActuales = cabeceras
         return consulta(tabla)
       },
     }) as unknown as ClienteAdmin
 
-  return { crear, inserts, updates, borrados, escrituras, cambiosAuth, rpcs }
+  return { crear, inserts, updates, borrados, escrituras, cambiosAuth, rpcs, auditorias }
 }
 
 const VARIABLES: Record<string, string> = {
@@ -121,10 +130,21 @@ const VARIABLES: Record<string, string> = {
   SUPABASE_SERVICE_ROLE_KEY: 'clave-ficticia',
 }
 
-async function llamar(crear: (cabeceras?: Record<string, string>) => ClienteAdmin, body: BodyInit) {
+/** JWT de mentira (la firma la valida `getUser`, simulado) con el `amr` dado. */
+function token(amr?: unknown): string {
+  const carga = btoa(JSON.stringify({ sub: 'admin1', amr }))
+  return `x.${carga}.y`
+}
+const CON_CONTRASENA = token([{ method: 'password', timestamp: 1 }])
+
+async function llamar(
+  crear: (cabeceras?: Record<string, string>) => ClienteAdmin,
+  body: BodyInit,
+  jwt = CON_CONTRASENA,
+) {
   const req = new Request('http://localhost/functions/v1/admin-usuarios', {
     method: 'POST',
-    headers: { Authorization: 'Bearer token-ficticio', 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' },
     body,
   })
   const res = await manejar(req, {
@@ -425,7 +445,7 @@ describe('admin-usuarios: correo y contraseña (TITA-285)', () => {
     expect(f.cambiosAuth).toEqual([
       { email: 'rosa@ejemplo.test', email_confirm: true, password: 'clave-larga' },
     ])
-    expect(f.rpcs).toEqual(['correo_en_uso', 'revocar_sesiones_usuario'])
+    expect(f.rpcs).toEqual(['correo_en_uso', 'registrar_cambio_acceso', 'revocar_sesiones_usuario'])
   })
 
   it.each([[{ correo: 'mal' }], [{ clave: 'corta' }]])('valida %j antes de escribir', async (e) => {
@@ -447,6 +467,68 @@ describe('admin-usuarios: correo y contraseña (TITA-285)', () => {
     expect(r.estado).toBe(400)
     expect(f.updates.at(-1)).toEqual({ nombre: 'Previo', rol: 'recepcion', area: null })
     expect(f.rpcs).toEqual([])
+  })
+})
+
+describe('admin-usuarios: auditoría y sesión con contraseña (TITA-287)', () => {
+  const editar = (extra: Record<string, unknown>, id = 'u2') =>
+    JSON.stringify({ accion: 'editar', id, nombre: 'Rosa', rol: 'recepcion', ...extra })
+
+  it.each([
+    [{ correo: 'rosa@ejemplo.test' }, true, false],
+    [{ clave: 'clave-larga' }, false, true],
+    [{ correo: 'rosa@ejemplo.test', clave: 'clave-larga' }, true, true],
+  ])('registra qué se cambió (%j), con el actor y sin la contraseña', async (e, correo, clave) => {
+    const f = clienteFalso()
+    expect((await llamar(f.crear, editar(e))).estado).toBe(200)
+    expect(f.auditorias).toEqual([
+      {
+        argumentos: { p_id: 'u2', p_correo: correo, p_clave: clave },
+        cabeceras: { 'x-actor-id': 'admin1' },
+      },
+    ])
+  })
+
+  it('no registra nada sin cambio de acceso ni si Auth falla', async () => {
+    const sin = clienteFalso()
+    await llamar(sin.crear, editar({}))
+    const falla = clienteFalso({ errorBan: { code: 'weak_password' } })
+    await llamar(falla.crear, editar({ clave: 'clave-larga' }))
+    expect([...sin.auditorias, ...falla.auditorias]).toEqual([])
+  })
+
+  it('si no se puede registrar, igual cierra las sesiones y avisa', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const f = clienteFalso({ errorAuditoria: { code: '42501' } })
+    const r = await llamar(f.crear, editar({ clave: 'clave-larga' }))
+    expect(r.estado).toBe(500)
+    expect(r.cuerpo.hint).toBe('DESCONOCIDO')
+    expect(f.rpcs).toContain('revocar_sesiones_usuario')
+    expect(JSON.stringify(log.mock.calls)).not.toContain('clave-larga')
+    log.mockRestore()
+  })
+
+  it.each([
+    ['cambio por PIN', token([{ method: 'otp', timestamp: 1 }])],
+    ['sin amr', token()],
+    ['token ilegible', 'no-es-un-jwt'],
+  ])('%s: no cambia correo ni contraseña', async (_caso, jwt) => {
+    for (const e of [{ correo: 'rosa@ejemplo.test' }, { clave: 'clave-larga' }]) {
+      for (const id of ['u2', 'admin1']) {
+        const f = clienteFalso()
+        const cuerpo = editar(id === 'admin1' ? { ...e, rol: 'admin' } : e, id)
+        const r = await llamar(f.crear, cuerpo, jwt)
+        expect(r.estado).toBe(403)
+        expect(r.cuerpo.hint).toBe('REQUIERE_CONTRASENA')
+        expect([...f.updates, ...f.cambiosAuth, ...f.auditorias]).toEqual([])
+      }
+    }
+  })
+
+  it('con PIN sí edita el resto del perfil', async () => {
+    const f = clienteFalso()
+    const r = await llamar(f.crear, editar({}), token([{ method: 'otp', timestamp: 1 }]))
+    expect(r.estado).toBe(200)
   })
 })
 
