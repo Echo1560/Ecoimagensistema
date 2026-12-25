@@ -1,3 +1,6 @@
+import { buttonVariants } from '@/components/ui/button'
+import { SelectorArchivo } from '@/components/ui/selector-archivo'
+import { cn } from '@/lib/utils'
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { mensajeDeError } from '@/lib/errores'
 import {
@@ -32,7 +35,6 @@ export function CargaArchivos({
   const [encima, setEncima] = useState(false)
   const [rechazos, setRechazos] = useState<string[]>([])
   const [subiendo, setSubiendo] = useState(false)
-  const entrada = useRef<HTMLInputElement>(null)
   const vistas = useRef<string[]>([])
 
   useEffect(() => {
@@ -40,11 +42,10 @@ export function CargaArchivos({
     return () => urls.forEach((u) => URL.revokeObjectURL(u))
   }, [])
 
-  function agregar(lista: FileList | null) {
-    if (!lista) return
+  function agregar(lista: File[]) {
     const nuevos: Pendiente[] = []
     const malos: string[] = []
-    for (const archivo of Array.from(lista)) {
+    for (const archivo of lista) {
       const error = errorArchivoEstudio(archivo)
       if (error) {
         malos.push(`${archivo.name}: ${error}`)
@@ -64,7 +65,7 @@ export function CargaArchivos({
   function soltar(e: DragEvent) {
     e.preventDefault()
     setEncima(false)
-    agregar(e.dataTransfer.files)
+    agregar(Array.from(e.dataTransfer.files))
   }
 
   function quitar(clave: number) {
@@ -80,10 +81,12 @@ export function CargaArchivos({
     setItems((prev) => prev.map((i) => (i.clave === clave ? { ...i, ...cambios } : i)))
   }
 
+  const porSubir = items.filter((i) => i.estado === 'lista' || i.estado === 'error')
+
   async function subirTodos() {
     setSubiendo(true)
     let alguno = false
-    for (const item of items.filter((i) => i.estado === 'lista' || i.estado === 'error')) {
+    for (const item of porSubir) {
       marcar(item.clave, { estado: 'subiendo', error: '' })
       try {
         await subirArchivoEstudio(estudioId, item.archivo)
@@ -97,8 +100,6 @@ export function CargaArchivos({
     if (alguno) onSubido()
   }
 
-  const porSubir = items.filter((i) => i.estado === 'lista' || i.estado === 'error').length
-
   return (
     <div className="space-y-2">
       <div
@@ -108,33 +109,24 @@ export function CargaArchivos({
         }}
         onDragLeave={() => setEncima(false)}
         onDrop={soltar}
-        className={`rounded border-2 border-dashed p-4 text-center text-sm ${
-          encima ? 'border-slate-900 bg-slate-100' : 'border-slate-300'
-        }`}
+        className={cn(
+          'rounded-lg border-2 border-dashed p-4 transition-colors duration-rapido ease-estandar',
+          encima ? 'border-primary bg-secondary' : 'border-input',
+        )}
       >
-        <p>Arrastre aquí los archivos (PDF, JPG o PNG, hasta 20 MB) o</p>
-        <button
-          type="button"
-          onClick={() => entrada.current?.click()}
-          className="mt-1 rounded border px-3 py-1 font-medium hover:bg-slate-100"
-        >
-          Elegir archivos
-        </button>
-        <input
-          ref={entrada}
-          type="file"
-          multiple
+        <SelectorArchivo
+          etiqueta="Archivos del estudio"
+          ayuda="Arrastre aquí los archivos o elíjalos: PDF, JPG o PNG, hasta 20 MB cada uno."
           accept={ACCEPT_ARCHIVO_ESTUDIO}
-          aria-label="Archivos del estudio"
-          className="sr-only"
-          onChange={(e) => {
-            agregar(e.target.files)
-            e.target.value = ''
-          }}
+          multiple
+          disabled={subiendo}
+          archivos={[]}
+          resumen={items.length > 0 ? 'Vea la lista de abajo' : undefined}
+          alElegir={agregar}
         />
       </div>
       {rechazos.length > 0 && (
-        <ul role="alert" className="space-y-0.5 text-sm text-red-700">
+        <ul role="alert" className="space-y-0.5 text-sm text-error-fg">
           {rechazos.map((r) => (
             <li key={r}>{r}</li>
           ))}
@@ -143,7 +135,10 @@ export function CargaArchivos({
       {items.length > 0 && (
         <ul className="space-y-2" aria-label="Archivos por subir">
           {items.map((i) => (
-            <li key={i.clave} className="flex items-center gap-3 rounded border p-2 text-sm">
+            <li
+              key={i.clave}
+              className="flex items-center gap-3 rounded-md border bg-card p-2 text-sm"
+            >
               {i.vista ? (
                 <img
                   src={i.vista}
@@ -151,17 +146,17 @@ export function CargaArchivos({
                   className="h-12 w-12 rounded object-cover"
                 />
               ) : (
-                <span className="flex h-12 w-12 items-center justify-center rounded bg-slate-100 text-xs font-medium">
+                <span className="flex h-12 w-12 items-center justify-center rounded bg-muted text-xs font-medium">
                   PDF
                 </span>
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{i.archivo.name}</span>
-                <span className="block text-xs text-slate-600">
+                <span className="block text-xs text-muted-foreground">
                   {i.estado === 'subiendo' && 'Subiendo…'}
                   {i.estado === 'subido' && 'Subido'}
                   {i.estado === 'lista' && 'Lista para subir'}
-                  {i.estado === 'error' && <span className="text-red-700">{i.error}</span>}
+                  {i.estado === 'error' && <span className="text-error-fg">{i.error}</span>}
                 </span>
               </span>
               {i.estado !== 'subiendo' && i.estado !== 'subido' && (
@@ -169,7 +164,7 @@ export function CargaArchivos({
                   type="button"
                   onClick={() => quitar(i.clave)}
                   aria-label={`Quitar ${i.archivo.name}`}
-                  className="rounded border px-2 py-0.5 hover:bg-slate-100"
+                  className={buttonVariants({ variant: 'contorno', size: 'sm' })}
                 >
                   Quitar
                 </button>
@@ -178,14 +173,16 @@ export function CargaArchivos({
           ))}
         </ul>
       )}
-      {porSubir > 0 && (
+      {porSubir.length > 0 && (
         <button
           type="button"
           onClick={() => void subirTodos()}
           disabled={subiendo}
-          className="rounded bg-slate-900 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+          className={buttonVariants({ variant: 'principal', size: 'sm' })}
         >
-          {subiendo ? 'Subiendo…' : `Subir ${porSubir} archivo${porSubir === 1 ? '' : 's'}`}
+          {subiendo
+            ? 'Subiendo…'
+            : `Subir ${porSubir.length} archivo${porSubir.length === 1 ? '' : 's'}`}
         </button>
       )}
     </div>

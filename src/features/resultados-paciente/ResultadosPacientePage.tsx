@@ -1,9 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
+import { Aviso } from '@/components/ui/aviso'
+import { Button } from '@/components/ui/button'
+import { Campo } from '@/components/ui/campo'
+import { EstadoCarga } from '@/components/ui/estado-carga'
+import { Input } from '@/components/ui/input'
+import { useDatosCentro } from '@/features/centro/useDatosCentro'
 import { InformeLab } from '@/features/estudios/InformeLab'
+import { InformeImagenImpreso } from '@/features/informes/InformeImagenImpreso'
 import type { ResultadosEstudio } from '@/features/estudios/resultados'
 import type { CabeceraEstudio } from '@/features/estudios/resultadosApi'
 import { mensajeDeError } from '@/lib/errores'
+import { formatearFecha } from '@/lib/fechas'
 import {
   abrirEnlace,
   consultarEnlace,
@@ -13,27 +21,16 @@ import {
   type ArchivoPublico,
   type EstudioPublico,
   type InformePublico,
+  type InformePublicoLab,
   type OrdenPublica,
   type RespuestaNoValida,
 } from './api'
 
-const NEGOCIO = 'Ecoimagen Rocafuerte'
-const BOTON =
-  'rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60 print:hidden'
-const BOTON_SECUNDARIO =
-  'rounded border border-slate-400 px-3 py-1.5 text-sm font-medium disabled:opacity-60'
-
-function fechaCorta(iso: string): string {
-  return new Date(iso).toLocaleDateString('es-EC', {
-    timeZone: 'America/Guayaquil',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
-}
-
 /** Adapta el informe público al componente del informe impreso del sistema. */
-function paraInforme(i: InformePublico): { cabecera: CabeceraEstudio; datos: ResultadosEstudio } {
+function paraInforme(i: InformePublicoLab): {
+  cabecera: CabeceraEstudio
+  datos: ResultadosEstudio
+} {
   return {
     cabecera: {
       id: i.estudio_id,
@@ -72,6 +69,7 @@ function paraInforme(i: InformePublico): { cabecera: CabeceraEstudio; datos: Res
  * registrada; 5 fechas incorrectas bloquean el enlace temporalmente.
  */
 export function ResultadosPacientePage() {
+  const centro = useDatosCentro()
   const { token } = useParams()
   const valido = tokenValido(token)
   const [aviso, setAviso] = useState<RespuestaNoValida | null>(
@@ -163,104 +161,96 @@ export function ResultadosPacientePage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 p-4 print:bg-white print:p-0">
+    <main className="min-h-screen bg-background p-4 print:p-0">
       <div className="mx-auto max-w-2xl space-y-4">
         <header className="print:hidden">
-          <h1 className="text-xl font-semibold">{NEGOCIO}</h1>
-          <p className="text-sm text-slate-600">Resultados de sus exámenes</p>
+          <h1 className="text-2xl font-semibold">{centro.nombre_comercial}</h1>
+          <p className="text-sm text-muted-foreground">Resultados de sus exámenes</p>
         </header>
 
-        {cargando && <p className="text-sm text-slate-600">Cargando…</p>}
+        {cargando && <EstadoCarga forma="ficha" filas={2} />}
 
         {!cargando && aviso && (
-          <p role="alert" className="rounded border border-amber-300 bg-amber-50 p-4 font-medium">
+          <Aviso tipo="atencion" role="alert">
             {mensajeEstado(aviso)}
-          </p>
+          </Aviso>
         )}
 
         {!cargando && !aviso && !orden && (
           <form
             onSubmit={confirmar}
-            className="space-y-4 rounded-lg border bg-white p-6 shadow-sm"
+            className="space-y-4 rounded-lg border bg-surface p-4 shadow-sm sm:p-6"
             noValidate
           >
             <p className="text-sm">
               Para proteger sus datos, confirme la <strong>fecha de nacimiento del paciente</strong>
               .
             </p>
-            <div className="space-y-1">
-              <label htmlFor="fecha-nacimiento" className="text-sm font-medium">
-                Fecha de nacimiento
-              </label>
-              <input
-                id="fecha-nacimiento"
-                type="date"
-                required
-                value={fecha}
-                max={new Date().toISOString().slice(0, 10)}
-                onChange={(e) => setFecha(e.target.value)}
-                className="w-full rounded border px-3 py-2"
-              />
-            </div>
-            {error && (
-              <p role="alert" className="text-sm text-red-700">
-                {error}
-              </p>
-            )}
-            <button type="submit" className={`${BOTON} w-full`} disabled={enviando || !fecha}>
+            <Campo etiqueta="Fecha de nacimiento">
+              {(c) => (
+                <Input
+                  {...c}
+                  type="date"
+                  required
+                  value={fecha}
+                  max={new Date().toISOString().slice(0, 10)}
+                  onChange={(e) => setFecha(e.target.value)}
+                />
+              )}
+            </Campo>
+            {error && <Aviso tipo="error">{error}</Aviso>}
+            <Button type="submit" className="w-full" cargando={enviando} disabled={!fecha}>
               {enviando ? 'Verificando…' : 'Ver mis resultados'}
-            </button>
+            </Button>
           </form>
         )}
 
         {orden && !informe && (
-          <section className="space-y-4 rounded-lg border bg-white p-6 shadow-sm">
+          <section className="space-y-4 rounded-lg border bg-surface p-4 shadow-sm sm:p-6">
             <div>
               <p className="font-semibold">{orden.paciente}</p>
-              <p className="text-sm text-slate-600">
-                Orden {orden.orden} del {fechaCorta(`${orden.fecha}T12:00:00Z`)}. Este enlace vence
-                el {fechaCorta(orden.expira_at)}.
+              <p className="text-sm text-muted-foreground">
+                Orden {orden.orden} del {formatearFecha(orden.fecha)}. Este enlace vence el{' '}
+                {formatearFecha(orden.expira_at)}.
               </p>
             </div>
-            {error && (
-              <p role="alert" className="text-sm text-red-700">
-                {error}
-              </p>
-            )}
+            {error && <Aviso tipo="error">{error}</Aviso>}
             <ul className="divide-y">
               {orden.estudios.map((e) => (
                 <li key={e.id} className="space-y-2 py-3">
                   <p>
                     <span className="font-medium">{e.servicio}</span>{' '}
-                    <span className="text-sm text-slate-600">({e.area})</span>
+                    <span className="text-sm text-muted-foreground">({e.area})</span>
                   </p>
-                  {!e.listo && <p className="text-sm text-slate-600">Todavía en proceso.</p>}
+                  {!e.listo && <p className="text-sm text-muted-foreground">Todavía en proceso.</p>}
                   {e.listo && !e.informe && e.archivos.length === 0 && (
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm text-muted-foreground">
                       Listo. Retírelo en el centro presentando su cédula.
                     </p>
                   )}
                   <div className="flex flex-wrap gap-2">
                     {e.informe && (
-                      <button
-                        type="button"
-                        className={BOTON_SECUNDARIO}
+                      <Button
+                        variant="contorno"
+                        cargando={ocupado === `informe-${e.id}`}
                         disabled={ocupado !== null}
                         onClick={() => void verInforme(e)}
                       >
                         {ocupado === `informe-${e.id}` ? 'Abriendo…' : 'Ver informe'}
-                      </button>
+                      </Button>
                     )}
                     {e.archivos.map((a) => (
-                      <button
+                      <Button
                         key={a.id}
-                        type="button"
-                        className={BOTON_SECUNDARIO}
+                        variant="contorno"
+                        // El nombre del archivo puede ser largo: en el celular se parte.
+                        className="max-w-full min-w-0 shrink break-all whitespace-normal"
+                        cargando={ocupado === `archivo-${a.id}`}
                         disabled={ocupado !== null}
                         onClick={() => void descargarArchivo(e, a)}
                       >
                         {ocupado === `archivo-${a.id}` ? 'Preparando…' : `Descargar ${a.nombre}`}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </li>
@@ -272,15 +262,41 @@ export function ResultadosPacientePage() {
         {informe && (
           <section className="space-y-3">
             <div className="flex flex-wrap gap-2 print:hidden">
-              <button type="button" className={BOTON} onClick={() => window.print()}>
-                Imprimir o guardar PDF
-              </button>
-              <button type="button" className={BOTON_SECUNDARIO} onClick={() => setInforme(null)}>
+              <Button onClick={() => window.print()}>Imprimir o guardar PDF</Button>
+              <Button variant="contorno" onClick={() => setInforme(null)}>
                 Volver
-              </button>
+              </Button>
             </div>
-            <div className="informe-a4 a-imprimir rounded border bg-white print:border-0">
-              <InformeLab {...paraInforme(informe)} />
+            <div className="informe-a4 a-imprimir papel rounded border print:border-0">
+              {'tipo' in informe && informe.tipo === 'IMAGEN' ? (
+                <InformeImagenImpreso
+                  cabecera={{
+                    id: informe.estudio_id,
+                    estado: 'COMPLETADO',
+                    area: 'IMAGEN',
+                    servicio: informe.servicio,
+                    ordenCodigo: informe.orden,
+                    paciente: informe.paciente,
+                  }}
+                  informe={{
+                    id: informe.estudio_id,
+                    version: informe.version,
+                    estado: 'FIRMADO',
+                    plantilla_id: null,
+                    plantilla_nombre: null,
+                    titulo: informe.titulo,
+                    secciones: informe.secciones,
+                    conclusion: informe.conclusion,
+                    motivo_correccion: informe.motivo_correccion,
+                    validado_at: informe.validado_at,
+                    validado_nombre: informe.validado_nombre,
+                    validado_registro: informe.validado_registro,
+                  }}
+                  centro={centro}
+                />
+              ) : (
+                <InformeLab {...paraInforme(informe as InformePublicoLab)} centro={centro} />
+              )}
             </div>
           </section>
         )}

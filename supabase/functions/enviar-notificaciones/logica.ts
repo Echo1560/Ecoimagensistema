@@ -28,12 +28,32 @@ export const CENTRO = 'Ecoimagen Rocafuerte'
 const LARGO_MINIMO_SECRETO = 32
 const ESPERA_PROVEEDOR_MS = 15000
 
-export type Tipo = 'TURNO' | 'RESULTADO'
+export type Tipo = 'TURNO' | 'RESULTADO' | 'RESUMEN_DIARIO'
 
 export interface Turno {
   codigo: string
   area: string
   servicios: string[]
+}
+
+/** Resumen diario para el dueño (TITA-250). Solo cifras del negocio. */
+export interface Resumen {
+  fecha: string
+  usuario: string
+  version: number
+  ingresos: number
+  egresos: number
+  utilidad: number
+  ordenes: number
+  estudios: number
+  formasPago: { metodo: string; monto: number }[]
+  areas: { nombre: string; ingresos: number; ordenes: number; estudios: number }[]
+  otrosIngresos: number
+  atrasados: number
+  criticos: number
+  criticosSinAviso: number
+  cajasAbiertas: number
+  inventario: { vencidos: number; porVencer: number; bajoMinimo: number; faltantes: number }
 }
 
 export interface Datos {
@@ -57,6 +77,8 @@ export interface Solicitud {
   destinatario: string
   datos: Datos
   enlace?: Enlace | null
+  /** Solo en RESUMEN_DIARIO. */
+  resumen?: Resumen
 }
 
 export interface Correo {
@@ -125,11 +147,22 @@ export function leerSolicitud(cuerpo: unknown): Solicitud | null {
   const c = cuerpo as Record<string, unknown>
   const id = c.id
   if (typeof id !== 'number' || !Number.isSafeInteger(id) || id < 1) return null
-  if (c.tipo !== 'TURNO' && c.tipo !== 'RESULTADO') return null
+  if (c.tipo !== 'TURNO' && c.tipo !== 'RESULTADO' && c.tipo !== 'RESUMEN_DIARIO') return null
   const destinatario = texto(c.destinatario, 120)
   if (!destinatario || !CORREO_VALIDO.test(destinatario)) return null
   if (typeof c.datos !== 'object' || c.datos === null) return null
   const d = c.datos as Record<string, unknown>
+  if (c.tipo === 'RESUMEN_DIARIO') {
+    const resumen = leerResumen(d)
+    if (!resumen) return null
+    return {
+      id,
+      tipo: c.tipo,
+      destinatario,
+      datos: { paciente: resumen.usuario, orden: '-', fecha: resumen.fecha },
+      resumen,
+    }
+  }
   const paciente = texto(d.paciente)
   const orden = texto(d.orden, 30)
   const fecha = typeof d.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.fecha) ? d.fecha : null
@@ -158,6 +191,134 @@ export function leerSolicitud(cuerpo: unknown): Solicitud | null {
     datos.area = texto(d.area, 80)
   }
   return { id, tipo: c.tipo, destinatario, datos, enlace: leerEnlace(c.enlace) }
+}
+
+function num(v: unknown): number | null {
+  const n = typeof v === 'string' ? Number(v) : v
+  return typeof n === 'number' && Number.isFinite(n) ? n : null
+}
+
+/** Valida los datos del resumen diario que arma app.contenido_notificacion. */
+export function leerResumen(d: Record<string, unknown>): Resumen | null {
+  const fecha = typeof d.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.fecha) ? d.fecha : null
+  const usuario = texto(d.usuario)
+  const version = num(d.version)
+  const ingresos = num(d.ingresos)
+  const egresos = num(d.egresos)
+  const utilidad = num(d.utilidad)
+  const ordenes = num(d.ordenes)
+  const estudios = num(d.estudios)
+  const otros = num(d.otros_ingresos)
+  const al = d.alertas as Record<string, unknown> | null
+  if (!fecha || !usuario || version === null || ingresos === null || egresos === null) return null
+  if (utilidad === null || ordenes === null || estudios === null || otros === null) return null
+  if (typeof al !== 'object' || al === null) return null
+  if (!Array.isArray(d.formas_pago) || !Array.isArray(d.areas)) return null
+  const inv = (al.inventario ?? {}) as Record<string, unknown>
+  const formasPago: Resumen['formasPago'] = []
+  for (const f of d.formas_pago as Record<string, unknown>[]) {
+    const metodo = texto(f?.metodo, 40)
+    const monto = num(f?.monto)
+    if (!metodo || monto === null) return null
+    formasPago.push({ metodo, monto })
+  }
+  const areas: Resumen['areas'] = []
+  for (const a of d.areas as Record<string, unknown>[]) {
+    const nombre = texto(a?.nombre, 80)
+    const i = num(a?.ingresos)
+    const o = num(a?.ordenes)
+    const e = num(a?.estudios)
+    if (!nombre || i === null || o === null || e === null) return null
+    areas.push({ nombre, ingresos: i, ordenes: o, estudios: e })
+  }
+  return {
+    fecha,
+    usuario,
+    version,
+    ingresos,
+    egresos,
+    utilidad,
+    ordenes,
+    estudios,
+    formasPago,
+    areas,
+    otrosIngresos: otros,
+    atrasados: num(al.atrasados) ?? 0,
+    criticos: num(al.criticos) ?? 0,
+    criticosSinAviso: num(al.criticos_sin_aviso) ?? 0,
+    cajasAbiertas: num(al.cajas_abiertas) ?? 0,
+    inventario: {
+      vencidos: num(inv.lotes_vencidos) ?? 0,
+      porVencer: num(inv.lotes_por_vencer) ?? 0,
+      bajoMinimo: num(inv.bajo_minimo) ?? 0,
+      faltantes: num(inv.faltantes) ?? 0,
+    },
+  }
+}
+
+const dinero = (n: number) => `$${n.toFixed(2)}`
+
+function armarResumen(s: Solicitud, r: Resumen): Correo {
+  const fecha = fechaLegible(r.fecha)
+  const asunto = `${CENTRO}: resumen del ${fecha}${r.version > 1 ? ` (actualizado, versión ${r.version})` : ''}`
+  const filas: [string, string][] = [
+    ['Ingresos', dinero(r.ingresos)],
+    ['Egresos', dinero(r.egresos)],
+    ['Utilidad del día', dinero(r.utilidad)],
+    ['Órdenes pagadas', String(r.ordenes)],
+    ['Estudios atendidos', String(r.estudios)],
+  ]
+  const alertas: string[] = []
+  if (r.atrasados) alertas.push(`${r.atrasados} estudio(s) atrasado(s)`)
+  if (r.criticos)
+    alertas.push(
+      `${r.criticos} estudio(s) con valores críticos` +
+        (r.criticosSinAviso ? ` (${r.criticosSinAviso} sin aviso registrado)` : ''),
+    )
+  if (r.inventario.vencidos) alertas.push(`${r.inventario.vencidos} lote(s) vencido(s)`)
+  if (r.inventario.porVencer) alertas.push(`${r.inventario.porVencer} lote(s) por vencer`)
+  if (r.inventario.bajoMinimo) alertas.push(`${r.inventario.bajoMinimo} insumo(s) bajo el mínimo`)
+  if (r.inventario.faltantes) alertas.push(`${r.inventario.faltantes} faltante(s) de consumo`)
+  if (r.cajasAbiertas) alertas.push(`${r.cajasAbiertas} caja(s) abierta(s)`)
+  const lineaAlertas = alertas.length ? `Alertas: ${alertas.join('; ')}.` : 'Sin alertas.'
+  const areas = r.areas.map(
+    (a) => `${a.nombre}: ${dinero(a.ingresos)} · ${a.ordenes} órdenes · ${a.estudios} estudios`,
+  )
+  if (r.otrosIngresos) areas.push(`Otros ingresos: ${dinero(r.otrosIngresos)}`)
+  const formas = r.formasPago.map((f) => `${f.metodo}: ${dinero(f.monto)}`)
+  const lista = (items: string[]) =>
+    `<ul>${items.map((t) => `<li>${escaparHtml(t)}</li>`).join('')}</ul>`
+  const pie = `${CENTRO}. Mensaje automático con cifras del negocio; no lo reenvíe.`
+  return {
+    para: s.destinatario,
+    asunto,
+    texto: [
+      `Estimado/a ${r.usuario}:`,
+      '',
+      `Así fue la jornada del ${fecha}:`,
+      ...filas.map(([k, v]) => `- ${k}: ${v}`),
+      '',
+      'Ingresos por forma de pago:',
+      ...formas.map((t) => `- ${t}`),
+      '',
+      'Por área:',
+      ...areas.map((t) => `- ${t}`),
+      '',
+      lineaAlertas,
+      '',
+      pie,
+    ].join('\n'),
+    html: [
+      `<p>Estimado/a ${escaparHtml(r.usuario)}:</p>`,
+      `<p>Así fue la jornada del ${escaparHtml(fecha)}:</p>`,
+      lista(filas.map(([k, v]) => `${k}: ${v}`)),
+      `<p>Ingresos por forma de pago:</p>${lista(formas)}`,
+      `<p>Por área:</p>${lista(areas)}`,
+      `<p>${escaparHtml(lineaAlertas)}</p>`,
+      `<p style="color:#666;font-size:12px">${escaparHtml(pie)}</p>`,
+    ].join(''),
+    clave: `notificacion-${s.id}`,
+  }
 }
 
 /** Enlace opcional {token, expira_at}. Si no es válido se ignora (el correo sale sin él). */
@@ -207,6 +368,7 @@ export function fechaLegible(fecha: string): string {
 
 /** Arma el correo (texto y HTML) en español. No incluye resultados clínicos. */
 export function armarCorreo(s: Solicitud, urlBaseResultados?: string): Correo {
+  if (s.tipo === 'RESUMEN_DIARIO' && s.resumen) return armarResumen(s, s.resumen)
   const { datos } = s
   const fecha = fechaLegible(datos.fecha)
   let asunto: string

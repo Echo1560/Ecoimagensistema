@@ -17,7 +17,7 @@ export interface DatosUsuario {
 
 export type AccionUsuario =
   | ({ accion: 'crear'; correo: string; clave: string } & DatosUsuario)
-  | ({ accion: 'editar'; id: string } & DatosUsuario)
+  | ({ accion: 'editar'; id: string; correo?: string; clave?: string } & DatosUsuario)
   | { accion: 'activar' | 'desactivar'; id: string }
 
 export function listarUsuarios(): Promise<Perfil[]> {
@@ -26,6 +26,26 @@ export function listarUsuarios(): Promise<Perfil[]> {
 
 export function listarAreas(): Promise<Area[]> {
   return resolver(clienteSupabase().from('area').select('codigo, nombre').order('nombre'))
+}
+
+/** Correo de inicio de sesión de cada cuenta, por id (solo Administrador y Dueño). */
+export async function listarCorreos(): Promise<Record<string, string>> {
+  const filas = await resolver(clienteSupabase().rpc('correos_usuarios'))
+  return Object.fromEntries(filas.map((f) => [f.id, f.correo]))
+}
+
+export interface ResultadoEliminar {
+  eliminado: boolean
+  /** Dónde tiene registros la cuenta; vacío = se puede eliminar. */
+  historial: string[]
+}
+
+/** Con `soloRevisar` solo consulta el historial; si no, elimina si no lo tiene. */
+export async function eliminarUsuario(id: string, soloRevisar = false): Promise<ResultadoEliminar> {
+  const r = await resolver(
+    clienteSupabase().rpc('eliminar_usuario', { p_id: id, p_solo_revisar: soloRevisar }),
+  )
+  return r as unknown as ResultadoEliminar
 }
 
 /**
