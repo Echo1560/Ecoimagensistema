@@ -1900,6 +1900,9 @@ isOneToOne: false
 "registrar_archivo_estudio":
 { Args: { "p_estudio_id": number,"p_nombre_original": string,"p_ruta": string }; Returns: Json
                            },
+"registrar_cambio_acceso":
+{ Args: { "p_clave": boolean,"p_correo": boolean,"p_id": string }; Returns: undefined
+                           },
 "registrar_costo_insumo":
 { Args: { "p_costo_unitario": number,"p_insumo_id": number,"p_nota"?: string,"p_vigente_desde"?: string }; Returns: Json
                            },

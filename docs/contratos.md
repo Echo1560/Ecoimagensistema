@@ -878,24 +878,29 @@ No la llama el frontend: la invoca `app.despachar_notificaciones()` (pg_cron + p
 
 Body JSON (un objeto). Respuesta OK: `{ "id": "<uuid>" }`. Error: `{ "message": "<español>", "hint": "<CODIGO>" }`.
 
-| `accion`                 | Campos                                                                                    | Notas                                                                                 |
-| ------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `crear`                  | `correo`, `clave` (≥ 8), `nombre`, `rol`, `area`, `registro_profesional`                  | Si falla el perfil, se borra el usuario de Auth y queda en el log                     |
-| `editar`                 | `id`, `nombre`, `rol`, `area`, `registro_profesional`; opcionales `correo`, `clave` (≥ 8) | Nadie cambia su propio rol. `clave` a otra persona cierra sus sesiones y vence su PIN |
-| `activar` / `desactivar` | `id`                                                                                      | También bloquea o libera el login en Auth; nadie se desactiva                         |
+| `accion`                 | Campos                                                                                    | Notas                                                                                                                                                                          |
+| ------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `crear`                  | `correo`, `clave` (≥ 8), `nombre`, `rol`, `area`, `registro_profesional`                  | Si falla el perfil, se borra el usuario de Auth y queda en el log                                                                                                              |
+| `editar`                 | `id`, `nombre`, `rol`, `area`, `registro_profesional`; opcionales `correo`, `clave` (≥ 8) | Nadie cambia su propio rol. `clave` a otra persona cierra sus sesiones y vence su PIN. Cambiar `correo` o `clave` exige sesión con contraseña (no PIN) y queda en la auditoría |
+| `activar` / `desactivar` | `id`                                                                                      | También bloquea o libera el login en Auth; nadie se desactiva                                                                                                                  |
 
 Las escrituras en `perfil_usuario` (incluidas las compensaciones) usan un cliente service role con el header `x-actor-id` = id del admin que llama, para que la auditoría registre al actor (ver `docs/convenciones-bd.md` §9). `area` y `registro_profesional` se guardan recortados; vacíos o solo espacios → `null`. `rol` ∈ `admin`, `dueno`, `recepcion`, `tecnico` (el técnico necesita `area`). El dueño no puede crear, modificar, (des)activar ni asignar cuentas `admin` (`403`); la base lo exige además en un trigger, junto con «queda al menos un admin activo».
 
-| Estado | `hint`             | Cuándo                                                                                                                                                                                                |
-| ------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 400    | `DATO_INVALIDO`    | Body que no es un objeto JSON, campos inválidos, acción desconocida                                                                                                                                   |
-| 401    | `SESION_EXPIRADA`  | JWT ausente o vencido                                                                                                                                                                                 |
-| 403    | `PERMISO_DENEGADO` | El llamante no es admin ni dueño activo, intenta cambiarse a sí mismo, el dueño toca una cuenta admin o se quedaría sin admin activo                                                                  |
-| 404    | `NO_ENCONTRADO`    | El `id` no existe                                                                                                                                                                                     |
-| 405    | `DATO_INVALIDO`    | Método distinto de `POST`                                                                                                                                                                             |
-| 409    | `DUPLICADO`        | Ya existe un usuario con ese correo                                                                                                                                                                   |
-| 500    | `DESCONOCIDO`      | Error inesperado (queda en el log de la función)                                                                                                                                                      |
-| 500    | `DESCONOCIDO`      | Falló el bloqueo/desbloqueo en Auth; se revierte `activo` y queda en el log. Si la reversión también falla, el mensaje indica que el perfil y el login quedaron desalineados y pide repetir la acción |
+| Estado | `hint`                | Cuándo                                                                                                                                                                                                |
+| ------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `DATO_INVALIDO`       | Body que no es un objeto JSON, campos inválidos, acción desconocida                                                                                                                                   |
+| 401    | `SESION_EXPIRADA`     | JWT ausente o vencido                                                                                                                                                                                 |
+| 403    | `REQUIERE_CONTRASENA` | `editar` con `correo` o `clave` desde una sesión que no se abrió con contraseña (claim `amr`, p. ej. cambio por PIN). No se escribe nada                                                              |
+| 403    | `PERMISO_DENEGADO`    | El llamante no es admin ni dueño activo, intenta cambiarse a sí mismo, el dueño toca una cuenta admin o se quedaría sin admin activo                                                                  |
+| 404    | `NO_ENCONTRADO`       | El `id` no existe                                                                                                                                                                                     |
+| 405    | `DATO_INVALIDO`       | Método distinto de `POST`                                                                                                                                                                             |
+| 409    | `DUPLICADO`           | Ya existe un usuario con ese correo                                                                                                                                                                   |
+| 500    | `DESCONOCIDO`         | Error inesperado (queda en el log de la función)                                                                                                                                                      |
+| 500    | `DESCONOCIDO`         | Falló el bloqueo/desbloqueo en Auth; se revierte `activo` y queda en el log. Si la reversión también falla, el mensaje indica que el perfil y el login quedaron desalineados y pide repetir la acción |
+
+#### `registrar_cambio_acceso(p_id uuid, p_correo boolean, p_clave boolean) → void`
+
+Solo `service_role` (la usa `admin-usuarios`, con `x-actor-id`). Agrega a `audit_log` una fila `UPDATE` de `public.perfil_usuario` con `despues.correo_cambiado` y `despues.contrasena_cambiada`; no guarda el correo ni la contraseña. Errores: `ACTOR_REQUERIDO`, `DATO_INVALIDO` (no se indicó ningún cambio).
 
 #### `eliminar_usuario(p_id uuid, p_solo_revisar boolean = false) → jsonb`
 
