@@ -1941,6 +1941,9 @@ isOneToOne: false
 "resumen_valores_criticos_hoy":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"retirar_anuncio_cambio_acceso":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "revisar_lista_reposicion":
 { Args: Record<PropertyKey, never>; Returns: number
                            },

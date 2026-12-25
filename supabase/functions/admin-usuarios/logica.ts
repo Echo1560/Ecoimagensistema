@@ -153,6 +153,31 @@ function sesionConContrasena(token: string): boolean {
   }
 }
 
+/** Lo sensible no se hace desde una sesión nacida de un PIN. */
+function exigirContrasena(token: string, paraQue: string): void {
+  if (!sesionConContrasena(token)) {
+    throw new ErrorNegocio(
+      `Para ${paraQue} debe iniciar sesión con su correo y contraseña.`,
+      'REQUIERE_CONTRASENA',
+      403,
+    )
+  }
+}
+
+/**
+ * Borra el aviso de un cambio de acceso que no se hizo. Nunca lanza, para no
+ * tapar el error original; si falla, el aviso vence solo en 1 minuto.
+ */
+async function retirarAviso(escritor: ClienteAdmin, id: string): Promise<void> {
+  try {
+    const { error } = await escritor.rpc('retirar_anuncio_cambio_acceso', { p_id: id })
+    if (!error) return
+    console.error('admin-usuarios: no se retiró el aviso', { usuario: id, codigo: error.code })
+  } catch {
+    console.error('admin-usuarios: no se retiró el aviso', { usuario: id, codigo: 'EXCEPCION' })
+  }
+}
+
 /** Rechazo de las protecciones de la base: su mensaje ya está en español. */
 function rechazoDeLaBase(error: Resultado['error']): void {
   if (error?.hint === 'PERMISO_DENEGADO') {
@@ -263,13 +288,7 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
 
     if (accion === 'crear') {
       // Si no, desde un PIN se crearía una cuenta con contraseña conocida.
-      if (!sesionConContrasena(token)) {
-        throw new ErrorNegocio(
-          'Para crear una cuenta debe iniciar sesión con su correo y contraseña.',
-          'REQUIERE_CONTRASENA',
-          403,
-        )
-      }
+      exigirContrasena(token, 'crear una cuenta')
       const correo = texto(cuerpo.correo).toLowerCase()
       const clave = typeof cuerpo.clave === 'string' ? cuerpo.clave : ''
       validarCorreo(correo)
@@ -328,19 +347,14 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
       if (correo) validarCorreo(correo)
       if (clave) validarClave(clave)
       // Una sesión nacida de un PIN no cambia credenciales (ni las propias).
-      if ((correo || clave) && !sesionConContrasena(token)) {
-        throw new ErrorNegocio(
-          'Para cambiar el correo o la contraseña debe iniciar sesión con su correo y contraseña.',
-          'REQUIERE_CONTRASENA',
-          403,
-        )
-      }
+      if (correo || clave) exigirContrasena(token, 'cambiar el correo o la contraseña')
 
       const anterior = await perfilObjetivo(admin, id, perfilYo.rol)
       if (id === yo && datos.rol !== perfilYo.rol) {
         throw new ErrorNegocio('No puede cambiar su propio rol.', 'PERMISO_DENEGADO', 403)
       }
       exigirPuedeAsignar(perfilYo.rol, datos.rol)
+      if (datos.rol !== anterior.rol) exigirContrasena(token, 'cambiar el rol de una cuenta')
 
       // Antes de escribir: al editar, Auth responde a un correo repetido con un
       // 500 genérico que no se puede distinguir de otro fallo.
@@ -365,45 +379,52 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
         if (errorAviso) throw new Error(`No se pudo anunciar el cambio (${errorAviso.code}).`)
       }
 
-      const { data, error } = await escritor
-        .from('perfil_usuario')
-        .update(datos)
-        .eq('id', id)
-        .select('id')
-        .maybeSingle()
-      rechazoDeLaBase(error)
-      if (error)
-        throw new ErrorNegocio(
-          'No se pudo guardar. Verifique el área y el rol.',
-          'DATO_INVALIDO',
-          400,
-        )
-      if (!data) throw new ErrorNegocio('No se encontró el usuario.', 'NO_ENCONTRADO', 404)
-
-      if (correo || clave) {
-        const { error: errorAuth } = await admin.auth.admin.updateUserById(id, {
-          ...(correo ? { email: correo, email_confirm: true } : {}),
-          ...(clave ? { password: clave } : {}),
-        })
-        if (errorAuth) {
-          // Compensación: no dejar el perfil guardado a medias.
-          const { error: errorReversion } = await escritor
-            .from('perfil_usuario')
-            .update(anterior)
-            .eq('id', id)
-            .select('id')
-            .maybeSingle()
-          console.error('admin-usuarios: falló el cambio de acceso; se revierte el perfil', {
-            usuario: id,
-            codigoAuth: errorAuth.code ?? null,
-            revertido: !errorReversion,
-          })
+      let cambiado = false
+      try {
+        const { data, error } = await escritor
+          .from('perfil_usuario')
+          .update(datos)
+          .eq('id', id)
+          .select('id')
+          .maybeSingle()
+        rechazoDeLaBase(error)
+        if (error)
           throw new ErrorNegocio(
-            'No se pudo cambiar el correo o la contraseña. Use otros datos e intente de nuevo.',
+            'No se pudo guardar. Verifique el área y el rol.',
             'DATO_INVALIDO',
             400,
           )
+        if (!data) throw new ErrorNegocio('No se encontró el usuario.', 'NO_ENCONTRADO', 404)
+
+        if (correo || clave) {
+          const { error: errorAuth } = await admin.auth.admin.updateUserById(id, {
+            ...(correo ? { email: correo, email_confirm: true } : {}),
+            ...(clave ? { password: clave } : {}),
+          })
+          if (errorAuth) {
+            // Compensación: no dejar el perfil guardado a medias.
+            const { error: errorReversion } = await escritor
+              .from('perfil_usuario')
+              .update(anterior)
+              .eq('id', id)
+              .select('id')
+              .maybeSingle()
+            console.error('admin-usuarios: falló el cambio de acceso; se revierte el perfil', {
+              usuario: id,
+              codigoAuth: errorAuth.code ?? null,
+              revertido: !errorReversion,
+            })
+            throw new ErrorNegocio(
+              'No se pudo cambiar el correo o la contraseña. Use otros datos e intente de nuevo.',
+              'DATO_INVALIDO',
+              400,
+            )
+          }
         }
+        cambiado = true
+      } finally {
+        // Si no, el aviso quedaría vivo 1 minuto.
+        if ((correo || clave) && !cambiado) await retirarAviso(escritor, id)
       }
       // Contraseña nueva a otra persona: sus sesiones y su PIN dejan de servir.
       if (clave && id !== yo) {
@@ -425,6 +446,7 @@ export async function manejar(req: Request, entorno: Entorno): Promise<Response>
 
     if (accion === 'desactivar' || accion === 'activar') {
       const activo = accion === 'activar'
+      exigirContrasena(token, 'activar o desactivar cuentas')
       if (id === yo && !activo) {
         throw new ErrorNegocio('No puede desactivar su propia cuenta.', 'PERMISO_DENEGADO', 403)
       }

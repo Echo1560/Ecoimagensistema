@@ -114,7 +114,7 @@ $$;
 grant execute on function pg_temp.mios() to authenticated;
 
 create function pg_temp.como(p_uid text) returns void language sql
-as $$ select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', p_uid), true) $$;
+as $$ select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated","amr":[{"method":"password","timestamp":1}]}', p_uid), true) $$;
 
 -- ---------------------------------------------------------------------------
 -- Estado derivado (como recepción)

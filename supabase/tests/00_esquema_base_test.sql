@@ -148,7 +148,7 @@ select is(app.rol_actual(), null, 'un usuario sin perfil no tiene rol');
 -- ---------------------------------------------------------------------------
 -- Como admin
 -- ---------------------------------------------------------------------------
-set local request.jwt.claims = '{"sub":"00000000-0000-4000-a000-000000000001","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-a000-000000000001","role":"authenticated","amr":[{"method":"password","timestamp":1}]}';
 select is((select count(*)::int from public.perfil_usuario where id::text like '00000000-0000-4000-a000-%'), 4, 'admin ve todos los perfiles');
 select lives_ok(
   $$ select app.exigir_rol('admin') $$,

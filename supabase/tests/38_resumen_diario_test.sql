@@ -72,7 +72,7 @@ create function pg_temp.pac(p_i text) returns bigint language sql
 as $$ select id from public.paciente where identificacion = p_i $$;
 grant execute on function pg_temp.pac(text) to authenticated;
 create function pg_temp.como(p_uid text) returns void language sql
-as $$ select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', p_uid), true) $$;
+as $$ select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated","amr":[{"method":"password","timestamp":1}]}', p_uid), true) $$;
 create function pg_temp.avisos(p_fecha date, p_estado text) returns int language sql
 as $$ select count(*)::int from public.notificacion
       where tipo = 'RESUMEN_DIARIO' and resumen_fecha = p_fecha and estado = p_estado $$;
