@@ -119,11 +119,11 @@ export function AppRoutes() {
           </Route>
           <Route element={<RutaProtegida roles={['admin']} />}>
             <Route path="_ui" element={<UiShowcasePage />} />
-            <Route path="usuarios" element={<UsuariosPage />} />
             <Route path="configuracion/limites-criticos" element={<LimitesCriticosPage />} />
             <Route path="auditoria" element={<AuditoriaPage />} />
           </Route>
           <Route element={<RutaProtegida roles={['admin', 'dueno']} />}>
+            <Route path="usuarios" element={<UsuariosPage />} />
             <Route path="configuracion/importar" element={<ImportarPage />} />
             <Route path="panel" element={<PanelNegocioPage />} />
             <Route path="medicos" element={<MedicosPage />} />

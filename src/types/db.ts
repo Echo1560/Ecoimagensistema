@@ -1750,6 +1750,14 @@ isOneToOne: false
 "configurar_hora_resumen_diario":
 { Args: { "p_hora": string }; Returns: Json
                            },
+"correo_en_uso":
+{ Args: { "p_correo": string,"p_id": string }; Returns: boolean
+                           },
+"correos_usuarios":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "correo": string,"id": string
+            }[]
+                           },
 "costo_consumo":
 { Args: { "p_desde": string,"p_hasta": string }; Returns: Json
                            },
@@ -1793,6 +1801,9 @@ isOneToOne: false
                            },
 "edad":
 { Args: { "p": Omit<Database["public"]['Tables']["paciente"]['Row'], Database["public"]['Tables']["paciente"]['ComputedFields']> }; Returns: string
+                           },
+"eliminar_usuario":
+{ Args: { "p_id": string,"p_solo_revisar"?: boolean }; Returns: Json
                            },
 "estado_enlace_resultado":
 { Args: { "p_token": string }; Returns: Json
@@ -1929,6 +1940,9 @@ isOneToOne: false
                            },
 "revisar_lista_reposicion":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"revocar_sesiones_usuario":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "sala_llamados":
 { Args: Record<PropertyKey, never>; Returns: {

@@ -25,7 +25,7 @@ describe('permisos', () => {
     expect(menuParaRol('admin').map((i) => i.ruta)).toContain('/usuarios')
   })
 
-  it('el dueño ve el negocio y la clínica, pero no Usuarios ni Auditoría', () => {
+  it('el dueño ve el negocio, la clínica y Usuarios, pero no Auditoría', () => {
     const rutas = menuParaRol('dueno').map((i) => i.ruta)
     for (const r of [
       '/',
@@ -48,7 +48,7 @@ describe('permisos', () => {
     ]) {
       expect(rutas).toContain(r)
     }
-    expect(rutas).not.toContain('/usuarios')
+    expect(rutas).toContain('/usuarios')
     expect(rutas).not.toContain('/auditoria')
   })
 

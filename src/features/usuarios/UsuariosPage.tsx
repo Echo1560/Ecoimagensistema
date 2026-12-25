@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Pencil, Plus } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Aviso, AvisoReintentar } from '@/components/ui/aviso'
 import { BarraFiltros } from '@/components/ui/barra-filtros'
@@ -11,15 +11,23 @@ import { DialogoFormulario } from '@/components/ui/dialogo-formulario'
 import { EmptyState } from '@/components/ui/empty-state'
 import { EstadoCarga } from '@/components/ui/estado-carga'
 import { Input } from '@/components/ui/input'
+import { MenuAcciones } from '@/components/ui/menu-acciones'
 import { SelectNativo } from '@/components/ui/select-nativo'
 import { Tabla } from '@/components/ui/tabla'
 import { useAuth } from '@/features/auth/auth-context'
 import { ETIQUETA_ROL, esRol, type Perfil } from '@/features/auth/permisos'
 import { coincide } from '@/lib/busqueda'
-import { mensajeDeError } from '@/lib/errores'
+import { ErrorApp, mensajeDeError } from '@/lib/errores'
 import { useFormularioDialogo } from '@/lib/formulario'
 import { contar } from '@/lib/utils'
-import { administrarUsuario, listarAreas, listarUsuarios, type Area } from './api'
+import {
+  administrarUsuario,
+  eliminarUsuario,
+  listarAreas,
+  listarCorreos,
+  listarUsuarios,
+  type Area,
+} from './api'
 
 interface Formulario {
   id: string | null
@@ -47,6 +55,11 @@ export function UsuariosPage() {
   const { perfil: yo } = useAuth()
   const [usuarios, setUsuarios] = useState<Perfil[]>([])
   const [areas, setAreas] = useState<Area[]>([])
+  const [correos, setCorreos] = useState<Record<string, string>>({})
+  // Cuenta elegida para eliminar y dónde tiene registros (vacío = se puede).
+  const [porEliminar, setPorEliminar] = useState<{ u: Perfil; historial: string[] } | null>(null)
+  const [eliminando, setEliminando] = useState(false)
+  const soyDueno = yo?.rol === 'dueno'
   const [cargando, setCargando] = useState(true)
   const [errorCarga, setErrorCarga] = useState('')
   const [errorActivar, setErrorActivar] = useState('')
@@ -62,9 +75,11 @@ export function UsuariosPage() {
 
   useEffect(() => {
     let vigente = true
-    Promise.all([listarUsuarios(), listarAreas()])
-      .then(([u, a]) => {
+    // Sin los correos la pantalla sigue sirviendo: el campo sale vacío.
+    Promise.all([listarUsuarios(), listarAreas(), listarCorreos().catch(() => ({}))])
+      .then(([u, a, c]) => {
         if (!vigente) return
+        setCorreos(c)
         setUsuarios(u)
         setAreas(a)
         setErrorCarga('')
@@ -109,9 +124,17 @@ export function UsuariosPage() {
     setGuardando(true)
     setErrorGuardar('')
     try {
+      const correo = f.correo.trim().toLowerCase()
       await administrarUsuario(
         f.id
-          ? { accion: 'editar', id: f.id, ...datos }
+          ? {
+              accion: 'editar',
+              id: f.id,
+              ...datos,
+              // Solo lo que cambia.
+              ...(correo && correo !== correos[f.id]?.toLowerCase() ? { correo } : {}),
+              ...(f.clave ? { clave: f.clave } : {}),
+            }
           : { accion: 'crear', correo: f.correo, clave: f.clave, ...datos },
       )
       cerrar()
@@ -149,6 +172,35 @@ export function UsuariosPage() {
       recargar()
     }
   }
+
+  async function pedirEliminar(u: Perfil) {
+    setErrorActivar('')
+    try {
+      const { historial } = await eliminarUsuario(u.id, true)
+      setPorEliminar({ u, historial })
+      setEliminando(true)
+    } catch (e) {
+      setErrorActivar(mensajeDeError(e))
+    }
+  }
+
+  async function eliminar(u: Perfil) {
+    try {
+      const { eliminado, historial } = await eliminarUsuario(u.id)
+      // Ganó historial entre la revisión y la confirmación.
+      if (!eliminado) {
+        throw new ErrorApp(
+          'DATO_INVALIDO',
+          `${u.nombre} ya tiene registros (${historial.join(', ')}). Desactive la cuenta.`,
+        )
+      }
+      toast.success(`${u.nombre} eliminado.`)
+    } finally {
+      recargar()
+    }
+  }
+
+  const conHistorial = porEliminar !== null && porEliminar.historial.length > 0
 
   return (
     <section className="space-y-4">
@@ -206,47 +258,64 @@ export function UsuariosPage() {
           ]}
           filas={visibles}
           claveFila={(u) => u.id}
-          acciones={(u) => (
-            <>
-              <Button
-                variant="contorno"
-                size="sm"
-                aria-label={`Editar a ${u.nombre}`}
-                onClick={() =>
-                  abrir({
-                    id: u.id,
-                    correo: '',
-                    clave: '',
-                    nombre: u.nombre,
-                    rol: u.rol,
-                    area: u.area ?? '',
-                    registro: u.registro_profesional ?? '',
-                  })
-                }
-              >
-                <Pencil aria-hidden />
-                Editar
-              </Button>
-              {u.id !== yo?.id && (
+          acciones={(u) =>
+            soyDueno && u.rol === 'admin' ? (
+              <span className="text-sm text-muted-foreground">Solo el Administrador</span>
+            ) : (
+              <>
                 <Button
-                  variant="fantasma"
+                  variant="contorno"
                   size="sm"
-                  aria-label={`${u.activo ? 'Desactivar' : 'Activar'} a ${u.nombre}`}
-                  onClick={() => {
-                    if (!u.activo) {
-                      void activar(u)
-                      return
-                    }
-                    setErrorActivar('')
-                    setPorDesactivar(u)
-                    setConfirmando(true)
-                  }}
+                  aria-label={`Editar a ${u.nombre}`}
+                  onClick={() =>
+                    abrir({
+                      id: u.id,
+                      correo: correos[u.id] ?? '',
+                      clave: '',
+                      nombre: u.nombre,
+                      rol: u.rol,
+                      area: u.area ?? '',
+                      registro: u.registro_profesional ?? '',
+                    })
+                  }
                 >
-                  {u.activo ? 'Desactivar' : 'Activar'}
+                  <Pencil aria-hidden />
+                  Editar
                 </Button>
-              )}
-            </>
-          )}
+                {u.id !== yo?.id && (
+                  <Button
+                    variant="fantasma"
+                    size="sm"
+                    aria-label={`${u.activo ? 'Desactivar' : 'Activar'} a ${u.nombre}`}
+                    onClick={() => {
+                      if (!u.activo) {
+                        void activar(u)
+                        return
+                      }
+                      setErrorActivar('')
+                      setPorDesactivar(u)
+                      setConfirmando(true)
+                    }}
+                  >
+                    {u.activo ? 'Desactivar' : 'Activar'}
+                  </Button>
+                )}
+                {u.id !== yo?.id && (
+                  <MenuAcciones
+                    registro={u.nombre}
+                    acciones={[
+                      {
+                        etiqueta: 'Eliminar cuenta',
+                        icono: <Trash2 aria-hidden />,
+                        peligro: true,
+                        alElegir: () => void pedirEliminar(u),
+                      },
+                    ]}
+                  />
+                )}
+              </>
+            )
+          }
           vacio={
             <EmptyState
               titulo="Ningún usuario coincide"
@@ -272,6 +341,34 @@ export function UsuariosPage() {
         />
       )}
 
+      {porEliminar && (
+        <DialogoConfirmar
+          abierto={eliminando}
+          alCambiar={setEliminando}
+          titulo={
+            conHistorial
+              ? `No se puede eliminar a ${porEliminar.u.nombre}`
+              : `¿Eliminar la cuenta de ${porEliminar.u.nombre}?`
+          }
+          descripcion={
+            conHistorial
+              ? `La cuenta tiene historial (${porEliminar.historial.join(', ')}) y en el sistema nada se borra. ${
+                  porEliminar.u.activo
+                    ? 'Puede desactivarla: pierde el acceso y sus registros se conservan.'
+                    : 'Ya está desactivada: no puede entrar y sus registros se conservan.'
+                }`
+              : 'La cuenta no tiene registros. Se borrará definitivamente y quedará anotado en la auditoría.'
+          }
+          confirmar={
+            !conHistorial ? 'Sí, eliminar' : porEliminar.u.activo ? 'Sí, desactivar' : 'Entendido'
+          }
+          alConfirmar={() => {
+            if (!conHistorial) return eliminar(porEliminar.u)
+            if (porEliminar.u.activo) return desactivar(porEliminar.u)
+          }}
+        />
+      )}
+
       <DialogoFormulario
         abierto={form.abierto}
         alCerrar={cerrar}
@@ -281,35 +378,39 @@ export function UsuariosPage() {
         error={errorGuardar}
         alEnviar={() => void guardar()}
       >
-        {form.valores.id === null && (
-          <>
-            <Campo etiqueta="Correo">
-              {(c) => (
-                <Input
-                  {...c}
-                  type="email"
-                  autoComplete="off"
-                  required
-                  value={form.valores.correo}
-                  onChange={(e) => form.cambiar({ correo: e.target.value })}
-                />
-              )}
-            </Campo>
-            <Campo etiqueta="Contraseña inicial" ayuda="Mínimo 8 caracteres.">
-              {(c) => (
-                <Input
-                  {...c}
-                  type="password"
-                  required
-                  minLength={8}
-                  autoComplete="new-password"
-                  value={form.valores.clave}
-                  onChange={(e) => form.cambiar({ clave: e.target.value })}
-                />
-              )}
-            </Campo>
-          </>
-        )}
+        <Campo etiqueta="Correo">
+          {(c) => (
+            <Input
+              {...c}
+              type="email"
+              autoComplete="off"
+              required={form.valores.id === null}
+              value={form.valores.correo}
+              onChange={(e) => form.cambiar({ correo: e.target.value })}
+            />
+          )}
+        </Campo>
+        <Campo
+          etiqueta={form.valores.id === null ? 'Contraseña inicial' : 'Contraseña nueva'}
+          opcional={form.valores.id !== null}
+          ayuda={
+            form.valores.id === null
+              ? 'Mínimo 8 caracteres.'
+              : 'Mínimo 8 caracteres. Déjela vacía para no cambiarla.'
+          }
+        >
+          {(c) => (
+            <Input
+              {...c}
+              type="password"
+              required={form.valores.id === null}
+              minLength={8}
+              autoComplete="new-password"
+              value={form.valores.clave}
+              onChange={(e) => form.cambiar({ clave: e.target.value })}
+            />
+          )}
+        </Campo>
         <Campo etiqueta="Nombre completo">
           {(c) => (
             <Input
@@ -332,11 +433,13 @@ export function UsuariosPage() {
               onChange={(e) => form.cambiar({ rol: e.target.value })}
               disabled={form.valores.id === yo?.id}
             >
-              {(Object.keys(ETIQUETA_ROL) as (keyof typeof ETIQUETA_ROL)[]).map((r) => (
-                <option key={r} value={r}>
-                  {ETIQUETA_ROL[r]}
-                </option>
-              ))}
+              {(Object.keys(ETIQUETA_ROL) as (keyof typeof ETIQUETA_ROL)[])
+                .filter((r) => !soyDueno || r !== 'admin')
+                .map((r) => (
+                  <option key={r} value={r}>
+                    {ETIQUETA_ROL[r]}
+                  </option>
+                ))}
             </SelectNativo>
           )}
         </Campo>

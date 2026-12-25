@@ -60,7 +60,7 @@ const RUTAS: { ruta: string; titulo: string | RegExp; cuentas: Cuenta[] }[] = [
   { ruta: '/configuracion/centro', titulo: 'Datos del centro', cuentas: PERSONAL },
   { ruta: '/pacientes/:pacienteId/historial', titulo: 'Historial del paciente', cuentas: TECNICA },
   { ruta: '/_ui', titulo: 'Componentes base', cuentas: ['admin'] },
-  { ruta: '/usuarios', titulo: 'Usuarios', cuentas: ['admin'] },
+  { ruta: '/usuarios', titulo: 'Usuarios', cuentas: ['admin', 'dueno'] },
   { ruta: '/configuracion/limites-criticos', titulo: /Límites críticos/, cuentas: ['admin'] },
   { ruta: '/auditoria', titulo: 'Auditoría', cuentas: ['admin'] },
   { ruta: '/configuracion/importar', titulo: 'Importar desde Excel', cuentas: ADMIN_DUENO },

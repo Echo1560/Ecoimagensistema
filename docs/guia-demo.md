@@ -79,15 +79,15 @@ La primera vez tarda varios minutos porque descarga varios GB. **No cierre la ve
 
 La contraseña de todos es **`Demo2026!`**. Es inventada y solo sirve en su PC.
 
-| Correo                     | Rol           | Área              | Qué puede ver                                                                                                              |
-| -------------------------- | ------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `recepcion@ejemplo.test`   | Recepción     | —                 | Inicio, Recepción, Caja, Egresos y Catálogo                                                                                |
-| `admin@ejemplo.test`       | Administrador | —                 | Todo, más Usuarios, Auditoría, Estado de resultados, Alertas, Recetas y Proveedores; reabre cajas                          |
-| `dueno@ejemplo.test`       | Dueño         | — (todas)         | Todo lo del negocio y los estudios de todas las áreas, sin Usuarios ni Auditoría; reabre cajas; entra al Panel del negocio |
-| `laboratorio@ejemplo.test` | Técnico       | Laboratorio       | Inicio, Estudios, Bandeja, Historial e Inventario, solo con los estudios de su área                                        |
-| `ecografia@ejemplo.test`   | Técnico       | Ecografía         | Igual que el anterior, con los estudios de Ecografía                                                                       |
-| `rx@ejemplo.test`          | Técnico       | Radiología ósea   | Igual, con los estudios de Radiología ósea                                                                                 |
-| `dental@ejemplo.test`      | Técnico       | Radiología dental | Igual, con los estudios de Radiología dental                                                                               |
+| Correo                     | Rol           | Área              | Qué puede ver                                                                                                                                                   |
+| -------------------------- | ------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `recepcion@ejemplo.test`   | Recepción     | —                 | Inicio, Recepción, Caja, Egresos y Catálogo                                                                                                                     |
+| `admin@ejemplo.test`       | Administrador | —                 | Todo, más Usuarios, Auditoría, Estado de resultados, Alertas, Recetas y Proveedores; reabre cajas                                                               |
+| `dueno@ejemplo.test`       | Dueño         | — (todas)         | Todo lo del negocio y los estudios de todas las áreas, con Usuarios (sin tocar cuentas Administrador) y sin Auditoría; reabre cajas; entra al Panel del negocio |
+| `laboratorio@ejemplo.test` | Técnico       | Laboratorio       | Inicio, Estudios, Bandeja, Historial e Inventario, solo con los estudios de su área                                                                             |
+| `ecografia@ejemplo.test`   | Técnico       | Ecografía         | Igual que el anterior, con los estudios de Ecografía                                                                                                            |
+| `rx@ejemplo.test`          | Técnico       | Radiología ósea   | Igual, con los estudios de Radiología ósea                                                                                                                      |
+| `dental@ejemplo.test`      | Técnico       | Radiología dental | Igual, con los estudios de Radiología dental                                                                                                                    |
 
 ## Recorrido paso a paso
 
@@ -229,14 +229,15 @@ Con la caja cerrada ya no se puede cobrar con ese usuario durante el día.
 ### 9. Recorrido del dueño: Panel del negocio
 
 1. Cierre sesión y entre como **Dueño** con `dueno@ejemplo.test`.
-2. Su **Inicio** trae las cifras de hoy y, debajo, el **Panel del negocio**. No ve **Usuarios** ni **Auditoría** en el menú.
-3. Cambie el **periodo** (por ejemplo de **Hoy** a **Mes**) y vea cómo cambian las cifras y la comparación con el periodo anterior.
-4. Anote **Ingresos**, **Egresos** y **Utilidad**. Abra **Estado de resultados** en **Negocio**, elija el mismo periodo y compruebe que las tres cifras **coinciden**.
-5. Si acaba de hacer el recorrido de arriba, el cobro de $31,00 y el faltante de $1,00 de la caja ya están incluidos en las cifras de hoy.
-6. Pulse **Exportar a Excel** en el panel: se descarga un archivo con las mismas cifras. Ábralo y compruebe que los totales coinciden con la pantalla.
-7. Abra **Médicos** (Configuración) y compruebe que «Dr. Demo» está en el catálogo; si lo escribe otra vez distinto («Dr Demo»), **⋯ → Fusionar con otro médico** une los duplicados. Luego abra **Reporte por médico** (Negocio), elija el mes y vea las órdenes y los ingresos de cada médico.
-8. Mire la tarjeta **Resumen de ayer**, al final de Inicio: son las cifras de la jornada anterior (si ayer no hubo movimiento, sale en cero).
-9. Abra **Mi cuenta** (en el menú de sus iniciales) y active **Recibir el resumen diario por correo**. Sin correo configurado queda en cola, que es lo esperado en la demo.
+2. Su **Inicio** trae las cifras de hoy y, debajo, el **Panel del negocio**. No ve **Auditoría** en el menú.
+3. En **Configuración** → **Usuarios** cree una cuenta de prueba, cámbiele el nombre y, sin iniciar sesión con ella, pulse **⋯** → **Eliminar cuenta**. En una cuenta que ya se usó (por ejemplo `recepcion@ejemplo.test`) el sistema explica que tiene historial y ofrece desactivarla (no lo haga si va a seguir la demo). Las filas de Administrador dicen **Solo el Administrador**.
+4. Cambie el **periodo** (por ejemplo de **Hoy** a **Mes**) y vea cómo cambian las cifras y la comparación con el periodo anterior.
+5. Anote **Ingresos**, **Egresos** y **Utilidad**. Abra **Estado de resultados** en **Negocio**, elija el mismo periodo y compruebe que las tres cifras **coinciden**.
+6. Si acaba de hacer el recorrido de arriba, el cobro de $31,00 y el faltante de $1,00 de la caja ya están incluidos en las cifras de hoy.
+7. Pulse **Exportar a Excel** en el panel: se descarga un archivo con las mismas cifras. Ábralo y compruebe que los totales coinciden con la pantalla.
+8. Abra **Médicos** (Configuración) y compruebe que «Dr. Demo» está en el catálogo; si lo escribe otra vez distinto («Dr Demo»), **⋯ → Fusionar con otro médico** une los duplicados. Luego abra **Reporte por médico** (Negocio), elija el mes y vea las órdenes y los ingresos de cada médico.
+9. Mire la tarjeta **Resumen de ayer**, al final de Inicio: son las cifras de la jornada anterior (si ayer no hubo movimiento, sale en cero).
+10. Abra **Mi cuenta** (en el menú de sus iniciales) y active **Recibir el resumen diario por correo**. Sin correo configurado queda en cola, que es lo esperado en la demo.
 
 ## Apagar la demo y volver a empezar
 

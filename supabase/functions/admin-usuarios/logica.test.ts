@@ -10,6 +10,11 @@ function clienteFalso(
     errorInsert?: Res['error']
     errorBorrar?: Res['error']
     errorBan?: Res['error']
+    /** Perfil de la cuenta sobre la que se actúa. */
+    objetivo?: Record<string, unknown> | null
+    errorRpc?: Res['error']
+    errorLlamante?: Res['error']
+    correoEnUso?: boolean
     /** Segundo `update` (la reversión de `activo`): error, sin fila o excepción. */
     reversion?: { error: Res['error'] } | 'sin-fila' | 'lanza'
   } = {},
@@ -17,6 +22,8 @@ function clienteFalso(
   const inserts: Record<string, unknown>[] = []
   const updates: Record<string, unknown>[] = []
   const borrados: string[] = []
+  const cambiosAuth: Record<string, unknown>[] = []
+  const rpcs: string[] = []
   /** Cabeceras del cliente usado en cada escritura a una tabla. */
   const escrituras: { tabla: string; cabeceras: Record<string, string> | undefined }[] = []
   let cabecerasActuales: Record<string, string> | undefined
@@ -26,9 +33,13 @@ function clienteFalso(
     let resultado: Res = { data: null, error: null }
     // Tras insert/update, maybeSingle devuelve lo escrito (no el perfil del llamante).
     let escribio = false
+    let filtroId: unknown
     const q = {
       select: () => q,
-      eq: () => q,
+      eq: (_columna: string, valor: unknown) => {
+        filtroId = valor
+        return q
+      },
       insert: (fila: Record<string, unknown>) => {
         inserts.push(fila)
         escrituras.push({ tabla, cabeceras })
@@ -55,10 +66,14 @@ function clienteFalso(
             ? resultado
             : {
                 data:
-                  opciones.perfilLlamante === undefined
-                    ? { rol: 'admin', activo: true }
-                    : opciones.perfilLlamante,
-                error: null,
+                  filtroId !== 'admin1'
+                    ? opciones.objetivo === undefined
+                      ? { nombre: 'Previo', rol: 'recepcion', area: null }
+                      : opciones.objetivo
+                    : opciones.perfilLlamante === undefined
+                      ? { rol: 'admin', activo: true }
+                      : opciones.perfilLlamante,
+                error: (filtroId === 'admin1' && opciones.errorLlamante) || null,
               },
         ),
       then: (ok: (r: Res) => unknown, mal?: (e: unknown) => unknown) =>
@@ -76,8 +91,16 @@ function clienteFalso(
           borrados.push(id)
           return Promise.resolve({ data: null, error: opciones.errorBorrar ?? null })
         },
-        updateUserById: () => Promise.resolve({ data: null, error: opciones.errorBan ?? null }),
+        updateUserById: (_id: string, datos: Record<string, unknown>) => {
+          cambiosAuth.push(datos)
+          return Promise.resolve({ data: null, error: opciones.errorBan ?? null })
+        },
       },
+    },
+    rpc: (funcion: string) => {
+      rpcs.push(funcion)
+      const data = funcion === 'correo_en_uso' && !!opciones.correoEnUso
+      return Promise.resolve({ data, error: opciones.errorRpc ?? null })
     },
   }
   /** Equivale a `Entorno.crearCliente`: cada cliente recuerda sus cabeceras. */
@@ -90,7 +113,7 @@ function clienteFalso(
       },
     }) as unknown as ClienteAdmin
 
-  return { crear, inserts, updates, borrados, escrituras }
+  return { crear, inserts, updates, borrados, escrituras, cambiosAuth, rpcs }
 }
 
 const VARIABLES: Record<string, string> = {
@@ -341,5 +364,98 @@ describe('admin-usuarios: reversión de activo al fallar el ban en Auth', () => 
     expect(cuerpo.message).toMatch(
       /^El usuario quedó marcado como activo, pero no se pudo habilitar/,
     )
+  })
+})
+
+describe('admin-usuarios: el dueño (TITA-285)', () => {
+  const DUENO = { rol: 'dueno', activo: true }
+  const editar = (extra: Record<string, unknown> = {}) =>
+    JSON.stringify({ accion: 'editar', id: 'u2', nombre: 'Rosa', rol: 'recepcion', ...extra })
+
+  it('crea y edita cuentas que no son admin', async () => {
+    const f = clienteFalso({ perfilLlamante: DUENO })
+    expect((await llamar(f.crear, editar())).estado).toBe(200)
+    const nuevo = JSON.stringify({
+      accion: 'crear',
+      correo: 'n@ejemplo.test',
+      clave: 'clave-larga',
+      nombre: 'Nuevo',
+      rol: 'dueno',
+    })
+    expect((await llamar(f.crear, nuevo)).estado).toBe(200)
+  })
+
+  it.each([
+    ['crear un admin', { accion: 'crear', correo: 'n@ejemplo.test', clave: 'clave-larga' }, {}],
+    ['ascender a admin', { accion: 'editar', id: 'u2' }, {}],
+    [
+      'cambiar la contraseña de un admin',
+      { accion: 'editar', id: 'u2', rol: 'recepcion', clave: 'clave-larga' },
+      { rol: 'admin' },
+    ],
+    ['desactivar un admin', { accion: 'desactivar', id: 'u2' }, { rol: 'admin' }],
+    ['activar un admin', { accion: 'activar', id: 'u2' }, { rol: 'admin' }],
+  ])('no puede %s y no toca nada', async (_caso, cuerpo, objetivo) => {
+    const f = clienteFalso({
+      perfilLlamante: DUENO,
+      objetivo: { nombre: 'X', rol: 'recepcion', ...objetivo },
+    })
+    const r = await llamar(f.crear, JSON.stringify({ nombre: 'X', rol: 'admin', ...cuerpo }))
+    expect(r.estado).toBe(403)
+    expect(r.cuerpo.hint).toBe('PERMISO_DENEGADO')
+    expect([...f.inserts, ...f.updates, ...f.cambiosAuth]).toEqual([])
+  })
+})
+
+describe('admin-usuarios: correo y contraseña (TITA-285)', () => {
+  const editar = (extra: Record<string, unknown>) =>
+    JSON.stringify({ accion: 'editar', id: 'u2', nombre: 'Rosa', rol: 'recepcion', ...extra })
+
+  it('sin correo ni contraseña no toca Auth', async () => {
+    const f = clienteFalso()
+    await llamar(f.crear, editar({ correo: '', clave: '' }))
+    expect(f.cambiosAuth).toEqual([])
+    expect(f.rpcs).toEqual([])
+  })
+
+  it('cambia ambos y cierra las sesiones de la otra persona', async () => {
+    const f = clienteFalso()
+    const r = await llamar(f.crear, editar({ correo: ' Rosa@Ejemplo.test ', clave: 'clave-larga' }))
+    expect(r.estado).toBe(200)
+    expect(f.cambiosAuth).toEqual([
+      { email: 'rosa@ejemplo.test', email_confirm: true, password: 'clave-larga' },
+    ])
+    expect(f.rpcs).toEqual(['correo_en_uso', 'revocar_sesiones_usuario'])
+  })
+
+  it.each([[{ correo: 'mal' }], [{ clave: 'corta' }]])('valida %j antes de escribir', async (e) => {
+    const f = clienteFalso()
+    expect((await llamar(f.crear, editar(e))).estado).toBe(400)
+    expect(f.updates).toEqual([])
+  })
+
+  it('correo repetido: responde 409 sin escribir nada', async () => {
+    const f = clienteFalso({ correoEnUso: true })
+    const r = await llamar(f.crear, editar({ correo: 'otro@ejemplo.test' }))
+    expect(r.estado).toBe(409)
+    expect([...f.updates, ...f.cambiosAuth]).toEqual([])
+  })
+
+  it('si Auth falla, devuelve el perfil a como estaba', async () => {
+    const f = clienteFalso({ errorBan: {} })
+    const r = await llamar(f.crear, editar({ clave: 'clave-larga' }))
+    expect(r.estado).toBe(400)
+    expect(f.updates.at(-1)).toEqual({ nombre: 'Previo', rol: 'recepcion', area: null })
+    expect(f.rpcs).toEqual([])
+  })
+})
+
+describe('admin-usuarios: fallo al leer el perfil del llamante', () => {
+  it('responde 500, no «sin permisos», y no escribe', async () => {
+    const f = clienteFalso({ perfilLlamante: null, errorLlamante: { code: '42501' } })
+    const r = await llamar(f.crear, JSON.stringify({ accion: 'desactivar', id: 'u2' }))
+    expect(r.estado).toBe(500)
+    expect(r.cuerpo.hint).toBe('DESCONOCIDO')
+    expect(f.updates).toEqual([])
   })
 })

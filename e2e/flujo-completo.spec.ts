@@ -139,7 +139,7 @@ test('paciente → orden → cobro mixto → turno → resultado → validación
   await expect(pyg.getByRole('row', { name: /^Cobros/ })).toContainText('$31,00')
 })
 
-test('dueño: ve el negocio y la clínica, sin Usuarios ni Auditoría', async ({ page }) => {
+test('dueño: ve el negocio, la clínica y Usuarios, sin Auditoría', async ({ page }) => {
   await entrar(page, 'dueno@ejemplo.test')
   await expect(page.getByRole('heading', { name: 'Ingresos por área' })).toBeVisible()
   // Con todos los grupos y el menú de usuario abiertos: cerrados, la prueba pasaría siempre.
@@ -155,10 +155,42 @@ test('dueño: ve el negocio y la clínica, sin Usuarios ni Auditoría', async ({
   ]) {
     expect(modulos).toContain(nombre)
   }
-  expect(modulos).not.toContain('Usuarios')
+  expect(modulos).toContain('Usuarios')
   expect(modulos).not.toContain('Auditoría')
-  await page.goto('/usuarios')
-  await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible()
+  await irA(page, 'Usuarios')
+  await expect(page.getByRole('heading', { name: 'Usuarios', level: 1 })).toBeVisible()
+  await expect(page.getByText('Solo el Administrador').first()).toBeVisible()
   await page.goto('/auditoria')
   await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible()
+})
+
+// TITA-285: el dueño reportó «no tiene permisos» al editar nombre y rol.
+test('administrador: crea una cuenta, le cambia nombre y rol y la elimina', async ({ page }) => {
+  const marca = Date.now()
+  const nombre = `Cuenta E2E ${marca}`
+  const nuevo = `Renombrada E2E ${marca}`
+  await entrar(page, 'admin@ejemplo.test')
+  await irA(page, 'Usuarios')
+
+  await page.getByRole('button', { name: 'Nuevo usuario' }).click()
+  await page.getByLabel('Correo').fill(`cuenta.${marca}@ejemplo.test`)
+  await page.getByLabel('Contraseña inicial').fill('Clave-e2e-2026')
+  await page.getByLabel('Nombre completo').fill(nombre)
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.getByRole('button', { name: `Editar a ${nombre}` }).click()
+  await page.getByLabel('Nombre completo').fill(nuevo)
+  await page.getByLabel('Rol').selectOption('dueno')
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.reload()
+  const fila = page.getByRole('row').filter({ hasText: nuevo })
+  await expect(fila).toContainText('Dueño')
+
+  await fila.getByRole('button', { name: `Más acciones de ${nuevo}` }).click()
+  await page.getByRole('menuitem', { name: 'Eliminar cuenta' }).click()
+  await page.getByRole('button', { name: 'Sí, eliminar' }).click()
+  await expect(fila).toHaveCount(0)
 })

@@ -8,16 +8,18 @@ const api = vi.hoisted(() => ({
   listarUsuarios: vi.fn(),
   listarAreas: vi.fn(),
   administrarUsuario: vi.fn(),
+  eliminarUsuario: vi.fn(),
+  listarCorreos: vi.fn(),
 }))
 vi.mock('./api', () => api)
 
 const perfil = (id: string, nombre: string, extra: Partial<Perfil> = {}) =>
   ({ id, nombre, rol: 'recepcion', area: null, activo: true, ...extra }) as Perfil
 
-async function montar() {
+async function montar(yo = perfil('u1', 'Ana Admin', { rol: 'admin' })) {
   const valor: EstadoAuth = {
     cargando: false,
-    perfil: perfil('u1', 'Ana Admin', { rol: 'admin' }),
+    perfil: yo,
     iniciarSesion: vi.fn(),
     cerrarSesion: vi.fn(),
   }
@@ -38,6 +40,7 @@ beforeEach(() => {
   ])
   api.listarAreas.mockResolvedValue([{ codigo: 'LAB', nombre: 'Laboratorio' }])
   api.administrarUsuario.mockResolvedValue(undefined)
+  api.listarCorreos.mockResolvedValue({ u2: 'rosa@ejemplo.test' })
 })
 
 describe('UsuariosPage', () => {
@@ -115,5 +118,64 @@ describe('UsuariosPage', () => {
         registro_profesional: null,
       }),
     )
+  })
+})
+
+describe('UsuariosPage: eliminar, acceso y Dueño (TITA-285)', () => {
+  async function elegirEliminar(nombre: string) {
+    fireEvent.keyDown(screen.getByRole('button', { name: `Más acciones de ${nombre}` }), {
+      key: 'Enter',
+    })
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Eliminar cuenta' }))
+    return screen.findByRole('alertdialog')
+  }
+
+  it('sin historial pide confirmación y elimina', async () => {
+    api.eliminarUsuario.mockResolvedValue({ eliminado: true, historial: [] })
+    await montar()
+    const dialogo = await elegirEliminar('Rosa Recepción')
+    expect(api.eliminarUsuario).toHaveBeenCalledExactlyOnceWith('u2', true)
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Sí, eliminar' }))
+    await waitFor(() => expect(api.eliminarUsuario).toHaveBeenLastCalledWith('u2'))
+  })
+
+  it('con historial explica por qué y ofrece desactivar', async () => {
+    api.eliminarUsuario.mockResolvedValue({ eliminado: false, historial: ['órdenes'] })
+    await montar()
+    const dialogo = await elegirEliminar('Rosa Recepción')
+    expect(dialogo).toHaveTextContent('tiene historial (órdenes)')
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Sí, desactivar' }))
+    await waitFor(() =>
+      expect(api.administrarUsuario).toHaveBeenCalledExactlyOnceWith({
+        accion: 'desactivar',
+        id: 'u2',
+      }),
+    )
+    expect(api.eliminarUsuario).toHaveBeenCalledOnce()
+  })
+
+  it('al editar envía el correo solo si cambió, y la contraseña nueva', async () => {
+    await montar()
+    fireEvent.click(screen.getByRole('button', { name: 'Editar a Rosa Recepción' }))
+    expect(screen.getByLabelText(/^Correo/)).toHaveValue('rosa@ejemplo.test')
+    fireEvent.change(screen.getByLabelText(/^Contraseña nueva/), {
+      target: { value: 'clave-larga' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(api.administrarUsuario).toHaveBeenCalledOnce())
+    const enviado = api.administrarUsuario.mock.calls[0]?.[0] as Record<string, unknown>
+    expect(enviado.clave).toBe('clave-larga')
+    expect(enviado).not.toHaveProperty('correo')
+  })
+
+  it('el Dueño no puede tocar cuentas Administrador ni asignar ese rol', async () => {
+    await montar(perfil('u9', 'Dora Dueña', { rol: 'dueno' }))
+    expect(screen.queryByRole('button', { name: 'Editar a Ana Admin' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Más acciones de Ana Admin' }),
+    ).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo usuario' }))
+    expect(screen.queryByRole('option', { name: 'Administrador' })).not.toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Dueño' })).toBeInTheDocument()
   })
 })

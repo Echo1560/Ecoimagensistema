@@ -26,12 +26,12 @@ A la derecha están el **buscador**, la **campana de avisos** (Dueño y Administ
 
 Desde cualquier pantalla, **Ctrl + K** (o **F2**) abre el buscador: pacientes por cédula o nombre, pantallas (por ejemplo, «caja») y acciones como **Nuevo paciente**. En Recepción, **F2** va a su propia búsqueda. **?** muestra todos los atajos.
 
-| Rol               | Menú                                                                                                                                                                                                        | Para qué                                                      |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| **Recepción**     | Recepción, Turnos del día, Caja, Egresos, Catálogo                                                                                                                                                          | Recibir al paciente, cobrar, entregar resultados, cerrar caja |
-| **Técnico**       | Estudios, Bandeja, Inventario                                                                                                                                                                               | Hacer los estudios, subir resultados y validarlos             |
-| **Dueño**         | Todo lo anterior (Estudios y Bandeja de todas las áreas), más el Panel del negocio (también en su Inicio), Estado de resultados, Alertas, Recetas, Proveedores y reabrir cajas. No ve Usuarios ni Auditoría | Trabajar sus estudios y vigilar el negocio                    |
-| **Administrador** | Todo lo anterior, más Estado de resultados, Alertas, Recetas, Proveedores, Usuarios, Auditoría y reabrir cajas                                                                                              | Supervisar, controlar el dinero y los insumos                 |
+| Rol               | Menú                                                                                                                                                                                                                                        | Para qué                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **Recepción**     | Recepción, Turnos del día, Caja, Egresos, Catálogo                                                                                                                                                                                          | Recibir al paciente, cobrar, entregar resultados, cerrar caja |
+| **Técnico**       | Estudios, Bandeja, Inventario                                                                                                                                                                                                               | Hacer los estudios, subir resultados y validarlos             |
+| **Dueño**         | Todo lo anterior (Estudios y Bandeja de todas las áreas), más el Panel del negocio (también en su Inicio), Estado de resultados, Alertas, Recetas, Proveedores, Usuarios (sin tocar cuentas Administrador) y reabrir cajas. No ve Auditoría | Trabajar sus estudios y vigilar el negocio                    |
+| **Administrador** | Todo lo anterior, más Estado de resultados, Alertas, Recetas, Proveedores, Usuarios, Auditoría y reabrir cajas                                                                                                                              | Supervisar, controlar el dinero y los insumos                 |
 
 Los técnicos solo ven los datos del paciente que necesitan para hacer su estudio (no su teléfono ni su correo).
 
@@ -232,9 +232,14 @@ Menú **Médicos** (grupo Configuración; Administrador y Dueño): lista del cat
 
 Menú **Reporte por médico**: elija el período (Hoy, Semana, Mes, Año o las fechas que quiera) y verá, por médico, las órdenes, los estudios por área y los ingresos cobrados (misma regla de reparto del Panel; las órdenes anuladas no cuentan). Las órdenes sin médico salen en **Sin médico**. Pulse el título de una columna para ordenar.
 
-### Usuarios
+### Usuarios (Administrador y Dueño)
 
-Menú **Usuarios** → **Nuevo usuario**: nombre, correo, **contraseña inicial** (propia, mínimo 8 caracteres), rol (Recepción, Técnico, **Dueño** o Administrador) y, para técnicos, el área y el registro profesional. **Buscar usuario** filtra por nombre o rol. Para dejar de dar acceso, pulse **Desactivar**: el sistema pide confirmación, porque la persona ya no podrá entrar con su contraseña ni con su PIN. No se borra: su historial queda y puede volver a **Activar** la cuenta.
+Menú **Usuarios** → **Nuevo usuario**: correo, **contraseña inicial** (propia, mínimo 8 caracteres), nombre, rol (Recepción, Técnico, **Dueño** o Administrador) y, para técnicos, el área y el registro profesional. **Buscar usuario** filtra por nombre o rol.
+
+- **Editar:** cambie el nombre, el rol, el **correo** o escriba una **contraseña nueva** (vacía = no cambia). Al cambiar la contraseña de otra persona se cierran sus sesiones y deja de valer su PIN en los equipos donde había entrado. El nombre de la cuenta del Dueño se cambia igual que cualquier otro.
+- **Desactivar:** quita el acceso (contraseña y PIN) sin borrar nada; se puede volver a **Activar**.
+- **Eliminar cuenta** (botón **⋯**): solo si la cuenta no tiene historial, por ejemplo una creada por error. Pide confirmación y queda en la auditoría. Si ya inició sesión, cobró, registró órdenes o resultados, etc., el sistema dice dónde tiene registros y ofrece **Desactivar**.
+- **Protecciones:** nadie puede eliminarse, desactivarse ni cambiar su propio rol; siempre queda al menos un Administrador activo. El **Dueño** no puede crear, modificar ni eliminar cuentas Administrador.
 
 ### Datos del centro (membrete)
 

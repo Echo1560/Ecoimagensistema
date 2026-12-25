@@ -14,7 +14,7 @@ export function esRol(valor: string): valor is Rol {
   return valor === 'admin' || valor === 'dueno' || valor === 'recepcion' || valor === 'tecnico'
 }
 
-/** Admin y Dueño comparten el trabajo de negocio y clínico; solo Admin gestiona usuarios y auditoría. */
+/** Admin y Dueño comparten el trabajo de negocio y clínico; ambos gestionan usuarios; solo Admin ve la auditoría y toca cuentas Admin. */
 export function esAdminONegocio(rol: string | undefined): boolean {
   return rol === 'admin' || rol === 'dueno'
 }
@@ -50,7 +50,7 @@ export const MENU: readonly ItemMenu[] = [
   { ruta: '/recetas', etiqueta: 'Recetas', roles: ['admin', 'dueno'] },
   { ruta: '/proveedores', etiqueta: 'Proveedores', roles: ['admin', 'dueno'] },
   { ruta: '/plantillas-informe', etiqueta: 'Plantillas de informe', roles: ['admin', 'dueno'] },
-  { ruta: '/usuarios', etiqueta: 'Usuarios', roles: ['admin'] },
+  { ruta: '/usuarios', etiqueta: 'Usuarios', roles: ['admin', 'dueno'] },
   {
     ruta: '/configuracion/centro',
     etiqueta: 'Datos del centro',
